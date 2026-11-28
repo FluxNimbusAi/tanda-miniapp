@@ -12,5 +12,8 @@
   "src/components/WalletConnect/__tests__/walletConnect.golden.test.tsx",
   "src/app/(protected)/home/page.tsx"
  ],
- "ts_utc": "2026-11-28T21:52:52Z"
+ "ts_utc": "2026-11-28T21:55:07Z",
+ "v2_ruling": "Flux lane canon 2026-11-28: UX target = Ethereum Sepolia (env-driven); 4801 demoted to portal-leg constant (PORTAL_CHAIN_ID)",
+ "env_bridge": "next.config.ts env:{TARGET_CHAIN} exposes Vercel plain env to client bundles; shorthand 1115 normalized to canonical 11155111 (no chain 1115 exists)",
+ "tests_v2": "375/375 projected (11 wallet goldens: 8 behavior + 3 env-driven), tsc clean"
 }

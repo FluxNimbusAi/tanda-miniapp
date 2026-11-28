@@ -16,16 +16,30 @@ export interface AnnouncedProvider {
   provider: Eip1193Provider;
 }
 
-/** World Chain Test (4801) — the "Sepolia" of the custody charter: factory,
- *  signer seats and the V3 loop proofs all live here. Mainnet 480 arrives
- *  only at launch freeze (APP-5 gate), Ethereum Sepolia 11155111 is unused. */
+/** Target chain is ENV-DRIVEN per Flux ruling 2026-11-28 (lane-1 canon):
+ *  user-facing wallet UX targets Ethereum Sepolia; World Chain Test 4801
+ *  remains the portal-leg chain only. Vercel exposes plain TARGET_CHAIN at
+ *  build time (bridged via next.config env); NEXT_PUBLIC_TARGET_CHAIN works
+ *  without config. Shorthand normalization: literal "1115" resolves to the
+ *  canonical Sepolia id 11155111 (no chain 1115 exists). */
+const SEPOLIA_ID = 11155111;
+const rawChain = Number(process.env.NEXT_PUBLIC_TARGET_CHAIN ?? process.env.TARGET_CHAIN ?? SEPOLIA_ID);
+const targetId = rawChain === 1115 ? SEPOLIA_ID : Number.isInteger(rawChain) && rawChain > 0 ? rawChain : SEPOLIA_ID;
+
+interface ChainMeta { name: string; shortName: string; rpcUrl: string; explorer: string }
+const CHAIN_META: Record<number, ChainMeta> = {
+  [SEPOLIA_ID]: { name: "Sepolia", shortName: "Sepolia", rpcUrl: "https://rpc.sepolia.org", explorer: "https://sepolia.etherscan.io" },
+  4801: { name: "World Chain Test", shortName: "World Test", rpcUrl: "https://worldchain-sepolia.g.alchemy.com/public", explorer: "https://worldchain-sepolia.explorer.alchemy.com" },
+};
+const meta: ChainMeta = CHAIN_META[targetId] ?? { name: `Chain ${targetId}`, shortName: `${targetId}`, rpcUrl: "https://rpc.sepolia.org", explorer: "https://sepolia.etherscan.io" };
+
+/** Portal-leg chain constant (documentation only; never the UX target). */
+export const PORTAL_CHAIN_ID = 4801;
+
 export const TARGET_CHAIN = {
-  id: 4801,
-  hex: "0x12c1",
-  name: "World Chain Test",
-  shortName: "World Test",
-  rpcUrl: "https://worldchain-sepolia.g.alchemy.com/public",
-  explorer: "https://worldchain-sepolia.explorer.alchemy.com",
+  id: targetId,
+  hex: "0x" + targetId.toString(16),
+  ...meta,
   currency: { name: "Ether", symbol: "ETH", decimals: 18 },
 } as const;
 
