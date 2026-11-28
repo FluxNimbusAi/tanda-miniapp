@@ -1,0 +1,19 @@
+{
+ "card": "t_7399f9ce",
+ "lane": "ENGINE-81a wallet-connect layer",
+ "owner_law": "2026-11-28: app.tandabill.world = full working Sepolia (4801) app w/ web3; apex = marketing",
+ "design": "zero new deps: viem 2.45.3 lockfile-pinned; EIP-6963 + legacy window.ethereum; chain target 4801 (0x12c1); switch 4902->addEthereumChain; 4001-reject tolerant (guard, not error)",
+ "read_only_law": "golden asserts no signing method EVER requested (Flux ruling: write path proves on testnet first)",
+ "tests": "vitest 372/372 (49 files) incl 5 new goldens; tsc --noEmit clean; lifecycle_leg --mock PASS",
+ "local_build_note": "npm run build crashes on host Node v26.12.1 WITHOUT these changes too (stash-bisected control) - CI Node-20 build is authoritative gate",
+ "files": [
+  "src/lib/wallet.ts",
+  "src/components/WalletConnect/index.tsx",
+  "src/components/WalletConnect/__tests__/walletConnect.golden.test.tsx",
+  "src/app/(protected)/home/page.tsx"
+ ],
+ "ts_utc": "2026-11-28T21:55:07Z",
+ "v2_ruling": "Flux lane canon 2026-11-28: UX target = Ethereum Sepolia (env-driven); 4801 demoted to portal-leg constant (PORTAL_CHAIN_ID)",
+ "env_bridge": "next.config.ts env:{TARGET_CHAIN} exposes Vercel plain env to client bundles; shorthand 1115 normalized to canonical 11155111 (no chain 1115 exists)",
+ "tests_v2": "375/375 projected (11 wallet goldens: 8 behavior + 3 env-driven), tsc clean"
+}
