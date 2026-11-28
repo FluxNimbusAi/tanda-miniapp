@@ -1,0 +1,16 @@
+{
+ "card": "t_7399f9ce",
+ "lane": "ENGINE-81a wallet-connect layer",
+ "owner_law": "2026-11-28: app.tandabill.world = full working Sepolia (4801) app w/ web3; apex = marketing",
+ "design": "zero new deps: viem 2.45.3 lockfile-pinned; EIP-6963 + legacy window.ethereum; chain target 4801 (0x12c1); switch 4902->addEthereumChain; 4001-reject tolerant (guard, not error)",
+ "read_only_law": "golden asserts no signing method EVER requested (Flux ruling: write path proves on testnet first)",
+ "tests": "vitest 372/372 (49 files) incl 5 new goldens; tsc --noEmit clean; lifecycle_leg --mock PASS",
+ "local_build_note": "npm run build crashes on host Node v26.12.1 WITHOUT these changes too (stash-bisected control) - CI Node-20 build is authoritative gate",
+ "files": [
+  "src/lib/wallet.ts",
+  "src/components/WalletConnect/index.tsx",
+  "src/components/WalletConnect/__tests__/walletConnect.golden.test.tsx",
+  "src/app/(protected)/home/page.tsx"
+ ],
+ "ts_utc": "2026-11-28T21:52:52Z"
+}
