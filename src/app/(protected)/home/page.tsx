@@ -1,6 +1,7 @@
 import { auth } from '@/auth';
 import { Page } from '@/components/PageLayout';
 import { UserInfo } from '@/components/UserInfo';
+import { WalletConnect } from '@/components/WalletConnect';
 import { TandaBill } from '@/components/TandaBill';
 import { ClaimSweep } from '@/components/ClaimSweep';
 import { ViewPermissions } from '@/components/ViewPermissions';
@@ -37,6 +38,7 @@ export default async function Home() {
       </Page.Header>
       <Page.Main className="flex flex-col items-center justify-start gap-4 mb-16">
         <UserInfo />
+        <WalletConnect />
         <NotificationConsent />
         <TandaBill />
         <ClaimSweep />
