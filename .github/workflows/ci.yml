@@ -41,6 +41,8 @@ jobs:
 
       - name: Unit tests
         run: npm test
+
+      - name: Golden tests (node:test lane, vitest-excluded)
         run: npm run test:goldens
 
       - name: P-A lifecycle e2e (golden path vs mock relayer + indexer)
