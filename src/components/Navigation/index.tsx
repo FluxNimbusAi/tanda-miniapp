@@ -12,9 +12,9 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
  * tab pushes its real route.
  */
 const TAB_ROUTES: Record<string, string> = {
-  home: "/home",
-  new: "/home?intent=create",
-  wallet: "/explorer",
+  home: "/bills",
+  new: "/create",
+  wallet: "/proofs",
   profile: "/profile",
 };
 

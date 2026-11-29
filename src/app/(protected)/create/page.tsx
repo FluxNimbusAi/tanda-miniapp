@@ -1,0 +1,18 @@
+import { Page } from '@/components/PageLayout';
+import { TopBar } from '@worldcoin/mini-apps-ui-kit-react';
+import { CreateBillForm } from '@/components/CreateBillForm';
+
+// Tab 2 — create a bill/escrow. The on-chain leg routes through the factory's
+// callBill singleton (Flux's hooks); this lane owns the form + invite surface.
+export default function CreatePage() {
+  return (
+    <Page>
+      <Page.Header className="p-0">
+        <TopBar title="Create" />
+      </Page.Header>
+      <Page.Main className="flex flex-col gap-4 mb-20 px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] overscroll-none" data-testid="tab-create">
+        <CreateBillForm />
+      </Page.Main>
+    </Page>
+  );
+}
