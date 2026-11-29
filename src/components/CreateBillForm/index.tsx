@@ -60,23 +60,32 @@ export function CreateBillForm() {
       : null;
   const stuck = snapshot.stage === 'failed' && snapshot.terminal;
 
+  const resolveGen = useRef(0);
   useEffect(() => {
     if (timer.current) clearTimeout(timer.current);
-    if (!payee) { setResolved(null); setResolveErr(null); return; }
-    if (ADDR_RE.test(payee)) { setResolved({ kind: 'address', address: getAddress(payee) }); setResolveErr(null); return; }
+    // Generation guard (live prod repro 2026-11-29): every exit below must be
+    // terminal, and any in-flight fetch from an EARLIER keystroke must not be
+    // able to apply state after a newer input arrived — a stale 'Resolving…'
+    // with no terminal branch was pinned forever on invalid strings typed
+    // after a valid 1-char prefix started a lookup.
+    const gen = ++resolveGen.current;
+    if (!payee) { setResolved(null); setResolveErr(null); setResolving(false); return; }
+    if (ADDR_RE.test(payee)) { setResolved({ kind: 'address', address: getAddress(payee) }); setResolveErr(null); setResolving(false); return; }
     const handle = normalizeHandle(payee); // hyphen-tolerant, canonical lowercase (matches lib goldens)
-    if (handle === null) { setResolved(null); setResolveErr('invalid'); return; }
+    if (handle === null) { setResolved(null); setResolveErr('invalid'); setResolving(false); return; }
     setResolving(true);
     setResolveErr(null);
     timer.current = setTimeout(async () => {
       try {
         const rec = await resolveHandle(handle);
+        if (gen !== resolveGen.current) return; // input moved on; discard stale result
         if (rec === null) { setResolved(null); setResolveErr('notfound'); }
         else { setResolved({ kind: 'username', address: rec.address, username: rec.username }); setResolveErr(null); }
       } catch {
+        if (gen !== resolveGen.current) return;
         setResolved(null);
         setResolveErr('network');
-      } finally { setResolving(false); }
+      } finally { if (gen === resolveGen.current) setResolving(false); }
     }, 350);
     return () => { if (timer.current) clearTimeout(timer.current); };
   }, [payee]);
