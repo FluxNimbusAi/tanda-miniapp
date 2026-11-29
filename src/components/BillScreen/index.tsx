@@ -1,56 +1,202 @@
 "use client";
 
-// Tab 3 body: one bill, every settlement action. Status comes from
-// /api/bill-status (chain/indexer read). Actions are pinned testids that the
-// Flux-owned callBill hooks mount onto — every leg targets the SINGLE factory
-// address (source verdict: per-bill clones are called via factory.callBill,
-// never directly, so World App never sees an un-allowlisted address).
-import { useEffect, useState } from 'react';
-import { callBillData, inner, uintArg, fundEscrowBatch, sendOps } from '@/components/TxLane';
+// Tab 3 body: one bill, every settlement action. S29B-3-FIX rewrite.
+// Pre-fix audit verdict (t_a2dc02c1): every hand-rolled signature here —
+// expense-by-string, zero-arg confirm/execute, and a payout-claim name that
+// exists in NO contract version — reverted on-chain, the fund batch shipped
+// zero, the hash was dropped, and "sent" was a lie. Now:
+//  - encoders ONLY via LIVE_SIGS/billActionData + fundEscrowBatch (TxLane),
+//    byte-pinned against src/abi by tab3Encoders.golden;
+//  - every sign passes ConfirmPreview first (preview -> pending -> receipt);
+//  - every userOpHash runs the useUserOpStatus golden path (relayer poll ->
+//    mined -> indexed, stuck stage named, retry offered);
+//  - terminal success refetches /api/bill-status (the route this file has
+//    always fetched, which previously 404'd);
+//  - errors narrate via txErrorNarrator, raw stage strings pass through.
+// Every leg targets the SINGLE allowlisted factory (clones are never called
+// directly — World App fixed-address allowlist law).
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useSession } from 'next-auth/react';
+import { parseUnits } from 'viem';
+import {
+  billActionData,
+  fundEscrowBatch,
+  sendOps,
+  type LiveFn,
+  type WriteOp,
+} from '@/components/TxLane';
 type Address = `0x${string}`;
 import { SettlementTimeline } from '@/components/SettlementTimeline';
+import { ConfirmPreview, type IntentSummary } from '@/components/ConfirmPreview';
+import { useUserOpStatus } from '@/lib/useUserOpStatus';
+import { stageCaption, stuckMessage } from '@/lib/userOpStatus';
+import { narrateTxError } from '@/lib/txErrorNarrator';
+import { Verify } from '@/components/Verify';
+import { SEAT_JOIN_ACTION } from '@/lib/seatJoin';
 import Link from 'next/link';
 
-type Status = { state?: string; steps?: unknown; amount_units?: string | null; missing?: boolean } | null;
+type Status = {
+  state?: string;
+  amount_units?: string | null;
+  settlement_id?: number | null;
+  initiated?: boolean;
+  executable?: boolean;
+  refundable?: boolean;
+  claimable?: boolean;
+  missing?: boolean;
+} | null;
 
-const ACTIONS: Array<{ id: string; label: string; hint: string }> = [
-  { id: 'verify', label: 'Verify with World ID', hint: 'Prove you\'re one real human for your seat.' },
-  { id: 'expense', label: 'Log expense', hint: 'Attach the receipt to the bill.' },
-  { id: 'fund', label: 'Fund escrow', hint: 'Money is held by the contract — not the other person — before work starts.' },
-  { id: 'confirm', label: 'Confirm settlement', hint: 'Say the deal was kept, from your side.' },
-  { id: 'execute', label: 'Execute', hint: 'Once everyone confirms, the money is released.' },
-  { id: 'claim', label: 'Claim payout', hint: 'Your money comes to you; we track it until it lands.' },
+type ActionSpec = {
+  id: string;
+  label: string;
+  hint: string;
+  /** ConfirmPreview verb (VERBS map in ConfirmPreview). */
+  verb: string;
+  fn?: LiveFn;
+  /** needs a parsed positive USDC amount from the inline input */
+  amountField?: 'expense' | 'fund';
+  /** availability derived from the chain oracle; unknown status = enabled,
+   *  the CONTRACT is the final gate and reverts narrate honestly. */
+  available?: (s: NonNullable<Status>) => boolean;
+};
+
+const ACTIONS: ActionSpec[] = [
+  {
+    id: 'expense', label: 'Log expense', verb: 'addExpense', fn: 'addExpense',
+    hint: 'Record a real dollar amount against the bill.', amountField: 'expense',
+    available: (s) => !s.initiated,
+  },
+  {
+    id: 'fund', label: 'Fund escrow', verb: 'fundEscrow',
+    hint: 'Money is held by the contract — not the other person — before work starts.',
+    amountField: 'fund',
+  },
+  {
+    id: 'initiate', label: 'Start settlement', verb: 'initiateSettlement',
+    hint: 'Freeze the split and open confirmations.', fn: 'initiateSettlement',
+    available: (s) => !s.initiated,
+  },
+  {
+    id: 'confirm', label: 'Confirm settlement', verb: 'confirmSettlement',
+    hint: 'Say the deal was kept, from your side.', fn: 'confirmSettlement',
+    available: (s) => !!s.initiated,
+  },
+  {
+    id: 'execute', label: 'Execute', verb: 'executeSettlement',
+    hint: 'Once everyone confirms, the money is released.', fn: 'executeSettlement',
+    available: (s) => !!s.initiated,
+  },
+  {
+    id: 'claim', label: 'Claim payout', verb: 'claimSettlement',
+    hint: 'Your money comes to you; we track it until it lands.', fn: 'claimSettlement',
+    available: (s) => !!s.claimable,
+  },
+  {
+    id: 'refund', label: 'Refund escrow', verb: 'refundSettlement',
+    hint: 'Bounded escape: pull the escrow back if the deal dies.', fn: 'refundSettlement',
+    available: (s) => !!s.refundable,
+  },
 ];
 
 export function BillScreen({ billId }: { billId: string }) {
   const [status, setStatus] = useState<Status>(null);
   const [pending, setPending] = useState<string | null>(null);
   const [txState, setTxState] = useState<string | null>(null);
+  const [expenseAmt, setExpenseAmt] = useState('');
+  const [fundAmt, setFundAmt] = useState('');
+  const [intent, setIntent] = useState<{ spec: ActionSpec; ops: WriteOp[]; amount?: string } | null>(null);
+  const lifecycle = useUserOpStatus();
+  const handledSeq = useRef(0);
+  const lastAction = useRef<string | null>(null);
+  const session = useSession();
+  const myWallet = (session.data?.user as { walletAddress?: string } | undefined)?.walletAddress;
 
-  async function run(action: string) {
-    setPending(action);
-    setTxState(null);
-    if (action === 'verify') { setTxState('IDKit verify leg lands next increment'); setPending(null); return; }
-    const sig: Record<string, string> = { expense: 'addExpense(string)', fund: 'fundEscrow(uint256)', confirm: 'confirmSettlement()', execute: 'executeSettlement()', claim: 'claimPayout()' };
-    if (action === 'fund') {
-      const r = await sendOps(fundEscrowBatch(billId as Address, BigInt(0)));
-      setTxState(r.ok ? `fund sent ${String(r.hash ?? '').slice(0, 10)}…` : 'fund batch pending');
-    } else if (sig[action]) {
-      const tx = callBillData(billId as Address, inner(sig[action], action === 'expense' ? uintArg(0) : ''));
-      const r = await sendOps([tx]);
-      setTxState(r.ok ? `${action} sent ${String(r.hash ?? '').slice(0, 10)}…` : `${action} leg pending`);
-    }
-    setPending(null);
-  }
-
-  useEffect(() => {
+  const fetchStatus = useCallback(() => {
     let cancelled = false;
-    fetch(`/api/bill-status?bill=${encodeURIComponent(billId)}`)
+    fetch(`/api/bill-status?bill=${encodeURIComponent(billId)}`, { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : { missing: true }))
-      .then((d) => { if (!cancelled) setStatus(d?.state || d?.steps ? d : { missing: true }); })
+      .then((d) => { if (!cancelled) setStatus(d?.state ? d : { missing: true }); })
       .catch(() => { if (!cancelled) setStatus({ missing: true }); });
     return () => { cancelled = true; };
   }, [billId]);
+
+  useEffect(() => fetchStatus(), [fetchStatus]);
+
+  // Build the ops for one action AFTER input validation. Returns an ops list
+  // or a human error line — never a half-encoded send. fundEscrowBatch throws
+  // RangeError on <=0 amounts by contract-encoder law; parse first anyway so
+  // the user sees the sentence, not the exception.
+  function buildOps(spec: ActionSpec): { ops: WriteOp[]; amount?: string } | string {
+    const bill = billId as Address;
+    if (spec.amountField) {
+      const raw = (spec.amountField === 'expense' ? expenseAmt : fundAmt).trim();
+      let amt: bigint;
+      try {
+        amt = parseUnits(raw || '0', 6);
+      } catch {
+        return `${spec.label}: numbers only, up to 6 decimals`;
+      }
+      if (amt <= BigInt(0)) return `${spec.label}: enter an amount above zero`;
+      if (spec.amountField === 'fund') {
+        return { ops: fundEscrowBatch(bill, amt), amount: raw };
+      }
+      return { ops: [billActionData(bill, 'addExpense', amt)], amount: raw };
+    }
+    if (!spec.fn) return `${spec.label}: not wired`;
+    const sid = BigInt(status?.settlement_id ?? 0);
+    return {
+      ops: [billActionData(bill, spec.fn, spec.fn === 'initiateSettlement' ? undefined : sid)],
+    };
+  }
+
+  function click(spec: ActionSpec) {
+    const built = buildOps(spec);
+    if (typeof built === 'string') { setTxState(built); return; }
+    setTxState(null);
+    setIntent({ spec, ...built }); // ConfirmPreview gate — nothing signs yet
+  }
+
+  async function signAndTrack(i: { spec: ActionSpec; ops: WriteOp[] }) {
+    setIntent(null);
+    lastAction.current = i.spec.id;
+    setPending(i.spec.id);
+    setTxState(null);
+    const r = await sendOps(i.ops);
+    if (!r.ok) {
+      setPending(null);
+      setTxState(narrateTxError(`${r.reason}: ${r.detail}`));
+      return;
+    }
+    const hash = r.hash ?? '';
+    setTxState(`${i.spec.label} sent — waiting for the relayer…`);
+    lifecycle.track(hash, { bill: billId });
+  }
+
+  // Terminal handler: apply each completed op EXACTLY ONCE (seq-gated, so a
+  // retry that re-terminates re-applies). Success refreshes the chain oracle;
+  // failure NAMES the stuck stage and offers retry — never an empty spinner.
+  useEffect(() => {
+    const s = lifecycle.snapshot;
+    if (!s.terminal || s.seq <= handledSeq.current) return;
+    handledSeq.current = s.seq;
+    const label = lastAction.current ?? 'action';
+    setPending(null);
+    if (s.stage === 'failed') {
+      setTxState(narrateTxError(stuckMessage(s)));
+      return;
+    }
+    setTxState(`${label} — ${stageCaption(s)}`);
+    void fetchStatus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lifecycle.snapshot]);
+
+  const intentSummary = (i: { spec: ActionSpec; ops: WriteOp[]; amount?: string }): IntentSummary => ({
+    fn: i.spec.verb,
+    amount: i.amount,
+    target: i.ops[i.ops.length - 1].to,
+  });
+
+  const dead = !!status?.missing;
 
   return (
     <div className="flex flex-col gap-4" data-testid="bill-screen">
@@ -74,22 +220,83 @@ export function BillScreen({ billId }: { billId: string }) {
 
       <SettlementTimeline bill={billId} />
 
-      <section className={`flex flex-col gap-2 ${status?.missing ? 'pointer-events-none opacity-40' : ''}`} data-testid="bill-actions" aria-label="Settlement actions" aria-hidden={!!status?.missing}>
-        {ACTIONS.map((a) => (
-          <button
-            key={a.id}
-            type="button"
-            data-testid={`action-${a.id}`}
-            disabled={pending !== null || !!status?.missing}
-            onClick={() => void run(a.id)}
-            className="flex items-center justify-between rounded-2xl border border-neutral-800 bg-neutral-900 px-4 py-3 text-left active:opacity-70 disabled:opacity-50"
-          >
-            <span className="text-sm font-medium text-neutral-100">{a.label}</span>
-            <span className="text-xs text-neutral-500">{pending === a.id ? 'wired this sprint →' : a.hint}</span>
-          </button>
-        ))}
+      {/* W2-F1 real seat join — the old 'verify' row was a stub hint. With a
+          World App session this mounts the REAL IDKit lane bound to this bill. */}
+      <section data-testid="action-verify" className="rounded-2xl border border-neutral-800 bg-neutral-900 p-4">
+        <p className="mb-2 text-sm font-medium text-neutral-100">Verify with World ID</p>
+        {myWallet ? (
+          <Verify
+            action={SEAT_JOIN_ACTION}
+            seat={{ bill: billId, wallet: myWallet }}
+            onVerified={() => void fetchStatus()}
+          />
+        ) : (
+          <p className="text-xs text-neutral-500" data-testid="verify-honest-label">
+            World ID verification opens inside World App with your wallet connected — here we show the roster status only.
+          </p>
+        )}
       </section>
 
+      <section className={`flex flex-col gap-2 ${dead ? 'pointer-events-none opacity-40' : ''}`} data-testid="bill-actions" aria-label="Settlement actions" aria-hidden={dead}>
+        {ACTIONS.map((a) => {
+          const blocked = status && !dead && a.available ? !a.available(status) : false;
+          return (
+            <div key={a.id} className="flex flex-col gap-2 rounded-2xl border border-neutral-800 bg-neutral-900 p-4">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-sm font-medium text-neutral-100">{a.label}</span>
+                <button
+                  type="button"
+                  data-testid={`action-${a.id}`}
+                  disabled={pending !== null || dead || blocked || intent !== null}
+                  onClick={() => click(a)}
+                  className="rounded-xl bg-white px-4 py-2 text-xs font-bold text-black disabled:opacity-40"
+                >
+                  {pending === a.id ? 'Confirming…' : 'Sign'}
+                </button>
+              </div>
+              <p className="text-xs text-neutral-500">
+                {blocked ? 'Not available in this bill state.' : a.hint}
+              </p>
+              {a.amountField && (
+                <input
+                  data-testid={`amount-${a.amountField}`}
+                  inputMode="decimal"
+                  placeholder="25.00 USDC"
+                  value={a.amountField === 'expense' ? expenseAmt : fundAmt}
+                  onChange={(e) =>
+                    a.amountField === 'expense' ? setExpenseAmt(e.target.value) : setFundAmt(e.target.value)
+                  }
+                  className="rounded-xl border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm text-neutral-100"
+                />
+              )}
+            </div>
+          );
+        })}
+      </section>
+
+      {intent && (
+        <ConfirmPreview
+          summary={intentSummary(intent)}
+          onConfirm={() => void signAndTrack(intent)}
+          onCancel={() => { setIntent(null); setTxState('sign cancelled — nothing was sent'); }}
+        />
+      )}
+
+      {lifecycle.isTracking && (
+        <p role="status" data-testid="lifecycle-stage" className="rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-2 text-center text-xs text-neutral-300">
+          {stageCaption(lifecycle.snapshot)}
+        </p>
+      )}
+      {lifecycle.stage === 'failed' && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-700/50 bg-red-950/30 px-3 py-2">
+          <p role="status" data-testid="lifecycle-stuck" className="break-all text-xs text-red-300">
+            {stuckMessage(lifecycle.snapshot)}
+          </p>
+          <button type="button" onClick={lifecycle.retry} className="rounded-lg border border-red-600 px-3 py-1 text-xs text-red-200">
+            Retry tracking
+          </button>
+        </div>
+      )}
       {txState && (
         <p role="status" data-testid="bill-tx-state" className="rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-2 text-center text-xs text-neutral-300">
           {txState}

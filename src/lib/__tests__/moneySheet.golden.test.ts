@@ -175,7 +175,7 @@ describe('APP-2 source scan — no shipped write site bypasses the entrypoint ga
     }
   });
 
-  it('every sendAction target arg is an ActionSpec .to or TANDA.factory', () => {
+  it('every sendAction carries an ops array (or the batch builder) — never a clone', () => {
     const sites = callBlocks(TANDABILL, 'sendAction(')
       // the definition itself has no string-literal first arg — drop it
       .filter((c) => !c.startsWith('sendAction = '));
@@ -183,15 +183,20 @@ describe('APP-2 source scan — no shipped write site bypasses the entrypoint ga
     for (const c of sites) {
       const args = argList(c);
       const target = args[1];
+      // S29B-3-FIX (P1): sendAction ships Ops — a [spec] array (single leg) or
+      // fundEscrowBatch(...) (3-leg batch). Every op .to is factory/USDC/
+      // PERMIT2 by encoder construction (tab3Encoders.golden pins the bytes).
       expect(
-        target === 'TANDA.factory' || /\.to$/.test(target),
-        `sendAction target: ${target}`,
+        /^\[.+\]$/.test(target) ||
+          /^fundEscrowBatch\(/.test(target) ||
+          target === 'TANDA.factory',
+        `sendAction ops arg: ${target}`,
       ).toBe(true);
     }
   });
 
   it('MiniKit.sendTransaction blocks only ever name sanctioned targets', () => {
-    const ALLOWED = new Set(['TANDA.factory', 'p.to', 'to']);
+    const ALLOWED = new Set(['TANDA.factory', 'p.to', 'to', 'o.to']);
     for (const src of [TANDABILL, SWEEP]) {
       for (const block of callBlocks(src, 'MiniKit.sendTransaction(')) {
         for (const m of block.matchAll(/\bto:\s*([A-Za-z0-9_.]+)/g)) {
@@ -216,11 +221,19 @@ describe('APP-2 source scan — no shipped write site bypasses the entrypoint ga
     for (const c of calls) expect(c).toContain('TANDA.factory');
   });
 
-  it('the chained fund lane re-enters sendAction via the wrapped fundEscrow spec', () => {
-    // approve mines -> fundEscrow must go through billAction + sendAction,
-    // the same sheet path as every other leg (two userOps, one per leg).
+  it('the fund lane ships the 3-leg Permit2 batch in ONE sheet (PR #236 doctrine)', () => {
+    // S29B-3-FIX (P1): legacy two-op approve chain RETIRED. doFund builds
+    // fundEscrowBatch(billAddr, amt) and ships all three legs through the
+    // same sendAction -> ConfirmPreview -> MiniKit choke point.
     expect(TANDABILL).toMatch(
-      /billAction\(\s*billAddr,\s*TANDA\.factory,\s*"fundEscrow"[\s\S]{0,80}sendAction\(\s*"fundEscrow"/,
+      /sendAction\(\s*"fundEscrow",\s*fundEscrowBatch\(\s*billAddr,\s*amt\s*\)/,
     );
+    expect(TANDABILL).not.toMatch(/pendingFund/);
+    expect(TANDABILL).not.toMatch(/usdcApprove\(/);
+  });
+
+  it('registerSeat burn is impl-surface gated (selector not live pre-#182)', () => {
+    expect(TANDABILL).toMatch(/burnSurface === "ready"/);
+    expect(TANDABILL).toMatch(/registerSeatSurface\(\)/);
   });
 });

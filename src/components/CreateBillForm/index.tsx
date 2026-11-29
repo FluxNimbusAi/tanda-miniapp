@@ -100,12 +100,14 @@ export function CreateBillForm() {
     }
   }, [created, amount, amountOk]);
 
+
   async function submit() {
     if (!ready || !resolved?.address) return;
     setWalletUnreachable(false);
     reset();
     const tx = createBillData(resolved.address as Address);
     const r = await sendOps([tx]);
+    if (r.ok && r.hash) lifecycle.track(r.hash); // S29B-3 census: create sign rides the golden lifecycle
     if (r.ok && r.hash) { track(r.hash); return; }
     // S29B-4 rank 11: a user cancel, a wrong chain, a daily cap or a dry
     // wallet are DECISIONS/FACTS, not a generic collapse — show the honest

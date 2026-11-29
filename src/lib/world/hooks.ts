@@ -77,6 +77,41 @@ export function createBillData(payee: Address, seats: Address[] = [payee]): Writ
 }
 
 /**
+ * S29B-3-FIX (P0-1): the LIVE 4801 write surface, source-verdict signatures.
+ * The pre-fix BillScreen hand-rolled addExpense(string)/confirmSettlement()/
+ * executeSettlement()/claimPayout() — selectors that exist in NO contract version,
+ * so every Tab-3 action reverted on-chain while the UI claimed 'sent'. These keys
+ * are the only names Tab 3 may encode; tab3Encoders.golden pins each against
+ * src/abi/TandaBillV2.json AND the pinned live-selector hexes.
+ * NOTE: registerSeat(bytes32,address,bytes) is deliberately ABSENT — it is
+ * post-0e3966dc9 (#182) and not live on 4801 (impl keccak 3683cfe0). Burn lanes
+ * gate through src/lib/implSurface.ts instead.
+ */
+export const LIVE_SIGS = {
+  addExpense: "addExpense(uint256)",
+  initiateSettlement: "initiateSettlement()",
+  confirmSettlement: "confirmSettlement(uint256)",
+  executeSettlement: "executeSettlement(uint256)",
+  claimSettlement: "claimSettlement(uint256)",
+  refundSettlement: "refundSettlement(uint256)",
+  fundEscrowFromPermit2: "fundEscrowFromPermit2(uint256)",
+} as const;
+
+export type LiveFn = keyof typeof LIVE_SIGS;
+
+/** Tab-3 bill action: factory.callBill(bill, fn(settlementId|amount)) through the
+ *  ONE allowlisted forwarder. settlementId/amount is REQUIRED for uint256-arg fns
+ *  (live ABI); initiateSettlement takes none. */
+export function billActionData(bill: Address, fn: LiveFn, arg?: bigint): WriteOp {
+  const sig = LIVE_SIGS[fn];
+  const takesArg = sig.includes("(uint256)");
+  if (takesArg && arg === undefined) {
+    throw new RangeError(`${fn} requires a uint256 argument on the live ABI`);
+  }
+  return callBillData(bill, inner(sig, takesArg ? uintArg(arg as bigint) : ""));
+}
+
+/**
  * Fund legs PERMIT2 batch — ENGINE-102 corrected shape (fork-proven @
  * proofs/ENGINE101_FORK_REHEARSAL_20261129.json; the #108 two-leg doc-comment was WRONG:
  * Permit2.transferFrom consumes its OWN internal allowance [payer][token][spender=bill],
@@ -97,6 +132,13 @@ export function fundEscrowBatch(
   amount: bigint,
   opts: { skipTokenApprove?: boolean; expiration?: number } = {},
 ): WriteOp[] {
+  // S29B-3-FIX (P0-1): a zero-amount fund batch is ALWAYS a bug — Permit2 leg 2
+  // grants nothing and fundEscrowFromPermit2(0) reverts EscrowEmpty. The pre-fix
+  // BillScreen shipped fundEscrowBatch(bill, BigInt(0)) with no amount input
+  // Tab-3-wide: 'fund sent 0x…' while funding zero. Fail loudly, never silently.
+  if (amount <= BigInt(0)) {
+    throw new RangeError("fund amount must be > 0 (6-decimal USDC units)");
+  }
   if (amount > MAX_UINT160) {
     throw new RangeError("fund amount exceeds uint160 Permit2 bound (V2 L325 Permit2AmountTooLarge)");
   }
