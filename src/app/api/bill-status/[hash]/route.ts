@@ -16,10 +16,30 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 import { NextRequest, NextResponse } from 'next/server';
+import { DEPLOY_STATE } from '@/config/deployState';
+import { billCreatedFromReceipt, fetchTransactionReceipt } from '@/lib/chainBillCreated';
 
 const INDEXER = (
   process.env.BILL_INDEX_URL ?? 'http://127.0.0.1:8096'
 ).replace(/\/+$/, '');
+
+// S-29B-2 D3 — serverless chain rung: on Vercel BILL_INDEX_URL is absent and
+// lane 1 always says 'absent', so the /create poll could never land the real
+// bill address. When the relayer already handed us the tx (?tx=), read the
+// BillCreated event straight from the receipt — same vocabulary the client
+// normalizer speaks, never an invented success.
+const RPC =
+  process.env.WORLDCHAIN_RPC_URL ??
+  'https://worldchain-sepolia.g.alchemy.com/public';
+
+async function chainRung(tx: string) {
+  try {
+    const receipt = await fetchTransactionReceipt(RPC, tx);
+    return billCreatedFromReceipt(receipt, DEPLOY_STATE.factory);
+  } catch {
+    return null; // rpc unreachable -> fall back to the absent honest answer
+  }
+}
 
 const HEX64 = /^0x[0-9a-fA-F]{64}$/;
 const ADDR_RE = /^0x[a-fA-F0-9]{40}$/;
@@ -97,6 +117,16 @@ export async function GET(
     });
     const body = (await res.json().catch(() => null)) as IndexerRow | null;
     if (!res.ok || body === null) {
+      if (HEX64.test(tx)) {
+        const rung = await chainRung(tx);
+        if (rung)
+          return NextResponse.json({
+            user_op_hash: h,
+            tx_hash: tx,
+            ...rung,
+            via: 'chain_receipt',
+          });
+      }
       return NextResponse.json(
         { user_op_hash: h, status: 'absent', indexed: false },
         { status: 200 },
@@ -104,8 +134,28 @@ export async function GET(
     }
     const out: IndexerRow = { ...body, user_op_hash: h };
     if (!out.status) out.status = 'pending';
+    if (out.status === 'absent' && HEX64.test(tx)) {
+      const rung = await chainRung(tx);
+      if (rung)
+        return NextResponse.json({
+          ...out,
+          tx_hash: tx,
+          ...rung,
+          via: 'chain_receipt',
+        });
+    }
     return NextResponse.json(out);
   } catch (e) {
+    if (HEX64.test(tx)) {
+      const rung = await chainRung(tx);
+      if (rung)
+        return NextResponse.json({
+          user_op_hash: h,
+          tx_hash: tx,
+          ...rung,
+          via: 'chain_receipt',
+        });
+    }
     return NextResponse.json(
       {
         user_op_hash: h,

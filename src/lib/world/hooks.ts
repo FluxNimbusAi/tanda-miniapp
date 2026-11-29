@@ -58,11 +58,20 @@ export function callBillData(bill: Address, innerCalldata: string): WriteOp {
   };
 }
 
-/** createBill(payee, seats[]) — direct factory call (bill clone deploy is factory-side). */
-export function createBillData(payee: Address): WriteOp {
+/**
+ * createBill(token, seats[]) — direct factory call (bill clone deploy is
+ * factory-side). S-29B-2 rank-5 fix: the ABI (src/abi/TandaBillFactory.json)
+ * is createBill(address token, address[] seats) — the FIRST arg is the escrow
+ * TOKEN, not the payee. The pre-fix body passed the payee as token, so every
+ * /create bill deployed with an EOA as its escrow token and all later
+ * funding/claim legs were invalid (two classes of bill in production).
+ * Canonical token = USDC from the deployState SSOT; payee enters as seat 0,
+ * identical to the TandaBill home path (encodeFunctionData [usdc, seatsList]).
+ */
+export function createBillData(payee: Address, seats: Address[] = [payee]): WriteOp {
   return {
     to: FACTORY,
-    data: `${toFunctionSelector("createBill(address,address[])")}${addrArg(payee)}${addrArrayArg([payee])}` as `0x${string}`,
+    data: `${toFunctionSelector("createBill(address,address[])")}${addrArg(USDC)}${addrArrayArg(seats)}` as `0x${string}`,
   };
 }
 
@@ -107,18 +116,24 @@ export function writeHook(bill: Address, sig: string, encodedArgs = ""): WriteOp
   return callBillData(bill, inner(sig, encodedArgs));
 }
 
-/** MiniKit 2.0: { chainId, transactions: [...] } -> { executedWith, data: { status, txHash? } }.
- *  Field names read from the installed d.ts (no guessing); userOpHash polling lives with the
- *  receipt hook, not here — sendOps resolves when the command itself resolves. */
+/** MiniKit 2.0.3: MiniKit.sendTransaction({chainId, transactions}) resolves to
+ *  { executedWith, data: { status, userOpHash?, ...code } } — the relayer
+ *  receipt field is userOpHash. There is NO txHash on this command (S-29B-2 rank-6 fix:
+ *  reading txHash/transactionHash returned undefined, so every caller got
+ *  ok:true with an untrackable hash — silent false-success). txHash arrives
+ *  later, from the relayer STATUS poll, not the command result.
+ *  Fail-closed: success requires a non-empty userOpHash; any other shape is
+ *  { ok:false } so the UI never ships the user down a dead poll.
+ *  userOpHash polling lives with useUserOpStatus, not here. */
 export async function sendOps(ops: WriteOp[], chainId = DEPLOY_STATE.chainId): Promise<{ ok: boolean; hash?: string }> {
   try {
     const res = await MiniKit.sendTransaction({
       chainId,
       transactions: ops.map((o) => ({ to: o.to as Address, data: o.data as `0x${string}` })),
     });
-    const data = (res as { data?: { status?: string; txHash?: string; transactionHash?: string } })?.data;
-    if (!data || data.status === "failed") return { ok: false };
-    return { ok: true, hash: data.txHash ?? data.transactionHash };
+    const data = (res as { data?: { status?: string; userOpHash?: string } })?.data;
+    if (!data || data.status !== "success" || !data.userOpHash) return { ok: false };
+    return { ok: true, hash: data.userOpHash };
   } catch {
     return { ok: false };
   }
