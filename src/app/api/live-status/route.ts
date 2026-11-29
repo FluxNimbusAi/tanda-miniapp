@@ -15,6 +15,7 @@
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
+import { keccak256, toBytes } from 'viem';
 import { NextResponse } from 'next/server';
 
 const INDEXER = (process.env.BILL_INDEX_URL ?? 'http://127.0.0.1:8096').replace(
@@ -26,6 +27,64 @@ const INDEXER = (process.env.BILL_INDEX_URL ?? 'http://127.0.0.1:8096').replace(
 // only ONE rung: the Explorer browser snapshot covers cold instances. Never a
 // standalone freshness claim — every replay is tagged + timestamped.
 let lkg: { body: Record<string, unknown>; asOf: number } | null = null;
+
+// AUDIENCE-1 RUNG (t_3db7e863 / card P0): indexer unreachable AND warm cache
+// cold — the state every fresh Vercel instance serves to public visitors —
+// read the chain DIRECTLY from the public 4801 RPC. The chain IS the public
+// read layer: no tunnel, no hosted index required. Only fields this lane can
+// prove honestly are filled (chain_id + bills in the queried window); the rest
+// render '—' per the existing degraded contract. 6s abort cap; any RPC failure
+// falls through to the old honest 'offline' shape — degrade, never error.
+const RPC = process.env.WORLDCHAIN_RPC_URL ?? 'https://worldchain-sepolia.g.alchemy.com/public';
+const CHAIN_FACTORY = '0x010872d47bd7bb001037577a15d090556bfd24c3';
+const BILL_CREATED_TOPIC = keccak256(toBytes('BillCreated(address,address,address,uint256)'));
+const CHAIN_WINDOW_BLOCKS = BigInt(10000); // ~3.5d at 30s blocks — inside public-RPC getLogs caps (string ctor: no bigint literals, ENGINE-97)
+
+async function chainResponse(deadNote: Record<string, unknown>): Promise<Response | null> {
+  try {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 6000);
+    const rpc = async (method: string, params: unknown[]): Promise<unknown> => {
+      const r = (await (
+        await fetch(RPC, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+          signal: ctl.signal,
+        })
+      ).json()) as { result?: unknown };
+      return r.result ?? null;
+    };
+    const tipHex = (await rpc('eth_blockNumber', [])) as string | null;
+    if (typeof tipHex !== 'string') { clearTimeout(timer); return null; }
+    const tip = BigInt(tipHex);
+    const from = tip > CHAIN_WINDOW_BLOCKS ? tip - CHAIN_WINDOW_BLOCKS : BigInt(0);
+    const logsRes = await rpc('eth_getLogs', [
+      {
+        address: CHAIN_FACTORY,
+        fromBlock: '0x' + from.toString(16),
+        toBlock: '0x' + tip.toString(16),
+        topics: [BILL_CREATED_TOPIC],
+      },
+    ]);
+    clearTimeout(timer);
+    const count = Array.isArray(logsRes) ? logsRes.length : undefined;
+    return NextResponse.json(
+      {
+        indexed: true,
+        source: 'chain' as const,
+        chain_id: 4801,
+        bills_indexed: count,
+        as_of: Math.floor(Date.now() / 1000),
+        note: 'indexer unreachable; direct public-RPC chain read (last ~10k blocks)',
+      },
+      { status: 200 },
+    );
+  } catch {
+    void deadNote;
+    return null;
+  }
+}
 
 function cachedResponse(good: { body: Record<string, unknown>; asOf: number }) {
   return NextResponse.json(
@@ -47,7 +106,9 @@ export async function GET() {
     const res = await fetch(`${INDEXER}/health`, { cache: 'no-store' });
     if (!res.ok) {
       const dead = { indexed: false, note: `indexer http ${res.status}` };
-      return lkg ? cachedResponse(lkg) : NextResponse.json(dead, { status: 200 });
+      if (lkg) return cachedResponse(lkg);
+      const chain = await chainResponse(dead);
+      return chain ?? NextResponse.json(dead, { status: 200 });
     }
     const body = (await res.json()) as Record<string, unknown>;
     const indexed = body.status === 'ok';
@@ -66,6 +127,8 @@ export async function GET() {
       indexed: false,
       note: 'indexer unavailable: ' + (e as Error).message.slice(0, 80),
     };
-    return lkg ? cachedResponse(lkg) : NextResponse.json(dead, { status: 200 });
+    if (lkg) return cachedResponse(lkg);
+    const chain = await chainResponse(dead);
+    return chain ?? NextResponse.json(dead, { status: 200 });
   }
 }
