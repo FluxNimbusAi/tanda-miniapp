@@ -81,6 +81,11 @@ export function BillScreen({ billId }: { billId: string }) {
         ))}
       </section>
 
+      {txState && (
+        <p role="status" data-testid="bill-tx-state" className="rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-2 text-center text-xs text-neutral-300">
+          {txState}
+        </p>
+      )}
       <p data-testid="bill-safety-line" className="text-center text-[0.7rem] text-neutral-600">
         Every action sends to the allowlisted TandaBill factory — never to a raw contract address.
       </p>

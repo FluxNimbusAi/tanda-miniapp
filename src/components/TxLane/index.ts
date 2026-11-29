@@ -5,7 +5,7 @@
 // which is what keeps World App's fixed-address allowlist valid.
 // When Flux's src/lib/world hooks graduate from skeleton to shipped, this file
 // becomes a thin re-export of his — call sites stay identical.
-import { encodeAbiParameters, toFunctionSelector, type Address } from "viem";
+import { toFunctionSelector, type Address } from "viem";
 import { MiniKit } from "@worldcoin/minikit-js";
 
 export const FACTORY = "0x010872d47bd7bb001037577a15d090556bfd24c3" as Address;

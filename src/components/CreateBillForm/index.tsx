@@ -6,8 +6,7 @@
 // real; the tx leg posts to the same route the hook will occupy and degrades to
 // an honest "engine connecting" state instead of a fake success.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { MiniKit } from '@worldcoin/minikit-js';
-import { FACTORY, createBillData, sendOps } from '@/components/TxLane';
+import { createBillData, sendOps } from '@/components/TxLane';
 
 const ADDR_RE = /^0x[0-9a-fA-F]{40}$/;
 const NAME_RE = /^@?[a-z0-9_]{3,30}$/i;
@@ -32,7 +31,8 @@ export function CreateBillForm() {
     timer.current = setTimeout(async () => {
       try {
         const u = payee.replace(/^@/, '');
-        const r: any = await fetch(`/api/v2/user?username=${encodeURIComponent(u)}`).then((x) => (x.ok ? x.json() : null));
+        const r = await fetch(`/api/v2/user?username=${encodeURIComponent(u)}`).then((x) => (x.ok ? x.json() : null)) as
+          { address?: string; users?: { identity_address?: string }[]; result?: { address?: string } } | null;
         const addr = r?.address ?? r?.users?.[0]?.identity_address ?? r?.result?.address ?? null;
         setResolved(addr ? { kind: 'username', address: addr, username: u } : null);
       } catch { setResolved(null); } finally { setResolving(false); }
