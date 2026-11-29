@@ -11,6 +11,10 @@ export default function CreatePage() {
         <TopBar title="Create" />
       </Page.Header>
       <Page.Main className="flex flex-col gap-4 mb-20 px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] overscroll-none" data-testid="tab-create">
+        <p className="text-sm text-slate-400" data-testid="create-explainer">
+          Creates the escrow contract; you fund it in the next step —
+          nobody can ghost the payout.
+        </p>
         <CreateBillForm />
       </Page.Main>
     </Page>

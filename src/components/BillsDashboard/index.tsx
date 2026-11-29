@@ -103,7 +103,9 @@ export function BillsDashboard({ address }: { address: string | null }) {
         data-testid="bills-empty"
         className="rounded-2xl border border-line bg-surface p-4"
       >
-        <p className="text-body font-medium text-foreground">No bills yet</p>
+        <p className="text-body font-medium text-foreground">
+          No bills yet — create your first
+        </p>
         <p className="mt-1 text-label text-slate-500">
           {failed
             ? "Live trail unreachable right now — it will appear here as soon as the indexer catches the chain."
@@ -114,7 +116,7 @@ export function BillsDashboard({ address }: { address: string | null }) {
           data-testid="bills-empty-cta"
           className="mt-3 inline-flex min-h-[44px] items-center rounded-xl bg-rose-500 px-4 py-2 text-body font-semibold text-white hover:bg-rose-600"
         >
-          Create a bill →
+          Create your first →
         </a>
       </div>
     );
