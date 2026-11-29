@@ -18,6 +18,9 @@ export const DEPLOY_STATE = {
   implRuntimeBytes: 9817,
   sourceMainSha: '0e3966dc9ba5f3f9c71107684645b7586826b50e',
   usdc: '0x66145f38cBAC35Ca6F1Dfb4914dF98F1614aeA88' as Address,
+  // Permit2 canonical CREATE2 deployment — live-verified 2026-11-29 on 4801
+  // (eth_getCode(worldchain-sepolia.g.alchemy.com/public) returned runtime bytecode).
+  permit2: '0x000000000022D473030F116dDEE9F6B43aC78BA3' as Address,
   provenance:
     'FluxNimbusAi/tanda docs/DEPLOY_STATE.json + proofs/DEPLOY_RECEIPT_V3_HARDENED_20261121.json',
 } as const;
