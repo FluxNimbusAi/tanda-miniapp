@@ -38,6 +38,9 @@ type FeedBody = {
 
 // --- fixtures -------------------------------------------------------------
 const dir = mkdtempSync(path.join(tmpdir(), 'tanda-seat-'));
+// ENGINE-97 (t_b9632c0f): getRoute()/getProxied mutate TANDA_INDEX_DB;
+// restore in afterAll so a recycled worker cannot leak temp fixtures.
+const ORIG_DB_ENV = process.env.TANDA_INDEX_DB;
 const LIVE_DB = path.join(dir, 'live.db');
 const NOTABLE_DB = path.join(dir, 'no_table.db');
 const MISSING_DB = path.join(dir, 'does-not-exist.db');
@@ -63,7 +66,12 @@ const MISSING_DB = path.join(dir, 'does-not-exist.db');
   db.close();
 }
 
-afterAll(() => rmSync(dir, { recursive: true, force: true }));
+afterAll(() => {
+  rmSync(dir, { recursive: true, force: true });
+  if (ORIG_DB_ENV === undefined) delete process.env.TANDA_INDEX_DB;
+  else process.env.TANDA_INDEX_DB = ORIG_DB_ENV;
+  delete process.env.BILL_INDEX_URL;
+});
 
 /** Fresh route module instance per call (DEFAULT_DB is a module-load-time
  *  const), pointed at `dbFile` via TANDA_INDEX_DB, then GET `query`. */
