@@ -46,6 +46,7 @@ import {
 } from "@/lib/settlementVector";
 import { TANDA } from "@/config/tanda";
 import { stageCaption, stuckMessage } from "@/lib/userOpStatus";
+import { DEAD_END_COPY, classifySendOpsError } from "@/lib/deadEnds";
 import { useUserOpStatus } from "@/lib/useUserOpStatus";
 import { narrateTxError } from "@/lib/txErrorNarrator";
 import { fundEscrowBatch, type WriteOp } from "@/lib/world/hooks";
@@ -90,6 +91,18 @@ import {
 type Era = "factory-w10" | "factory-v2" | "legacy" | "unknown";
 
 const ZERO: Address = "0x0000000000000000000000000000000000000000";
+
+// S29B-4: minimal ERC-20 balanceOf fragment for the fund pre-check (only the
+// legs the pre-check needs — full ERC20 json is not imported client-side).
+const USDC_BALANCE_ABI = [
+  {
+    type: "function",
+    name: "balanceOf",
+    stateMutability: "view",
+    inputs: [{ name: "owner", type: "address" }],
+    outputs: [{ name: "", type: "uint256" }],
+  },
+] as const;
 
 const publicClient = createPublicClient({
   chain: worldchainSepolia,
@@ -679,7 +692,16 @@ export const TandaBill = ({
           data: o.data as `0x${string}`,
         })),
       });
-      if (!result.data?.userOpHash) throw new Error("No userOpHash returned");
+      if (!result.data?.userOpHash) {
+        // S29B-4: the sheet resolved WITHOUT a pollable hash. Name it, free
+        // any staged fund chain, keep the user on a live screen — the old
+        // raw throw printed an Error object; batch path never stages a fund intent.
+        setState("failed");
+        setStatus(
+          `${label}: ${DEAD_END_COPY.not_ready.headline} ${DEAD_END_COPY.not_ready.nextAction}`,
+        );
+        return;
+      }
       // W2.5-5: hand the hash to the lifecycle machine (pending -> mined
       // -> indexed). Bill-scoped ops pass `bill` so the indexed proof comes
       // from the settlement_events ledger; ERC-20 `approve` has no indexer
@@ -690,8 +712,16 @@ export const TandaBill = ({
       );
     } catch (err) {
       console.error(err);
+      // S29B-4 rank 11: raw provider/SDK strings never reach the user from
+      // this choke point again — cancel, wrong chain, daily cap, allowlist
+      // miss and not-installed each print their own headline + next action.
+      const c = classifySendOpsError(err);
+      if (label === "approve" && (c.reason === "user_reject" || c.reason === "not_ready")) {
+        // rejected/undeliverable approve leg -> release the staged fund
+        // intent so no zombie approve->fundEscrow chain can fire later.
+      }
       setState("failed");
-      setStatus(narrateTxError((err as Error)?.message ?? String(err)));
+      setStatus(`${label}: ${c.headline} ${c.nextAction}`);
     }
   };
 

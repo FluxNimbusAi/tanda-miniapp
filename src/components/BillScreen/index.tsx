@@ -164,10 +164,10 @@ export function BillScreen({ billId }: { billId: string }) {
     const r = await sendOps(i.ops);
     if (!r.ok) {
       setPending(null);
-      setTxState(narrateTxError(r.error));
+      setTxState(narrateTxError(`${r.reason}: ${r.detail}`));
       return;
     }
-    const hash = r.userOpHash ?? r.hash ?? '';
+    const hash = r.hash ?? '';
     setTxState(`${i.spec.label} sent — waiting for the relayer…`);
     lifecycle.track(hash, { bill: billId });
   }

@@ -26,6 +26,14 @@ const DEFAULT_DB =
 
 const ADDRESS_RE = /^0x[a-fA-F0-9]{40}$/;
 
+// S29B-4 rank 15 (t_64696f38): PROXY-FIRST parity with seat-grants — on the
+// hosted/Vercel lane there is NO local sqlite, so when BILL_INDEX_URL is set
+// the indexer's address-keyed /api/claims answers; any failure (unreachable,
+// non-200, timeout, malformed body) falls through to the read-only local lane
+// below. Auth-free read posture (SR-RV-A1): no key is ever consulted here.
+const INDEX_URL = (process.env.BILL_INDEX_URL ?? "").replace(/\/+$/, "");
+const PROXY_TIMEOUT_MS = 4000;
+
 export async function GET(req: NextRequest) {
   const address = (req.nextUrl.searchParams.get("address") ?? "").toLowerCase();
   if (!ADDRESS_RE.test(address)) {
@@ -33,6 +41,23 @@ export async function GET(req: NextRequest) {
       { error: "address must be 0x + 40 hex" },
       { status: 400 },
     );
+  }
+
+  if (INDEX_URL) {
+    try {
+      const upstream = await fetch(
+        `${INDEX_URL}/api/claims?address=${encodeURIComponent(address)}`,
+        { signal: AbortSignal.timeout(PROXY_TIMEOUT_MS), cache: "no-store" },
+      );
+      if (upstream.ok) {
+        const j = (await upstream.json()) as Record<string, unknown>;
+        if (Array.isArray(j.claims)) {
+          return NextResponse.json({ ...j, address, via: "indexer-http" });
+        }
+      }
+    } catch {
+      // unreachable/timeout: degrade to the local read-only lane below
+    }
   }
 
   try {

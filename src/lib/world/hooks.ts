@@ -8,6 +8,7 @@
 import { toFunctionSelector, type Address } from "viem";
 import { MiniKit } from "@worldcoin/minikit-js";
 import { DEPLOY_STATE } from "@/config/deployState";
+import { classifySendOpsError, type OpsFailReason } from "@/lib/deadEnds";
 
 // Pins consumed from the deployState SSOT (issue #100 consolidation law + t_daacbe13
 // Option A): the web3 surface imports coordinates, never defines them.
@@ -59,13 +60,14 @@ export function callBillData(bill: Address, innerCalldata: string): WriteOp {
 }
 
 /**
- * createBill(token, seats[]) — direct factory call (bill clone deploy is factory-side).
- * S29B-3-FIX (P0-2): Factory L32 is createBill(IERC20 token, address[] seats) — the
- * FIRST slot is the settlement token, NOT the payee. The pre-fix encoder padded the
- * payee EOA into the IERC20 slot, so every app-minted bill carried token=EOA and all
- * fund legs reverted forever. Canonical token is USDC on 4801 (DEPLOY_STATE pin);
- * seats defaults to [payee] (the counterparty is the initial roster member).
- * tab3Encoders.golden pins slot order byte-exact vs src/abi + viem re-encode.
+ * createBill(token, seats[]) — direct factory call (bill clone deploy is
+ * factory-side). S-29B-2 rank-5 fix: the ABI (src/abi/TandaBillFactory.json)
+ * is createBill(address token, address[] seats) — the FIRST arg is the escrow
+ * TOKEN, not the payee. The pre-fix body passed the payee as token, so every
+ * /create bill deployed with an EOA as its escrow token and all later
+ * funding/claim legs were invalid (two classes of bill in production).
+ * Canonical token = USDC from the deployState SSOT; payee enters as seat 0,
+ * identical to the TandaBill home path (encodeFunctionData [usdc, seatsList]).
  */
 export function createBillData(payee: Address, seats: Address[] = [payee]): WriteOp {
   return {
@@ -157,29 +159,46 @@ export function writeHook(bill: Address, sig: string, encodedArgs = ""): WriteOp
   return callBillData(bill, inner(sig, encodedArgs));
 }
 
-/** MiniKit 2.0: { chainId, transactions: [...] } -> { executedWith, data: { status, txHash?, userOpHash? } }.
- *  S29B-3-FIX (P0-3/P0-4): the pre-fix version (a) preferred txHash over userOpHash —
- *  the receipt poller keys on the USEROP hash, so the pre-fix callers had nothing
- *  pollable even if they had tried; (b) swallowed every throw into bare {ok:false},
- *  erasing the revert reason before any error UX could narrate it. Now: hash priority
- *  userOpHash -> txHash -> transactionHash, plus `error` carrying the caught reason.
- *  userOpHash polling itself lives with the receipt hook (useUserOpStatus), not here —
- *  sendOps resolves when the command itself resolves. */
-export type SendOpsResult = { ok: boolean; hash?: string; userOpHash?: string; error?: string };
+/** MiniKit 2.0.3: { chainId, transactions } -> { executedWith, data: { userOpHash,
+ *  status: 'success', from, timestamp } }; every failure THROWS a
+ *  SendTransactionError with one of 13 codes (read from the installed build,
+ *  chunk-AH3WTRZY.js). S29B-4 (t_64696f38) rank 11: the outcome is STRUCTURED —
+ *  user cancel / wrong network / daily limit / allowlist miss each carry their
+ *  own reason instead of collapsing into one boolean — and the pollable
+ *  userOpHash is RETURNED (the old txHash field does not exist in the v2
+ *  payload, so this function previously could never hand callers anything
+ *  trackable; the rank-6 shape fix is folded in because recovery without a
+ *  hash is impossible). Receipt polling lives with useUserOpStatus, not here. */
+export type OpsResult =
+  | { ok: true; hash?: string }
+  | { ok: false; reason: OpsFailReason; detail: string };
 
-export async function sendOps(ops: WriteOp[], chainId = DEPLOY_STATE.chainId): Promise<SendOpsResult> {
+export async function sendOps(
+  ops: WriteOp[],
+  chainId = DEPLOY_STATE.chainId,
+): Promise<OpsResult> {
   try {
     const res = await MiniKit.sendTransaction({
       chainId,
       transactions: ops.map((o) => ({ to: o.to as Address, data: o.data as `0x${string}` })),
     });
-    const data = (res as { data?: { status?: string; txHash?: string; transactionHash?: string; userOpHash?: string } })?.data;
-    if (!data || data.status === "failed") {
-      return { ok: false, error: data ? `status: failed` : `no sendTransaction data (executedWith: ${String((res as { executedWith?: string })?.executedWith ?? "none")})` };
-    }
-    const userOpHash = data.userOpHash;
-    return { ok: true, userOpHash, hash: userOpHash ?? data.txHash ?? data.transactionHash };
+    const data = (res as {
+      data?: { status?: string; userOpHash?: string };
+    })?.data;
+    if (!data)
+      return { ok: false, reason: "not_ready", detail: "MiniKit answered with no result payload" };
+    if (data.status && data.status !== "success")
+      return { ok: false, reason: "failed", detail: `MiniKit status=${data.status}` };
+    // rank-6 fail-closed (t_64696f38 CI reds @97b6457): the ONLY trackable
+    // success in the MiniKit 2.0.3 payload is userOpHash — legacy txHash/
+    // transactionHash fields do not exist there, so accepting them as success
+    // hands callers an id useUserOpStatus can never poll. Untrackable success
+    // is NOT success.
+    if (!data.userOpHash)
+      return { ok: false, reason: "not_ready", detail: "success payload carried no userOpHash" };
+    return { ok: true, hash: data.userOpHash };
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : String(err) };
+    const c = classifySendOpsError(err);
+    return { ok: false, reason: c.reason, detail: c.detail || c.code };
   }
 }

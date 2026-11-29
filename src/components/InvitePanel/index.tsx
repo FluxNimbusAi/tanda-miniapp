@@ -64,10 +64,15 @@ export const InvitePanel = ({
     // KAIZEN-1 (H1): the shared link carries the deal context - inviter
     // handle, escrow amount, safe internal redirect - so the invitee lands
     // already knowing who/what, before any indexer round-trip.
+    // S-29B-2 (D6): invites land on /bills/[id] — the in-app detail route,
+    // public-renderable (protected layout redirect is inert) so a signed-out
+    // recipient keeps the deep link, and walletAuth now returns them there
+    // after mid-invite sign-in.
     url = buildBillInviteUrl(bill, appId, {
       who: ownerUsername,
       amount: usdc,
-      redirect: billInvitePath(bill),
+      route: "bills",
+      redirect: billInvitePath(bill, { route: "bills" }),
     });
   } catch (e) {
     buildError = (e as Error).message;

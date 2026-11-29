@@ -38,6 +38,12 @@ export type InviteParams = {
   who?: string;
   /** in-app return path; must pass safeRedirect */
   redirect?: string;
+  /** S-29B-2 (D6): landing route selector. "bills" targets the in-app
+   *  /bills/[id] detail route (public-renderable — the protected layout's
+   *  redirect is inert — so a signed-out recipient keeps the deep link);
+   *  omitted/"bill" keeps the W2.5-4 /bill/{address} public page, making
+   *  every legacy golden byte-identical. */
+  route?: "bill" | "bills";
 };
 
 /** USDC shape gate: bounded plain decimal - no exponent, no sign, no
@@ -83,7 +89,10 @@ export function safeRedirect(raw: unknown): raw is string {
 export function billInvitePath(bill: Address, opts?: InviteParams): string {
   if (!isAddress(bill))
     throw new RangeError(`invite: not a valid bill address: ${bill}`);
-  const base = `/bill/${getAddress(bill)}`;
+  const base =
+    opts?.route === "bills"
+      ? `/bills/${getAddress(bill)}`
+      : `/bill/${getAddress(bill)}`;
   if (!opts) return base;
   const q: string[] = [];
   if (typeof opts.amount === "string" && AMOUNT_RE.test(opts.amount))

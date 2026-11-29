@@ -37,6 +37,29 @@ describe("inviteLink golden wire", () => {
     );
   });
 
+  it("S-29B-2 route:\"bills\" lands on the in-app detail route", () => {
+    expect(billInvitePath(VITALIK_LOWER as `0x${string}`, { route: "bills" })).toBe(
+      `/bills/${VITALIK_EIP55}`,
+    );
+    // default stays byte-identical to W2.5-4 (legacy invite goldens)
+    expect(billInvitePath(VITALIK_LOWER as `0x${string}`, { route: "bill" })).toBe(
+      `/bill/${VITALIK_EIP55}`,
+    );
+    const url = buildBillInviteUrl(VITALIK_LOWER as `0x${string}`, APP_ID, {
+      route: "bills",
+      amount: "25",
+      who: "walters",
+      redirect: billInvitePath(VITALIK_LOWER as `0x${string}`, { route: "bills" }),
+    });
+    const path = new URL(url).searchParams.get("path") ?? ""; // get() is ONE decode layer
+    expect(path).toBe(
+      `/bills/${VITALIK_EIP55}?amount=25&who=%40walters&redirect=%2Fbills%2F${VITALIK_EIP55}`,
+    );
+    // redirect leg decodes back to the internal /bills path (safeRedirect gate input)
+    const redirect = new URLSearchParams(path.slice(path.indexOf("?") + 1)).get("redirect");
+    expect(redirect).toBe(`/bills/${VITALIK_EIP55}`);
+  });
+
   it("pins the app_id regex gate", () => {
     expect(WORLD_APP_ID_RE.test(APP_ID)).toBe(true);
     expect(WORLD_APP_ID_RE.test("app_short")).toBe(false);
