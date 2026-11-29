@@ -170,7 +170,7 @@ export function CreateBillForm() {
       )}
       {state === 'unwired' && (
         <p role="status" data-testid="create-engine-note" className="text-center text-xs text-amber-400">
-          We couldn't reach your wallet — open TandaBill inside the World App, or connect a wallet, then tap again. Your invite link still works.
+          We could not reach your wallet — open TandaBill inside the World App, or connect a wallet, then tap again. Your invite link still works.
         </p>
       )}
     </div>
