@@ -20,10 +20,15 @@ const W1 = "0x1111111111111111111111111111111111111111";
 
 beforeAll(() => {
   const db = new DatabaseSync(DB);
-  db.exec(`CREATE TABLE settlements (bill_id TEXT, amount_units TEXT, tx_hash TEXT, settled_at INTEGER, fully_confirmed_at INTEGER, refunded INTEGER);
-           CREATE TABLE seat_grants (bill_id TEXT, wallet_address TEXT);`);
-  db.prepare("INSERT INTO settlements VALUES (?,?,?,?,?,?)").run("b7", "2500000", "0xdead", 100, 90, 0);
-  db.prepare("INSERT INTO settlements VALUES (?,?,?,?,?,?)").run("b8", null, "0xbeef", null, null, 0);
+  // LAW-CHANGE (S29B-4 rank 15, t_64696f38): this fixture used to seed
+  // settlements.amount_units + seat_grants.bill_id — columns that DO NOT
+  // EXIST in the live bill_index.db (real: settlements.total_amount,
+  // seat_grants.bill_address). The fixture documented the defect as law;
+  // the route now reads the live schema, so the seed must match it.
+  db.exec(`CREATE TABLE settlements (bill_id TEXT, settlement_id INTEGER, total_amount TEXT, tx_hash TEXT, settled_at INTEGER, fully_confirmed_at INTEGER, refunded INTEGER);
+           CREATE TABLE seat_grants (bill_address TEXT, wallet_address TEXT);`);
+  db.prepare("INSERT INTO settlements VALUES (?,?,?,?,?,?,?)").run("b7", 7, "2500000", "0xdead", 100, 90, 0);
+  db.prepare("INSERT INTO settlements VALUES (?,?,?,?,?,?,?)").run("b8", 8, null, "0xbeef", null, null, 0);
   db.prepare("INSERT INTO seat_grants VALUES (?,?)").run("b7", "0x" + W1.slice(2).toUpperCase());
   db.prepare("INSERT INTO seat_grants VALUES (?,?)").run("b8", W1);
   db.close();

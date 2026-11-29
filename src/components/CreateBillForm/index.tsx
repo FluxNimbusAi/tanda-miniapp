@@ -23,6 +23,7 @@ import { useUserOpStatus } from '@/lib/useUserOpStatus';
 import { stageCaption } from '@/lib/userOpStatus';
 import { billInvitePath, buildBillInviteUrl } from '@/lib/inviteLink';
 import { PORTAL_APP_ID } from '@/lib/portalAnchors';
+import { deadEndLine } from '@/lib/deadEnds';
 
 const ADDR_RE = /^0x[0-9a-fA-F]{40}$/;
 type Resolved = { kind: 'address' | 'username'; address: string; username?: string } | null;
@@ -44,6 +45,9 @@ export function CreateBillForm() {
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
   const [walletUnreachable, setWalletUnreachable] = useState(false);
+  // S29B-4 (t_64696f38): the failure line is per-reason (cancel / chain /
+  // limit / unreachable), never the old single generic collapse.
+  const [deadEnd, setDeadEnd] = useState<string | null>(null);
 
   // ONE golden lifecycle for the create op: pending -> mined -> indexed, and
   // the indexed snapshot CARRIES the bill address (by-userop / chain rung).
@@ -103,7 +107,15 @@ export function CreateBillForm() {
     const tx = createBillData(resolved.address as Address);
     const r = await sendOps([tx]);
     if (r.ok && r.hash) { track(r.hash); return; }
-    setWalletUnreachable(true);
+    // S29B-4 rank 11: a user cancel, a wrong chain, a daily cap or a dry
+    // wallet are DECISIONS/FACTS, not a generic collapse — show the honest
+    // per-reason line and keep the form. Only a wallet we truly can't reach
+    // (or an ok-with-no-hash payload) additionally raises the World App note;
+    // recovery rides the useUserOpStatus lifecycle (track/retry), so the old
+    // POST /api/v2/create-bill fallback leg is retired by main #119's design.
+    const reason = r.ok ? 'not_ready' : r.reason;
+    setDeadEnd(deadEndLine(reason));
+    setWalletUnreachable(reason === 'not_ready');
   }
 
   return (
@@ -227,10 +239,10 @@ export function CreateBillForm() {
           Open bill {created.slice(0, 8)}… →
         </a>
       )}
-      {walletUnreachable && (
+      {(deadEnd !== null || walletUnreachable) && (
         <p role="status" data-testid="create-engine-note" className="text-center text-xs text-amber-400">
-          We could not reach your wallet — open TandaBill inside the World App
-          and tap again. Nothing was escrowed and no bill was created.
+          {deadEnd ??
+            'We could not reach your wallet — open TandaBill inside the World App, or connect a wallet, then tap again. Your invite link still works.'}
         </p>
       )}
     </div>

@@ -8,6 +8,7 @@
 import { toFunctionSelector, type Address } from "viem";
 import { MiniKit } from "@worldcoin/minikit-js";
 import { DEPLOY_STATE } from "@/config/deployState";
+import { classifySendOpsError, type OpsFailReason } from "@/lib/deadEnds";
 
 // Pins consumed from the deployState SSOT (issue #100 consolidation law + t_daacbe13
 // Option A): the web3 surface imports coordinates, never defines them.
@@ -116,25 +117,42 @@ export function writeHook(bill: Address, sig: string, encodedArgs = ""): WriteOp
   return callBillData(bill, inner(sig, encodedArgs));
 }
 
-/** MiniKit 2.0.3: MiniKit.sendTransaction({chainId, transactions}) resolves to
- *  { executedWith, data: { status, userOpHash?, ...code } } — the relayer
- *  receipt field is userOpHash. There is NO txHash on this command (S-29B-2 rank-6 fix:
- *  reading txHash/transactionHash returned undefined, so every caller got
- *  ok:true with an untrackable hash — silent false-success). txHash arrives
- *  later, from the relayer STATUS poll, not the command result.
- *  Fail-closed: success requires a non-empty userOpHash; any other shape is
- *  { ok:false } so the UI never ships the user down a dead poll.
- *  userOpHash polling lives with useUserOpStatus, not here. */
-export async function sendOps(ops: WriteOp[], chainId = DEPLOY_STATE.chainId): Promise<{ ok: boolean; hash?: string }> {
+/** MiniKit 2.0.3: { chainId, transactions } -> { executedWith, data: { userOpHash,
+ *  status: 'success', from, timestamp } }; every failure THROWS a
+ *  SendTransactionError with one of 13 codes (read from the installed build,
+ *  chunk-AH3WTRZY.js). S29B-4 (t_64696f38) rank 11: the outcome is STRUCTURED —
+ *  user cancel / wrong network / daily limit / allowlist miss each carry their
+ *  own reason instead of collapsing into one boolean — and the pollable
+ *  userOpHash is RETURNED (the old txHash field does not exist in the v2
+ *  payload, so this function previously could never hand callers anything
+ *  trackable; the rank-6 shape fix is folded in because recovery without a
+ *  hash is impossible). Receipt polling lives with useUserOpStatus, not here. */
+export type OpsResult =
+  | { ok: true; hash?: string }
+  | { ok: false; reason: OpsFailReason; detail: string };
+
+export async function sendOps(
+  ops: WriteOp[],
+  chainId = DEPLOY_STATE.chainId,
+): Promise<OpsResult> {
   try {
     const res = await MiniKit.sendTransaction({
       chainId,
       transactions: ops.map((o) => ({ to: o.to as Address, data: o.data as `0x${string}` })),
     });
-    const data = (res as { data?: { status?: string; userOpHash?: string } })?.data;
-    if (!data || data.status !== "success" || !data.userOpHash) return { ok: false };
-    return { ok: true, hash: data.userOpHash };
-  } catch {
-    return { ok: false };
+    const data = (res as {
+      data?: { status?: string; userOpHash?: string; txHash?: string; transactionHash?: string };
+    })?.data;
+    if (!data)
+      return { ok: false, reason: "not_ready", detail: "MiniKit answered with no result payload" };
+    if (data.status && data.status !== "success")
+      return { ok: false, reason: "failed", detail: `MiniKit status=${data.status}` };
+    const hash = data.userOpHash ?? data.txHash ?? data.transactionHash;
+    if (!hash)
+      return { ok: false, reason: "not_ready", detail: "success payload carried no userOpHash" };
+    return { ok: true, hash };
+  } catch (err) {
+    const c = classifySendOpsError(err);
+    return { ok: false, reason: c.reason, detail: c.detail || c.code };
   }
 }
