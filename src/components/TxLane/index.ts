@@ -57,7 +57,12 @@ export function fundEscrowBatch(bill: Address, amount: bigint) {
 
 export async function sendOps(ops: Array<{ to: string; data: string }>): Promise<{ ok: boolean; hash?: string }> {
   try {
-    const res: any = await (MiniKit as any).sendTransaction(ops.length === 1 ? ops[0] : ops);
+  type SendResult = { status?: unknown; success?: unknown; transactionHash?: string; hash?: string; data?: { transactionHash?: string } } | false | undefined;
+  const send = (MiniKit as unknown as { sendTransaction?: (arg: unknown) => Promise<SendResult> }).sendTransaction;
+  if (!send) return { ok: false };
+  const res = await send(ops.length === 1 ? ops[0] : ops);
+  const hash = res?.transactionHash ?? res?.hash ?? (res && typeof res === 'object' && 'data' in res ? res.data?.transactionHash : undefined) ?? undefined;
+  return { ok: res !== false && (res?.status ?? res?.success) !== false, hash };
     const hash = res?.transactionHash ?? res?.hash ?? res?.data?.transactionHash ?? undefined;
     return { ok: (res?.status ?? res?.success) !== false, hash };
   } catch {
