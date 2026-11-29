@@ -282,7 +282,7 @@ export const LiveExplorer = () => {
           disabled={pending}
           className="rounded-lg bg-black px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
         >
-          {pending ? "Loading…" : "Look up bill"}
+          {pending ? "Loading…" : "Find a bill"}
         </button>
       </form>
       {error && (

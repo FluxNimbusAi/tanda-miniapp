@@ -112,7 +112,7 @@ export function WalletConnect() {
           </span>
         </div>
         <p className="mt-1 text-xs text-neutral-500">
-          Read-only preview: address + balance on {TARGET_CHAIN.name}. No transaction is ever signed from this panel.
+          Preview only — signing happens inside World App.
         </p>
         {error && <p data-testid="wallet-error" role="alert" className="mt-2 text-xs text-red-400">{error}</p>}
         <div className="mt-3 flex flex-wrap gap-2">
