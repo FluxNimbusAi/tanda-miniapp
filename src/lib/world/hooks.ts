@@ -7,14 +7,22 @@
 // is the exact implementation that passed full CI on sprint-hook-wiring @ 2e487fa.
 import { toFunctionSelector, type Address } from "viem";
 import { MiniKit } from "@worldcoin/minikit-js";
+import { DEPLOY_STATE } from "@/config/deployState";
 
-export const FACTORY = "0x010872d47bd7bb001037577a15d090556bfd24c3" as Address;
-export const USDC = "0x66145f38cBAC35Ca6F1Dfb4914dF98F1614aeA88" as Address;
+// Pins consumed from the deployState SSOT (issue #100 consolidation law + t_daacbe13
+// Option A): the web3 surface imports coordinates, never defines them.
+export const FACTORY = DEPLOY_STATE.factory;
+export const USDC = DEPLOY_STATE.usdc;
+export const PERMIT2 = DEPLOY_STATE.permit2;
 
 // Factory selectors (source + live-bytecode verified):
 //   createBill(address,address[]) -> 11d2dc64   callBill(address,bytes) -> 7396c6bd
 const CALLBILL = toFunctionSelector("callBill(address,bytes)");
 const APPROVE = toFunctionSelector("approve(address,uint256)");
+
+/** Permit2 pulls are uint160-bounded (V2 L325/L326); the standing grant uses the full bound.
+ *  String-form BigInt: no bigint literals in client TS (tsconfig < ES2020, ENGINE-97 rule). */
+const MAX_UINT160 = BigInt("1461501637330902918203684832716283019655932542975");
 
 export interface WriteOp { to: string; data: string }
 
@@ -54,16 +62,28 @@ export function createBillData(payee: Address): WriteOp {
 }
 
 /**
- * Fund legs PRE-ROUTER (current law, V2 L235-238): transferFrom(_caller(), bill) means the
- * spender must be the bill clone, so approve(clone) then Factory.callBill(bill, fundEscrow).
- * When the Router forks green (identity-preserving tail, owner item 1), this single function
- * becomes approve(Router) + Router.fund(bill, amount) — no other call site changes.
+ * Fund legs PERMIT2 era (deployed law, V2 L323-329 fundEscrowFromPermit2): the clone pulls
+ * via Permit2.transferFrom(payer, bill, uint160(amount), token) against the CANONICAL
+ * executor pin — consuming allowance[user][Permit2], never [user][clone] or [user][factory].
+ * Leg 1 is the one-time USDC.approve(PERMIT2, MAX_UINT160): idempotent and standing, so
+ * repeat bill fundings pass skipPermit2Approve=true and ship a SINGLE callBill leg.
+ * The legacy approve(clone)+fundEscrow shape is retired — PR #236 suite proves the
+ * double-pull reverts (insufficient allowance), and ADR-013 keeps factory identity-anchor-only.
  */
-export function fundEscrowBatch(bill: Address, amount: bigint): WriteOp[] {
-  return [
-    { to: USDC, data: `${APPROVE}${addrArg(bill)}${uintArg(amount)}` as `0x${string}` },
-    callBillData(bill, inner("fundEscrow(uint256)", uintArg(amount))),
-  ];
+export function fundEscrowBatch(
+  bill: Address,
+  amount: bigint,
+  opts: { skipPermit2Approve?: boolean } = {},
+): WriteOp[] {
+  if (amount > MAX_UINT160) {
+    throw new RangeError("fund amount exceeds uint160 Permit2 bound (V2 L325 Permit2AmountTooLarge)");
+  }
+  const legs: WriteOp[] = [];
+  if (!opts.skipPermit2Approve) {
+    legs.push({ to: USDC, data: `${APPROVE}${addrArg(PERMIT2)}${uintArg(MAX_UINT160)}` as `0x${string}` });
+  }
+  legs.push(callBillData(bill, inner("fundEscrowFromPermit2(uint256)", uintArg(amount))));
+  return legs;
 }
 
 /** Generic Tab-3 hook: wrap any V2 op through the factory forwarder. */
@@ -74,7 +94,7 @@ export function writeHook(bill: Address, sig: string, encodedArgs = ""): WriteOp
 /** MiniKit 2.0: { chainId, transactions: [...] } -> { executedWith, data: { status, txHash? } }.
  *  Field names read from the installed d.ts (no guessing); userOpHash polling lives with the
  *  receipt hook, not here — sendOps resolves when the command itself resolves. */
-export async function sendOps(ops: WriteOp[], chainId = 4801): Promise<{ ok: boolean; hash?: string }> {
+export async function sendOps(ops: WriteOp[], chainId = DEPLOY_STATE.chainId): Promise<{ ok: boolean; hash?: string }> {
   try {
     const res = await MiniKit.sendTransaction({
       chainId,
