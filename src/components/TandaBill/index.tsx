@@ -92,17 +92,6 @@ type Era = "factory-w10" | "factory-v2" | "legacy" | "unknown";
 
 const ZERO: Address = "0x0000000000000000000000000000000000000000";
 
-// S29B-4: minimal ERC-20 balanceOf fragment for the fund pre-check (only the
-// legs the pre-check needs — full ERC20 json is not imported client-side).
-const USDC_BALANCE_ABI = [
-  {
-    type: "function",
-    name: "balanceOf",
-    stateMutability: "view",
-    inputs: [{ name: "owner", type: "address" }],
-    outputs: [{ name: "", type: "uint256" }],
-  },
-] as const;
 
 const publicClient = createPublicClient({
   chain: worldchainSepolia,
