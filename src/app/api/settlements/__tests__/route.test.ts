@@ -4,7 +4,7 @@
 // (c) byte-passthrough of the indexer payload, (d) upstream 400 forwarding,
 // (e) empty-bill [] rows at 200, (f) indexer-down degradation to [] rows
 // (200, indexed:false) — never an error state.
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { NextRequest } from "next/server";
 
 type FeedBody = {
@@ -75,6 +75,12 @@ beforeEach(() => {
   );
 });
 afterEach(() => vi.unstubAllGlobals());
+
+// ENGINE-97 (t_b9632c0f): getRoute() sets BILL_INDEX_URL; clear in afterAll so
+// a recycled worker cannot leak the fake proxy URL into the next test file.
+afterAll(() => {
+  delete process.env.BILL_INDEX_URL;
+});
 
 describe("GET /api/settlements validation (no upstream touch)", () => {
   it("rejects malformed bill with 400", async () => {

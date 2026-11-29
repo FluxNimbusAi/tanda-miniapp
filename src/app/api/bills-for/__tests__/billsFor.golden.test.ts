@@ -11,6 +11,9 @@ const { DatabaseSync } = require("node:sqlite");
 
 const tmp = mkdtempSync(path.join(tmpdir(), "billsfor-"));
 const DB = path.join(tmp, "bill_index.db");
+// ENGINE-97 (t_b9632c0f): snapshot so afterAll can restore the worker env
+// instead of leaking this temp fixture into the next test file.
+const ORIG_DB_ENV = process.env.TANDA_INDEX_DB;
 process.env.TANDA_INDEX_DB = DB;
 
 const W1 = "0x1111111111111111111111111111111111111111";
@@ -25,7 +28,11 @@ beforeAll(() => {
   db.prepare("INSERT INTO seat_grants VALUES (?,?)").run("b8", W1);
   db.close();
 });
-afterAll(() => rmSync(tmp, { recursive: true, force: true }));
+afterAll(() => {
+  rmSync(tmp, { recursive: true, force: true });
+  if (ORIG_DB_ENV === undefined) delete process.env.TANDA_INDEX_DB;
+  else process.env.TANDA_INDEX_DB = ORIG_DB_ENV;
+});
 
 function reqWith(address: string) {
   return { nextUrl: { searchParams: new URLSearchParams({ address }) } } as never;
