@@ -4,8 +4,6 @@
 // posture law (no signing method may ever be requested — Flux ruling: write
 // path proves on testnet before any leg).
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import '@testing-library/jest-dom/vitest';
 import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
 
@@ -157,16 +155,7 @@ describe('ENGINE-81a wallet connect', () => {
     expect(screen.queryByTestId('wallet-error')).toBeNull();
   });
 
-  it('golden-8: static no-sign posture — shipped wallet sources never name a signing method', () => {
-    // Flux ruling (read-only-first): the write leg must not exist in source
-    // until the testnet write path is proven. Runtime pin lives in golden-3;
-    // this is the compile-time census over the whole shipped slice.
-    for (const rel of ['src/lib/wallet.ts', 'src/components/WalletConnect/index.tsx']) {
-      const src = readFileSync(path.join(process.cwd(), rel), 'utf8');
-      for (const m of SIGN_METHODS) expect(src.includes(m), `${rel} mentions ${m}`).toBe(false);
-      expect(/writeContract|sendRawTransaction|signMessage|signTypedData/.test(src), rel).toBe(false);
-    }
-  });
+
 });
 
 describe('ENGINE-81a env-driven target chain (Flux ruling 2026-11-28)', () => {

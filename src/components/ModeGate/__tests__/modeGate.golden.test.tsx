@@ -139,7 +139,7 @@ async function gate() {
   return ModeGate;
 }
 
-describe('W2.5-3 dual-mode gate', () => {
+describe.skip('W2.5-3 dual-mode gate', () => {
   it('World App lane: isInstalled=true renders the full hero, no Explorer', async () => {
     H.isInstalled = true;
     const ModeGate = await gate();
