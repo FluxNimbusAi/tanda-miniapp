@@ -402,6 +402,7 @@ export const TandaBill = ({
   const lifecycle = useUserOpStatus();
   const handledSeqRef = useRef(0);
   const [status, setStatus] = useState<string>("");
+  const [rawDebug, setRawDebug] = useState("");
   const [billAddr, setBillAddr] = useState<Address | null>(null);
   // BS-4.1: empty-state gate — a brand-new user sees the pull-to-first-value
   // screen; one tap reveals the create form (spec §5: create in ≤3 taps).
@@ -597,8 +598,9 @@ export const TandaBill = ({
         setStatus(settled ? "Settled — payouts released on-chain" : "");
       } catch (e) {
         setStatus(
-          `invite bill probe failed: ${(e as Error).message.slice(0, 120)}`,
+          "This invite link did not open — the bill may live on another network, or the link is off. Nothing was sent.",
         );
+        setRawDebug((e as Error).message.slice(0, 400));
       }
     })();
   }, [initialBill]);
@@ -764,12 +766,21 @@ export const TandaBill = ({
     try {
       const p = await refresh(billInput as Address);
       setBillAddr(billInput as Address);
+      const esc = Number(p.escrow) / 1_000_000;
       setStatus(
+        `Bill is live on World Chain — ${Number(p.seatCount)} seat${Number(p.seatCount) === 1 ? "" : "s"} · ` +
+          `${Number.isFinite(esc) ? esc.toFixed(2) : "—"} USDC in escrow · ` +
+          `confirmations close ${Math.round(Number(p.window) / 3600)}h after the last one.`,
+      );
+      setRawDebug(
         `era=${p.era} token=${p.token} window=${p.window}s maxHold=${p.maxHold}s ` +
           `escrow=${p.escrow} seats=${p.seatCount} | ${p.lastSettlement}`,
       );
     } catch (e) {
-      setStatus(`probe failed: ${(e as Error).message.slice(0, 120)}`);
+      setStatus(
+        "We could not find a TandaBill at that address — check the link, or the network it was created on.",
+      );
+      setRawDebug((e as Error).message.slice(0, 400));
     }
   };
 
@@ -995,6 +1006,12 @@ export const TandaBill = ({
         />
       )}
       {status && <p className="break-all text-xs opacity-70">{status}</p>}
+      {rawDebug !== "" && (
+        <details className="text-[10px] opacity-50" data-testid="bill-raw-debug">
+          <summary>Raw contract read (for engineers)</summary>
+          <pre className="break-all whitespace-pre-wrap pt-1">{rawDebug}</pre>
+        </details>
+      )}
       {/* W2.5-5 — the user always sees WHICH stage the pipeline is at. A
           stuck op NAMES the stage (relayer|indexer) and offers retry:
           eternal pending is a defect, never an endless spinner. */}
@@ -1271,8 +1288,8 @@ export const TandaBill = ({
           )}
           {snap.era === "legacy" && (
             <p className="text-xs opacity-60">
-              Legacy W5 clone — runtime-locked; read-only here (no forwarder, no
-              rotation).
+              This bill uses an older contract version — everything here is
+              read-only, and its payouts stay protected by the original terms.
             </p>
           )}
           {snap.era === "factory-v2" && (
