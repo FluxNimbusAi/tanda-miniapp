@@ -119,28 +119,47 @@ export const LiveExplorer = () => {
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
 
+  const [retries, setRetries] = useState(0);
   useEffect(() => {
     let alive = true;
-    fetch("/api/live-status")
-      .then((r) => r.json())
-      .then((b: LiveStatus) => {
-        if (!alive) return;
-        setStatus(b);
-        if (b.indexed) {
-          // Fresh live read: remember it for later edge-cache misses.
-          setSnapshot({ body: b, savedAt: writeSnapshot(b) });
-        } else {
-          // Degraded answer: fall to whatever the browser last saw live.
-          setSnapshot(readSnapshot());
-        }
-      })
-      .catch(() => {
-        if (!alive) return;
-        setStatus({ indexed: false });
-        setSnapshot(readSnapshot());
-      });
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const probe = (attempt: number) => {
+      fetch("/api/live-status")
+        .then((r) => r.json())
+        .then((b: LiveStatus) => {
+          if (!alive) return;
+          setStatus(b);
+          if (b.indexed) {
+            // Fresh live read: remember it for later edge-cache misses.
+            setSnapshot({ body: b, savedAt: writeSnapshot(b) });
+            setRetries(0);
+          } else {
+            // Degraded answer: fall to whatever the browser last saw live.
+            const snap = readSnapshot();
+            setSnapshot(snap);
+            // P0 (t_0adaff46): a first-time visitor must not be pinned to
+            // "offline" by one transient edge miss — bounded backoff retries.
+            if (!snap && attempt < 3) {
+              timer = setTimeout(() => probe(attempt + 1), 4000 + attempt * 4000);
+              setRetries(attempt + 1);
+            }
+          }
+        })
+        .catch(() => {
+          if (!alive) return;
+          setStatus({ indexed: false });
+          const snap = readSnapshot();
+          setSnapshot(snap);
+          if (!snap && attempt < 3) {
+            timer = setTimeout(() => probe(attempt + 1), 4000 + attempt * 4000);
+            setRetries(attempt + 1);
+          }
+        });
+    };
+    probe(1);
     return () => {
       alive = false;
+      if (timer) clearTimeout(timer);
     };
   }, []);
 
@@ -182,12 +201,16 @@ export const LiveExplorer = () => {
       : null;
   const indexerState =
     status === null
-      ? "…"
+      ? retries > 0
+        ? "reconnecting…"
+        : "…"
       : status.indexed
         ? "live"
         : cached
           ? "cached"
-          : "offline";
+          : retries > 0 && retries < 3
+            ? "reconnecting…"
+            : "offline";
   const data = cached && !status?.indexed ? cached.body : status;
 
   return (
