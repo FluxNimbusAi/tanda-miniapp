@@ -1,0 +1,25 @@
+import { auth } from '@/auth';
+import { Page } from '@/components/PageLayout';
+import { TopBar } from '@worldcoin/mini-apps-ui-kit-react';
+import { BillsDashboard } from '@/components/BillsDashboard';
+
+// LANE-1 HARD RESET (owner 2026-11-29): Tab 1 — the dashboard of the user's
+// bills. Session wallet address resolves server-side (no raw hex round-trip
+// in the browser), the card groups come from /api/bills-for which is
+// BillCreated-event driven (Flux's source verdict: per-bill clones never get
+// called directly by the UI).
+export default async function BillsPage() {
+  const session = await auth();
+  const address = session?.user?.walletAddress ?? null;
+
+  return (
+    <Page>
+      <Page.Header className="p-0">
+        <TopBar title="Bills" />
+      </Page.Header>
+      <Page.Main className="flex flex-col gap-4 mb-20 px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] overscroll-none" data-testid="tab-bills">
+        <BillsDashboard address={address} />
+      </Page.Main>
+    </Page>
+  );
+}
