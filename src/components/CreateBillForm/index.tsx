@@ -5,62 +5,92 @@
 // the payee/amount/note state, validation and the SHAREABLE SEAT INVITE LINK are
 // real; the tx leg posts to the same route the hook will occupy and degrades to
 // an honest "engine connecting" state instead of a fake success.
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { MiniKit } from '@worldcoin/minikit-js';
+import { FACTORY, createBillData, sendOps } from '@/components/TxLane';
 
 const ADDR_RE = /^0x[0-9a-fA-F]{40}$/;
+const NAME_RE = /^@?[a-z0-9_]{3,30}$/i;
+type Resolved = { kind: 'address' | 'username'; address: string; username?: string } | null;
 
 export function CreateBillForm() {
   const [payee, setPayee] = useState('');
+  const [resolved, setResolved] = useState<Resolved>(null);
+  const [resolving, setResolving] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
   const [state, setState] = useState<'idle' | 'submitting' | 'unwired'>('idle');
   const [created, setCreated] = useState<string | null>(null);
 
-  const payeeOk = ADDR_RE.test(payee);
+  useEffect(() => {
+    if (timer.current) clearTimeout(timer.current);
+    if (!payee) { setResolved(null); return; }
+    if (ADDR_RE.test(payee)) { setResolved({ kind: 'address', address: payee }); return; }
+    if (!NAME_RE.test(payee)) { setResolved(null); return; }
+    setResolving(true);
+    timer.current = setTimeout(async () => {
+      try {
+        const u = payee.replace(/^@/, '');
+        const r: any = await fetch(`/api/v2/user?username=${encodeURIComponent(u)}`).then((x) => (x.ok ? x.json() : null));
+        const addr = r?.address ?? r?.users?.[0]?.identity_address ?? r?.result?.address ?? null;
+        setResolved(addr ? { kind: 'username', address: addr, username: u } : null);
+      } catch { setResolved(null); } finally { setResolving(false); }
+    }, 350);
+    return () => { if (timer.current) clearTimeout(timer.current); };
+  }, [payee]);
+
   const amountOk = /^\d+(\.\d{1,6})?$/.test(amount) && Number(amount) > 0;
-  const ready = payeeOk && amountOk;
+  const ready = !!resolved?.address && amountOk;
 
   // Seat invite link: deterministic share URL for the counterparty. Bill id is
   // unknown pre-deploy, so the invite carries the payee intent; it upgrades to
   // the real bill id the moment the tx leg resolves.
   const invite = useMemo(() => {
-    if (!payeeOk) return null;
+    if (!resolved?.address) return null;
     const origin = typeof window !== 'undefined' ? window.location.origin : 'https://app.tandabill.world';
-    return `${origin}/bill/${payee}?intent=seat${note ? `&note=${encodeURIComponent(note.slice(0, 64))}` : ''}`;
-  }, [payee, payeeOk, note]);
+    return `${origin}/bill/${resolved!.address}?intent=seat${note ? `&note=${encodeURIComponent(note.slice(0, 64))}` : ''}`;
+  }, [resolved, note]);
 
   async function submit() {
     if (!ready) return;
     setState('submitting');
+    if (!resolved?.address) return;
+    const units = BigInt(Math.round(Number(amount) * 1e6));
+    const tx = createBillData(resolved.address as `0x${string}`);
+    const r = await sendOps([tx]);
+    if (r.ok) { setCreated(r.hash ?? resolved.address); setState('idle'); return; }
     try {
       const res = await fetch('/api/v2/create-bill', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ payee, amount_units: amount, note }),
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ payee: resolved.address, amount_units: String(units), note }),
       });
       if (!res.ok) throw new Error(String(res.status));
       const d = await res.json();
       setCreated(d?.bill_id ?? d?.address ?? null);
       setState('idle');
-    } catch {
-      setState('unwired'); // honest degradation: engine leg lands with Flux's hooks
-    }
+    } catch { setState('unwired'); }
   }
 
   return (
     <div className="flex flex-col gap-4" data-testid="create-form">
       <label className="flex flex-col gap-1 text-sm text-neutral-300">
-        Counterparty wallet
+        Counterparty — World username or wallet
         <input
           data-testid="create-payee"
           inputMode="text"
           value={payee}
           onChange={(e) => setPayee(e.target.value.trim())}
-          placeholder="0x…"
+          placeholder="@username or 0x…"
           className="rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-3 font-mono text-sm text-neutral-100"
         />
-        {!payee && <span className="text-xs text-neutral-600">Ethereum address of the person you are settling with.</span>}
-        {payee && !payeeOk && <span data-testid="create-payee-error" className="text-xs text-red-400">Not a valid 0x address.</span>}
+        {payee && resolving && <span data-testid="create-payee-resolving" className="text-xs text-neutral-500">Resolving {payee.replace(/^@/, '')}…</span>}
+        {payee && resolved?.address && !resolving && (
+          <span data-testid="create-payee-ok" className="text-xs text-emerald-400">
+            {resolved.kind === 'username' ? `@${resolved.username} → ${resolved.address.slice(0, 8)}…${resolved.address.slice(-4)}` : 'Wallet address ✓'}
+          </span>
+        )}
+        {payee && !resolved?.address && !resolving && <span data-testid="create-payee-error" className="text-xs text-red-400">Enter a World @username or a valid 0x address.</span>}
       </label>
 
       <label className="flex flex-col gap-1 text-sm text-neutral-300">

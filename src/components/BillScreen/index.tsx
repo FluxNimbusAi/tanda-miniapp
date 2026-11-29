@@ -6,6 +6,8 @@
 // address (source verdict: per-bill clones are called via factory.callBill,
 // never directly, so World App never sees an un-allowlisted address).
 import { useEffect, useState } from 'react';
+import { callBillData, inner, uintArg, fundEscrowBatch, sendOps } from '@/components/TxLane';
+type Address = `0x${string}`;
 import { SettlementTimeline } from '@/components/SettlementTimeline';
 
 type Status = { state?: string; steps?: unknown; amount_units?: string | null } | null;
@@ -22,6 +24,23 @@ const ACTIONS: Array<{ id: string; label: string; hint: string }> = [
 export function BillScreen({ billId }: { billId: string }) {
   const [status, setStatus] = useState<Status>(null);
   const [pending, setPending] = useState<string | null>(null);
+  const [txState, setTxState] = useState<string | null>(null);
+
+  async function run(action: string) {
+    setPending(action);
+    setTxState(null);
+    if (action === 'verify') { setTxState('IDKit verify leg lands next increment'); setPending(null); return; }
+    const sig: Record<string, string> = { expense: 'addExpense(string)', fund: 'fundEscrow(uint256)', confirm: 'confirmSettlement()', execute: 'executeSettlement()', claim: 'claimPayout()' };
+    if (action === 'fund') {
+      const r = await sendOps(fundEscrowBatch(billId as Address, BigInt(0)));
+      setTxState(r.ok ? `fund sent ${String(r.hash ?? '').slice(0, 10)}…` : 'fund batch pending');
+    } else if (sig[action]) {
+      const tx = callBillData(billId as Address, inner(sig[action], action === 'expense' ? uintArg(0) : ''));
+      const r = await sendOps([tx]);
+      setTxState(r.ok ? `${action} sent ${String(r.hash ?? '').slice(0, 10)}…` : `${action} leg pending`);
+    }
+    setPending(null);
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -53,7 +72,7 @@ export function BillScreen({ billId }: { billId: string }) {
             type="button"
             data-testid={`action-${a.id}`}
             disabled={pending !== null}
-            onClick={() => setPending(a.id)}
+            onClick={() => void run(a.id)}
             className="flex items-center justify-between rounded-2xl border border-neutral-800 bg-neutral-900 px-4 py-3 text-left active:opacity-70 disabled:opacity-50"
           >
             <span className="text-sm font-medium text-neutral-100">{a.label}</span>
