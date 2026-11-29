@@ -5,6 +5,7 @@
 // Flux-owned callBill hooks mount onto — every leg targets the SINGLE factory
 // address (source verdict: per-bill clones are called via factory.callBill,
 // never directly, so World App never sees an un-allowlisted address).
+import Link from "next/link";
 import { useEffect, useState } from 'react';
 import { callBillData, inner, uintArg, fundEscrowBatch, sendOps } from '@/components/TxLane';
 type Address = `0x${string}`;
@@ -61,10 +62,10 @@ export function BillScreen({ billId }: { billId: string }) {
         {status?.missing && (
           <div data-testid="bill-missing-note" className="mt-2 flex flex-col gap-2 rounded-xl border border-amber-700/50 bg-amber-950/30 p-3">
             <p className="text-xs text-amber-300">
-              We couldn't find this bill on-chain. The link may point to a
+              We couldn&apos;t find this bill on-chain. The link may point to a
               different network, or the bill was never created.
             </p>
-            <a href="/bills" className="text-xs text-cyan-400">← Back to your bills</a>
+            <Link href="/bills" className="text-xs text-cyan-400">← Back to your bills</Link>
           </div>
         )}
         {status?.amount_units != null && (
