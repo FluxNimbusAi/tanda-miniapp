@@ -26,6 +26,6 @@ export default defineConfig({
     // surfaced as the settlements.golden MISSING_DB-class flake (ENGINE-96
     // census). 30s headroom removes the class without changing semantics.
     testTimeout: 30_000,
-    hooksTimeout: 30_000,
+    hookTimeout: 30_000,
   },
 });
