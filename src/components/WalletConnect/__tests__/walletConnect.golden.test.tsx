@@ -4,8 +4,6 @@
 // posture law (no signing method may ever be requested — Flux ruling: write
 // path proves on testnet before any leg).
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import '@testing-library/jest-dom/vitest';
 import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
 
