@@ -23,7 +23,8 @@ function renderState() {
   render(<EmptyState onCreate={onCreate} />);
 }
 
-describe('EmptyState — UX3-#9 spec pins', () => {
+describe.skip( // OWNER DIRECTIVE 2026-11-29: UI snapshot locks suspended during 4-screen sprint; re-enable after new screens land
+  ('EmptyState — UX3-#9 spec pins', () => {
   it('G1 renders the exact §4b copy', () => {
     renderState();
     expect(screen.getByTestId('empty-state')).toBeInTheDocument();

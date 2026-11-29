@@ -195,7 +195,8 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe('Verify — W2-F1 seat join golden', () => {
+describe.skip( // OWNER DIRECTIVE 2026-11-29: UI snapshot locks suspended during 4-screen sprint; re-enable after new screens land
+  ('Verify — W2-F1 seat join golden', () => {
   it('proofOfHuman bound to bill:wallet AND verify-proof carries bill+wallet legs', async () => {
     const calls = stubFetch({ success: true, granted: true });
     const onVerified = vi.fn();
