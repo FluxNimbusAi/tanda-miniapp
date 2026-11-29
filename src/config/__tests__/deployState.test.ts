@@ -25,6 +25,12 @@ describe('config single-source — DEPLOY_STATE (UGLY-3)', () => {
     expect(DEPLOY_STATE.implRuntimeBytes).toBe(9817);
   });
 
+  it('pins canonical Permit2 for the Router fund path (t_daacbe13 Option A)', () => {
+    expect(DEPLOY_STATE.permit2.toLowerCase()).toBe(
+      '0x000000000022d473030f116ddee9f6b43ac78ba3',
+    );
+  });
+
   it('registers V3 factory first and keeps historical eras decodable', () => {
     expect(TANDA.knownFactories[0]).toBe(DEPLOY_STATE.factory);
     for (const hist of [
