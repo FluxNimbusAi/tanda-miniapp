@@ -12,6 +12,7 @@
     "start": "next start",
     "lint": "prettier --check . --ignore-path ../../.prettierignore",
     "test": "vitest run",
+    "test:goldens": "node --test --experimental-strip-types src/lib/__tests__/settlementVector.test.ts src/components/SettlementVector/__tests__/render.golden.test.ts",
     "test:watch": "vitest"
   },
   "dependencies": {
