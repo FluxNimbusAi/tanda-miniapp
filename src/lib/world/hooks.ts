@@ -17,8 +17,14 @@ export const PERMIT2 = DEPLOY_STATE.permit2;
 
 // Factory selectors (source + live-bytecode verified):
 //   createBill(address,address[]) -> 11d2dc64   callBill(address,bytes) -> 7396c6bd
+//   Permit2 approve(address,address,uint160,uint48) -> 87517c45 (live 4801 dispatcher probe;
+//   the ENGINE-101 proof's "ec0c6c45" label was a transcription error, corrected in ENGINE-102)
 const CALLBILL = toFunctionSelector("callBill(address,bytes)");
 const APPROVE = toFunctionSelector("approve(address,uint256)");
+const PERMIT2_APPROVE = toFunctionSelector("approve(address,address,uint160,uint48)");
+
+// Permit2 internal allowance TTL: 30 days (ENGINE-101 fork recipe exp = fork_ts + 30d).
+const PERMIT2_TTL_SECONDS = 30 * 86400;
 
 /** Permit2 pulls are uint160-bounded (V2 L325/L326); the standing grant uses the full bound.
  *  String-form BigInt: no bigint literals in client TS (tsconfig < ES2020, ENGINE-97 rule). */
@@ -62,18 +68,25 @@ export function createBillData(payee: Address): WriteOp {
 }
 
 /**
- * Fund legs PERMIT2 era (deployed law, V2 L323-329 fundEscrowFromPermit2): the clone pulls
- * via Permit2.transferFrom(payer, bill, uint160(amount), token) against the CANONICAL
- * executor pin — consuming allowance[user][Permit2], never [user][clone] or [user][factory].
- * Leg 1 is the one-time USDC.approve(PERMIT2, MAX_UINT160): idempotent and standing, so
- * repeat bill fundings pass skipPermit2Approve=true and ship a SINGLE callBill leg.
- * The legacy approve(clone)+fundEscrow shape is retired — PR #236 suite proves the
- * double-pull reverts (insufficient allowance), and ADR-013 keeps factory identity-anchor-only.
+ * Fund legs PERMIT2 era (deployed law, V2 L323-329 fundEscrowFromPermit2; ENGINE-101
+ * anvil fork rehearsal on live 4801 state @37705728, tanda-sync proofs/
+ * ENGINE101_FORK_REHEARSAL_20261129.json): the clone pulls via
+ * Permit2.transferFrom(payer, bill, uint160(amount), token) which consumes Permit2's
+ * OWN internal allowance [payer][token][spender=bill] — the ERC-20
+ * approve(PERMIT2, MAX_UINT160) alone reverts AllowanceExpired(0) (0xd81b2f2e).
+ * Fork-proven bundle:
+ *   leg1 (standing, account-scoped, skippable): USDC.approve(PERMIT2, MAX_UINT160).
+ *   leg2 (PER BILL, never skippable): PERMIT2.approve(USDC, bill, MAX_UINT160,
+ *        now+30d) — selector 87517c45 (live dispatcher probe); spender-scoped, so
+ *        every new bill needs its own.
+ *   leg3: callBill(bill, fundEscrowFromPermit2(amount)) via the factory forwarder.
+ * The legacy approve(clone)+fundEscrow shape stays retired (PR #236 suite proves the
+ * double-pull reverts insufficient allowance; ADR-013 keeps factory identity-anchor-only).
  */
 export function fundEscrowBatch(
   bill: Address,
   amount: bigint,
-  opts: { skipPermit2Approve?: boolean } = {},
+  opts: { skipPermit2Approve?: boolean; permit2Expiration?: number } = {},
 ): WriteOp[] {
   if (amount > MAX_UINT160) {
     throw new RangeError("fund amount exceeds uint160 Permit2 bound (V2 L325 Permit2AmountTooLarge)");
@@ -82,6 +95,13 @@ export function fundEscrowBatch(
   if (!opts.skipPermit2Approve) {
     legs.push({ to: USDC, data: `${APPROVE}${addrArg(PERMIT2)}${uintArg(MAX_UINT160)}` as `0x${string}` });
   }
+  // ENGINE-102: per-bill permit2 internal allowance — spender-scoped, must ship on
+  // EVERY funding bundle, even when the standing ERC-20 leg is skipped.
+  const expiration = opts.permit2Expiration ?? Math.floor(Date.now() / 1000) + PERMIT2_TTL_SECONDS;
+  legs.push({
+    to: PERMIT2,
+    data: `${PERMIT2_APPROVE}${addrArg(USDC)}${addrArg(bill)}${uintArg(MAX_UINT160)}${uintArg(expiration)}` as `0x${string}`,
+  });
   legs.push(callBillData(bill, inner("fundEscrowFromPermit2(uint256)", uintArg(amount))));
   return legs;
 }
