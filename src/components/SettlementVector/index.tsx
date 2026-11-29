@@ -31,11 +31,9 @@ export const SettlementVectorTable = ({
       </p>
       <table className="w-full text-xs">
         <caption className="text-left tabular-nums opacity-70">
-          Payout vector of {n} seat{n === 1 ? "" : "s"}. Total{" "}
-          {vector.totalAmount.toString()} units (
-          {formatUnits6(vector.totalAmount)} USDC, {vector.scale} decimals)
-          split equally across the settlement roster — leftover units go to the
-          lowest ranks.
+          {n} seat{n === 1 ? "" : "s"} share{" "}
+          {formatUnits6(vector.totalAmount)} USDC equally — the smallest
+          leftover amounts go to the first seats in line.
         </caption>
         <thead>
           <tr>
@@ -86,9 +84,8 @@ export const SettlementVectorTable = ({
                 id={`sv-explain-${c.seatId}`}
                 className="tabular-nums opacity-70"
               >
-                rank {c.rank}: {formatUnits6(c.derivation.base)} +{" "}
-                {c.derivation.getsRemainderUnit ? "1" : "0"} leftover unit
-                {c.derivation.getsRemainderUnit ? "" : "s"}
+                {formatUnits6(c.payout)} USDC
+                {c.derivation.getsRemainderUnit ? " · includes a leftover share" : ""}
                 <span className="sr-only">. {c.explanation}</span>
               </td>
             </tr>
