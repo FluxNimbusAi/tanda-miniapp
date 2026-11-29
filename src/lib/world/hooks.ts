@@ -58,12 +58,55 @@ export function callBillData(bill: Address, innerCalldata: string): WriteOp {
   };
 }
 
-/** createBill(payee, seats[]) — direct factory call (bill clone deploy is factory-side). */
-export function createBillData(payee: Address): WriteOp {
+/**
+ * createBill(token, seats[]) — direct factory call (bill clone deploy is factory-side).
+ * S29B-3-FIX (P0-2): Factory L32 is createBill(IERC20 token, address[] seats) — the
+ * FIRST slot is the settlement token, NOT the payee. The pre-fix encoder padded the
+ * payee EOA into the IERC20 slot, so every app-minted bill carried token=EOA and all
+ * fund legs reverted forever. Canonical token is USDC on 4801 (DEPLOY_STATE pin);
+ * seats defaults to [payee] (the counterparty is the initial roster member).
+ * tab3Encoders.golden pins slot order byte-exact vs src/abi + viem re-encode.
+ */
+export function createBillData(payee: Address, seats: Address[] = [payee]): WriteOp {
   return {
     to: FACTORY,
-    data: `${toFunctionSelector("createBill(address,address[])")}${addrArg(payee)}${addrArrayArg([payee])}` as `0x${string}`,
+    data: `${toFunctionSelector("createBill(address,address[])")}${addrArg(USDC)}${addrArrayArg(seats)}` as `0x${string}`,
   };
+}
+
+/**
+ * S29B-3-FIX (P0-1): the LIVE 4801 write surface, source-verdict signatures.
+ * The pre-fix BillScreen hand-rolled addExpense(string)/confirmSettlement()/
+ * executeSettlement()/claimPayout() — selectors that exist in NO contract version,
+ * so every Tab-3 action reverted on-chain while the UI claimed 'sent'. These keys
+ * are the only names Tab 3 may encode; tab3Encoders.golden pins each against
+ * src/abi/TandaBillV2.json AND the pinned live-selector hexes.
+ * NOTE: registerSeat(bytes32,address,bytes) is deliberately ABSENT — it is
+ * post-0e3966dc9 (#182) and not live on 4801 (impl keccak 3683cfe0). Burn lanes
+ * gate through src/lib/implSurface.ts instead.
+ */
+export const LIVE_SIGS = {
+  addExpense: "addExpense(uint256)",
+  initiateSettlement: "initiateSettlement()",
+  confirmSettlement: "confirmSettlement(uint256)",
+  executeSettlement: "executeSettlement(uint256)",
+  claimSettlement: "claimSettlement(uint256)",
+  refundSettlement: "refundSettlement(uint256)",
+  fundEscrowFromPermit2: "fundEscrowFromPermit2(uint256)",
+} as const;
+
+export type LiveFn = keyof typeof LIVE_SIGS;
+
+/** Tab-3 bill action: factory.callBill(bill, fn(settlementId|amount)) through the
+ *  ONE allowlisted forwarder. settlementId/amount is REQUIRED for uint256-arg fns
+ *  (live ABI); initiateSettlement takes none. */
+export function billActionData(bill: Address, fn: LiveFn, arg?: bigint): WriteOp {
+  const sig = LIVE_SIGS[fn];
+  const takesArg = sig.includes("(uint256)");
+  if (takesArg && arg === undefined) {
+    throw new RangeError(`${fn} requires a uint256 argument on the live ABI`);
+  }
+  return callBillData(bill, inner(sig, takesArg ? uintArg(arg as bigint) : ""));
 }
 
 /**
@@ -87,6 +130,13 @@ export function fundEscrowBatch(
   amount: bigint,
   opts: { skipTokenApprove?: boolean; expiration?: number } = {},
 ): WriteOp[] {
+  // S29B-3-FIX (P0-1): a zero-amount fund batch is ALWAYS a bug — Permit2 leg 2
+  // grants nothing and fundEscrowFromPermit2(0) reverts EscrowEmpty. The pre-fix
+  // BillScreen shipped fundEscrowBatch(bill, BigInt(0)) with no amount input
+  // Tab-3-wide: 'fund sent 0x…' while funding zero. Fail loudly, never silently.
+  if (amount <= BigInt(0)) {
+    throw new RangeError("fund amount must be > 0 (6-decimal USDC units)");
+  }
   if (amount > MAX_UINT160) {
     throw new RangeError("fund amount exceeds uint160 Permit2 bound (V2 L325 Permit2AmountTooLarge)");
   }
@@ -107,19 +157,29 @@ export function writeHook(bill: Address, sig: string, encodedArgs = ""): WriteOp
   return callBillData(bill, inner(sig, encodedArgs));
 }
 
-/** MiniKit 2.0: { chainId, transactions: [...] } -> { executedWith, data: { status, txHash? } }.
- *  Field names read from the installed d.ts (no guessing); userOpHash polling lives with the
- *  receipt hook, not here — sendOps resolves when the command itself resolves. */
-export async function sendOps(ops: WriteOp[], chainId = DEPLOY_STATE.chainId): Promise<{ ok: boolean; hash?: string }> {
+/** MiniKit 2.0: { chainId, transactions: [...] } -> { executedWith, data: { status, txHash?, userOpHash? } }.
+ *  S29B-3-FIX (P0-3/P0-4): the pre-fix version (a) preferred txHash over userOpHash —
+ *  the receipt poller keys on the USEROP hash, so the pre-fix callers had nothing
+ *  pollable even if they had tried; (b) swallowed every throw into bare {ok:false},
+ *  erasing the revert reason before any error UX could narrate it. Now: hash priority
+ *  userOpHash -> txHash -> transactionHash, plus `error` carrying the caught reason.
+ *  userOpHash polling itself lives with the receipt hook (useUserOpStatus), not here —
+ *  sendOps resolves when the command itself resolves. */
+export type SendOpsResult = { ok: boolean; hash?: string; userOpHash?: string; error?: string };
+
+export async function sendOps(ops: WriteOp[], chainId = DEPLOY_STATE.chainId): Promise<SendOpsResult> {
   try {
     const res = await MiniKit.sendTransaction({
       chainId,
       transactions: ops.map((o) => ({ to: o.to as Address, data: o.data as `0x${string}` })),
     });
-    const data = (res as { data?: { status?: string; txHash?: string; transactionHash?: string } })?.data;
-    if (!data || data.status === "failed") return { ok: false };
-    return { ok: true, hash: data.txHash ?? data.transactionHash };
-  } catch {
-    return { ok: false };
+    const data = (res as { data?: { status?: string; txHash?: string; transactionHash?: string; userOpHash?: string } })?.data;
+    if (!data || data.status === "failed") {
+      return { ok: false, error: data ? `status: failed` : `no sendTransaction data (executedWith: ${String((res as { executedWith?: string })?.executedWith ?? "none")})` };
+    }
+    const userOpHash = data.userOpHash;
+    return { ok: true, userOpHash, hash: userOpHash ?? data.txHash ?? data.transactionHash };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : String(err) };
   }
 }
