@@ -71,26 +71,42 @@ describe("sendOps (rank 6) — MiniKit 2.0.3 shape", () => {
     } as never);
     expect(await sendOps(op)).toEqual({ ok: true, hash: UOP });
   });
-  it("legacy txHash-only payload is NOT success (fail-closed)", async () => {
+  it("legacy txHash-only payload is NOT success (rank-6 fail-closed)", async () => {
     sendMock.mockResolvedValue({
       executedWith: "minikit",
       data: { status: "success", txHash: "0x" + "ee".repeat(32) },
     } as never);
-    expect(await sendOps(op)).toEqual({ ok: false });
+    expect(await sendOps(op)).toEqual({
+      ok: false,
+      reason: "not_ready",
+      detail: "success payload carried no userOpHash",
+    });
   });
-  it("failed status -> { ok:false }", async () => {
+  it("failed status -> structured { ok:false, reason:'failed' }", async () => {
     sendMock.mockResolvedValue({
       executedWith: "minikit",
       data: { status: "failed", userOpHash: UOP },
     } as never);
-    expect(await sendOps(op)).toEqual({ ok: false });
+    expect(await sendOps(op)).toEqual({
+      ok: false,
+      reason: "failed",
+      detail: "MiniKit status=failed",
+    });
   });
-  it("missing data / throw -> { ok:false }", async () => {
+  it("missing data / throw -> structured not_ready (rank 11)", async () => {
     sendMock.mockResolvedValue({ executedWith: "minikit" } as never);
-    expect(await sendOps(op)).toEqual({ ok: false });
+    expect(await sendOps(op)).toEqual({
+      ok: false,
+      reason: "not_ready",
+      detail: "MiniKit answered with no result payload",
+    });
     sendMock.mockImplementationOnce(async () => {
       throw new Error("CommandUnavailable");
     });
-    expect(await sendOps(op)).toEqual({ ok: false });
+    expect(await sendOps(op)).toEqual({
+      ok: false,
+      reason: "not_ready",
+      detail: "CommandUnavailable",
+    });
   });
 });
