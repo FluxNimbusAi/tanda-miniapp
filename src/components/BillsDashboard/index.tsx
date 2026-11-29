@@ -10,6 +10,7 @@
 // globals.css @theme, money figures sky-500 tabular-nums, 44px tap targets.
 import { useEffect, useState } from "react";
 import { WalletConnect } from "@/components/WalletConnect";
+import Link from "next/link";
 import { BillCardSkeleton } from "./BillCardSkeleton";
 import { StatChips } from "./StatChips";
 import { groupOf, short, type BillRow } from "./model";
@@ -60,13 +61,13 @@ export function BillsDashboard({ address }: { address: string | null }) {
         <p className="text-label text-slate-500">
           No wallet yet? Install the World App and open TandaBill inside it —
           World ID connects you automatically. Just curious?{" "}
-          <a
+          <Link
             href="/proofs"
             data-testid="bills-preview-link"
             className="text-sky-500 underline underline-offset-2"
           >
             See real settled bills →
-          </a>
+          </Link>
         </p>
       </div>
     );
