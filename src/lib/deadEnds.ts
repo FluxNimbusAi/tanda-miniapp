@@ -139,7 +139,7 @@ export function classifySendOpsError(err: unknown): ClassifiedOpsError {
   } else if (codeStr === "4902" || /unrecognized chain|chain id|wrong network|switch network/i.test(msg)) {
     code = "provider_4902";
     reason = "wrong_network";
-  } else if (e?.name === "FallbackRequiredError" || e?.name === "CommandUnavailableError" || /minikit is not|not installed|no bridge/i.test(msg)) {
+  } else if (e?.name === "FallbackRequiredError" || e?.name === "CommandUnavailableError" || /minikit is not|not installed|no bridge|command ?unavailable/i.test(msg)) {
     code = "not_in_worldapp";
     reason = "not_ready";
   } else if (/insufficient (funds|balance)|balance is too low|gas.*(insufficient|low)/i.test(msg)) {

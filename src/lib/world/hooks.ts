@@ -141,16 +141,20 @@ export async function sendOps(
       transactions: ops.map((o) => ({ to: o.to as Address, data: o.data as `0x${string}` })),
     });
     const data = (res as {
-      data?: { status?: string; userOpHash?: string; txHash?: string; transactionHash?: string };
+      data?: { status?: string; userOpHash?: string };
     })?.data;
     if (!data)
       return { ok: false, reason: "not_ready", detail: "MiniKit answered with no result payload" };
     if (data.status && data.status !== "success")
       return { ok: false, reason: "failed", detail: `MiniKit status=${data.status}` };
-    const hash = data.userOpHash ?? data.txHash ?? data.transactionHash;
-    if (!hash)
+    // rank-6 fail-closed (t_64696f38 CI reds @97b6457): the ONLY trackable
+    // success in the MiniKit 2.0.3 payload is userOpHash — legacy txHash/
+    // transactionHash fields do not exist there, so accepting them as success
+    // hands callers an id useUserOpStatus can never poll. Untrackable success
+    // is NOT success.
+    if (!data.userOpHash)
       return { ok: false, reason: "not_ready", detail: "success payload carried no userOpHash" };
-    return { ok: true, hash };
+    return { ok: true, hash: data.userOpHash };
   } catch (err) {
     const c = classifySendOpsError(err);
     return { ok: false, reason: c.reason, detail: c.detail || c.code };
