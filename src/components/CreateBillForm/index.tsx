@@ -74,6 +74,11 @@ export function CreateBillForm() {
 
   return (
     <div className="flex flex-col gap-4" data-testid="create-form">
+      <p data-testid="create-explainer" className="text-sm text-neutral-400">
+        A bill holds money safely in the contract — not in a person — until
+        everyone confirms the deal was kept. You can cancel early for a full
+        refund.
+      </p>
       <label className="flex flex-col gap-1 text-sm text-neutral-300">
         Counterparty — World username or wallet
         <input
@@ -134,6 +139,11 @@ export function CreateBillForm() {
         </div>
       )}
 
+      {!ready && state === 'idle' && (
+        <p data-testid="create-ready-hint" className="text-xs text-neutral-500">
+          Add a valid counterparty and an amount above — the button wakes up when the bill is ready.
+        </p>
+      )}
       <button
         type="button"
         data-testid="create-submit"
@@ -151,7 +161,7 @@ export function CreateBillForm() {
       )}
       {state === 'unwired' && (
         <p role="status" data-testid="create-engine-note" className="text-center text-xs text-amber-400">
-          Wallet engine leg is being wired this sprint — your invite link already works.
+          We couldn't reach your wallet — open TandaBill inside the World App, or connect a wallet, then tap again. Your invite link still works.
         </p>
       )}
     </div>

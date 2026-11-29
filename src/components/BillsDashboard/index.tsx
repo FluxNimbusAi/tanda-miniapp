@@ -53,9 +53,21 @@ export function BillsDashboard({ address }: { address: string | null }) {
     return (
       <div data-testid="bills-connect-prompt" className="flex flex-col gap-3">
         <p className="text-body text-slate-400">
-          Sign in with your wallet to see your bills.
+          TandaBill holds money in a contract until both sides keep their word.
+          Your bills live in your wallet — sign in to see them.
         </p>
         <WalletConnect />
+        <p className="text-label text-slate-500">
+          No wallet yet? Install the World App and open TandaBill inside it —
+          World ID connects you automatically. Just curious?{" "}
+          <a
+            href="/proofs"
+            data-testid="bills-preview-link"
+            className="text-sky-500 underline underline-offset-2"
+          >
+            See real settled bills →
+          </a>
+        </p>
       </div>
     );
   }
@@ -95,7 +107,7 @@ export function BillsDashboard({ address }: { address: string | null }) {
         <p className="mt-1 text-label text-slate-500">
           {failed
             ? "Live trail unreachable right now — it will appear here as soon as the indexer catches the chain."
-            : "Create your first bill from the Create tab."}
+            : "Tap \"New\" in the bar below to create your first bill."}
         </p>
         <a
           href="/create"

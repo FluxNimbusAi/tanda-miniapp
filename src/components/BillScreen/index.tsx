@@ -10,15 +10,15 @@ import { callBillData, inner, uintArg, fundEscrowBatch, sendOps } from '@/compon
 type Address = `0x${string}`;
 import { SettlementTimeline } from '@/components/SettlementTimeline';
 
-type Status = { state?: string; steps?: unknown; amount_units?: string | null } | null;
+type Status = { state?: string; steps?: unknown; amount_units?: string | null; missing?: boolean } | null;
 
 const ACTIONS: Array<{ id: string; label: string; hint: string }> = [
-  { id: 'verify', label: 'Verify with World ID', hint: 'One verified human per seat — IDKit leg.' },
+  { id: 'verify', label: 'Verify with World ID', hint: 'Prove you\'re one real human for your seat.' },
   { id: 'expense', label: 'Log expense', hint: 'Attach the receipt to the bill.' },
-  { id: 'fund', label: 'Fund escrow', hint: 'USDC via Permit2 → factory.callBill.' },
-  { id: 'confirm', label: 'Confirm settlement', hint: 'Seat confirms the settlement state.' },
-  { id: 'execute', label: 'Execute', hint: 'All seats confirmed → release.' },
-  { id: 'claim', label: 'Claim payout', hint: 'Pull-based claim, userOpHash polled to receipt.' },
+  { id: 'fund', label: 'Fund escrow', hint: 'Money is held by the contract — not the other person — before work starts.' },
+  { id: 'confirm', label: 'Confirm settlement', hint: 'Say the deal was kept, from your side.' },
+  { id: 'execute', label: 'Execute', hint: 'Once everyone confirms, the money is released.' },
+  { id: 'claim', label: 'Claim payout', hint: 'Your money comes to you; we track it until it lands.' },
 ];
 
 export function BillScreen({ billId }: { billId: string }) {
@@ -45,9 +45,9 @@ export function BillScreen({ billId }: { billId: string }) {
   useEffect(() => {
     let cancelled = false;
     fetch(`/api/bill-status?bill=${encodeURIComponent(billId)}`)
-      .then((r) => (r.ok ? r.json() : {}))
-      .then((d) => { if (!cancelled) setStatus(d); })
-      .catch(() => { if (!cancelled) setStatus({}); });
+      .then((r) => (r.ok ? r.json() : { missing: true }))
+      .then((d) => { if (!cancelled) setStatus(d?.state || d?.steps ? d : { missing: true }); })
+      .catch(() => { if (!cancelled) setStatus({ missing: true }); });
     return () => { cancelled = true; };
   }, [billId]);
 
@@ -56,8 +56,17 @@ export function BillScreen({ billId }: { billId: string }) {
       <section className="rounded-2xl border border-neutral-800 bg-neutral-900 p-4" data-testid="bill-header">
         <p className="break-all font-mono text-xs text-neutral-500">{billId}</p>
         <p data-testid="bill-state" className="mt-1 text-sm font-semibold text-neutral-100">
-          {status?.state ?? 'reading state…'}
+          {status?.state ?? (status ? 'Not on-chain yet' : 'Checking the chain…')}
         </p>
+        {status?.missing && (
+          <div data-testid="bill-missing-note" className="mt-2 flex flex-col gap-2 rounded-xl border border-amber-700/50 bg-amber-950/30 p-3">
+            <p className="text-xs text-amber-300">
+              We couldn't find this bill on-chain. The link may point to a
+              different network, or the bill was never created.
+            </p>
+            <a href="/bills" className="text-xs text-cyan-400">← Back to your bills</a>
+          </div>
+        )}
         {status?.amount_units != null && (
           <p className="mt-0.5 text-xs text-neutral-400">{(Number(status.amount_units) / 1e6).toFixed(2)} USDC escrowed</p>
         )}
@@ -65,13 +74,13 @@ export function BillScreen({ billId }: { billId: string }) {
 
       <SettlementTimeline bill={billId} />
 
-      <section className="flex flex-col gap-2" data-testid="bill-actions" aria-label="Settlement actions">
+      <section className={`flex flex-col gap-2 ${status?.missing ? 'pointer-events-none opacity-40' : ''}`} data-testid="bill-actions" aria-label="Settlement actions" aria-hidden={!!status?.missing}>
         {ACTIONS.map((a) => (
           <button
             key={a.id}
             type="button"
             data-testid={`action-${a.id}`}
-            disabled={pending !== null}
+            disabled={pending !== null || !!status?.missing}
             onClick={() => void run(a.id)}
             className="flex items-center justify-between rounded-2xl border border-neutral-800 bg-neutral-900 px-4 py-3 text-left active:opacity-70 disabled:opacity-50"
           >
