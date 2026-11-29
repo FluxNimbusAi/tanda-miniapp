@@ -1,30 +1,61 @@
 'use client';
 import { CircularIcon, Marble } from '@worldcoin/mini-apps-ui-kit-react';
 import { CheckCircleSolid } from 'iconoir-react';
-import { useSession } from 'next-auth/react';
+import { signOut, useSession } from 'next-auth/react';
+
+/** 0x1234…abcd display floor for wallet addresses. */
+const shortAddress = (address?: string): string | null => {
+  if (typeof address === 'string' && /^0x[0-9a-fA-F]{40}$/.test(address)) {
+    return `${address.slice(0, 6)}\u2026${address.slice(-4)}`;
+  }
+  return null;
+};
 
 /**
  * Minikit is only available on client side. Thus user info needs to be rendered on client side.
  * UserInfo component displays user information including profile picture, username, and verification status.
  * It uses the Marble component from the mini-apps-ui-kit-react library to display the profile picture.
- * The component is client-side rendered.
+ * S29B-1 (t_b3549dda):
+ *  - Real sign-out lane: pre-fix signOut was exported from @/auth with ZERO call
+ *    sites — there was no way to leave a session. This button uses next-auth's
+ *    built-in signOut (cookie invalidation via /api/auth/signout) and lands on
+ *    '/' where AuthButton's mount auto-auth re-fires = clean re-auth tap.
+ *  - Display floor: username (World Profile) first; blank username falls back to
+ *    the short wallet address (now a real session field post P0 fix) instead of
+ *    rendering an empty label.
  */
 export const UserInfo = () => {
   // Fetching the user state client side
   const session = useSession();
 
+  const username = session?.data?.user?.username;
+  const walletAddress = session?.data?.user?.walletAddress;
+  const displayName = username || shortAddress(walletAddress) || 'Signed in';
+
+  const onSignOut = () => {
+    void signOut({ callbackUrl: '/' });
+  };
+
   return (
     <div className="flex flex-row items-center justify-start gap-4 rounded-xl w-full border-2 border-gray-200 p-4">
       <Marble src={session?.data?.user?.profilePictureUrl} className="w-14" />
-      <div className="flex flex-row items-center justify-center">
+      <div className="flex flex-row items-center justify-center gap-3">
         <span className="text-lg font-semibold capitalize">
-          {session?.data?.user?.username}
+          {displayName}
         </span>
         {session?.data?.user?.profilePictureUrl && (
           <CircularIcon size="sm" className="ml-0">
             <CheckCircleSolid className="text-blue-600" />
           </CircularIcon>
         )}
+        <button
+          type="button"
+          data-testid="sign-out"
+          onClick={onSignOut}
+          className="text-sm font-medium text-gray-500 underline underline-offset-2 hover:text-gray-700"
+        >
+          Sign out
+        </button>
       </div>
     </div>
   );
