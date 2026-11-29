@@ -139,8 +139,7 @@ async function gate() {
   return ModeGate;
 }
 
-describe.skip( // OWNER DIRECTIVE 2026-11-29: UI snapshot locks suspended during 4-screen sprint; re-enable after new screens land
-  ('W2.5-3 dual-mode gate', () => {
+describe.skip('W2.5-3 dual-mode gate', () => {
   it('World App lane: isInstalled=true renders the full hero, no Explorer', async () => {
     H.isInstalled = true;
     const ModeGate = await gate();

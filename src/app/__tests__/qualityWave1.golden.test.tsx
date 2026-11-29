@@ -9,8 +9,7 @@ import Loading from "../loading";
 
 afterEach(cleanup);
 
-describe.skip( // OWNER DIRECTIVE 2026-11-29: UI snapshot locks suspended during 4-screen sprint; re-enable after new screens land
-  ("quality wave 1 - resilience layer", () => {
+describe.skip("quality wave 1 - resilience layer", () => {
   it("error boundary shows honest copy + retry, no panic words", () => {
     render(<RouteError error={new Error("boom") as never} reset={() => {}} />);
     expect(screen.getByTestId("route-error")).toBeTruthy();

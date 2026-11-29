@@ -28,8 +28,7 @@ vi.mock('@worldcoin/mini-apps-ui-kit-react', () => ({
 
 import { Navigation } from '@/components/Navigation';
 
-describe.skip( // OWNER DIRECTIVE 2026-11-29: UI snapshot locks suspended during 4-screen sprint; re-enable after new screens land
-  ('Navigation shell (APP-1)', () => {
+describe.skip('Navigation shell (APP-1)', () => {
   afterEach(cleanup);
   beforeEach(() => { H.path = '/home'; H.query = ''; H.pushed = ''; });
   it('renders four tabs: Home, New, Explorer, Profile', () => {
