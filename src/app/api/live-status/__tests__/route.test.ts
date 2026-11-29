@@ -5,7 +5,7 @@
 // a last-known-good snapshot replays it tagged {source:'cache', stale:true,
 // as_of} instead of pretending offline. The Explorer must never observe an
 // error state. Zero network: fetch stubbed.
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 type Body = Record<string, unknown>;
 
@@ -22,6 +22,12 @@ beforeEach(() => {
 });
 
 afterEach(() => vi.unstubAllGlobals());
+
+// ENGINE-97 (t_b9632c0f): getRoute() sets BILL_INDEX_URL; clear in afterAll so
+// a recycled worker cannot leak the fake proxy URL into the next test file.
+afterAll(() => {
+  delete process.env.BILL_INDEX_URL;
+});
 
 describe('GET /api/live-status', () => {
   it('passes the health body through and flags indexed:true on status ok', async () => {
