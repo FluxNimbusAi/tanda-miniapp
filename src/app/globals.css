@@ -6,6 +6,28 @@
      not an OS preference. */
   --background: #0a0b10;
   --foreground: #e8eaf2;
+  /* dp2 (#89): card surface + hairline lifted verbatim from design/design.css
+     (--surface #12141d, border rgba(255,255,255,.07)). BillsDashboard rows off
+     raw neutral-800/900 onto these. */
+  --surface: #12141d;
+  --line: rgba(255, 255, 255, 0.07);
+}
+
+/* DESIGN dp2 (#89): named type scale (APP-4 "type scale" leg). Replaces magic
+   text-[0.78rem]/text-[0.7rem] literals in src. Sizes derive from the ui-kit
+   rhythm used in SettlementTimeline/EmptyState goldens; names > numbers so a
+   later pass retunes one block, not every component. */
+@theme {
+  --text-micro: 0.7rem;
+  --text-micro--line-height: 1rem;
+  --text-label: 0.78rem;
+  --text-label--line-height: 1.1rem;
+  --text-body: 0.875rem;
+  --text-body--line-height: 1.25rem;
+  --text-title: 1.125rem;
+  --text-title--line-height: 1.5rem;
+  --text-display: 1.5rem;
+  --text-display--line-height: 2rem;
 }
 
 /* DESIGN-F [card]: Night Ledger override of Tailwind v4 default palette.
@@ -40,6 +62,10 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  /* dp2 (#89): expose the :root primitives as utilities (bg-surface,
+     border-line). Without these mappings the class names silently emit no CSS. */
+  --color-surface: var(--surface);
+  --color-line: var(--line);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
