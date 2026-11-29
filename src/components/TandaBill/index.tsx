@@ -383,7 +383,8 @@ export const TandaBill = ({
   // landing route mounts the SAME shell and auto-probes the bill read-only;
   // home omits the prop and behaves exactly as before.
   initialBill,
-}: { initialBill?: Address } = {}) => {
+  hidePromo = false,
+}: { initialBill?: Address; hidePromo?: boolean } = {}) => {
   const [seatInput, setSeatInput] = useState("");
   const [billInput, setBillInput] = useState("");
   const [rotateInput, setRotateInput] = useState("");
@@ -911,11 +912,16 @@ export const TandaBill = ({
 
   return (
     <div className="grid w-full gap-4 rounded-xl border p-4">
-      <p className="text-lg font-semibold">Tanda Bill · World Chain Sepolia</p>
-      <p className="text-xs opacity-70">
-        Funded means funded. USDC sits in escrow from day one. When everyone
-        confirms, money moves — nobody can ghost your payout.
-      </p>
+      {!hidePromo && (
+        <>
+          <p className="text-lg font-semibold">Tanda Bill · World Chain Sepolia</p>
+          <p className="text-xs opacity-70">
+            Funded means funded. USDC sits in escrow from day one. When
+            everyone confirms, money moves — nobody can ghost your
+            payout.
+          </p>
+        </>
+      )}
       <input
         className="rounded border p-2 text-sm"
         placeholder="seat addresses, comma-separated (0x…,0x…)"
@@ -947,7 +953,7 @@ export const TandaBill = ({
         onChange={(e) => setBillInput(e.target.value)}
       />
       <Button onClick={onClickProbeBill} variant="secondary">
-        Probe Bill (era + roster)
+        Check this bill
       </Button>
       {intent && (
         <ConfirmPreview

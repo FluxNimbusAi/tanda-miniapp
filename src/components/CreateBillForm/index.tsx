@@ -108,6 +108,9 @@ export function CreateBillForm() {
           placeholder="25.00"
           className="rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-3 text-sm text-neutral-100"
         />
+        <span data-testid="create-amount-note" className="text-xs text-neutral-500">
+          USDC on World Chain Sepolia — up to 6 decimals.
+        </span>
         {amount && !amountOk && <span data-testid="create-amount-error" className="text-xs text-red-400">Numbers only, up to 6 decimals, greater than zero.</span>}
       </label>
 
@@ -153,6 +156,12 @@ export function CreateBillForm() {
       >
         {state === 'submitting' ? 'Escrowing…' : created ? 'Bill created — open it' : 'Create bill & escrow'}
       </button>
+      {state !== 'submitting' && !created && (
+        <p data-testid="create-connect-hint" className="text-center text-xs text-neutral-500">
+          Connect your World App wallet, then add a payee and amount to
+          enable escrowing.
+        </p>
+      )}
 
       {created && (
         <a href={`/bills/${encodeURIComponent(created)}`} data-testid="create-open-bill" className="text-center text-sm text-cyan-400">

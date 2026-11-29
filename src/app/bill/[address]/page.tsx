@@ -28,6 +28,7 @@ import type { Metadata } from "next";
 import { Page } from "@/components/PageLayout";
 import { TandaBill } from "@/components/TandaBill";
 import { SettlementTimeline } from "@/components/SettlementTimeline";
+import { TrailPending } from "@/components/TrailPending";
 import { parseInviteParams } from "@/lib/inviteLink";
 import { Marble, TopBar } from "@worldcoin/mini-apps-ui-kit-react";
 import { isAddress, type Address } from "viem";
@@ -125,15 +126,13 @@ export default async function BillProfile({
                 </p>
               ) : null}
               <div aria-live="polite" data-testid="trail-region">
-                <p className="text-sm opacity-70">
-                  loading trail from the indexer…
-                </p>
+                <TrailPending />
               </div>
               {bill ? (
                 <>
                   {/* W2.5-4: invite landing = full shell, read-only auto-probe;
                       every write still requires the normal in-app gates. */}
-                  <TandaBill initialBill={bill} />
+                  <TandaBill initialBill={bill} hidePromo />
                   {/* ui-t1 P2: lifecycle timeline - pure function of indexer reads */}
                   <SettlementTimeline bill={bill} />
                 </>
@@ -153,7 +152,7 @@ export default async function BillProfile({
             data-testid="open-tandabill"
             className="text-sm text-[#3ec8ff] underline"
           >
-            Open TandaBill
+            Open in app
           </Link>
         </div>
       </Page.Main>
