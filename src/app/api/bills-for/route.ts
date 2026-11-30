@@ -24,6 +24,8 @@ export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server";
 import { createRequire } from "node:module";
 import path from "node:path";
+import { billsForPayee } from "../../../lib/snapshot-view";
+import { loadSnapshot } from "../../../lib/snapshot";
 
 const INDEX_URL = (process.env.BILL_INDEX_URL ?? "").replace(/\/+$/, "");
 const PROXY_TIMEOUT_MS = 4000;
@@ -56,6 +58,17 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "address must be 0x + 40 hex" }, { status: 400 });
   }
   const want = address.toLowerCase();
+
+  // T-003 rung mount (Flux directive 2026-11-29): snapshot-view chain rung,
+  // wired as the LAST lane — proxy-first and local sqlite keep their order and
+  // shapes; a pure snapshot hit returns via:"chain" instead of via:"none".
+  const snap = await loadSnapshot();
+  if (snap) {
+    const bills = billsForPayee(snap, want);
+    if (bills.length > 0) {
+      return NextResponse.json({ address: want, bills, count: bills.length, via: "chain" });
+    }
+  }
 
   if (INDEX_URL) {
     try {
@@ -153,6 +166,8 @@ export async function GET(req: NextRequest) {
     db.close();
     return NextResponse.json({ address: want, bills, count: bills.length, via: "local" });
   } catch {
-    return NextResponse.json({ address: want, bills: [], count: 0, via: "none" });
+    // DB unreadable but snapshot loaded — decode through the rung
+    const bills = snap ? billsForPayee(snap, want) : [];
+    return NextResponse.json({ address: want, bills, count: bills.length, via: "chain" });
   }
 }
