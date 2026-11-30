@@ -14,7 +14,7 @@
     "test": "vitest run",
     "test:goldens": "node --test --experimental-strip-types src/lib/__tests__/settlementVector.test.ts src/components/SettlementVector/__tests__/render.golden.test.ts",
     "test:watch": "vitest",
-    "verify:ci": "tsc --noEmit && next lint --dir src && npx vitest run && npm run test:goldens && next build"
+    "verify:ci": "tsc --noEmit && next lint --dir src && npx vitest run && npm run test:goldens && node e2e/lifecycle_leg.mts --mock && next build"
   },
   "dependencies": {
     "@worldcoin/idkit": "4.6.0",
