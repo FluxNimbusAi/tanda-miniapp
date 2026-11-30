@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import { auth } from '@/auth';
 import { Page } from '@/components/PageLayout';
 import { UserInfo } from '@/components/UserInfo';
@@ -26,6 +27,17 @@ export default async function Home() {
       <Page.Header className="p-0">
         <TopBar
           title="Home"
+          startAdornment={
+            <Image
+              src="/brand/navbar-mark.png"
+              alt="TandaBill brand mark"
+              width={40}
+              height={40}
+              unoptimized
+              className="rounded-full"
+              data-testid="navbar-brand-mark"
+            />
+          }
           endAdornment={
             <div className="flex items-center gap-2">
               {session?.user ? (
