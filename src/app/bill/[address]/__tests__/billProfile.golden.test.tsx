@@ -11,6 +11,7 @@
 // post-decoded); and a null or throwing session must NEVER wall the page.
 // Heavy children are stubbed at the module boundary (repo pattern:
 // InvitePanel.test.tsx, notify route tests).
+import React from "react";
 import { render, screen, cleanup } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -32,6 +33,19 @@ vi.mock("@worldcoin/mini-apps-ui-kit-react", () => ({
   Marble: ({ src }: { src?: string }) => (
     <img data-testid="marble" src={src ?? ""} alt="" />
   ),
+  // S-29-D: page now mounts the shell Navigation (bottom tabs).
+  Tabs: ({ children }: { children?: React.ReactNode }) => (
+    <nav data-testid="tabs">{children}</nav>
+  ),
+  TabItem: ({ label }: { label: string }) => (
+    <button type="button">{label}</button>
+  ),
+}));
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/bill/0xd1b746eee830b7cd0b9117b33c9d1e20b9456358",
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 import { auth } from "@/auth";

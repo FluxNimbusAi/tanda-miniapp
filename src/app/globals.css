@@ -72,6 +72,21 @@
 
 body {
   background: var(--background);
+  overflow-x: clip;
+}
+
+/* S-29-D: mobile tap-target floor for the app's raw form controls (ui-kit
+   Buttons already ship >=44px; the dev probe inputs and inline buttons did not). */
+input, select, textarea {
+  min-height: 44px;
+}
+button:not([data-tap-tight]) {
+  min-height: 40px;
+}
+footer a {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
