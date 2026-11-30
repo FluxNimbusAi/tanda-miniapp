@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { TabItem, Tabs } from "@worldcoin/mini-apps-ui-kit-react";
 import { Bank, Home, Plus, User } from "iconoir-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -43,6 +44,18 @@ export const Navigation = () => {
       value={value}
       onValueChange={(v: string) => router.push(TAB_ROUTES[v] ?? "/home")}
     >
+      {/* BATON-B-FINISH (t_39691418): compact brand mark at the top of the nav —
+          shield crop (90,108,1206,1224) in 1295^2, pinned bytes
+          21008931c9d8e562354710bd4d6796081b1bf6d41531e15ea6df8e55ef2f85d7 (9,480 B). */}
+      <Image
+        src="/brand/navbar-mark.png"
+        alt="TandaBill brand mark"
+        width={40}
+        height={40}
+        unoptimized
+        className="rounded-full mx-6 mt-3"
+        data-testid="navbar-brand-mark"
+      />
       <TabItem value="home" icon={<Home />} label="Home" className="min-h-12" />
       <TabItem value="new" icon={<Plus />} label="New" className="min-h-12" />
       <TabItem value="wallet" icon={<Bank />} label="Explorer" className="min-h-12" />
