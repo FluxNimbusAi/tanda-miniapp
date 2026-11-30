@@ -38,3 +38,22 @@ describe("perf-pass - manifest is not a cold-discovery hop", () => {
     expect(src).toContain('crossOrigin="anonymous"');
   });
 });
+
+// BATON3-DESIGN-PASS (t_69447ae2): icons are regenerated from the owner shield
+// JPEG (OneDrive/Documents/Tanda/Logos/TandaBill.jpg, LANCZOS to declared sizes).
+// Golden extends, never replaces. Pinned so a stale SVG-era icon fails CI.
+import { createHash } from "crypto";
+function sha256(data: Buffer) { return createHash("sha256").update(data).digest("hex"); }
+
+describe("baton3-design-pass - icons derive from the owner shield", () => {
+  it("icon-192.png matches the regenerated shield bytes", () => {
+    expect(sha256(readFileSync(fileURLToPath(new URL("../../../public/icon-192.png", import.meta.url))))).toBe(
+      "b3d447694f11d6f3c93abd6e7451486ea1270b4d16b1aa7b9a281b7045849d40",
+    );
+  });
+  it("icon-512.png matches the regenerated shield bytes", () => {
+    expect(sha256(readFileSync(fileURLToPath(new URL("../../../public/icon-512.png", import.meta.url))))).toBe(
+      "cf4ea3d820bb80ac82826304f0011e42b8081b5cd4664c56b236aadcb0ce9c14",
+    );
+  });
+});
