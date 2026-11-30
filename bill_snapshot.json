@@ -1,0 +1,11 @@
+{
+ "schema": "tanda-bill-snapshot/v1",
+ "as_of_block": 37724948,
+ "generated_at": "2026-11-29T23:58:00Z",
+ "source": "walker (chunked eth_getLogs, topic0 b6216d646e5d618b749776ebeba03f10245718ba2872d5b57ce0ebac8d3beae9, 4-arg BillCreated)",
+ "factory": "0x70A5dC7Ea69D19618335D89d84a32c2a605c2Ac6",
+ "chain_id": 4801,
+ "bills": [],
+ "settlements": [],
+ "seat_grants": []
+}
