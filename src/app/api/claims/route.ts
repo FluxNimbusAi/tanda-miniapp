@@ -52,7 +52,7 @@ export async function GET(req: NextRequest) {
   const snap = await loadSnapshot();
   if (snap) {
     const claims = claimsForPayee(snap, address);
-    if (claims.length > 0) {
+    if (claims.length > 0) { // S29E fast-hit: non-empty snapshot answers first
       return NextResponse.json({
         address,
         claims,
@@ -146,6 +146,21 @@ export async function GET(req: NextRequest) {
       db.close();
     }
   } catch (e) {
+    // S29E chain-fallback rung (t_c0534205): the proxy was configured AND is
+    // dead, and the local DB is unavailable — decode honestly through the
+    // snapshot instead of leaking "index db unavailable" on served prod.
+    if (INDEX_URL && snap) {
+      const claims = claimsForPayee(snap, address);
+      return NextResponse.json({
+        address,
+        claims,
+        count: claims.length,
+        bill_count: new Set(claims.map((c) => c.bill)).size,
+        total_unclaimed_units: claims.reduce((a, c) => a + c.unclaimed_units, 0),
+        indexed: false,
+        via: "chain",
+      });
+    }
     return NextResponse.json({
       address,
       claims: [],
