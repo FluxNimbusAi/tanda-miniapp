@@ -1,7 +1,6 @@
 name: snapshot-updater
-# Baton A v2 (Nimbus-corrected, owner directive 11-30): pure on-chain walker every 15m.
-# Script+ABI live on main (authoritative code). Data file lives at ROOT of the
-# 'snapshots' branch (that is what SNAPSHOT_URL consumes). Never writes to main.
+# Baton A v2: 15m pure on-chain walk. Code on main, DATA at ROOT of snapshots branch
+# (that is what SNAPSHOT_URL consumes). Never writes main. Stdlib-only walker.
 on:
   schedule:
     - cron: "*/15 * * * *"
@@ -15,35 +14,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: main
+        with: { ref: main }
       - uses: actions/checkout@v4
-        with:
-          ref: snapshots
-          path: snap-wt
+        with: { ref: snapshots, path: snap-wt }
       - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-      - name: install deps
-        run: pip install pycryptodome
-      - name: stage seed for walker baseline
-        run: |
-          mkdir -p snapshots
-          cp snap-wt/bill_snapshot.json snapshots/bill_snapshot.json
-      - name: walk (chainId==4801 + head>37M + monotonic guard inside script)
+        with: { python-version: "3.11" }
+      - name: walk (assertions + monotonic guard inside script)
         env:
           TANDA_RPC: https://worldchain-sepolia.g.alchemy.com/public
+          TANDA_SNAPSHOT: snap-wt/bill_snapshot.json
         run: python scripts/onchain_walker.py
-      - name: push snapshot to snapshots branch root only
+      - name: push to snapshots branch only when changed
         run: |
           cd snap-wt
-          if ! cmp -s bill_snapshot.json ../snapshots/bill_snapshot.json; then
-            cp ../snapshots/bill_snapshot.json bill_snapshot.json
+          if ! git diff --quiet bill_snapshot.json; then
             git config user.name "snapshot-updater[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add bill_snapshot.json
             git commit -m "walker tick $(date -u +%Y-%m-%dT%H:%M:%SZ): snapshot refresh"
             git push origin HEAD:snapshots
           else
-            echo "no change - guards held, no new events"
+            echo "no change — guards held, zero new events"
           fi
