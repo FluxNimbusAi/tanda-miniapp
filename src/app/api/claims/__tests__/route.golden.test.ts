@@ -35,6 +35,7 @@ type Body = {
   bill_count?: number;
   total_unclaimed_units?: number;
   indexed?: boolean;
+  via?: string;
   note?: string;
   error?: string;
 };
