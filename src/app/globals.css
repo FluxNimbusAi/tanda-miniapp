@@ -112,3 +112,43 @@ body {
     min-height: 100dvh;
   }
 }
+
+/* FIX-1 (t_f1x000a1): the ui-kit ships unlayered LIGHT defaults that win the
+   cascade against our layered dark tokens. Override its light tokens globally,
+   mapping ONTO the pinned Night Ledger canvas (#0a0b10 — no golden churn; full
+   #090B10 palette family ships as ONE Baton C commit). Canvas stays; text,
+   buttons, inputs, active tab get crisp dark-mode rendering. */
+:root {
+  --background: #0a0b10;
+  --foreground: #e8eaf2;
+}
+
+body {
+  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+  padding: 0;
+}
+
+/* Visible filled buttons (escrow CTA, /bills wallet buttons): ui-kit light
+   ghost-button default renders invisible on dark canvas. */
+button:not([data-tap-tight]) {
+  background: #171c2b;
+  color: var(--foreground);
+  border: 1px solid #1f2636;
+  padding-inline: 1rem;
+}
+
+/* Generous input/button horizontal padding + focus ring. */
+input,
+select,
+textarea {
+  background: #171c2b;
+  color: var(--foreground);
+  border: 1px solid #1f2636;
+  padding-inline: 0.75rem;
+}
+
+/* Visible cyan/white active bottom tab (baby blue accent). */
+[role="tablist"] [data-state="active"],
+[role="tablist"] [aria-selected="true"] {
+  color: #56ccf2;
+}
