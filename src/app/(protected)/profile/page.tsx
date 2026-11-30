@@ -1,6 +1,8 @@
 "use client";
 
+import Image from "next/image";
 import { Page } from "@/components/PageLayout";
+import { TopBar } from "@worldcoin/mini-apps-ui-kit-react";
 import { UserInfo } from "@/components/UserInfo";
 import { NotificationConsent } from "@/components/NotificationConsent";
 import { AuthButton } from "@/components/AuthButton";
@@ -19,6 +21,22 @@ export default function ProfilePage() {
   const session = useSession();
   return (
     <Page>
+      <Page.Header className="p-0">
+        <TopBar
+          title="Profile"
+          startAdornment={
+            <Image
+              src="/brand/navbar-mark.png"
+              alt="TandaBill brand mark"
+              width={40}
+              height={40}
+              unoptimized
+              className="rounded-full"
+              data-testid="navbar-brand-mark"
+            />
+          }
+        />
+      </Page.Header>
       <Page.Main className="grid gap-6 px-6 py-4">
         <h1 className="text-xl font-semibold">Profile</h1>
         {session.status === "authenticated" ? (

@@ -12,6 +12,30 @@
   --surface: #12141d;
   --line: rgba(255, 255, 255, 0.07);
 }
+/* FIX-1 (Flux 2026-11-30): ui-kit dark palette inversion. The kit's unlayered
+   :root ships a LIGHT theme (--gray-900:#181818 text on --gray-0 white surfaces)
+   and renders black-on-black on our Night Ledger canvas. Invert the neutral ramp;
+   accents stay as shipped. Canonical palette: #0A0C10 / #F8FAFC / #94A3B8. */
+:root {
+  --gray-0: 10 12 16;    /* #0A0C10 surface (was white) */
+  --gray-50: 18 20 29;   /* card surface #12141D */
+  --gray-100: 24 27 38;
+  --gray-200: 38 42 56;  /* borders */
+  --gray-300: 56 62 80;
+  --gray-350: 148 163 184; /* #94A3B8 muted text */
+  --gray-400: 148 163 184;
+  --gray-500: 148 163 184;
+  --gray-700: 226 232 240;
+  --gray-900: 248 250 252; /* #F8FAFC primary text (was near-black) */
+}
+
+/* FIX-1 (Flux 2026-11-30): unlayered override block — beats @layer base AND the
+   ui-kit's unlayered stylesheet by source order (must be imported after kit CSS).
+   Kills defect class #1: TWK Lausanne font-face failure -> UA serif fallback. */
+html, body {
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+}
+
 
 /* DESIGN dp2 (#89): named type scale (APP-4 "type scale" leg). Replaces magic
    text-[0.78rem]/text-[0.7rem] literals in src. Sizes derive from the ui-kit
