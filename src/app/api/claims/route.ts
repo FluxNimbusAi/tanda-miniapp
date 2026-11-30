@@ -17,6 +17,8 @@ export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server";
 import { createRequire } from "node:module";
 import path from "node:path";
+import { claimsForPayee } from "../../../lib/snapshot-view";
+import { loadSnapshot } from "../../../lib/snapshot";
 
 // DB default resolved repo-relative (showroom hygiene: no absolute user paths
 // in public source); dev-lane layout: sibling checkout ../tanda-sync/bill_index.db.
@@ -41,6 +43,26 @@ export async function GET(req: NextRequest) {
       { error: "address must be 0x + 40 hex" },
       { status: 400 },
     );
+  }
+
+  // S29E chain-fallback rung (Flux directive 2026-11-30): snapshot lane after
+  // proxy, before the local sqlite attempt — same shape as bills-for via:"chain".
+  // When BILL_INDEX_URL is unset on Vercel and no local DB exists, the snapshot
+  // answers honestly (indexed:false, via:"chain") instead of "index db unavailable".
+  const snap = await loadSnapshot();
+  if (snap) {
+    const claims = claimsForPayee(snap, address);
+    if (claims.length > 0) {
+      return NextResponse.json({
+        address,
+        claims,
+        count: claims.length,
+        bill_count: new Set(claims.map((c) => c.bill)).size,
+        total_unclaimed_units: claims.reduce((a, c) => a + c.unclaimed_units, 0),
+        indexed: false,
+        via: "chain",
+      });
+    }
   }
 
   if (INDEX_URL) {

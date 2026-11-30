@@ -35,8 +35,8 @@ type Body = {
   bill_count?: number;
   total_unclaimed_units?: number;
   indexed?: boolean;
-  via?: string;
   note?: string;
+  via?: string;
   error?: string;
 };
 
@@ -211,5 +211,46 @@ describe("GET /api/claims - proxy-first parity (S29E golden, t_f2146560)", () =>
   it('restores env so no leak across files', () => {
     vi.unstubAllEnvs();
     expect(process.env.BILL_INDEX_URL ?? '').toBe('');
+  });
+});
+describe('S29E chain-fallback rung (via:chain when proxy dead AND local DB unavailable)', () => {
+  it('snapshot answers with honest bill-level pool; degrades to note, never 5xx', async () => {
+    vi.stubEnv('BILL_INDEX_URL', 'http://127.0.0.1:9'); // unroutable -> fast fail
+    vi.stubEnv('TANDA_INDEX_DB', 'C:/nonexistent/bill_index.db');
+    const fixture = JSON.stringify({
+      schema: 'tanda-bill-snapshot/v1',
+      as_of_block: 124,
+      generated_at: '2026-11-30T00:00:00Z',
+      factory: '0x010872d47bd7bb001037577a15d090556bfd24c3',
+      chain_id: 4801,
+      bills: [{
+        bill_address: B2, tx_hash: '0xdead', user_op_hash: null, creator: W1,
+        status: 'executed', token: '0xtoken', seat_count: 1,
+        created_at: '2026-11-30T00:00:00Z',
+        legs: [{ who: W2, what: 'payee', amount_units: 20000 }],
+      }],
+      settlements: [], seat_grants: [],
+    });
+    const realFetch = globalThis.fetch;
+    vi.stubGlobal('fetch', async (url: string) => {
+      if (String(url).includes('/api/claims')) throw new Error('proxy unreachable');
+      return { ok: true, json: async () => JSON.parse(fixture) } as Response;
+    });
+    try {
+      vi.resetModules();
+      const { GET } = await import('../route');
+      const req = { nextUrl: new URL(`http://localhost/api/claims?address=${W2}`) } as unknown as NextRequest;
+      const res = (await GET(req)) as unknown as Response;
+      expect(res.status).toBe(200);
+      const body = (await res.json()) as Body;
+      expect(body.via).toBe('chain');
+      expect(body.indexed).toBe(false);
+      expect(body.claims).toEqual([
+        { bill: B2, settlement_id: 0, unclaimed_units: 20000, settled_at: null },
+      ]);
+    } finally {
+      vi.stubGlobal('fetch', realFetch);
+      vi.unstubAllEnvs();
+    }
   });
 });
