@@ -10,9 +10,11 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "prettier --check . --ignore-path ../../.prettierignore",
+    "lint": "next lint --dir src",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:goldens": "node --test --experimental-strip-types src/lib/__tests__/settlementVector.test.ts src/components/SettlementVector/__tests__/render.golden.test.ts src/app/api/chain-direct/__tests__/route.golden.test.ts",
+    "test:watch": "vitest",
+    "verify:ci": "tsc --noEmit && next lint --dir src && npx vitest run && npm run test:goldens && node e2e/lifecycle_leg.mts --mock && next build"
   },
   "dependencies": {
     "@worldcoin/idkit": "4.6.0",

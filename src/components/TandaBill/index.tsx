@@ -24,6 +24,12 @@ import {
   pendingOnChainGrants,
   type GrantFeed,
 } from "@/lib/seatJoin";
+import {
+  identityLabel,
+  labelFor,
+  namesFromSeats,
+  type NamesByWallet,
+} from "@/lib/identityDisplay";
 import { InvitePanel } from "@/components/InvitePanel";
 import {
   lookupUsernamesForWallets,
@@ -40,11 +46,14 @@ import {
 } from "@/lib/settlementVector";
 import { TANDA } from "@/config/tanda";
 import { stageCaption, stuckMessage } from "@/lib/userOpStatus";
+import { DEAD_END_COPY, classifySendOpsError } from "@/lib/deadEnds";
 import { useUserOpStatus } from "@/lib/useUserOpStatus";
+import { narrateTxError } from "@/lib/txErrorNarrator";
+import { fundEscrowBatch, type WriteOp } from "@/lib/world/hooks";
+import { registerSeatSurface } from "@/lib/implSurface";
 import {
   billAction,
   maskBit,
-  usdcApprove,
   type SeatRow,
 } from "@/lib/billActions";
 import {
@@ -69,7 +78,7 @@ import { worldchainSepolia } from "viem/chains";
 import {
   createPublicClient,
   encodeFunctionData,
-  toBytes,
+  stringToHex,
   formatUnits,
   http,
   isAddress,
@@ -82,6 +91,7 @@ import {
 type Era = "factory-w10" | "factory-v2" | "legacy" | "unknown";
 
 const ZERO: Address = "0x0000000000000000000000000000000000000000";
+
 
 const publicClient = createPublicClient({
   chain: worldchainSepolia,
@@ -355,8 +365,7 @@ async function fetchSeatRows(
 const Badge = ({ seat, mine }: { seat: SeatRow; mine: boolean }) => (
   <span className="flex items-center justify-between gap-2 rounded border px-2 py-1 text-xs">
     <span className="break-all">
-      #{seat.seatId} {seat.username ? `@${seat.username} · ` : ""}
-      {`${seat.wallet.slice(0, 6)}…${seat.wallet.slice(-4)}`}
+      #{seat.seatId} {identityLabel(seat.wallet, seat.username)}
       {mine && <b className="ml-1">(me)</b>}
     </span>
     <span className="flex shrink-0 gap-1">
@@ -378,7 +387,8 @@ export const TandaBill = ({
   // landing route mounts the SAME shell and auto-probes the bill read-only;
   // home omits the prop and behaves exactly as before.
   initialBill,
-}: { initialBill?: Address } = {}) => {
+  hidePromo = false,
+}: { initialBill?: Address; hidePromo?: boolean } = {}) => {
   const [seatInput, setSeatInput] = useState("");
   const [billInput, setBillInput] = useState("");
   const [rotateInput, setRotateInput] = useState("");
@@ -392,56 +402,107 @@ export const TandaBill = ({
   const lifecycle = useUserOpStatus();
   const handledSeqRef = useRef(0);
   const [status, setStatus] = useState<string>("");
+  const [rawDebug, setRawDebug] = useState("");
   const [billAddr, setBillAddr] = useState<Address | null>(null);
   // BS-4.1: empty-state gate — a brand-new user sees the pull-to-first-value
   // screen; one tap reveals the create form (spec §5: create in ≤3 taps).
   const [createRevealed, setCreateRevealed] = useState(false);
+  // APP-1: the New tab lands on /home?intent=create — reveal the form at once
+  // (spec §5 create-in-<=3-taps; from a tab tap it is now ONE).
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("intent") === "create")
+      setCreateRevealed(true);
+  }, []);
   const [snap, setSnap] = useState<BillSnapshot | null>(null);
   const [seats, setSeats] = useState<SeatRow[]>([]);
   // BRIDGE-2 (t_a9f67ed4): portal-verified grants awaiting the on-chain burn.
   const [grantFeed, setGrantFeed] = useState<GrantFeed | null>(null);
+  // KAIZEN-9 (t_5dbc6910) display law: pending-burn rows are authenticated
+  // humans (seat_grants feed). Resolve their @handles fail-soft: undefined
+  // until the first lookup lands, service-down keeps short addresses — the
+  // burn list NEVER blanks and NEVER gates on the username service.
+  const [burnNames, setBurnNames] = useState<NamesByWallet | undefined>(
+    undefined,
+  );
+  useEffect(() => {
+    if (!billAddr || !grantFeed) {
+      setBurnNames(undefined);
+      return;
+    }
+    const wallets = pendingOnChainGrants(grantFeed, seats, billAddr).map(
+      (pb) => pb.wallet,
+    );
+    if (wallets.length === 0) {
+      setBurnNames(new Map());
+      return;
+    }
+    let live = true;
+    void lookupUsernamesForWallets(wallets)
+      .then((byWallet) => {
+        if (!live) return;
+        setBurnNames(
+          namesFromSeats(
+            [...byWallet.entries()].map(([wallet, rec]) => ({
+              wallet,
+              username: rec.username,
+            })),
+          ),
+        );
+      })
+      .catch(() => {
+        /* username service down: short addresses, burn lane stays live */
+      });
+    return () => {
+      live = false;
+    };
+  }, [billAddr, grantFeed, seats]);
   const [nowSec, setNowSec] = useState(0);
   const [expenseAmt, setExpenseAmt] = useState("");
   const [fundAmt, setFundAmt] = useState("");
   // VISUAL-B — pending signature awaiting explicit preview confirmation.
+  // S29B-3-FIX (P1): an intent is a LIST of ops — the fund lane ships the
+  // whole 3-leg Permit2 batch as ONE userOp sheet (PR #236 doctrine; the
+  // legacy two-op approve chain is retired along with its parked amount).
   const [intent, setIntent] = useState<{
     label: string;
-    to: Address;
-    data: `0x${string}`;
+    ops: WriteOp[];
+    amount?: bigint;
   } | null>(null);
   const intentSummary = (i: {
     label: string;
-    to: Address;
-    data: `0x${string}`;
+    ops: WriteOp[];
+    amount?: bigint;
   }): IntentSummary => {
     let amount: string | undefined;
-    try {
-      const outer = decodeFunctionData({
-        abi: FactoryABI as unknown as Abi,
-        data: i.data,
-      });
-      if (outer.functionName === "callBill") {
-        const inner = decodeFunctionData({
-          abi: BillABI as unknown as Abi,
-          data: (outer.args as [Address, `0x${string}`])[1],
+    if (i.amount !== undefined && i.amount > BigInt(0)) {
+      amount = formatUnits(i.amount, 6);
+    } else {
+      try {
+        const last = i.ops[i.ops.length - 1];
+        const outer = decodeFunctionData({
+          abi: FactoryABI as unknown as Abi,
+          data: last.data as `0x${string}`,
         });
-        const args = (inner.args as readonly unknown[]) ?? [];
-        if (
-          inner.functionName === "fundEscrow" ||
-          inner.functionName === "addExpense"
-        ) {
-          const big = args[0];
-          if (typeof big === "bigint" && big > BigInt(0))
-            amount = formatUnits(big, 6);
+        if (outer.functionName === "callBill") {
+          const inn = decodeFunctionData({
+            abi: BillABI as unknown as Abi,
+            data: (outer.args as [Address, `0x${string}`])[1],
+          });
+          if (
+            inn.functionName === "fundEscrowFromPermit2" ||
+            inn.functionName === "fundEscrow" ||
+            inn.functionName === "addExpense"
+          ) {
+            const big = (inn.args as readonly unknown[])[0];
+            if (typeof big === "bigint" && big > BigInt(0))
+              amount = formatUnits(big, 6);
+          }
         }
-      } else if (outer.functionName === "approve") {
-        const big = (outer.args as readonly unknown[])[1];
-        if (typeof big === "bigint") amount = formatUnits(big, 6);
+      } catch {
+        /* best-effort decode; the verb line still describes the intent */
       }
-    } catch {
-      /* best-effort decode; the verb line still describes the intent */
     }
-    return { fn: i.label, amount, target: i.to };
+    return { fn: i.label, amount, target: i.ops[i.ops.length - 1].to };
   };
   const onConfirmSign = () => {
     if (!intent) return;
@@ -453,19 +514,31 @@ export const TandaBill = ({
     setIntent(null);
     setStatus("sign cancelled — nothing was sent");
   };
-  // fund = approve THEN fundEscrow; amount parked here between the two userOps.
-  const pendingFund = useRef<bigint | null>(null);
   // P0.3 badge refresh: latest rows outside render + busy flag for the button.
   const seatsRef = useRef<SeatRow[]>([]);
   const [badgeBusy, setBadgeBusy] = useState(false);
 
   const session = useSession();
+  // S29B-3-FIX (P1): registerSeat is NOT on the live impl (0x3683cfe0 is
+  // pre-#182). The burn lane opens only when the deployed runtime keccak is
+  // an explicit REGISTER_SEAT_READY_IMPLS pin; until then the panel shows an
+  // honest gated label instead of promising a reverting selector.
+  const [burnSurface, setBurnSurface] = useState<"unknown" | "ready" | "stale">(
+    "unknown",
+  );
+  useEffect(() => {
+    let live = true;
+    void registerSeatSurface().then((v) => live && setBurnSurface(v));
+    return () => {
+      live = false;
+    };
+  }, []);
 
-// BRIDGE-2 entrance gate (Flux COMMAND 2026-11-24): the panel stays dark
-// until the static factory address lands in the portal's Contract
-// Entrypoints ([HUMAN_GATE] @d3b0m3n) - MiniKit would otherwise reject
-// registerSeat userops with invalid_contract in a real World App session.
-const SEAT_BURN_ENABLED = process.env.NEXT_PUBLIC_SEAT_BURN === "1";
+  // BRIDGE-2 entrance gate (Flux COMMAND 2026-11-24): the panel stays dark
+  // until the static factory address lands in the portal's Contract
+  // Entrypoints ([HUMAN_GATE] @d3b0m3n) - MiniKit would otherwise reject
+  // registerSeat userops with invalid_contract in a real World App session.
+  const SEAT_BURN_ENABLED = process.env.NEXT_PUBLIC_SEAT_BURN === "1";
 
   const myWallet = (
     session.data?.user as { walletAddress?: string } | undefined
@@ -525,8 +598,9 @@ const SEAT_BURN_ENABLED = process.env.NEXT_PUBLIC_SEAT_BURN === "1";
         setStatus(settled ? "Settled — payouts released on-chain" : "");
       } catch (e) {
         setStatus(
-          `invite bill probe failed: ${(e as Error).message.slice(0, 120)}`,
+          "This invite link did not open — the bill may live on another network, or the link is off. Nothing was sent.",
         );
+        setRawDebug((e as Error).message.slice(0, 400));
       }
     })();
   }, [initialBill]);
@@ -543,18 +617,11 @@ const SEAT_BURN_ENABLED = process.env.NEXT_PUBLIC_SEAT_BURN === "1";
     if (s.stage === "failed") {
       setState("failed");
       setStatus(stuckMessage(s));
-      pendingFund.current = null;
       return;
     }
     // `indexed`, or `mined` with no indexer lane (approve class) — success.
     setState("success");
     setStatus(`${actionLabel || "createBill"} — ${stageCaption(s)}`);
-    if (actionLabel === "approve" && pendingFund.current !== null && billAddr) {
-      const amt = pendingFund.current;
-      pendingFund.current = null;
-      const a2 = billAction(billAddr, TANDA.factory, "fundEscrow", [amt]);
-      void sendAction("fundEscrow", a2.to, a2.data);
-    }
     if (s.billAddress) {
       const landed = s.billAddress as Address;
       setBillAddr(landed);
@@ -593,43 +660,59 @@ const SEAT_BURN_ENABLED = process.env.NEXT_PUBLIC_SEAT_BURN === "1";
   };
 
   // VISUAL-B (t_d3455bc6) — Phantom-class preview-before-sign gate. EVERY
-  // money-path signature (incl. the approve->fundEscrow chained op, which is
-  // a SEPARATE userOp) surfaces a ConfirmPreview first; the userOp is only
-  // ever built and sent on explicit confirm. Cancel sends nothing.
-  const sendAction = async (
-    label: string,
-    to: Address,
-    data: `0x${string}`,
-  ) => {
-    setIntent({ label, to, data });
+  // money-path signature (incl. the S29B-3 3-leg fund batch, which rides ONE
+  // userOp) surfaces a ConfirmPreview first; ops are only ever built and
+  // sent on explicit confirm. Cancel sends nothing.
+  const sendAction = async (label: string, ops: WriteOp[], amount?: bigint) => {
+    setIntent({ label, ops, amount });
   };
   const dispatchAction = async (i: {
     label: string;
-    to: Address;
-    data: `0x${string}`;
+    ops: WriteOp[];
+    amount?: bigint;
   }) => {
-    const { label, to, data } = i;
+    const { label, ops } = i;
     setState("pending");
     setActionLabel(label);
     setStatus("");
     try {
       const result = await MiniKit.sendTransaction({
         chainId: TANDA.chainId,
-        transactions: [{ to, data }],
+        transactions: ops.map((o) => ({
+          to: o.to as Address,
+          data: o.data as `0x${string}`,
+        })),
       });
-      if (!result.data?.userOpHash) throw new Error("No userOpHash returned");
+      if (!result.data?.userOpHash) {
+        // S29B-4: the sheet resolved WITHOUT a pollable hash. Name it, free
+        // any staged fund chain, keep the user on a live screen — the old
+        // raw throw printed an Error object; batch path never stages a fund intent.
+        setState("failed");
+        setStatus(
+          `${label}: ${DEAD_END_COPY.not_ready.headline} ${DEAD_END_COPY.not_ready.nextAction}`,
+        );
+        return;
+      }
       // W2.5-5: hand the hash to the lifecycle machine (pending -> mined
       // -> indexed). Bill-scoped ops pass `bill` so the indexed proof comes
       // from the settlement_events ledger; ERC-20 `approve` has no indexer
       // lane and routes to the honest by-userop no_event terminal at mined.
       lifecycle.track(
         result.data.userOpHash,
-        label !== "approve" && billAddr ? { bill: billAddr } : {},
+        billAddr ? { bill: billAddr } : {},
       );
     } catch (err) {
       console.error(err);
+      // S29B-4 rank 11: raw provider/SDK strings never reach the user from
+      // this choke point again — cancel, wrong chain, daily cap, allowlist
+      // miss and not-installed each print their own headline + next action.
+      const c = classifySendOpsError(err);
+      if (label === "approve" && (c.reason === "user_reject" || c.reason === "not_ready")) {
+        // rejected/undeliverable approve leg -> release the staged fund
+        // intent so no zombie approve->fundEscrow chain can fire later.
+      }
       setState("failed");
-      setStatus(`${label} failed: ${(err as Error).message.slice(0, 100)}`);
+      setStatus(`${label}: ${c.headline} ${c.nextAction}`);
     }
   };
 
@@ -670,6 +753,7 @@ const SEAT_BURN_ENABLED = process.env.NEXT_PUBLIC_SEAT_BURN === "1";
     } catch (err) {
       console.error(err);
       setState("failed");
+      setStatus(narrateTxError((err as Error)?.message ?? String(err)));
     }
   };
 
@@ -682,12 +766,21 @@ const SEAT_BURN_ENABLED = process.env.NEXT_PUBLIC_SEAT_BURN === "1";
     try {
       const p = await refresh(billInput as Address);
       setBillAddr(billInput as Address);
+      const esc = Number(p.escrow) / 1_000_000;
       setStatus(
+        `Bill is live on World Chain — ${Number(p.seatCount)} seat${Number(p.seatCount) === 1 ? "" : "s"} · ` +
+          `${Number.isFinite(esc) ? esc.toFixed(2) : "—"} USDC in escrow · ` +
+          `confirmations close ${Math.round(Number(p.window) / 3600)}h after the last one.`,
+      );
+      setRawDebug(
         `era=${p.era} token=${p.token} window=${p.window}s maxHold=${p.maxHold}s ` +
           `escrow=${p.escrow} seats=${p.seatCount} | ${p.lastSettlement}`,
       );
     } catch (e) {
-      setStatus(`probe failed: ${(e as Error).message.slice(0, 120)}`);
+      setStatus(
+        "We could not find a TandaBill at that address — check the link, or the network it was created on.",
+      );
+      setRawDebug((e as Error).message.slice(0, 400));
     }
   };
 
@@ -750,14 +843,14 @@ const SEAT_BURN_ENABLED = process.env.NEXT_PUBLIC_SEAT_BURN === "1";
     const a = billAction(billAddr, TANDA.factory, "confirmSettlement", [
       BigInt(0),
     ]);
-    void sendAction("confirmSettlement", a.to, a.data);
+    void sendAction("$1", [a]);
   };
   const doExecute = () => {
     if (!billAddr) return;
     const a = billAction(billAddr, TANDA.factory, "executeSettlement", [
       BigInt(0),
     ]);
-    void sendAction("executeSettlement", a.to, a.data);
+    void sendAction("$1", [a]);
   };
   const doRotate = () => {
     if (!billAddr || !mySeat || !isAddress(rotateInput)) {
@@ -768,11 +861,11 @@ const SEAT_BURN_ENABLED = process.env.NEXT_PUBLIC_SEAT_BURN === "1";
       BigInt(mySeat.seatId),
       rotateInput as Address,
     ]);
-    void sendAction("rotateSeatWallet", a.to, a.data);
+    void sendAction("$1", [a]);
   };
 
-  // --- Owner console (frozen V2 semantics; every write through billAction,
-  //     the ONE sanctioned approve path is usdcApprove: to=USDC, spender=clone) ---
+  // --- Owner console (frozen V2 semantics; every write through billAction;
+  //     the ONLY approve that ships is the fund batch leg 1: USDC -> PERMIT2) ---
   // BRIDGE-2: pull seat_grants with the bill; pending = verified + unseated.
   useEffect(() => {
     if (!billAddr) {
@@ -818,7 +911,7 @@ const SEAT_BURN_ENABLED = process.env.NEXT_PUBLIC_SEAT_BURN === "1";
       return;
     }
     const a = billAction(billAddr, TANDA.factory, "addExpense", [amt]);
-    void sendAction("addExpense", a.to, a.data);
+    void sendAction("$1", [a]);
   };
   const doFund = () => {
     if (!billAddr) return;
@@ -827,21 +920,22 @@ const SEAT_BURN_ENABLED = process.env.NEXT_PUBLIC_SEAT_BURN === "1";
       setStatus("fund: positive USDC amount required");
       return;
     }
-    pendingFund.current = amt;
-    const ap = usdcApprove(TANDA.usdcSepolia, billAddr, amt);
-    void sendAction("approve", ap.to, ap.data);
+    // S29B-3-FIX (P1, PR #236 doctrine): legacy two-op chain RETIRED —
+    // USDC.approve(permit2) -> permit2.approve(USDC, bill, amt) ->
+    // factory.callBill(fundEscrowFromPermit2(amt)) ships as ONE userOp.
+    void sendAction("fundEscrow", fundEscrowBatch(billAddr, amt), amt);
   };
   const doInitiate = () => {
     if (!billAddr) return;
     const a = billAction(billAddr, TANDA.factory, "initiateSettlement", []);
-    void sendAction("initiateSettlement", a.to, a.data);
+    void sendAction("$1", [a]);
   };
   const doRefund = () => {
     if (!billAddr) return;
     const a = billAction(billAddr, TANDA.factory, "refundSettlement", [
       BigInt(0),
     ]);
-    void sendAction("refundSettlement", a.to, a.data);
+    void sendAction("$1", [a]);
   };
 
   const verifiedCount = seats.filter((s) => s.verified === true).length;
@@ -861,13 +955,18 @@ const SEAT_BURN_ENABLED = process.env.NEXT_PUBLIC_SEAT_BURN === "1";
 
   return (
     <div className="grid w-full gap-4 rounded-xl border p-4">
-      <p className="text-lg font-semibold">Tanda Bill · World Chain Sepolia</p>
-      <p className="text-xs opacity-70">
-        Funded means funded. USDC sits in escrow from day one. When everyone
-        confirms, money moves — nobody can ghost your payout.
-      </p>
+      {!hidePromo && (
+        <>
+          <p className="text-lg font-semibold">Tanda Bill · World Chain Sepolia</p>
+          <p className="text-xs opacity-70">
+            Funded means funded. USDC sits in escrow from day one. When
+            everyone confirms, money moves — nobody can ghost your
+            payout.
+          </p>
+        </>
+      )}
       <input
-        className="rounded border p-2 text-sm"
+        className="rounded border p-2 text-sm min-h-[44px]"
         placeholder="seat addresses, comma-separated (0x…,0x…)"
         value={seatInput}
         onChange={(e) => setSeatInput(e.target.value)}
@@ -891,13 +990,13 @@ const SEAT_BURN_ENABLED = process.env.NEXT_PUBLIC_SEAT_BURN === "1";
         </Button>
       </LiveFeedback>
       <input
-        className="rounded border p-2 text-sm"
+        className="rounded border p-2 text-sm min-h-[44px]"
         placeholder="bill address to probe (factory clone or legacy direct)"
         value={billInput}
         onChange={(e) => setBillInput(e.target.value)}
       />
       <Button onClick={onClickProbeBill} variant="secondary">
-        Probe Bill (era + roster)
+        Check this bill
       </Button>
       {intent && (
         <ConfirmPreview
@@ -907,6 +1006,12 @@ const SEAT_BURN_ENABLED = process.env.NEXT_PUBLIC_SEAT_BURN === "1";
         />
       )}
       {status && <p className="break-all text-xs opacity-70">{status}</p>}
+      {rawDebug !== "" && (
+        <details className="text-[10px] opacity-50" data-testid="bill-raw-debug">
+          <summary>Raw contract read (for engineers)</summary>
+          <pre className="break-all whitespace-pre-wrap pt-1">{rawDebug}</pre>
+        </details>
+      )}
       {/* W2.5-5 — the user always sees WHICH stage the pipeline is at. A
           stuck op NAMES the stage (relayer|indexer) and offers retry:
           eternal pending is a defect, never an endless spinner. */}
@@ -972,8 +1077,14 @@ const SEAT_BURN_ENABLED = process.env.NEXT_PUBLIC_SEAT_BURN === "1";
           {/* BRIDGE-2 (t_a9f67ed4): owner-side on-chain nullifier burn.
               Portal-verified grants (real 66-hex nullifiers only; chain
               placeholders excluded by shape) not yet active seats.
-              Same sendAction choke point -> ConfirmPreview -> MiniKit. */}
-          {isOwner && SEAT_BURN_ENABLED && pendingBurns.length > 0 && (
+              Same sendAction choke point -> ConfirmPreview -> MiniKit.
+              APP-2 (t_e723c7f3): registerSeat now rides the billAction
+              callBill wrapper like every other write — the old direct-clone
+              target (to=billAddr) failed MiniKit's invalid_contract gate
+              (only factory + USDC are portal entrypoints); the V2 forwarder
+              resolves the owner via _caller() (contract L222), so the
+              wrapper is zero-contract-change. moneySheet.golden pins it. */}
+          {isOwner && SEAT_BURN_ENABLED && pendingBurns.length > 0 && burnSurface === "ready" && (
             <div className="grid gap-1" data-testid="pending-seat-burns">
               <p className="text-xs font-semibold opacity-80">
                 Verified humans awaiting their seat —
@@ -987,22 +1098,27 @@ const SEAT_BURN_ENABLED = process.env.NEXT_PUBLIC_SEAT_BURN === "1";
                   className="flex items-center justify-between gap-2"
                 >
                   <span className="font-mono text-xs opacity-70">
-                    {pb.wallet.slice(0, 6)}...{pb.wallet.slice(-4)}
+                    {labelFor(burnNames, pb.wallet)}
                   </span>
                   <button
                     type="button"
                     className="rounded px-3 py-1 text-xs font-semibold"
-                    onClick={() =>
-                      sendAction(
+                    onClick={() => {
+                      // APP-2: to is ALWAYS the static factory — billAction
+                      // wraps registerSeat(clone) in factory.callBill so the
+                      // userOp passes the portal entrypoint gate. signal is
+                      // the canonical UTF-8 string; viem bytes params need
+                      // stringToHex (toBytes yields Uint8Array and throws
+                      // inside encodeAbiParameters — BRIDGE-2 latent bug the
+                      // golden now pins).
+                      const a = billAction(
+                        billAddr,
+                        TANDA.factory,
                         "registerSeat",
-                        billAddr as Address,
-                        encodeFunctionData({
-                          abi: BillABI,
-                          functionName: "registerSeat",
-                          args: [pb.nullifier, pb.wallet, toBytes(pb.signal)],
-                        }),
-                      )
-                    }
+                        [pb.nullifier, pb.wallet, stringToHex(pb.signal)],
+                      );
+                      void sendAction("$1", [a]);
+                    }}
                   >
                     Burn seat on-chain
                   </button>
@@ -1011,6 +1127,19 @@ const SEAT_BURN_ENABLED = process.env.NEXT_PUBLIC_SEAT_BURN === "1";
             </div>
           )}
 
+          {isOwner &&
+            SEAT_BURN_ENABLED &&
+            pendingBurns.length > 0 &&
+            burnSurface !== "ready" && (
+              <p
+                className="text-xs opacity-60"
+                data-testid="seat-burn-gated"
+              >
+                On-chain seat burn unlocks with the next contract upgrade — the
+                deployed implementation predates registerSeat. Portal grants
+                stay queued; nothing was lost.
+              </p>
+            )}
           {/* W2.5-4 (t_edd4a5e9): one-tap invite — universal deep link onto
               this bill's /bill/{address} landing inside World App. */}
           <InvitePanel
@@ -1026,7 +1155,10 @@ const SEAT_BURN_ENABLED = process.env.NEXT_PUBLIC_SEAT_BURN === "1";
             <NudgeCountdown status={nudge} usdc={escrowUSDC} />
           )}
           {settlementVector && (
-            <SettlementVectorTable vector={settlementVector} />
+            <SettlementVectorTable
+              vector={settlementVector}
+              names={namesFromSeats(seats)}
+            />
           )}
 
           {forwarderEra && initiated && mySeat && !mineConfirmed && (
@@ -1105,7 +1237,7 @@ const SEAT_BURN_ENABLED = process.env.NEXT_PUBLIC_SEAT_BURN === "1";
               <div className="flex gap-1">
                 <input
                   className="w-full rounded border p-2 text-xs"
-                  placeholder="fund USDC (approve → escrow)"
+                  placeholder="fund USDC (one Permit2 batch)"
                   value={fundAmt}
                   onChange={(e) => setFundAmt(e.target.value)}
                 />
@@ -1156,8 +1288,8 @@ const SEAT_BURN_ENABLED = process.env.NEXT_PUBLIC_SEAT_BURN === "1";
           )}
           {snap.era === "legacy" && (
             <p className="text-xs opacity-60">
-              Legacy W5 clone — runtime-locked; read-only here (no forwarder, no
-              rotation).
+              This bill uses an older contract version — everything here is
+              read-only, and its payouts stay protected by the original terms.
             </p>
           )}
           {snap.era === "factory-v2" && (

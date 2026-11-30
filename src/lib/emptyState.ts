@@ -11,7 +11,7 @@ export const EMPTY_STATE_COPY = {
     "Round-trip in two steps: fund your share, then confirm. No one can pull funds until the group executes.",
   ctaPrimary: "Create a bill",
   ctaSecondary: "See how it works",
-  previewChip: "Tap to preview",
+  previewChip: "See a sample bill",
   explainerSteps: [
     { title: "Create", note: "Name the circle and its amount." },
     { title: "Fund", note: "Everyone pays their share into escrow." },

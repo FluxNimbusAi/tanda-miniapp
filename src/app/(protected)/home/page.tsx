@@ -1,7 +1,9 @@
 import { auth } from '@/auth';
 import { Page } from '@/components/PageLayout';
 import { UserInfo } from '@/components/UserInfo';
+import { WalletConnect } from '@/components/WalletConnect';
 import { TandaBill } from '@/components/TandaBill';
+import { ClaimSweep } from '@/components/ClaimSweep';
 import { ViewPermissions } from '@/components/ViewPermissions';
 import { NotificationConsent } from '@/components/NotificationConsent';
 import { Marble, TopBar } from '@worldcoin/mini-apps-ui-kit-react';
@@ -26,18 +28,29 @@ export default async function Home() {
           title="Home"
           endAdornment={
             <div className="flex items-center gap-2">
-              <p className="text-sm font-semibold capitalize">
-                {session?.user.username}
-              </p>
-              <Marble src={session?.user.profilePictureUrl} className="w-12" />
+              {session?.user ? (
+                <>
+                  <p className="text-sm font-semibold capitalize">
+                    {session.user.username}
+                  </p>
+                  <Marble
+                    src={session.user.profilePictureUrl}
+                    className="w-12"
+                  />
+                </>
+              ) : (
+                <p className="text-sm text-slate-400">Connect to see your profile</p>
+              )}
             </div>
           }
         />
       </Page.Header>
       <Page.Main className="flex flex-col items-center justify-start gap-4 mb-16">
         <UserInfo />
+        <WalletConnect />
         <NotificationConsent />
         <TandaBill />
+        <ClaimSweep />
         <ViewPermissions />
       </Page.Main>
     </>

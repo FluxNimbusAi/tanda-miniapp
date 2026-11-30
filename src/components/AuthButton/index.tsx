@@ -4,34 +4,45 @@ import { Button, LiveFeedback } from '@worldcoin/mini-apps-ui-kit-react';
 import { useMiniKit } from '@worldcoin/minikit-js/minikit-provider';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+type AuthState = 'pending' | 'success' | 'failed' | undefined;
+
 /**
- * This component is an example of how to authenticate a user
- * We will use Next Auth for this example, but you can use any auth provider
- * Read More: https://docs.world.org/mini-apps/commands/wallet-auth
+ * Wallet-auth login lane for World App.
+ * S29B-1 (t_b3549dda): LiveFeedback now reflects the REAL outcome — pre-fix the
+ * state was only ever 'pending' then undefined, so a rejected auto-auth (the
+ * installed-app bar re-fires walletAuth on mount) was a silent no-op.
+ * walletAuth() throws on decline/rejection -> 'failed'; signIn success -> 'success'.
  */
 export const AuthButton = () => {
   console.log('AuthButton render');
-  const [isPending, setIsPending] = useState(false);
+  const [authState, setAuthState] = useState<AuthState>(undefined);
   const { isInstalled } = useMiniKit();
   const hasAttemptedAuth = useRef(false);
 
-  console.log('AuthButton state:', { isPending, isInstalled });
+  console.log('AuthButton state:', { authState, isInstalled });
 
-  const onClick = useCallback(async () => {
-    if (!isInstalled || isPending) {
-      return;
-    }
-    setIsPending(true);
+  const runAuth = useCallback(async () => {
+    setAuthState('pending');
     try {
       await walletAuth();
+      // signIn({redirectTo:'/home'}) navigates on success; the label simply
+      // needs to be truthful in the window before the route changes.
+      setAuthState('success');
     } catch (error) {
-      console.error('Wallet authentication button error', error);
-    } finally {
-      setIsPending(false);
+      console.error('Wallet authentication error', error);
+      setAuthState('failed');
     }
-  }, [isInstalled, isPending]);
+  }, []);
 
-  // Auto-authenticate on load when MiniKit is ready
+  const onClick = useCallback(async () => {
+    if (!isInstalled || authState === 'pending') {
+      return;
+    }
+    await runAuth();
+  }, [isInstalled, authState, runAuth]);
+
+  // Auto-authenticate on load when MiniKit is ready. After a sign-out lands on
+  // '/', this fresh mount re-fires walletAuth = the clean re-auth tap.
   useEffect(() => {
     console.log('AuthButton effect:', {
       isInstalled,
@@ -40,16 +51,9 @@ export const AuthButton = () => {
     if (isInstalled === true && !hasAttemptedAuth.current) {
       console.log('Firing walletAuth automatically');
       hasAttemptedAuth.current = true;
-      setIsPending(true);
-      walletAuth()
-        .catch((error) => {
-          console.error('Auto wallet authentication error', error);
-        })
-        .finally(() => {
-          setIsPending(false);
-        });
+      void runAuth();
     }
-  }, [isInstalled]);
+  }, [isInstalled, runAuth]);
 
   return (
     <LiveFeedback
@@ -58,11 +62,11 @@ export const AuthButton = () => {
         pending: 'Logging in',
         success: 'Logged in',
       }}
-      state={isPending ? 'pending' : undefined}
+      state={authState}
     >
       <Button
         onClick={onClick}
-        disabled={isPending}
+        disabled={authState === 'pending'}
         size="lg"
         variant="primary"
       >

@@ -5,16 +5,30 @@
 // empty list at 200, never an error state. No wallet/nullifier internals
 // cross the wire: bill_id, status, amounts, tx hashes only — everything the
 // chain already exposes, re-cut for humans.
-// HOSTED-LANE NOTE: TANDA_INDEX_DB is the R-44a explicit pin; on Vercel the
-// file is absent -> empty state renders honestly ("no indexed trail from
-// this device yet"). Address-keyed proxy parity = bill_index.py follow-up
-// slice (logged, not faked).
+//
+// S29B-4 rank 15 (t_64696f38) — two trapped-state fixes:
+//  (1) PROXY-FIRST parity with seat-grants: on Vercel TANDA_INDEX_DB is simply
+//      absent, so when BILL_INDEX_URL is set the indexer's address-keyed
+//      /api/bills-for answers; any failure falls through to the local lane.
+//  (2) The local SQL never actually worked against the LIVE schema: it joined
+//      seat_grants.bill_id and read settlements.amount_units, but the real
+//      tables carry seat_grants.bill_address and settlements.total_amount —
+//      every query threw and the catch returned an empty 200 FOREVER, dev
+//      lane included. Columns fixed, and fresh states are listed now:
+//      BillCreated rows (bill_index creator) join the answer as 'created',
+//      granted-but-unsettled bills as 'joined' — before, a created/funded
+//      bill with no settlement row could never appear on the dashboard.
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
 import { createRequire } from "node:module";
 import path from "node:path";
+import { billsForPayee } from "../../../lib/snapshot-view";
+import { loadSnapshot } from "../../../lib/snapshot";
+
+const INDEX_URL = (process.env.BILL_INDEX_URL ?? "").replace(/\/+$/, "");
+const PROXY_TIMEOUT_MS = 4000;
 
 const DEFAULT_DB = () =>
   process.env.TANDA_INDEX_DB ??
@@ -24,7 +38,7 @@ const ADDRESS_RE = /^0x[a-fA-F0-9]{40}$/;
 
 type Row = {
   bill_id: string;
-  amount_units: string | null;
+  amount_units: string | number | null;
   tx_hash: string | null;
   settled_at: number | null;
   fully_confirmed_at: number | null;
@@ -44,30 +58,116 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "address must be 0x + 40 hex" }, { status: 400 });
   }
   const want = address.toLowerCase();
+
+  // T-003 rung mount (Flux directive 2026-11-29): snapshot-view chain rung,
+  // wired as the LAST lane — proxy-first and local sqlite keep their order and
+  // shapes; a pure snapshot hit returns via:"chain" instead of via:"none".
+  const snap = await loadSnapshot();
+  if (snap) {
+    const bills = billsForPayee(snap, want);
+    if (bills.length > 0) {
+      return NextResponse.json({ address: want, bills, count: bills.length, via: "chain" });
+    }
+  }
+
+  if (INDEX_URL) {
+    try {
+      const upstream = await fetch(
+        `${INDEX_URL}/api/bills-for?address=${encodeURIComponent(want)}`,
+        { signal: AbortSignal.timeout(PROXY_TIMEOUT_MS), cache: "no-store" },
+      );
+      if (upstream.ok) {
+        const j = (await upstream.json()) as { bills?: unknown[] };
+        if (Array.isArray(j.bills)) {
+          return NextResponse.json({
+            address: want,
+            bills: j.bills,
+            count: j.bills.length,
+            via: "indexer-http",
+          });
+        }
+      }
+    } catch {
+      // unreachable/timeout: degrade to the local read-only lane below
+    }
+  }
+
   try {
     const require = createRequire(import.meta.url);
     const { DatabaseSync } = require("node:sqlite");
     const db = new DatabaseSync(DEFAULT_DB(), { readOnly: true });
-    // a wallet touches a bill through its seats; seat_grants is the join table
-    const rows = db
-      .prepare(
-        `SELECT s.bill_id, s.amount_units, s.tx_hash, s.settled_at,
-                s.fully_confirmed_at, s.refunded
-         FROM settlements s
-         JOIN seat_grants g ON g.bill_id = s.bill_id
-         WHERE lower(g.wallet_address) = ?
-         ORDER BY COALESCE(s.settled_at, s.fully_confirmed_at) DESC`,
-      )
-      .all(want) as Row[];
+    const bills: Array<{
+      bill_id: string;
+      status: string;
+      amount_units: string | number | null;
+      tx_hash: string | null;
+    }> = [];
+    const seen = new Set<string>();
+    try {
+      // lifecycle states: the wallet touched the bill through a seat grant
+      // (live column name: seat_grants.bill_address), latest settlement wins
+      const rows = db
+        .prepare(
+          `SELECT s.bill_id, s.total_amount AS amount_units, s.tx_hash,
+                  s.settled_at, s.fully_confirmed_at, s.refunded
+           FROM settlements s
+           WHERE EXISTS (
+             SELECT 1 FROM seat_grants g
+             WHERE lower(g.bill_address) = lower(s.bill_id)
+               AND lower(g.wallet_address) = ?)
+           ORDER BY COALESCE(s.settled_at, s.fully_confirmed_at) DESC, s.settlement_id DESC`,
+        )
+        .all(want) as Row[];
+      for (const r of rows) {
+        const id = String(r.bill_id).toLowerCase();
+        if (seen.has(id)) continue; // latest settlement per bill only
+        seen.add(id);
+        bills.push({
+          bill_id: id,
+          status: statusOf(r),
+          amount_units: r.amount_units,
+          tx_hash: r.tx_hash,
+        });
+      }
+    } catch {
+      /* settlements/seat_grants absent (pre-bootstrap dev DB) — fresh
+         states below still answer; never trap the dashboard on a throw */
+    }
+    try {
+      // fresh created states (BillCreated landed, no settlement yet) — the
+      // old JOIN-only query made these invisible forever
+      const created = db
+        .prepare(
+          `SELECT lower(bill_address) AS bill_id FROM bill_index
+           WHERE lower(creator) = ? AND status = 'success'
+             AND bill_address IS NOT NULL`,
+        )
+        .all(want) as { bill_id: string }[];
+      for (const c of created) {
+        if (seen.has(c.bill_id)) continue;
+        seen.add(c.bill_id);
+        bills.push({ bill_id: c.bill_id, status: "created", amount_units: null, tx_hash: null });
+      }
+      const joined = db
+        .prepare(
+          `SELECT lower(bill_address) AS bill_id FROM seat_grants
+           WHERE lower(wallet_address) = ?`,
+        )
+        .all(want) as { bill_id: string }[];
+      for (const c of joined) {
+        if (seen.has(c.bill_id)) continue;
+        seen.add(c.bill_id);
+        bills.push({ bill_id: c.bill_id, status: "joined", amount_units: null, tx_hash: null });
+      }
+    } catch {
+      /* bill_index/seat_grants absent — degrade to whatever the first leg
+         produced, empty list at 200 stays the house posture */
+    }
     db.close();
-    const bills = rows.map((r) => ({
-      bill_id: r.bill_id,
-      status: statusOf(r),
-      amount_units: r.amount_units,
-      tx_hash: r.tx_hash,
-    }));
-    return NextResponse.json({ address: want, bills, count: bills.length });
+    return NextResponse.json({ address: want, bills, count: bills.length, via: "local" });
   } catch {
-    return NextResponse.json({ address: want, bills: [], count: 0 });
+    // DB unreadable but snapshot loaded — decode through the rung
+    const bills = snap ? billsForPayee(snap, want) : [];
+    return NextResponse.json({ address: want, bills, count: bills.length, via: "chain" });
   }
 }

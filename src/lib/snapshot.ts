@@ -1,0 +1,83 @@
+// CHAIN-DIRECT SNAPSHOT LANE (Flux ruling 2026-11-29, traps fixed):
+// The app reads the cron-walker snapshot from the `snapshots` branch via raw.githubusercontent.com
+// (NOT committed to main — bot commits pollute proof-of-work history and fight branch protection).
+// World Chain runs 2-second blocks; a 100-block rung covers ~3.3 minutes only, so we bridge
+// snapshot.as_of_block + 1 -> head in bounded parallel chunks capped for serverless time (max 5 chunks).
+
+const SNAPSHOT_URL = process.env.TANDA_SNAPSHOT_URL ?? "https://raw.githubusercontent.com/FluxNimbusAi/tanda-miniapp/snapshots/bill_snapshot.json";
+const RPC_URL = process.env.WORLDCHAIN_RPC_URL ?? "https://worldchain-sepolia.g.alchemy.com/public";
+const FACTORY = "0x010872d47bd7bb001037577a15d090556bfd24c3"; // canonical V2 factory, chain 4801 (live-status CHAIN_FACTORY, snapshot-pinned)
+const TOPIC0 = "b6216d646e5d618b749776ebeba03f10245718ba2872d5b57ce0ebac8d3beae9"; // Keccak-256("BillCreated(address,address,address,uint256)")
+const MAX_CHUNKS = 5; // bounded for serverless time, ~2 RPC calls per chunk
+const CHUNK_SIZE = 100;
+
+export type LogEntry = { who?: string; what?: string; tx_hash?: string; block_number?: number; topics?: string[]; data?: string; transactionHash?: string };
+
+export interface Snapshot {
+  schema: string;
+  as_of_block: number;
+  generated_at: string;
+  factory: string;
+  chain_id: number;
+  bills: Array<{
+    bill_address: string;
+    tx_hash: string;
+    user_op_hash: string | null;
+    creator: string;
+    status: string;
+    token: string;
+    seat_count: number;
+    created_at: string;
+    legs: Array<{ who: string; what: string; amount_units: number | null }>;
+  }>;
+  settlements: Array<{ tx_hash: string; bill_id: string; payer: string; amount_units: number }>;
+  seat_grants: Array<{ tx_hash: string; bill_id: string; grantee: string }>;
+}
+
+async function fetchJson(url: string, opts?: RequestInit): Promise<unknown> {
+  const res = await fetch(url, { cache: "no-store", ...opts });
+  if (!res.ok) throw new Error(`fetch failed: ${res.status}`);
+  return res.json();
+}
+
+export async function loadSnapshot(): Promise<Snapshot | null> {
+  try {
+    const raw = await fetchJson(SNAPSHOT_URL, { cache: "no-store" });
+    const snap = raw as Snapshot | null;
+    if (snap?.schema !== "tanda-bill-snapshot/v1") return null;
+    return snap;
+  } catch {
+    return null;
+  }
+}
+
+async function rpcLogs(fromBlock: number, toBlock: number): Promise<LogEntry[]> {
+  const res = await fetchJson(RPC_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_getLogs", params: [
+      { fromBlock: `0x${fromBlock.toString(16)}`, toBlock: `0x${toBlock.toString(16)}`, address: FACTORY, topics: [`0x${TOPIC0}`] }
+    ]}),
+  });
+  return ((res as { result?: LogEntry[] }).result) ?? [];
+}
+
+export async function bridgeGap(snapshot: Snapshot): Promise<LogEntry[]> {
+  const headRaw = await fetchJson(RPC_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_blockNumber", params: [] }) });
+  const head = parseInt((headRaw as { result?: string }).result ?? "0", 16);
+  const start = snapshot.as_of_block + 1;
+  if (start > head) return [];
+  const chunks: Promise<LogEntry[]>[] = [];
+  for (let i = 0; i < MAX_CHUNKS && start + i * CHUNK_SIZE <= head; i++) {
+    chunks.push(rpcLogs(start + i * CHUNK_SIZE, Math.min(head, start + (i + 1) * CHUNK_SIZE - 1)));
+  }
+  const logs = await Promise.all(chunks);
+  return logs.flat();
+}
+
+export async function fetchChainData(): Promise<{ snapshot: Snapshot | null; gapLogs: LogEntry[] }> {
+  const snapshot = await loadSnapshot();
+  if (!snapshot) return { snapshot: null, gapLogs: [] };
+  const gapLogs = await bridgeGap(snapshot);
+  return { snapshot, gapLogs };
+}

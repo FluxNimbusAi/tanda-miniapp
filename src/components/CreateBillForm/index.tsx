@@ -1,0 +1,261 @@
+"use client";
+
+// Tab 2 form: one counterparty + amount + note -> factory.createBill via the
+// allowlisted singleton. S-29B-2 (t_24d85b74) made the tx leg REAL end-to-end:
+//   - @handles resolve through lib/worldUsernames (live usernames.worldcoin.org
+//     client, TTL cache, typed errors) — the old /api/v2/user proxy never
+//     existed, so every handle ended in a red error (rank 8);
+//   - createBillData encodes token=USDC, seats=[payee] per the factory ABI
+//     (rank 5) — payee-as-token minted un-fundable EOA-token bills;
+//   - sendOps returns the MiniKit 2.0.3 userOpHash (rank 6), which is then
+//     polled through the W2.5-5 golden lifecycle (useUserOpStatus -> relayer
+//     proxy -> bill-status chain rung) until the REAL BillCreated address
+//     lands (rank 7) — the dead /api/v2/create-bill POST fallback is gone;
+//   - the invite is the canonical universal link built by buildBillInviteUrl
+//     for the DEPLOYED bill with route:"bills", so the recipient's
+//     /bills/[id] deep link survives a signed-out open (rank 14) — never the
+//     old hand-rolled /bill/<payee>?intent=seat shell.
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { getAddress, isAddress, type Address } from 'viem';
+import { createBillData, sendOps } from '@/components/TxLane';
+import { normalizeHandle, resolveHandle } from '@/lib/worldUsernames';
+import { useUserOpStatus } from '@/lib/useUserOpStatus';
+import { stageCaption } from '@/lib/userOpStatus';
+import { billInvitePath, buildBillInviteUrl } from '@/lib/inviteLink';
+import { PORTAL_APP_ID } from '@/lib/portalAnchors';
+import { deadEndLine } from '@/lib/deadEnds';
+
+const ADDR_RE = /^0x[0-9a-fA-F]{40}$/;
+type Resolved = { kind: 'address' | 'username'; address: string; username?: string } | null;
+type ResolveErr = 'invalid' | 'notfound' | 'network' | null;
+
+// rank-8 UX law: a dead service must never masquerade as a bad handle.
+const RESOLVE_ERR_COPY: Record<Exclude<ResolveErr, null>, string> = {
+  invalid: 'Enter a World @username or a valid 0x address.',
+  notfound: 'No World username matches that handle — ask for their 0x address.',
+  network: 'Could not reach the World username service — try again, or paste a 0x address.',
+};
+
+export function CreateBillForm() {
+  const [payee, setPayee] = useState('');
+  const [resolved, setResolved] = useState<Resolved>(null);
+  const [resolveErr, setResolveErr] = useState<ResolveErr>(null);
+  const [resolving, setResolving] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [amount, setAmount] = useState('');
+  const [note, setNote] = useState('');
+  const [walletUnreachable, setWalletUnreachable] = useState(false);
+  // S29B-4 (t_64696f38): the failure line is per-reason (cancel / chain /
+  // limit / unreachable), never the old single generic collapse.
+  const [deadEnd, setDeadEnd] = useState<string | null>(null);
+
+  // ONE golden lifecycle for the create op: pending -> mined -> indexed, and
+  // the indexed snapshot CARRIES the bill address (by-userop / chain rung).
+  const lifecycle = useUserOpStatus();
+  const { snapshot, track, retry, reset } = lifecycle;
+  const inflight = !snapshot.terminal && (snapshot.stage === 'pending' || snapshot.stage === 'mined');
+  const created =
+    snapshot.stage === 'indexed' && snapshot.billAddress && isAddress(snapshot.billAddress)
+      ? (snapshot.billAddress as Address)
+      : null;
+  const stuck = snapshot.stage === 'failed' && snapshot.terminal;
+
+  const resolveGen = useRef(0);
+  useEffect(() => {
+    if (timer.current) clearTimeout(timer.current);
+    // Generation guard (live prod repro 2026-11-29): every exit below must be
+    // terminal, and any in-flight fetch from an EARLIER keystroke must not be
+    // able to apply state after a newer input arrived — a stale 'Resolving…'
+    // with no terminal branch was pinned forever on invalid strings typed
+    // after a valid 1-char prefix started a lookup.
+    const gen = ++resolveGen.current;
+    if (!payee) { setResolved(null); setResolveErr(null); setResolving(false); return; }
+    if (ADDR_RE.test(payee)) { setResolved({ kind: 'address', address: getAddress(payee) }); setResolveErr(null); setResolving(false); return; }
+    const handle = normalizeHandle(payee); // hyphen-tolerant, canonical lowercase (matches lib goldens)
+    if (handle === null) { setResolved(null); setResolveErr('invalid'); setResolving(false); return; }
+    setResolving(true);
+    setResolveErr(null);
+    timer.current = setTimeout(async () => {
+      try {
+        const rec = await resolveHandle(handle);
+        if (gen !== resolveGen.current) return; // input moved on; discard stale result
+        if (rec === null) { setResolved(null); setResolveErr('notfound'); }
+        else { setResolved({ kind: 'username', address: rec.address, username: rec.username }); setResolveErr(null); }
+      } catch {
+        if (gen !== resolveGen.current) return;
+        setResolved(null);
+        setResolveErr('network');
+      } finally { if (gen === resolveGen.current) setResolving(false); }
+    }, 350);
+    return () => { if (timer.current) clearTimeout(timer.current); };
+  }, [payee]);
+
+  const amountOk = /^\d+(\.\d{1,6})?$/.test(amount) && Number(amount) > 0;
+  const ready = !!resolved?.address && amountOk && !inflight;
+
+  // rank-14/D6: the invite exists ONLY for a deployed bill — the universal
+  // World App link, real bill address baked in, /bills/[id] landing route,
+  // deal context riding the path query (KAIZEN-1 wire contract).
+  const invite = useMemo(() => {
+    if (!created) return null;
+    try {
+      return buildBillInviteUrl(created, PORTAL_APP_ID, {
+        route: 'bills',
+        amount: amountOk ? amount : undefined,
+        redirect: billInvitePath(created, { route: 'bills' }),
+      });
+    } catch {
+      return null;
+    }
+  }, [created, amount, amountOk]);
+
+
+  async function submit() {
+    if (!ready || !resolved?.address) return;
+    setWalletUnreachable(false);
+    reset();
+    const tx = createBillData(resolved.address as Address);
+    const r = await sendOps([tx]);
+    if (r.ok && r.hash) lifecycle.track(r.hash); // S29B-3 census: create sign rides the golden lifecycle
+    if (r.ok && r.hash) { track(r.hash); return; }
+    // S29B-4 rank 11: a user cancel, a wrong chain, a daily cap or a dry
+    // wallet are DECISIONS/FACTS, not a generic collapse — show the honest
+    // per-reason line and keep the form. Only a wallet we truly can't reach
+    // (or an ok-with-no-hash payload) additionally raises the World App note;
+    // recovery rides the useUserOpStatus lifecycle (track/retry), so the old
+    // POST /api/v2/create-bill fallback leg is retired by main #119's design.
+    const reason = r.ok ? 'not_ready' : r.reason;
+    setDeadEnd(deadEndLine(reason));
+    setWalletUnreachable(reason === 'not_ready');
+  }
+
+  return (
+    <div className="flex flex-col gap-4" data-testid="create-form">
+      <p data-testid="create-explainer" className="text-sm text-neutral-400">
+        A bill holds money safely in the contract — not in a person — until
+        everyone confirms the deal was kept. You can cancel early for a full
+        refund.
+      </p>
+      <label className="flex flex-col gap-1 text-sm text-neutral-300">
+        Counterparty — World username or wallet
+        <input
+          data-testid="create-payee"
+          inputMode="text"
+          value={payee}
+          onChange={(e) => setPayee(e.target.value.trim())}
+          placeholder="@username or 0x…"
+          className="rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-3 font-mono text-sm text-neutral-100"
+        />
+        {payee && resolving && <span data-testid="create-payee-resolving" className="text-xs text-neutral-500">Resolving {payee.replace(/^@/, '')}…</span>}
+        {payee && resolved?.address && !resolving && (
+          <span data-testid="create-payee-ok" className="text-xs text-emerald-400">
+            {resolved.kind === 'username' ? `@${resolved.username} → ${resolved.address.slice(0, 8)}…${resolved.address.slice(-4)}` : 'Wallet address ✓'}
+          </span>
+        )}
+        {payee && !resolved?.address && !resolving && resolveErr && (
+          <span data-testid="create-payee-error" className="text-xs text-red-400">{RESOLVE_ERR_COPY[resolveErr]}</span>
+        )}
+      </label>
+
+      <label className="flex flex-col gap-1 text-sm text-neutral-300">
+        Amount (USDC)
+        <input
+          data-testid="create-amount"
+          inputMode="decimal"
+          value={amount}
+          onChange={(e) => setAmount(e.target.value.trim())}
+          placeholder="25.00"
+          className="rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-3 text-sm text-neutral-100"
+        />
+        <span data-testid="create-amount-note" className="text-xs text-neutral-500">
+          USDC on World Chain Sepolia — up to 6 decimals. The bill is created
+          empty; you fund this amount in the next step.
+        </span>
+        {amount && !amountOk && <span data-testid="create-amount-error" className="text-xs text-red-400">Numbers only, up to 6 decimals, greater than zero.</span>}
+      </label>
+
+      <label className="flex flex-col gap-1 text-sm text-neutral-300">
+        What is this for?
+        <textarea
+          data-testid="create-note"
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          rows={3}
+          maxLength={280}
+          placeholder="Trip split, invoice #4021, shared lease…"
+          className="rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-3 text-sm text-neutral-100"
+        />
+      </label>
+
+      {!created && resolved?.address && (
+        <p data-testid="create-invite-pending" className="text-xs text-neutral-500">
+          The share invite appears the moment the bill lands on-chain — with
+          its real address baked in, so your counterparty opens straight to it.
+        </p>
+      )}
+      {invite && (
+        <div data-testid="create-invite" className="rounded-2xl border border-neutral-800 bg-neutral-900 p-4">
+          <p className="text-[0.78rem] font-bold uppercase tracking-wider text-neutral-500">Seat invite link</p>
+          <p className="mt-1 break-all font-mono text-xs text-neutral-300">{invite}</p>
+          <button
+            type="button"
+            data-testid="create-invite-copy"
+            className="mt-2 rounded-lg border border-neutral-600 px-3 py-1.5 text-xs text-neutral-200"
+            onClick={() => void navigator.clipboard?.writeText(invite)}
+          >
+            Copy invite
+          </button>
+        </div>
+      )}
+
+      {!ready && !inflight && !created && (
+        <p data-testid="create-ready-hint" className="text-xs text-neutral-500">
+          Add a valid counterparty and an amount above — the button wakes up when the bill is ready.
+        </p>
+      )}
+      <button
+        type="button"
+        data-testid="create-submit"
+        disabled={!ready}
+        onClick={() => void submit()}
+        className="rounded-xl bg-white px-4 py-3 text-sm font-bold text-black disabled:opacity-40"
+      >
+        {inflight ? 'Escrowing…' : created ? 'Bill created — open it' : 'Create bill & escrow'}
+      </button>
+      {!inflight && !created && !stuck && !walletUnreachable && (
+        <p data-testid="create-connect-hint" className="text-center text-xs text-neutral-500">
+          Connect your World App wallet, then add a payee and amount to
+          enable escrowing.
+        </p>
+      )}
+
+      {(inflight || stuck) && (
+        <p role="status" data-testid="create-lifecycle" className="text-center text-xs text-neutral-400">
+          {stageCaption(snapshot)}
+        </p>
+      )}
+      {stuck && (
+        <button
+          type="button"
+          data-testid="create-retry"
+          onClick={() => retry()}
+          className="mx-auto rounded-lg border border-amber-500/60 px-3 py-1.5 text-xs text-amber-300"
+        >
+          Retry tracking this bill
+        </button>
+      )}
+
+      {created && (
+        <a href={`/bills/${encodeURIComponent(created)}`} data-testid="create-open-bill" className="text-center text-sm text-cyan-400">
+          Open bill {created.slice(0, 8)}… →
+        </a>
+      )}
+      {(deadEnd !== null || walletUnreachable) && (
+        <p role="status" data-testid="create-engine-note" className="text-center text-xs text-amber-400">
+          {deadEnd ??
+            'We could not reach your wallet — open TandaBill inside the World App, or connect a wallet, then tap again. Your invite link still works.'}
+        </p>
+      )}
+    </div>
+  );
+}

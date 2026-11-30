@@ -3,3 +3,6 @@
 src/lib/__snapshots__/*.txt text eol=lf
 *.golden.txt text eol=lf
 *.golden.html text eol=lf
+*.yml text eol=lf
+*.py text eol=lf
+*.json text eol=lf

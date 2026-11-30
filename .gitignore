@@ -40,3 +40,23 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 !.env.sample
+
+# ENGINE-87 secret-shape hygiene
+*.key
+*.keystore/
+
+# ENGINE-88 2026-11-28: key-material filename coverage (continuity tick, follow-up of ENGINE-87 sweep gaps)
+vault/
+secrets/
+*.key
+id_ed25519
+id_rsa
+id_ecdsa
+wallet.json
+keystore/
+*.keystore
+UTC--*
+*token.json
+credentials
+worldcoin-mcp-key*
+.mcp*
