@@ -25,11 +25,9 @@ describe("snapshot topic0 (#152)", () => {
       "0x24dc5ada2b726791fa145e2059c857f0f3aa97c5e7664e54cb7b9e3400e49bb4",
     );
   });
-  it("snapshot.ts pins TOPIC0 to the ABI-derived value (no stale BillCreated hex)", () => {
-    const src = require("fs").readFileSync(
-      require("path").join(__dirname, "..", "snapshot.ts"),
-      "utf-8",
-    );
+  it("snapshot.ts pins TOPIC0 to the ABI-derived value (no stale BillCreated hex)", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync(new URL("../snapshot.ts", import.meta.url), "utf-8");
     expect(src).toContain(
       'const TOPIC0 = "24dc5ada2b726791fa145e2059c857f0f3aa97c5e7664e54cb7b9e3400e49bb4"',
     );
