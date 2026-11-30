@@ -27,6 +27,13 @@ export default async function Home() {
       <Page.Header className="p-0">
         <TopBar
           title="Home"
+          // BATON-C-7 (t_21597b1f): at 360px the vendor row (px-6 + 2×gap-10
+          // + 40px mark + 163px chip) overflows and the flex-1 truncate title
+          // absorbs the deficit — "Home" rendered as "H…". Below the xs
+          // breakpoint (375px) the gap tightens 40→16px and the chip swaps to
+          // "Connect" (~61px), freeing ~130px so the title keeps full width.
+          // 390/414 keep the untouched vendor gap-10 + long chip (acceptance).
+          className="max-xs:gap-4"
           startAdornment={
             <Image
               src="/brand/navbar-mark.png"
@@ -42,7 +49,7 @@ export default async function Home() {
             <div className="flex items-center gap-2">
               {session?.user ? (
                 <>
-                  <p className="text-sm font-semibold capitalize">
+                  <p className="text-sm font-semibold capitalize max-w-[7.5rem] truncate">
                     {session.user.username}
                   </p>
                   <Marble
@@ -51,7 +58,11 @@ export default async function Home() {
                   />
                 </>
               ) : (
-                <p className="text-sm text-slate-400">Connect to see your profile</p>
+                <p className="text-sm text-slate-400">
+                  {/* BATON-C-7: long hint only fits >=375px; narrow phones get "Connect" */}
+                  <span className="max-xs:hidden">Connect to see your profile</span>
+                  <span className="xs:hidden">Connect</span>
+                </p>
               )}
             </div>
           }
