@@ -32,15 +32,21 @@ export const Navigation = () => {
           : pathname.startsWith(route),
     )?.[0] ?? "home";
 
+  // BATON-C-3 [t_6fcccd4a]: the ui-kit TabItem box is intrinsic-height
+  // (icon 26px + gap 4px + label 11px = 41px) — below the WCAG 44px and
+  // Material 48px touch floors measured live on app.tandabill.world at
+  // 360/390px. min-h-12 (48px) is passed via TabItem's own className slot
+  // (merged last through cn()), so no vendor fork is needed. The safe-area
+  // home-indicator inset lives on the <nav> wrapper in (protected)/layout.tsx.
   return (
     <Tabs
       value={value}
       onValueChange={(v: string) => router.push(TAB_ROUTES[v] ?? "/home")}
     >
-      <TabItem value="home" icon={<Home />} label="Home" />
-      <TabItem value="new" icon={<Plus />} label="New" />
-      <TabItem value="wallet" icon={<Bank />} label="Explorer" />
-      <TabItem value="profile" icon={<User />} label="Profile" />
+      <TabItem value="home" icon={<Home />} label="Home" className="min-h-12" />
+      <TabItem value="new" icon={<Plus />} label="New" className="min-h-12" />
+      <TabItem value="wallet" icon={<Bank />} label="Explorer" className="min-h-12" />
+      <TabItem value="profile" icon={<User />} label="Profile" className="min-h-12" />
     </Tabs>
   );
 };

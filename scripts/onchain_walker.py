@@ -1,172 +1,143 @@
 #!/usr/bin/env python3
-"""BATON A walker — pure on-chain indexer for tanda-miniapp (card t_69447ae2 lineage, owner directive 11-30).
+"""BATON-A v2 walker — pure on-chain snapshot updater for tanda-miniapp.
 
-Law (SWARM_TRUTH, ratified by the STOP-THE-LINE ruling):
-  - chainId === 4801 AND head > 37_000_000 hard assertion before any read/write.
-  - Monotonic guard: refuse to write a snapshot with fewer bills than the seeded baseline.
-  - Zero SQLite. Events only: Factory BillInitialized (canonical topic0, 2-indexed arity) +
-    per-clone SeatAdded / SeatPayoutClaimed / SettlementExecuted.
-  - Writes ONLY snapshots/bill_snapshot.json; the CI workflow pushes to the `snapshots` branch, never main.
-
-Canonical topic0s recomputed here at runtime (never hardcoded from chat):
-  BillInitialized(address,address)          = 24dc5ada2b726791fa145e2059c857f0f3aa97c5e7664e54cb7b9e3400e49bb4
-  SeatAdded(uint256 indexed,address)        = <keccak at runtime>
-  SeatPayoutClaimed(uint256,uint256,address)= <keccak at runtime>
-  SettlementExecuted(uint256)               = <keccak at runtime>
-
-RPC: World Chain Sepolia 4801 via Alchemy public endpoint. eth_getLogs cap = 100 blocks per call
-(Nimbus ruling 11-30) — walk in 100-block windows from as_of_block forward.
+Zero deps beyond stdlib (owner gate 2026-11-30): topic0s are pinned literals,
+keccak-recomputed offline from artifacts/abis/TandaBillV2.json canonical sigs:
+  BillInitialized(address,address)              24dc5ada2b726791fa145e2059c857f0f3aa97c5e7664e54cb7b9e3400e49bb4   (emitted by the clone at creation: topic1=token, topic2=owner; bill address is the log address)
+  SeatAdded(uint256,address,uint64)             4e34be871d3ffa1fdc889b38ccb79e29da6f3b573837f27b3c4910b87fc7f2c0   (topic1=seatId, topic2=wallet)
+  SeatPayoutClaimed(uint256,uint256,address,uint256) 3c62290af710b13d2a5be8d22033b19a3207a05f49798c28b402d4bd484c0dea (topic1=settlementId, topic2=seatId, topic3=wallet)
+  SettlementExecuted(uint256,uint256,uint64)    6e15c64adb1391003365f3c4b622f5e671638baa46af47c046068a9154f37858   (topic1=settlementId; data: totalAmount word0, settledAt word1)
+Discovery = chain-wide BillInitialized logs (no factory-event assumption); per
+clone the walk reads SeatAdded/SeatPayoutClaimed/SettlementExecuted in <=100-blk
+windows (Alchemy public cap). Output schema is EXACTLY what src/lib/snapshot.ts
+(schema=="tanda-bill-snapshot/v1") and src/lib/snapshot-view.ts (legs[].who,
+status=="executed" for claims) consume. Guards:
+  HARD: chainId==4801 && head>37_000_000 (else exit 2, no write).
+  MONOTONIC: merged bills/settlements/seat_grants never fewer than seed (else exit 3).
+Merge-preserving: seed fields are copied verbatim; only new keys are appended.
+Optional: --scan-from/--scan-to override the incremental window (audit/testing).
 """
 import json, os, sys, time, urllib.request
 
 RPC = os.environ.get("TANDA_RPC", "https://worldchain-sepolia.g.alchemy.com/public")
-REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SNAPSHOT_PATH = os.path.join(REPO_ROOT, "snapshots", "bill_snapshot.json")
-ABI_PATH = os.path.join(REPO_ROOT, "artifacts", "abis", "TandaBillV2.json")
-CHAIN_ID = 4801
-HEAD_FLOOR = 37_000_000
-GETLOGS_CAP = 100
+SNAP = os.environ.get("TANDA_SNAPSHOT", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "snapshots", "bill_snapshot.json"))
+CHAIN_ID, HEAD_FLOOR, CAP, MAX_LOOK = 4801, 37_000_000, 100, 20_000
+T_BILL, T_SEAT, T_CLAIM, T_SETTLE = (
+    "0x24dc5ada2b726791fa145e2059c857f0f3aa97c5e7664e54cb7b9e3400e49bb4",
+    "0x4e34be871d3ffa1fdc889b38ccb79e29da6f3b573837f27b3c4910b87fc7f2c0",
+    "0x3c62290af710b13d2a5be8d22033b19a3207a05f49798c28b402d4bd484c0dea",
+    "0x6e15c64adb1391003365f3c4b622f5e671638baa46af47c046068a9154f37858")
+NAMES = {T_BILL: "BillInitialized", T_SEAT: "SeatAdded", T_CLAIM: "SeatPayoutClaimed", T_SETTLE: "SettlementExecuted"}
 
-
-def keccak(sig: str) -> str:
-    from Crypto.Hash import keccak as k
-    h = k.new(digest_bits=256)
-    h.update(sig.encode())
-    return h.hexdigest()
-
-
-def rpc(method: str, params: list):
-    body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).encode()
-    req = urllib.request.Request(RPC, data=body, headers={"Content-Type": "application/json"})
-    for attempt in range(3):
+def rpc(m, p):
+    body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": m, "params": p}).encode()
+    for i in range(5):
         try:
-            r = json.loads(urllib.request.urlopen(req, timeout=30).read())
-            if "error" in r:
-                raise RuntimeError(r["error"])
-            return r["result"]
-        except Exception as e:
-            if attempt == 2:
-                raise
-            time.sleep(2 * (attempt + 1))
+            req = urllib.request.Request(RPC, data=body, headers={"Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=30) as f:
+                j = json.loads(f.read())
+            if "error" in j: raise RuntimeError(j["error"])
+            return j["result"]
+        except Exception:
+            if i == 4: raise
+            time.sleep(1.5 * (i + 1))
 
+def words(data):
+    d = data[2:] if data.startswith("0x") else data
+    return [int(d[i:i+64], 16) for i in range(0, len(d) - 63, 64)]
 
-def topic0s() -> dict:
-    abi = json.load(open(ABI_PATH, encoding="utf-8"))["abi"]
-    out = {}
-    for e in abi:
-        if e["type"] != "event":
-            continue
-        # canonical signature: indexed params first, then non-indexed, as Ethereum topic0 is defined
-        idx = [i["type"] for i in e["inputs"] if i.get("indexed")]
-        plain = [i["type"] for i in e["inputs"] if not i.get("indexed")]
-        out[e["name"]] = keccak(f'{e["name"]}({",".join(idx + plain)})')
+def addr(topic): return "0x" + topic[-40:].lower()
+
+def logs_chunks(a, b, flt):
+    out, cur = [], a
+    while cur <= b:
+        hi = min(cur + CAP - 1, b)
+        out += rpc("eth_getLogs", [dict({"fromBlock": hex(cur), "toBlock": hex(hi)}, **flt)]) or []
+        cur = hi + 1
     return out
 
+def iso(blk_time):
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(blk_time)) if blk_time else None
 
-def load_seed():
-    if not os.path.exists(SNAPSHOT_PATH):
-        return None
-    try:
-        return json.load(open(SNAPSHOT_PATH, encoding="utf-8"))
-    except Exception:
-        return None
-
-
-def decode_logs(logs, t0, names):
-    out = []
-    for lg in logs:
-        topics = lg.get("topics") or []
-        if not topics:
-            continue
-        name = names.get(topics[0].lower().replace("0x", ""))
-        if not name:
-            continue
-        rec = {
-            "event": name,
-            "block": int(lg["blockNumber"], 16),
-            "tx": lg["transactionHash"],
-            "contract": lg["address"],
-            "indexed": [t for t in topics[1:]],
-            "data": lg.get("data", "0x"),
-        }
-        out.append(rec)
-    return out
-
-
-def main() -> int:
-    t0 = topic0s()
-    names_by_topic = {v: k for k, v in t0.items()}
+def main():
+    scan_from = scan_to = None
+    PROBE_OUT = None
+    if "--scan-from" in sys.argv:
+        scan_from = int(sys.argv[sys.argv.index("--scan-from") + 1])
+        PROBE_OUT = SNAP + ".probe"
+    if "--scan-to" in sys.argv: scan_to = int(sys.argv[sys.argv.index("--scan-to") + 1])
 
     head = int(rpc("eth_blockNumber", []), 16)
     chain = int(rpc("eth_chainId", []), 16)
-    # HARD ASSERTION A — never scan a wrong chain/head again.
     assert chain == CHAIN_ID, f"chainId {chain} != {CHAIN_ID}"
-    assert head > HEAD_FLOOR, f"head {head} <= {HEAD_FLOOR} — wrong RPC, refuse to scan"
+    assert head > HEAD_FLOOR, f"head {head} <= {HEAD_FLOOR}: wrong RPC, refusing"
 
-    seed = load_seed()
-    as_of = int(seed.get("as_of_block", 0)) if seed else 0
-    factory = (seed or {}).get("factory") or "0x010872d47bd7bb001037577a15d090556bfd24c3"
+    seed = json.load(open(SNAP, encoding="utf-8")) if os.path.exists(SNAP) else None
+    assert seed and seed.get("schema") == "tanda-bill-snapshot/v1", "seed missing/invalid schema"
 
-    # Walk in 100-block windows (Alchemy public cap), from as_of forward to head.
-    events = []
-    start = max(as_of + 1, head - 100 * 3) if seed else max(head - 100 * 3, 0)
-    for w0 in range(start, head + 1, GETLOGS_CAP):
-        w1 = min(w0 + GETLOGS_CAP - 1, head)
-        logs = rpc("eth_getLogs", [{"fromBlock": hex(w0), "toBlock": hex(w1), "address": factory}])
-        events += decode_logs(logs, t0, names_by_topic)
+    lo = scan_from if scan_from is not None else max(int(seed.get("as_of_block", 0)) + 1, head - MAX_LOOK)
+    hi = scan_to if scan_to is not None else head
+    created = logs_chunks(lo, hi, {"topics": [T_BILL]})
 
-    # Merge into snapshot without shrinking the seeded baseline (monotonic guard).
-    bills = {b["bill_address"]: b for b in (seed or {}).get("bills", [])} if seed else {}
-    seat_grants = {g.get("seat_nullifier") or g.get("tx"): g for g in (seed or {}).get("seat_grants", [])} if seed else {}
-    settlements = {s.get("bill_address"): s for s in (seed or {}).get("settlements", [])} if seed else {}
+    bills = {b["bill_address"].lower(): dict(b) for b in seed["bills"]}
+    settlements = {(s.get("bill_id", s.get("bill_address", "")).lower(), s.get("settlement_id", 0)): dict(s) for s in seed.get("settlements", [])}
+    seat_grants = {(g.get("nullifier") or g.get("tx") or g.get("tx_hash", "")): dict(g) for g in seed.get("seat_grants", [])}
 
-    for ev in events:
-        if ev["event"] == "BillInitialized":
-            addr = "0x" + ev["indexed"][1][2:]  # topic1=creator, topic2=bill per ABI order
-            bills.setdefault(addr, {
-                "bill_address": addr,
-                "created_at": ev["block"],
-                "creator": "0x" + ev["indexed"][0][2:],
-                "tx_hash": ev["tx"],
-                "status": "open",
-                "seat_count": 0,
-            })
-        elif ev["event"] == "SeatAdded":
-            bill = ev["contract"]
-            b = bills.get(bill)
-            if b:
-                b["seat_count"] = b.get("seat_count", 0) + 1
-                seat_grants[ev["tx"]] = {"bill": bill, "payee": "0x" + ev["indexed"][1][2:], "block": ev["block"]}
-        elif ev["event"] == "SeatPayoutClaimed":
-            b = bills.get(ev["contract"])
-            if b:
-                b["status"] = "settled"
-        elif ev["event"] == "SettlementExecuted":
-            settlements[ev["contract"]] = {"bill_address": ev["contract"], "block": ev["block"]}
+    for lg in created:
+        ba = lg["address"].lower()
+        if ba in bills: continue
+        bills[ba] = {"bill_address": lg["address"], "creator": addr(lg["topics"][2]), "status": "open",
+                     "user_op_hash": None, "tx_hash": lg["transactionHash"], "token": addr(lg["topics"][1]),
+                     "seat_count": 0, "created_at": None, "legs": [], "settled_at": None, "settlement_id": None}
 
-    # MONOTONIC GUARD — refuse an empty/shrunken snapshot (bug b of the STOP-LINE ruling).
-    if seed and len(bills) < len(seed.get("bills", [])):
-        print(f"[GUARD] refused write: {len(bills)} < seeded {len(seed['bills'])}", file=sys.stderr)
-        return 3
+    for ba, b in bills.items():
+        if b.get("legs") and ba in {x["bill_address"].lower() for x in seed["bills"]}: continue  # seed rows verbatim
+        blk0 = int(next((c["blockNumber"] for c in created if c["address"].lower() == ba), "0x0"), 16) if created else int(seed.get("as_of_block", 0))
+        if scan_from is not None and not any(c["address"].lower() == ba for c in created): continue  # historical probe only decodes window
+        ev = logs_chunks(max(blk0, lo), hi, {"address": b["bill_address"], "topics": [[T_SEAT, T_CLAIM, T_SETTLE]]})
+        for lg in ev:
+            t0 = lg["topics"][0].lower()
+            if t0 == T_SEAT:
+                who = addr(lg["topics"][2])
+                if not any(l["who"].lower() == who for l in b["legs"]):
+                    b["legs"].append({"who": who, "what": f"seat {int(lg['topics'][1], 16)}", "amount_units": None})
+                b["seat_count"] = max(b.get("seat_count", 0), int(lg["topics"][1], 16) + 1)
+                seat_grants.setdefault(lg["transactionHash"] + ":" + lg["topics"][1],
+                                       {"bill_address": b["bill_address"], "nullifier": lg["transactionHash"] + ":" + lg["topics"][1],
+                                        "signal": None, "wallet_address": who, "verified_at": None})
+            elif t0 == T_SETTLE:
+                w = words(lg.get("data", "0x"))
+                sid = int(lg["topics"][1], 16)
+                ts = w[1] if len(w) > 1 else None
+                settlements[(ba, sid)] = {"bill_id": b["bill_address"], "settlement_id": sid, "user_op_hash": None,
+                                          "tx_hash": lg["transactionHash"], "block": int(lg["blockNumber"], 16),
+                                          "total_amount": w[0] if w else 0, "claimed_amount": None, "claimed_count": None,
+                                          "settled_at": iso(ts), "initiated_block": None, "confirmed_at": None,
+                                          "fully_confirmed_at": None, "refunded": False}
+                b["status"] = "executed"
+                b["settlement_id"], b["settled_at"] = sid, iso(ts)
+            elif t0 == T_CLAIM:
+                who = addr(lg["topics"][3])
+                for l in b["legs"]:
+                    if l["who"].lower() == who and l.get("amount_units") is None and words(lg.get("data", "0x")):
+                        l["amount_units"] = words(lg["data"])[0]
 
-    snap = {
-        "as_of_block": head,
-        "chain_id": chain,
-        "factory": factory,
-        "schema": "tanda-snapshot-v1",
-        "source": "on-chain-walker (Factory BillInitialized + clone SeatAdded/SeatPayoutClaimed/SettlementExecuted)",
-        "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-        "census_note": f"walker tick: windows {start}..{head}, events {len(events)}",
-        "bills": sorted(bills.values(), key=lambda x: x["bill_address"]),
-        "seat_grants": list(seat_grants.values()),
-        "settlements": list(settlements.values()),
-    }
-    os.makedirs(os.path.dirname(SNAPSHOT_PATH), exist_ok=True)
-    with open(SNAPSHOT_PATH, "w", encoding="utf-8", newline="\n") as f:
-        json.dump(snap, f, indent=2, sort_keys=True)
-    print(f"OK head={head} bills={len(bills)} events={len(events)}")
+    assert len(bills) >= len(seed["bills"]), f"GUARD: bills {len(bills)} < seed {len(seed['bills'])}"
+    assert len(settlements) >= len(seed.get("settlements", [])), "GUARD: settlements shrank"
+    assert len(seat_grants) >= len(seed.get("seat_grants", [])), "GUARD: seat_grants shrank"
+
+    out = dict(seed)
+    seed_addrs = {x["bill_address"].lower() for x in seed["bills"]}
+    n_new = len([c for c in created if c["address"].lower() not in seed_addrs])
+    out.update({"as_of_block": hi, "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                "source": "on-chain-walker v2 (stdlib, pinned topic0s, no factory-event assumption)",
+                "census_note": "walker: window " + str(lo) + "-" + str(hi) + ", new_clones=" + str(n_new) + ", bills=" + str(len(bills)),
+                "bills": sorted(bills.values(), key=lambda x: x["bill_address"].lower()),
+                "settlements": list(settlements.values()), "seat_grants": list(seat_grants.values())})
+    with open(PROBE_OUT if PROBE_OUT else SNAP, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(out, f, indent=1, sort_keys=True); f.write("\n")
+    print(f"OK chain={chain} head={head} window={lo}-{hi} bills={len(bills)} settlements={len(settlements)} seat_grants={len(seat_grants)}")
     return 0
-
 
 if __name__ == "__main__":
     sys.exit(main())

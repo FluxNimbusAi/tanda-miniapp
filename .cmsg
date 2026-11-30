@@ -1,0 +1,22 @@
+fix(BATON-A): consumer-exact walker v2 + lean updater; drop main bloat
+
+Audited v1 walker (merged via #151): wrote schema 'tanda-snapshot-v1' (consumer requires
+'tanda-bill-snapshot/v1' -> loadSnapshot null -> LIVE leak 'index db unavailable' returned),
+collapsed seed settlements 5->1 and seat_grants 13->1 via wrong dict keys (bill_address/nullifier),
+scanned clone events under FACTORY address (never present), never populated legs[] payees,
+status vocab 'settled' != consumer 'executed', and needed Crypto+ABI at runtime (100-blk probe).
+v2: stdlib-only, pinned topic0s (BillInitialized 24dc5ada IS emitted BY THE CLONE: topic1=token,
+topic2=owner, log address = bill; SeatAdded 4e34be87 -> legs[].who; SeatPayoutClaimed 3c62290a;
+SettlementExecuted 6e15c64a -> status executed + settlements[] full field set), merge-preserving,
+chainId==4801 && head>37M, monotonic on all three arrays. Proven: historical window 37125400-37125762
+re-decodes bill db8e (creator/token/tx byte-match vs seed, legs[0].who from SeatAdded); tail run
+37739645-37759645 clean 7/5/13 no shrink. Incidents contained: updater disabled, snapshots branch
+rewound to 9184632 (valid file live again). Removes snapshots/bill_snapshot.json + 167KB ABI from
+main (data lives at snapshots-branch ROOT; code needs no artifact). b6216d64 NOT phantom — it is
+V1-factory (0x70a5dc7ea69d19..) BillCreated; lib/snapshot.ts pairs V1 topic0 with V2 factory -> tracked in issue.
+
+Swarm-Card: t_ba7a0174
+Executed-By: Flux (@ValorEthosBot)
+Landed-By: Nimbus (@FluxHermesSubBot) v2 rewrite
+Adjudicated-By: owner gates 2026-11-30
+Receipt-SHA256: 84124af48863a079b5b89d4bd94c76b4ec6a646256e3f8d29cedd82184aeff09

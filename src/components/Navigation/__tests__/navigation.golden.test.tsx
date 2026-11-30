@@ -31,7 +31,9 @@ vi.mock('@worldcoin/mini-apps-ui-kit-react', () => ({
       <button data-testid="tap-profile" onClick={() => onValueChange('profile')} />
     </div>
   ),
-  TabItem: ({ label }: { label: string }) => <span>{label}</span>,
+  TabItem: ({ label, className }: { label: string; className?: string }) => (
+    <span className={className}>{label}</span>
+  ),
 }));
 
 import { Navigation } from '@/components/Navigation';
@@ -95,5 +97,14 @@ describe('Navigation shell (APP-1, ENGINE-93 re-pin)', () => {
     H.query = 'intent=create';
     render(<Navigation />);
     expect(screen.getByTestId('tabs').getAttribute('data-value')).toBe('home');
+  });
+
+  it('every tab carries the 48px touch floor (BATON-C-3 [t_6fcccd4a])', () => {
+    // Live CDP sweep measured the tab buttons at 88x41 — under WCAG 44 and
+    // Material 48. The ui-kit TabItem is intrinsic-height, so the floor must
+    // ride in via each TabItem's className. min-h-12 = 48px.
+    render(<Navigation />);
+    for (const label of ['Home', 'New', 'Explorer', 'Profile'])
+      expect(screen.getByText(label).className).toContain('min-h-12');
   });
 });
