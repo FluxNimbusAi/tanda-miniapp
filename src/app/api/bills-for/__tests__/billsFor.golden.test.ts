@@ -93,7 +93,7 @@ describe("/api/bills-for (C4)", () => {
   });
   it("rung mount: snapshot chain rung answers a payee through legs[] (via:chain)", async () => {
     const realFetch = globalThis.fetch;
-    globalThis.fetch = (async (url: any) => {
+    globalThis.fetch = (async (url: RequestInfo | URL) => {
       if (String(url).includes("raw.githubusercontent.com")) {
         return { ok: true, json: async () => RUNG_SNAPSHOT } as Response;
       }
