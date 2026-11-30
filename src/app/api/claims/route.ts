@@ -49,20 +49,22 @@ export async function GET(req: NextRequest) {
   // proxy, before the local sqlite attempt — same shape as bills-for via:"chain".
   // When BILL_INDEX_URL is unset on Vercel and no local DB exists, the snapshot
   // answers honestly (indexed:false, via:"chain") instead of "index db unavailable".
+  // T-014 edge fix (Flux directive 2026-11-30): whenever the snapshot loads, the
+  // chain rung ANSWERS — an empty result is an honest via:"chain" answer, not a
+  // fall-through to the indexer/sqlite lanes. Fall-through only when the snapshot
+  // itself is unavailable.
   const snap = await loadSnapshot();
   if (snap) {
     const claims = claimsForPayee(snap, address);
-    if (claims.length > 0) {
-      return NextResponse.json({
-        address,
-        claims,
-        count: claims.length,
-        bill_count: new Set(claims.map((c) => c.bill)).size,
-        total_unclaimed_units: claims.reduce((a, c) => a + c.unclaimed_units, 0),
-        indexed: false,
-        via: "chain",
-      });
-    }
+    return NextResponse.json({
+      address,
+      claims,
+      count: claims.length,
+      bill_count: new Set(claims.map((c) => c.bill)).size,
+      total_unclaimed_units: claims.reduce((a, c) => a + c.unclaimed_units, 0),
+      indexed: false,
+      via: "chain",
+    });
   }
 
   if (INDEX_URL) {

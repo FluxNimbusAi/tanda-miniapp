@@ -44,6 +44,24 @@ const dir = mkdtempSync(path.join(tmpdir(), 'tanda-claims-'));
 // ENGINE-97 (t_b9632c0f): getRoute() mutates TANDA_INDEX_DB; restore in
 // afterAll so a recycled worker cannot leak temp fixtures across files.
 const ORIG_DB_ENV = process.env.TANDA_INDEX_DB;
+// T-015 (Flux, 2026-11-30): legacy sqlite goldens must pin the local DB lane —
+// mock loadSnapshot -> null at top level so a live snapshots/ fixture on disk
+// can never answer before the sqlite leg (the L55 fix made snapshot-loaded
+// authoritative; legacy fixtures need explicit null).
+// Snapshot lane is network-bound (raw.githubusercontent) — goldens must pin it.
+// Harness fix (Nimbus 2026-11-30): vi.doMock is INERT for route.ts's static ESM
+// import — after resetModules the real loadSnapshot ran and the live (empty)
+// snapshot broke 7 legacy goldens. Pin with a hoisted persistent factory whose
+// loadSnapshot delegates to a mutable holder; per-fixture swaps are then immune
+// to resetModules ordering.
+const SNAP = vi.hoisted(() => ({ impl: null as null | (() => Promise<unknown>) }));
+vi.mock('../../../../lib/snapshot', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  loadSnapshot: async () => (SNAP.impl ? ((await SNAP.impl()) as never) : null),
+}));
+const mockSnapshot = (fn: () => Promise<unknown>) => {
+  SNAP.impl = fn;
+};
 const LIVE_DB = path.join(dir, 'live.db');
 const NOTABLE_DB = path.join(dir, 'no_table.db');
 const MISSING_DB = path.join(dir, 'does-not-exist.db');
@@ -84,6 +102,41 @@ const MISSING_DB = path.join(dir, 'does-not-exist.db');
   db.close();
 }
 
+describe('T-014 edge fix: snapshot-loaded => chain rung answers even when empty (no fall-through)', () => {
+  const SNAP = {
+    schema: 'tanda-bill-snapshot/v1',
+    bills: [] as any[],
+    settlements: [] as any[],
+    seat_grants: [] as any[],
+  };
+  async function getWithSnapshot(query: string, snap: unknown) {
+    process.env.TANDA_INDEX_DB = MISSING_DB;
+    vi.resetModules();
+    mockSnapshot(async () => snap);
+    const { GET } = await import('../route');
+    const req = { nextUrl: new URL(`http://localhost/api/claims${query}`) } as unknown as NextRequest;
+    const res = (await GET(req)) as unknown as Response;
+    return { status: res.status, body: (await res.json()) as Body };
+  }
+
+  it('empty snapshot + no claims -> honest via:"chain" empty answer, not indexer/db fall-through', async () => {
+    const { status, body } = await getWithSnapshot(`?address=${W1}`, SNAP);
+    expect(status).toBe(200);
+    expect(body.via).toBe('chain');
+    expect(body.claims).toEqual([]);
+    expect(body.count).toBe(0);
+    expect(body.indexed).toBe(false);
+    expect(body.note).toBeUndefined(); // no "index db unavailable" — snapshot answered
+  });
+
+  it('snapshot unavailable (null) -> falls through to sqlite lane as before', async () => {
+    const { status, body } = await getWithSnapshot(`?address=${W1}`, null);
+    expect(status).toBe(200);
+    expect(body.indexed).toBe(false);
+    expect(String(body.note)).toContain('index db unavailable');
+  });
+});
+
 afterAll(() => {
   rmSync(dir, { recursive: true, force: true });
   if (ORIG_DB_ENV === undefined) delete process.env.TANDA_INDEX_DB;
@@ -93,6 +146,8 @@ afterAll(() => {
 async function getRoute(dbFile: string, query: string) {
   process.env.TANDA_INDEX_DB = dbFile;
   vi.resetModules();
+  // Re-assert the top-level null mock after resetModules (legacy sqlite lane).
+  mockSnapshot(async () => null);
   const { GET } = await import('../route');
   const req = {
     nextUrl: new URL(`http://localhost/api/claims${query}`),
@@ -186,6 +241,7 @@ describe("GET /api/claims - proxy-first parity (S29E golden, t_f2146560)", () =>
   async function getProxied(query: string) {
     vi.stubEnv('BILL_INDEX_URL', 'http://127.0.0.1:9'); // unroutable -> fast fail
     vi.resetModules();
+    mockSnapshot(async () => null);
     const { GET } = await import('../route');
     const req = { nextUrl: new URL(`http://localhost/api/claims${query}`) } as unknown as NextRequest;
     const res = (await GET(req)) as unknown as Response;
@@ -237,6 +293,7 @@ describe('S29E chain-fallback rung (via:chain when proxy dead AND local DB unava
       return { ok: true, json: async () => JSON.parse(fixture) } as Response;
     });
     try {
+      mockSnapshot(async () => JSON.parse(fixture));
       vi.resetModules();
       const { GET } = await import('../route');
       const req = { nextUrl: new URL(`http://localhost/api/claims?address=${W2}`) } as unknown as NextRequest;
@@ -251,6 +308,7 @@ describe('S29E chain-fallback rung (via:chain when proxy dead AND local DB unava
     } finally {
       vi.stubGlobal('fetch', realFetch);
       vi.unstubAllEnvs();
+      SNAP.impl = null;
     }
   });
 });
