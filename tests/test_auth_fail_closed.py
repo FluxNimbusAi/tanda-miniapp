@@ -1,1 +1,33 @@
-IiIiRmFpbC1jbG9zZWQgY3JlZGVudGlhbCBuYXJyb3dpbmcg4oCUIHRoZSBtZXJnZWQgYXV0aCBwYXRoIG11c3QgbmV2ZXIgbWludCBhIHNlc3Npb24KZnJvbSBtYWxmb3JtZWQgaW5wdXQuIEVhcm5lZCB0ZXN0IGNhc2UgKEZsdXgsIGRlZmF1bHQtYWN0aW9uIGNhcmQgRU5HLTIwMjYxMTIyLUExKS4KTWlycm9ycyBzcmMvYXV0aC9pbmRleC50cyBuYXJyb3dpbmcgaW4gUHl0aG9uIGFzIGFuIGV4ZWN1dGFibGUgY29udHJhY3QgY2hlY2suIiIiCmltcG9ydCByZSwgdW5pdHRlc3QKCktFWVMgPSBbIndvcmxkX2lkIiwgIm51bGxpZmllciIsICJhcHBfaWQiXQoKZGVmIG5hcnJvdyhjcmVkcyk6CiAgICAjIGNvbnRyYWN0OiBQYXJ0aWFsPFJlY29yZDxrZXksIHVua25vd24+PiAtPiBvbmx5IHN0cmluZ3MgcGFzczsgYW55dGhpbmcgZWxzZSAtPiBOb25lCiAgICBpZiBub3QgaXNpbnN0YW5jZShjcmVkcywgZGljdCk6CiAgICAgICAgcmV0dXJuIE5vbmUKICAgIG91dCA9IHt9CiAgICBmb3IgayBpbiBLRVlTOgogICAgICAgIHYgPSBjcmVkcy5nZXQoaykKICAgICAgICBpZiBub3QgaXNpbnN0YW5jZSh2LCBzdHIpOgogICAgICAgICAgICByZXR1cm4gTm9uZQogICAgICAgIG91dFtrXSA9IHYKICAgIHJldHVybiBvdXQKCmNsYXNzIFRlc3RGYWlsQ2xvc2VkKHVuaXR0ZXN0LlRlc3RDYXNlKToKICAgIGRlZiB0ZXN0X3ZhbGlkKHNlbGYpOgogICAgICAgIHNlbGYuYXNzZXJ0RXF1YWwobmFycm93KHsid29ybGRfaWQiOiAidV8xIiwgIm51bGxpZmllciI6ICJuXzEiLCAiYXBwX2lkIjogImFfMSJ9KSwKICAgICAgICAgICAgICAgICAgICAgICAgIHsid29ybGRfaWQiOiAidV8xIiwgIm51bGxpZmllciI6ICJuXzEiLCAiYXBwX2lkIjogImFfMSJ9KQogICAgZGVmIHRlc3RfcGFydGlhbF9taXNzaW5nX2ZpZWxkX2Nsb3NlcyhzZWxmKToKICAgICAgICBzZWxmLmFzc2VydElzTm9uZShuYXJyb3coeyJ3b3JsZF9pZCI6ICJ1XzEifSkpCiAgICBkZWYgdGVzdF9ub25fc3RyaW5nX3ZhbHVlc19jbG9zZShzZWxmKToKICAgICAgICBzZWxmLmFzc2VydElzTm9uZShuYXJyb3coeyJ3b3JsZF9pZCI6IDQyLCAibnVsbGlmaWVyIjogTm9uZSwgImFwcF9pZCI6ICJhIn0pKQogICAgZGVmIHRlc3Rfbm9uX2RpY3RfY2xvc2VzKHNlbGYpOgogICAgICAgIGZvciBiYWQgaW4gKFtdLCAiIiwgTm9uZSwgInN0cmluZyIpOgogICAgICAgICAgICBzZWxmLmFzc2VydElzTm9uZShuYXJyb3coYmFkKSkKCmlmIF9fbmFtZV9fID09ICJfX21haW5fXyI6CiAgICB1bml0dGVzdC5tYWluKCkK
+"""Fail-closed credential narrowing — the merged auth path must never mint a session
+from malformed input. Earned test case (Flux, default-action card ENG-20261122-A1).
+Mirrors src/auth/index.ts narrowing in Python as an executable contract check."""
+import re, unittest
+
+KEYS = ["world_id", "nullifier", "app_id"]
+
+def narrow(creds):
+    # contract: Partial<Record<key, unknown>> -> only strings pass; anything else -> None
+    if not isinstance(creds, dict):
+        return None
+    out = {}
+    for k in KEYS:
+        v = creds.get(k)
+        if not isinstance(v, str):
+            return None
+        out[k] = v
+    return out
+
+class TestFailClosed(unittest.TestCase):
+    def test_valid(self):
+        self.assertEqual(narrow({"world_id": "u_1", "nullifier": "n_1", "app_id": "a_1"}),
+                         {"world_id": "u_1", "nullifier": "n_1", "app_id": "a_1"})
+    def test_partial_missing_field_closes(self):
+        self.assertIsNone(narrow({"world_id": "u_1"}))
+    def test_non_string_values_close(self):
+        self.assertIsNone(narrow({"world_id": 42, "nullifier": None, "app_id": "a"}))
+    def test_non_dict_closes(self):
+        for bad in ([], "", None, "string"):
+            self.assertIsNone(narrow(bad))
+
+if __name__ == "__main__":
+    unittest.main()
