@@ -52,7 +52,6 @@ export const metadata: Metadata = {
   // BATON-B (brand integration, chainB): canonical brand assets from the owner
   // source set live under /public/brand. Receipts pinned in proofs/batonB-brand.sha256.
   icons: { icon: '/brand/favicon-32.png', apple: '/brand/apple-touch-icon.png' },
-  appleTouchIcon: '/brand/apple-touch-icon.png',
   manifest: MANIFEST_URL,
 };
 
