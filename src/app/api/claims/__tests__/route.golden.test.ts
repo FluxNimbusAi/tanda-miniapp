@@ -35,6 +35,7 @@ type Body = {
   bill_count?: number;
   total_unclaimed_units?: number;
   indexed?: boolean;
+  via?: string;
   note?: string;
   error?: string;
 };
@@ -175,5 +176,40 @@ describe('GET /api/claims — degrade paths never error', () => {
       expect(status).toBe(400);
       expect(body.error).toBeTruthy();
     }
+  });
+});
+
+describe("GET /api/claims - proxy-first parity (S29E golden, t_f2146560)", () => {
+  // Env-leak class fix: INDEX_URL is a module-load const, so the proxy env must
+  // be stubbed BEFORE the dynamic import; vi.stubEnv + resetModules keeps the
+  // fixture isolated from the membership goldens above.
+  async function getProxied(query: string) {
+    vi.stubEnv('BILL_INDEX_URL', 'http://127.0.0.1:9'); // unroutable -> fast fail
+    vi.resetModules();
+    const { GET } = await import('../route');
+    const req = { nextUrl: new URL(`http://localhost/api/claims${query}`) } as unknown as NextRequest;
+    const res = (await GET(req)) as unknown as Response;
+    return { status: res.status, body: (await res.json()) as Body };
+  }
+
+  it('proxy env set + upstream unreachable -> falls through to local lane', async () => {
+    const { status, body } = await getProxied(`?address=${W1}`);
+    expect(status).toBe(200);
+    // Local lane still answers: membership math survives despite dead proxy.
+    expect(body.claims).toEqual([
+      { bill: B2, settlement_id: 0, unclaimed_units: 20000, settled_at: 1795106234 },
+    ]);
+    expect(body.via).not.toBe('indexer-http');
+  });
+
+  it('malformed address still 400 even with proxy env set', async () => {
+    const { status, body } = await getProxied('?address=0x123');
+    expect(status).toBe(400);
+    expect(body.error).toBeTruthy();
+  });
+
+  it('restores env so no leak across files', () => {
+    vi.unstubAllEnvs();
+    expect(process.env.BILL_INDEX_URL ?? '').toBe('');
   });
 });
