@@ -46,10 +46,13 @@ export const metadata: Metadata = {
     url: 'https://app.tandabill.world/',
     siteName: 'TandaBill',
     type: 'website',
-    images: [{ url: '/icon-512.png', width: 512, height: 512, alt: 'TandaBill mark' }],
+    images: [{ url: '/brand/og-cover.jpg', width: 1200, height: 630, alt: 'TandaBill brand card' }],
   },
   twitter: { card: 'summary_large_image', title: 'TandaBill', description: 'Escrowed settlement between verified humans.' },
-  icons: { icon: '/favicon.ico', apple: '/icon-192.png' },
+  // BATON-B (brand integration, chainB): canonical brand assets from the owner
+  // source set live under /public/brand. Receipts pinned in proofs/batonB-brand.sha256.
+  icons: { icon: '/brand/favicon-32.png', apple: '/brand/apple-touch-icon.png' },
+  appleTouchIcon: '/brand/apple-touch-icon.png',
   manifest: MANIFEST_URL,
 };
 
