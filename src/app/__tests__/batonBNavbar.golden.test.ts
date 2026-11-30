@@ -17,10 +17,14 @@ describe('batonB navbar brand mark', () => {
     expect(createHash('sha256').update(buf).digest('hex')).toBe(MARK_PIN);
   });
 
-  it('Home TopBar renders the brand mark', () => {
-    const src = readFileSync(path.join(process.cwd(), 'src/app/(protected)/home/page.tsx'), 'utf8');
-    expect(src).toContain('/brand/navbar-mark.png');
-    expect(src).toContain('data-testid="navbar-brand-mark"');
+  it('Home TopBar renders the brand mark; bottom Navigation carries none', () => {
+    const home = readFileSync(path.join(process.cwd(), 'src/app/(protected)/home/page.tsx'), 'utf8');
+    expect(home).toContain('/brand/navbar-mark.png');
+    expect(home).toContain('data-testid="navbar-brand-mark"');
+    // FIX-1 (t_f1x000a1): shield mark lives in TopBars only — never in the bottom tab bar.
+    const nav = readFileSync(path.join(process.cwd(), 'src/components/Navigation/index.tsx'), 'utf8');
+    expect(nav).not.toContain('navbar-brand-mark');
+    expect(nav).not.toContain('next/image');
   });
 
   it('layout metadata wires brand icons, invalid appleTouchIcon key absent', () => {

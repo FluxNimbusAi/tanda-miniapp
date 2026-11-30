@@ -81,12 +81,12 @@ export default async function RootLayout({
 }>) {
   const session = await sessionWithBudget();
   return (
-    <html lang="en">
+    <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
       <head>
         <link rel="preload" href={MANIFEST_URL} as="fetch" crossOrigin="anonymous" />
       </head>
-      
-      <body className={`${geistSans.variable} ${geistMono.variable} `}>
+
+      <body>
         <TrackOpen />
         <ClientProviders session={session}>{children}</ClientProviders>
       </body>

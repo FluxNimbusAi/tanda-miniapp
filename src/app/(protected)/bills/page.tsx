@@ -18,13 +18,10 @@ export default async function BillsPage() {
         <TopBar title="Bills" />
       </Page.Header>
       <Page.Main className="flex flex-col gap-4 mb-20 px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] overscroll-none" data-testid="tab-bills">
-        <div className="flex flex-col gap-1" data-testid="bills-heading">
-          <h1 className="text-2xl font-bold text-foreground">Bills</h1>
-          <p className="text-sm text-slate-400">
-            Bills you created or were invited to — money is locked in
-            escrow until everyone confirms.
-          </p>
-        </div>
+        <p className="text-sm text-slate-400">
+          Bills you created or were invited to — money is locked in
+          escrow until everyone confirms.
+        </p>
         <BillsDashboard address={address} />
       </Page.Main>
     </Page>
