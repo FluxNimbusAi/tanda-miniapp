@@ -1,5 +1,5 @@
 {
-  "schema": "tanda-snapshot/1",
+  "schema": "tanda-bill-snapshot/v1",
   "as_of_block": 37725276,
   "generated_at": "2026-11-30T00:19:38+00:00",
   "source": "pc-local-canonical-db",
