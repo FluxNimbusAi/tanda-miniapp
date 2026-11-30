@@ -7,7 +7,7 @@
 const SNAPSHOT_URL = process.env.TANDA_SNAPSHOT_URL ?? "https://raw.githubusercontent.com/FluxNimbusAi/tanda-miniapp/snapshots/bill_snapshot.json";
 const RPC_URL = process.env.WORLDCHAIN_RPC_URL ?? "https://worldchain-sepolia.g.alchemy.com/public";
 const FACTORY = "0x010872d47bd7bb001037577a15d090556bfd24c3"; // canonical V2 factory, chain 4801 (live-status CHAIN_FACTORY, snapshot-pinned)
-const TOPIC0 = "b6216d646e5d618b749776ebeba03f10245718ba2872d5b57ce0ebac8d3beae9"; // Keccak-256("BillCreated(address,address,address,uint256)")
+const TOPIC0 = "24dc5ada2b726791fa145e2059c857f0f3aa97c5e7664e54cb7b9e3400e49bb4"; // Keccak-256("BillInitialized(address,address)") — canonical ABI (src/abi/TandaBillV2.json, PR #151); pinned by __tests__/snapshot.golden.test.ts. Old b6216d64 = BillCreated(...) was the FACTORY event and never fired on the bill-scoped scan (issue #152).
 const MAX_CHUNKS = 5; // bounded for serverless time, ~2 RPC calls per chunk
 const CHUNK_SIZE = 100;
 
