@@ -52,7 +52,7 @@ export async function GET(req: NextRequest) {
   const snap = await loadSnapshot();
   if (snap) {
     const claims = claimsForPayee(snap, address);
-    if (claims.length > 0) {
+    if (claims.length >= 0) { // S29E: honest empty answer too — pin t_c0534205
       return NextResponse.json({
         address,
         claims,
