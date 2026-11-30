@@ -27,7 +27,7 @@ type LiveStatus = {
   verifications?: number;
   note?: string;
   // KAIZEN-8 ladder tags from /api/live-status.
-  source?: 'live' | 'cache';
+  source?: 'live' | 'cache' | 'chain';
   as_of?: number;
 };
 type Feed = {
@@ -204,7 +204,9 @@ export const LiveExplorer = () => {
       ? retries > 0
         ? "reconnecting…"
         : "…"
-      : status.indexed
+      : status.source === "chain"
+        ? "direct chain"
+        : status.indexed
         ? "live"
         : cached
           ? "cached"

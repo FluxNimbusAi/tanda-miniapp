@@ -27,6 +27,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { Page } from "@/components/PageLayout";
 import { TandaBill } from "@/components/TandaBill";
+import { Navigation } from "@/components/Navigation";
 import { SettlementTimeline } from "@/components/SettlementTimeline";
 import { TrailPending } from "@/components/TrailPending";
 import { parseInviteParams } from "@/lib/inviteLink";
@@ -81,10 +82,19 @@ export default async function BillProfile({
           title="Bill invite"
           endAdornment={
             <div className="flex items-center gap-2">
-              <p className="text-sm font-semibold capitalize">
-                {session?.user.username}
-              </p>
-              <Marble src={session?.user.profilePictureUrl} className="w-12" />
+              {session?.user ? (
+                <>
+                  <p className="text-sm font-semibold capitalize">
+                    {session.user.username}
+                  </p>
+                  <Marble
+                    src={session.user.profilePictureUrl}
+                    className="w-12"
+                  />
+                </>
+              ) : (
+                <p className="text-sm text-slate-400">Sign in to save your seat</p>
+              )}
             </div>
           }
         />
@@ -156,6 +166,7 @@ export default async function BillProfile({
           </Link>
         </div>
       </Page.Main>
+      <Navigation />
     </Page>
   );
 }

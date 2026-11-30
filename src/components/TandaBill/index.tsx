@@ -966,7 +966,7 @@ export const TandaBill = ({
         </>
       )}
       <input
-        className="rounded border p-2 text-sm"
+        className="rounded border p-2 text-sm min-h-[44px]"
         placeholder="seat addresses, comma-separated (0x…,0x…)"
         value={seatInput}
         onChange={(e) => setSeatInput(e.target.value)}
@@ -990,7 +990,7 @@ export const TandaBill = ({
         </Button>
       </LiveFeedback>
       <input
-        className="rounded border p-2 text-sm"
+        className="rounded border p-2 text-sm min-h-[44px]"
         placeholder="bill address to probe (factory clone or legacy direct)"
         value={billInput}
         onChange={(e) => setBillInput(e.target.value)}
