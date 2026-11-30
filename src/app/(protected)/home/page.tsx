@@ -28,10 +28,19 @@ export default async function Home() {
           title="Home"
           endAdornment={
             <div className="flex items-center gap-2">
-              <p className="text-sm font-semibold capitalize">
-                {session?.user.username}
-              </p>
-              <Marble src={session?.user.profilePictureUrl} className="w-12" />
+              {session?.user ? (
+                <>
+                  <p className="text-sm font-semibold capitalize">
+                    {session.user.username}
+                  </p>
+                  <Marble
+                    src={session.user.profilePictureUrl}
+                    className="w-12"
+                  />
+                </>
+              ) : (
+                <p className="text-sm text-slate-400">Connect to see your profile</p>
+              )}
             </div>
           }
         />

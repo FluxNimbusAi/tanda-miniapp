@@ -31,6 +31,9 @@ export const UserInfo = () => {
   const username = session?.data?.user?.username;
   const walletAddress = session?.data?.user?.walletAddress;
   const displayName = username || shortAddress(walletAddress) || 'Signed in';
+  // S-29-D: signed-out must not claim a signed-in card next to the
+  // connect affordance (sweep blocker: 'Signed In' + 'No wallet detected' both visible).
+  if (!username && !walletAddress) return null;
 
   const onSignOut = () => {
     void signOut({ callbackUrl: '/' });

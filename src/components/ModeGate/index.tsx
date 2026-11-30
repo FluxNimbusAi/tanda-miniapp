@@ -7,6 +7,7 @@
 import { Page } from "@/components/PageLayout";
 import { AuthButton } from "@/components/AuthButton";
 import { LiveExplorer } from "@/components/Explorer";
+import { Navigation } from "@/components/Navigation";
 import { useMiniKit } from "@worldcoin/minikit-js/minikit-provider";
 
 export const ModeGate = () => {
@@ -66,5 +67,10 @@ export const ModeGate = () => {
     );
   }
 
-  return <LiveExplorer />;
+  return (
+    <>
+      <LiveExplorer />
+      <Navigation />
+    </>
+  );
 };

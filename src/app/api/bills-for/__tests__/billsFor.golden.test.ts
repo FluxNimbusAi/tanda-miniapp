@@ -39,6 +39,28 @@ afterAll(() => {
   else process.env.TANDA_INDEX_DB = ORIG_DB_ENV;
 });
 
+
+// T-003 rung mount golden: snapshot-view chain rung inside /api/bills-for.
+// No network in tests — mock the fetch seam that loadSnapshot uses.
+const RUNG_WALLET = "0x2222222222222222222222222222222222222222";
+const RUNG_SNAPSHOT = {
+  schema: "tanda-bill-snapshot/v1",
+  as_of_block: 100,
+  generated_at: "2026-11-29T00:00:00Z",
+  factory: "0x010872d47bd7bb001037577a15d090556bfd24c3",
+  chain_id: 4801,
+  bills: [
+    {
+      bill_address: RUNG_WALLET,
+      tx_hash: "0xaaaa", user_op_hash: null, creator: RUNG_WALLET, status: "success",
+      token: "0x0000000000000000000000000000000000000000", seat_count: 1,
+      created_at: "2026-11-29T00:00:00Z",
+      legs: [{ who: RUNG_WALLET, what: "pay", amount_units: 500 }],
+    },
+  ],
+  settlements: [], seat_grants: [],
+};
+
 function reqWith(address: string) {
   return { nextUrl: { searchParams: new URLSearchParams({ address }) } } as never;
 }
@@ -68,5 +90,26 @@ describe("/api/bills-for (C4)", () => {
     expect(body.bills).toEqual([]);
     expect(body.count).toBe(0);
     process.env.TANDA_INDEX_DB = DB;
+  });
+  it("rung mount: snapshot chain rung answers a payee through legs[] (via:chain)", async () => {
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (async (url: RequestInfo | URL) => {
+      if (String(url).includes("raw.githubusercontent.com")) {
+        return { ok: true, json: async () => RUNG_SNAPSHOT } as Response;
+      }
+      throw new Error("no network in golden");
+    }) as typeof fetch;
+    try {
+      const { GET } = await import("../route");
+      const res = await GET(reqWith(RUNG_WALLET));
+      expect(res.status).toBe(200);
+      const body = await res.json();
+      expect(body.via).toBe("chain");
+      expect(body.count).toBe(1);
+      expect(body.bills[0].bill_id).toBe(RUNG_WALLET);
+      expect(body.bills[0].status).toBe("joined");
+    } finally {
+      globalThis.fetch = realFetch;
+    }
   });
 });
