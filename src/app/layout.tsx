@@ -43,7 +43,7 @@ export const metadata: Metadata = {
     title: 'TandaBill — escrowed settlement between verified humans',
     description:
       'Every seat is a World ID. Every payout is an on-chain pull-claim. USDC escrow from day one.',
-    url: 'https://tanda-miniapp.vercel.app',
+    url: 'https://app.tandabill.world/',
     siteName: 'TandaBill',
     type: 'website',
     images: [{ url: '/icon-512.png', width: 512, height: 512, alt: 'TandaBill mark' }],
