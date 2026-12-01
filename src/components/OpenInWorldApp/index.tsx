@@ -47,7 +47,7 @@ export function OpenInWorldApp({
     <a
       href={href}
       data-testid={testId}
-      className={`inline-flex min-h-[44px] items-center justify-center ${className}`}
+      className={`inline-flex min-h-[44px] items-center justify-center bg-rose-500 text-background hover:bg-rose-600 ${className}`}
     >
       Open in World App ↗
     </a>
