@@ -322,3 +322,16 @@ textarea {
 [role="tablist"] [aria-selected="true"] {
   color: #56ccf2;
 }
+/* UX-CRAFT (t_7exp0001, phone sight 2026-12-01): slim sky-family scrollbar —
+   visible in-app on desktop phones, quiet on mobile. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(56, 189, 248, 0.35) transparent;
+}
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.35); border-radius: 8px; }
+
+/* UX-CRAFT (t_7exp0001): shield glyph renders small+dark vs its 36px box —
+   fill the box, lift to sky-family tone. */
+.shield-rim svg, .shield-rim img { width: 36px; height: 36px; }
