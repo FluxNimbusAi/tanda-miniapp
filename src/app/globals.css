@@ -217,7 +217,6 @@ button[data-cta]:hover:not(:disabled) {
    bg/foreground bleed on tabs is C-9/C-10 territory, untouched here. */
 nav button:not([data-tap-tight]) {
   padding-inline: 0;
- origin/main
 }
 
 /* Generous input/button horizontal padding + focus ring. */
