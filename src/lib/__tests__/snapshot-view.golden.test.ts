@@ -54,6 +54,32 @@ describe("snapshot-view (S29K wiring)", () => {
     expect(rows[0].status).toBe("joined");
     expect(billsForPayee(snap, "0x2222222222222222222222222222222222222222")).toHaveLength(0);
   });
+  it("PROD-RUNG-LADDER t_77fd2d28: payee leg on a settled bill surfaces 'executed', not 'joined'", () => {
+    // Live anchor: bill 0xdc44845b8152ce1891c1a3265ad428382103185d executed at
+    // block 37785999 (tx 0x970900b6...), payee leg present, settlement row on
+    // the snapshot lane — the rung must materialize the executed status.
+    const settled: Snapshot = {
+      ...snap,
+      settlements: [
+        {
+          tx_hash: "0x970900b6e08ab09430f11188b80a2250daf7175ffd32a3ca7434f547c19375df",
+          bill_id: snap.bills[0].bill_address,
+          payer: CREATOR,
+          amount_units: 5000000,
+        },
+      ],
+    };
+    const rows = billsForPayee(settled, PAYEE);
+    expect(rows).toEqual([
+      { bill_id: "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", status: "executed" },
+    ]);
+    // refunded precedence still wins over executed
+    const refunded: Snapshot = {
+      ...settled,
+      settlements: [{ ...settled.settlements[0], refunded: true }],
+    };
+    expect(billsForPayee(refunded, PAYEE)[0].status).toBe("refunded");
+  });
 });
 
 // S29E golden: snapshot claims rung — payee leg on an executed bill with no
