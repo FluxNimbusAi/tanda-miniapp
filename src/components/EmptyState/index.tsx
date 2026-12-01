@@ -28,6 +28,7 @@ export function EmptyState({ onCreate }: { onCreate: () => void }) {
       {/* 4a: one primary CTA (action pink) + one secondary link (accent) */}
       <Button
         size="lg"
+        data-cta
         className="w-full bg-rose-500 hover:bg-rose-600 text-white min-h-[44px]"
         onClick={onCreate}
         data-testid="empty-cta-create"

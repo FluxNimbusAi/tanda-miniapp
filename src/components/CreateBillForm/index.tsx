@@ -216,9 +216,10 @@ export function CreateBillForm() {
       <button
         type="button"
         data-testid="create-submit"
+        data-cta
         disabled={!ready}
         onClick={() => void submit()}
-        className="rounded-xl bg-white px-4 py-3 text-sm font-bold text-black disabled:opacity-40"
+        className="rounded-xl bg-rose-500 hover:bg-rose-600 px-4 py-3 text-sm font-bold text-[#0a0b10] disabled:opacity-40"
       >
         {inflight ? 'Escrowing…' : created ? 'Bill created — open it' : 'Create bill & escrow'}
       </button>
