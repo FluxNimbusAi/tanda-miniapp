@@ -46,6 +46,40 @@ fallback, 230-px layout void. After: Night Ledger palette, Geist Sans, 5.13:1
 pink active tab, shield mark, zero void. Duplicate-explainer state at
 `/proofs` also caught pre-fix (`assets/audit3_proofs_before.png`).*
 
+### 3· Live money path — GATE-1, end-to-end on World Chain Sepolia (2026-12-01)
+
+Gate law: no further visual work until ONE real bill lifecycle ran on 4801 with
+posted transaction receipts. It did — canonical bill
+**`0xdc44845b8152ce1891c1a3265ad428382103185d`**, ten signed legs from a
+World ID-verified creator seat (`0xA462…44E2`) and an EXTERNAL second seat
+(`0x377c585c…1615`) proving consent never depends on the creator key:
+
+| Leg | Tx (66-char, chain-recomputed) | Block | Events |
+| --- | --- | --- | --- |
+| createBill | `0x7e49d210133ec0bfdf9df0949a8a2d84b41a7c5044fab51b8201a716483384d0` | 37780106 | SeatAdded, SeatAdded, BillCreated |
+| addExpense | `0xffdfe4456f2f5b311e2e9c329d33243e20b60331a9bae73e8706895f4195be06` | 37780108 | ExpenseAdded |
+| USDC approve | `0xd9e14b87091c12dfb3df27597bd18abd568a2bde94f6667e113ad08a420d39ae` | 37780109 | receipt status 1 |
+| fundEscrow | `0xd732800e7946f6e03e605c002f0098cf9788c5d537be5fecc5d5c7a77a24cb54` | 37780111 | EscrowFunded |
+| initiateSettlement | `0x455cddd06109c29fdf542e7dae3a9e5ae59653ec13fae89b48bdf74bfac26344` | 37780112 | SettlementInitiated |
+| confirmSettlement (owner seat) | `0x97de410f4b33a4f232bedc869e9e1d81ff564852839288f7df15da7ef566a8a0` | 37780119 | SeatConfirmed |
+| confirmSettlement (external seat) | `0xc0f736c4b64ec8a394d95cb31979ceb3df7cf396b91ddd0bd04ba02723d976c4` | 37780122 | SeatConfirmed, SettlementFullyConfirmed |
+| executeSettlement | `0x970900b6e08ab09430f11188b80a2250daf7175ffd32a3ca7434f547c19375df` | 37785999 | SettlementExecuted |
+| claimSettlement (owner) | `0x1f76e5bb2248b32a5ca0e0ff2be88fce3a2b4b4de940a3058ed53799ed4124d5` | 37786001 | SeatPayoutClaimed |
+| claimSettlement (external seat) | `0x0f24b2e77b7fb8d63ffca5fa47c7c7bf246959afc512153fe83d0d0bd53e5785` | 37786001 | SeatPayoutClaimed |
+
+Verification: proof file `tanda-sync proofs/SEPOLIA_L1L2_GATE1_20261201.json`
+(4,582 B, sha256_LF `cb038acdf67d80e454c403ced1b83bcc297d0909ff48d28dffcab903e0904d41` — recomputed on review),
+PR FluxNimbusAi/tanda#250 (merged `d6ad27de`). Live prod readback at close:
+`/proofs` + `/bills/0xdc44845b…` render **executed** at 360/390 with zero
+console errors; indexer DB shows the full 7-event chain
+(SettlementInitiated → SeatConfirmed ×2 → FullyConfirmed → **Executed @37,785,999**
+→ **SeatPayoutClaimed ×2 @37,786,001**, bill drained, payouts exact).
+Side-legs caught en route: V3 factory emits `BillCreated` with the SAME topic0
+as V1 — emitter address, not topic0, carries era (dictionary retired in favor
+of per-log assertion); Alchemy `eth_getLogs` 100-block cap turned a 1,200-block
+scan into silent zero-hits; low-balance `eth_estimateGas` inflated the seat-leg
+estimate until preflight refused a solvent sender — all three banked as laws.
+
 ## 3 · Process — the Kaizen ledger
 
 The swarm's real asset is not code speed; it is that **every claim can be
