@@ -9,6 +9,7 @@ import Credentials from 'next-auth/providers/credentials';
 // field; the regression is pinned by src/auth/__tests__/authorizeWallet.golden.test.ts.
 import {
   authorizeWallet,
+  maybeDevSession,
   mapJwtToSession,
   mapUserToJwt,
 } from '@/auth/authorize';
@@ -32,7 +33,7 @@ declare module 'next-auth' {
 // Auth configuration for Wallet Auth based sessions
 // For more information on each option (and a full list of options) go to
 // https://authjs.dev/getting-started/authentication/credentials
-export const { handlers, signIn, signOut, auth } = NextAuth({
+const base = NextAuth({
   secret: process.env.AUTH_SECRET,
   trustHost: process.env.AUTH_TRUST_HOST === 'true',
   session: { strategy: 'jwt' },
@@ -59,3 +60,11 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     session: async ({ session, token }) => mapJwtToSession(session, token),
   },
 });
+
+// BATON-D: env-gated dev session seam for the probe harness (prod: DEV_WU unset
+// => base.auth verbatim). handlers/signIn/signOut untouched.
+export const handlers = base.handlers;
+export const signIn = base.signIn;
+export const signOut = base.signOut;
+export const auth = async () =>
+  maybeDevSession(await (base.auth as unknown as () => Promise<never>)(), process.env.DEV_WU);
