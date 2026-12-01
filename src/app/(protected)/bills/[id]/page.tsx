@@ -1,6 +1,23 @@
 import { Page } from '@/components/PageLayout';
 import { TopBar } from '@worldcoin/mini-apps-ui-kit-react';
 import { BillScreen } from '@/components/BillScreen';
+import type { Metadata } from 'next';
+
+// VIRAL SPRINT-1 (owner ruling 2026-12-01): share metadata for the bill deep
+// link. OG card image is rendered by opengraph-image.tsx next to this page;
+// description carries the viral line + per-seat math hook.
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  return {
+    title: `TandaBill ${id.slice(0, 8)}…`,
+    description: 'Split the bill with friends — pay with World App. Everyone sees their share.',
+    openGraph: {
+      title: 'TandaBill — split the bill',
+      description: 'Split the bill with friends — pay with World App.',
+      url: `https://app.tandabill.world/bills/${id}`,
+    },
+  };
+}
 
 // Tab 3 — /bills/[id]: the full interactive settlement flow for one bill.
 export default async function BillDetailPage({ params }: { params: Promise<{ id: string }> }) {
