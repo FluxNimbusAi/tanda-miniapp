@@ -1,26 +1,39 @@
-// Falsifiable-copy law (Flux refinement 2, ratified): UX text obeys the truth bus.
-// Every FAQ answer must name a mechanism; marketing vocabulary trips the build.
+// t_1s0ulaw1/2 + owner live-glass mirror: /guide copy is WORLD-FACING.
+// Law: plain words only (raw internals banned), escape routes at both ends
+// (World App WebView has no back button), the "public explorer" promise
+// carries a REAL link, and the 1-2-3 walkthrough is structural truth.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-const src = readFileSync(resolve(process.cwd(), "src/app/guide/page.tsx"), "utf8");
-const BANNED = /guaranteed|risk-free|revolutionary|instant|trust us|seamless|cutting-edge/i;
-const MECHANISM = /(escrow|mask|World ID|4801|contract|refund|payout|proof|explorer)/i;
-describe("guide falsifiable copy [t_4a5e0002]", () => {
-  it("page is static: no client directive, no JS handlers", () => {
-    expect(src).not.toMatch(/"use client"/);
-    expect(src).not.toMatch(/onClick|useState|useEffect/);
+const src = readFileSync(resolve(process.cwd(), "src/app/guide/page.tsx"), "utf8").replace(/\r\n/g, "\n"); // CRLF-safe for Windows worktrees
+
+describe("guide world-facing craft [t_4a5e0002]", () => {
+  it("static page: no client directive or handlers", () => {
+    expect(src).not.toMatch(/"use client"|onClick|useState|useEffect/);
   });
-  it("no marketing vocabulary anywhere", () => {
-    expect(src).not.toMatch(BANNED);
+  it("no marketing vocabulary", () => {
+    expect(src).not.toMatch(/guaranteed|risk-free|revolutionary|instant|trust us|seamless|cutting-edge/i);
   });
-  it("five answers, each naming at least one real mechanism", () => {
-    const answers = [...src.matchAll(/a:\s*"([\s\S]*?)",\n\s*\}/g)].map((m) => m[1]);
-    expect(answers.length).toBe(5);
-    for (const a of answers) expect(a + " ").toMatch(MECHANISM);
+  it("no raw contract internals without translation [owner mirror]", () => {
+    expect(src).not.toMatch(/\bmask\b|refund leg|World ID router|\bABI\b|EIP-\d+|calldata/);
+    // (case-SENSITIVE ABI: 'TandaBill' contains 'abi' - brand-safe guard)
+    expect(src.toLowerCase()).not.toMatch(/function call|smart-contract code/);
   });
-  it("honesty leg: testnet status stated, not hidden", () => {
-    expect(src).toMatch(/4801/);
-    expect(src).toMatch(/Mainnet .* after|after that promotion/);
+  it("escape routes top AND bottom (no WebView dead-end)", () => {
+    const backs = [...src.matchAll(/href="\/home"/g)].length;
+    expect(backs).toBeGreaterThanOrEqual(2);
+    expect(src).toMatch(/Make your first bill/);
+  });
+  it("three-step walkthrough present", () => {
+    expect(src).toMatch(/data-guide-step/);
+    for (const label of ['1 · Create', '2 · Fund', '3 · Confirm & release']) expect(src).toContain(label);
+    for (const word of ["Create", "Fund", "Confirm"]) expect(src).toContain(word);
+  });
+  it("the explorer promise is a clickable real link via config SSOT", () => {
+    expect(src).toMatch(/CONFIG\.chains\.explorerTxBase/);
+    expect(src).toMatch(/0x970900b6/); // GATE-1 canonical execute leg
+  });
+  it("honesty leg: test-network status stated, not hidden", () => {
+    expect(src).toMatch(/Sepolia test network|test USDC/);
   });
 });
