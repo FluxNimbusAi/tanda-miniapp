@@ -45,6 +45,11 @@ const TX4 = '0x' + '44'.repeat(32);
 type Row = Record<string, unknown>;
 type Body = { settlements?: Row[]; count?: number; error?: string };
 
+// ENGINE-97 (t_b9632c0f): get() below mutates TANDA_INDEX_DB. Snapshot and
+// restore in afterAll so a recycled worker never leaks a temp fixture path
+// into the next test file's route import (cold/warm scheduling race).
+const ORIG_DB_ENV = process.env.TANDA_INDEX_DB;
+
 const dir = mkdtempSync(path.join(tmpdir(), 'tanda-settle-'));
 const CANON_DB = path.join(dir, 'canon.db');
 const NOTABLE_DB = path.join(dir, 'no_table.db');
@@ -112,7 +117,11 @@ const sha = (f: string) => createHash('sha256').update(readFileSync(f)).digest('
 beforeAll(() => {
   if (!MISSING_DB.endsWith('does-not-exist.db')) throw new Error('fixture guard');
 });
-afterAll(() => rmSync(dir, { recursive: true, force: true }));
+afterAll(() => {
+  rmSync(dir, { recursive: true, force: true });
+  if (ORIG_DB_ENV === undefined) delete process.env.TANDA_INDEX_DB;
+  else process.env.TANDA_INDEX_DB = ORIG_DB_ENV;
+});
 
 describe('GET /settlements golden contract (t_76fdc0c4, TDD-first)', () => {
   it('pins the exact wire shape {settlements:[{bill_id, seat_ref?, amount?, tx_hash?, status}], count}', async () => {

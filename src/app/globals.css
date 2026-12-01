@@ -6,6 +6,31 @@
      not an OS preference. */
   --background: #0a0b10;
   --foreground: #e8eaf2;
+  /* dp2 (#89): card surface + hairline lifted verbatim from design/design.css
+     (--surface #12141d, border rgba(255,255,255,.07)). BillsDashboard rows off
+     raw neutral-800/900 onto these. */
+  --surface: #12141d;
+  --line: rgba(255, 255, 255, 0.07);
+}
+
+/* DESIGN dp2 (#89): named type scale (APP-4 "type scale" leg). Replaces magic
+   text-[0.78rem]/text-[0.7rem] literals in src. Sizes derive from the ui-kit
+   rhythm used in SettlementTimeline/EmptyState goldens; names > numbers so a
+   later pass retunes one block, not every component. */
+@theme {
+  /* BATON-C-7 (t_21597b1f): phone-narrow tier — 360px Galaxy-class fits under
+     375, iPhone 12+ (390/414) sits above it. Enables xs: / max-xs: variants. */
+  --breakpoint-xs: 375px;
+  --text-micro: 0.7rem;
+  --text-micro--line-height: 1rem;
+  --text-label: 0.78rem;
+  --text-label--line-height: 1.1rem;
+  --text-body: 0.875rem;
+  --text-body--line-height: 1.25rem;
+  --text-title: 1.125rem;
+  --text-title--line-height: 1.5rem;
+  --text-display: 1.5rem;
+  --text-display--line-height: 2rem;
 }
 
 /* DESIGN-F [card]: Night Ledger override of Tailwind v4 default palette.
@@ -40,12 +65,90 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  /* dp2 (#89): expose the :root primitives as utilities (bg-surface,
+     border-line). Without these mappings the class names silently emit no CSS. */
+  --color-surface: var(--surface);
+  --color-line: var(--line);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
 body {
   background: var(--background);
+  overflow-x: clip;
+}
+
+/* S-29-D: mobile tap-target floor for the app's raw form controls (ui-kit
+   Buttons already ship >=44px; the dev probe inputs and inline buttons did not).
+   BATON-C-5 (t_88047ce9): block MUST stay inside @layer base — an unlayered
+   global rule beats every Tailwind utility regardless of specificity, which
+   silently clobbered the authored min-h-[44px] on EmptyState CTAs (prod render
+   40-41px @360/@390). Button floor raised 40 -> 44 to meet the WCAG 44px
+   touch-target minimum. Golden: src/app/__tests__/tapFloor.golden.test.tsx */
+@layer base {
+  input, select, textarea {
+    min-height: 44px;
+  }
+  button:not([data-tap-tight]) {
+    min-height: 44px;
+  }
+  footer a {
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+    color: var(--foreground);
+    font-family: Arial, Helvetica, sans-serif;
+  }
+}
+
+/* APP-1 World mini-app shell law: no scroll bounce (docs app-guidelines),
+   dynamic viewport height for the in-app webview chrome. */
+html,
+body {
+  overscroll-behavior-y: none;
+}
+@supports (height: 100dvh) {
+  body {
+    min-height: 100dvh;
+  }
+}
+
+/* FIX-1 (t_f1x000a1): the ui-kit ships unlayered LIGHT defaults that win the
+   cascade against our layered dark tokens. Override its light tokens globally,
+   mapping ONTO the pinned Night Ledger canvas (#0a0b10 — no golden churn; full
+   #090B10 palette family ships as ONE Baton C commit). Canvas stays; text,
+   buttons, inputs, active tab get crisp dark-mode rendering. */
+:root {
+  --background: #0a0b10;
+  --foreground: #e8eaf2;
+}
+
+body {
+  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+  padding: 0;
+}
+
+/* Visible filled buttons (escrow CTA, /bills wallet buttons): ui-kit light
+   ghost-button default renders invisible on dark canvas. */
+button:not([data-tap-tight]) {
+  background: #171c2b;
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  border: 1px solid #1f2636;
+  padding-inline: 1rem;
+}
+
+/* Generous input/button horizontal padding + focus ring. */
+input,
+select,
+textarea {
+  background: #171c2b;
+  color: var(--foreground);
+  border: 1px solid #1f2636;
+  padding-inline: 0.75rem;
+}
+
+/* Visible cyan/white active bottom tab (baby blue accent). */
+[role="tablist"] [data-state="active"],
+[role="tablist"] [aria-selected="true"] {
+  color: #56ccf2;
 }

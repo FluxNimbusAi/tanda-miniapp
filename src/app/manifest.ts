@@ -13,9 +13,12 @@ export default function manifest(): MetadataRoute.Manifest {
     display: "standalone",
     background_color: "#0a0e14",
     theme_color: "#3ec8ff",
+    // BATON-B brand integration: pwa tiles generated from the owner source set
+    // (tight-crop mark on dark field #0a0e14 with cyan frame). Receipts in
+    // proofs/batonB-brand.sha256.
     icons: [
-      { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
-      { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
+      { src: "/brand/pwa-192.png", sizes: "192x192", type: "image/png" },
+      { src: "/brand/pwa-512.png", sizes: "512x512", type: "image/png" },
     ],
   };
 }

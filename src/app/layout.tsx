@@ -2,18 +2,35 @@ import { auth } from '@/auth';
 import ClientProviders from '@/providers';
 import '@worldcoin/mini-apps-ui-kit-react/styles.css';
 import type { Metadata } from 'next';
-import { Geist, Geist_Mono } from 'next/font/google';
+import localFont from 'next/font/local';
 import './globals.css';
+import { TrackOpen } from "@/components/TrackOpen";
 
-const geistSans = Geist({
+// PERF-WAVE (Lighthouse mobile 69 → ≥90): Google Fonts was a render-blocking
+// network waterfall (FCP 3.1s). Self-hosted next/font/local: zero network fetch,
+// variable woff2 baked at build time, pinned with sha256 in the proof trail.
+// 15.5.29 contract verified on disk: next/font/local is default-export only.
+const geistSans = localFont({
+  src: '../fonts/Geist-Variable.woff2',
   variable: '--font-geist-sans',
-  subsets: ['latin'],
+  weight: '100 900',
+  display: 'swap',
 });
 
-const geistMono = Geist_Mono({
+const geistMono = localFont({
+  src: '../fonts/GeistMono-Variable.woff2',
   variable: '--font-geist-mono',
-  subsets: ['latin'],
+  weight: '100 900',
+  display: 'swap',
 });
+
+// PERF-PASS 2026-11-28 (brief dayshift_PERF-PASS_20261128_1115): the PWA manifest
+// was the top finding — a cold-discovery hop on the network dependency tree
+// (audit scored 0). Preload must target exactly the metadata URL; wrong `as`
+// double-fetches, so URL and attributes are pinned in perfPassManifest.golden.test.ts.
+// FIX-TICK 2026-11-28: const MUST precede metadata — `const` is block-scoped,
+// declaring it below caused TS2448/TS2454 (CI red on PR #90).
+const MANIFEST_URL = '/manifest.webmanifest';
 
 export const metadata: Metadata = {
   title: 'Tanda — proof-escrow settlement between provably-unique humans',
@@ -26,14 +43,16 @@ export const metadata: Metadata = {
     title: 'TandaBill — escrowed settlement between verified humans',
     description:
       'Every seat is a World ID. Every payout is an on-chain pull-claim. USDC escrow from day one.',
-    url: 'https://tanda-miniapp.vercel.app',
+    url: 'https://app.tandabill.world/',
     siteName: 'TandaBill',
     type: 'website',
-    images: [{ url: '/icon-512.png', width: 512, height: 512, alt: 'TandaBill mark' }],
+    images: [{ url: '/brand/og-cover.jpg', width: 1200, height: 630, alt: 'TandaBill brand card' }],
   },
   twitter: { card: 'summary_large_image', title: 'TandaBill', description: 'Escrowed settlement between verified humans.' },
-  icons: { icon: '/favicon.ico', apple: '/icon-192.png' },
-  manifest: '/manifest.webmanifest',
+  // BATON-B (brand integration, chainB): canonical brand assets from the owner
+  // source set live under /public/brand. Receipts pinned in proofs/batonB-brand.sha256.
+  icons: { icon: '/brand/favicon-32.png', apple: '/brand/apple-touch-icon.png' },
+  manifest: MANIFEST_URL,
 };
 
 // SSR-SHELL (V5 audit card 1, white-screen kill): an unbounded `await auth()`
@@ -62,8 +81,13 @@ export default async function RootLayout({
 }>) {
   const session = await sessionWithBudget();
   return (
-    <html lang="en">
-      <body className={`${geistSans.variable} ${geistMono.variable} `}>
+    <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
+      <head>
+        <link rel="preload" href={MANIFEST_URL} as="fetch" crossOrigin="anonymous" />
+      </head>
+
+      <body>
+        <TrackOpen />
         <ClientProviders session={session}>{children}</ClientProviders>
       </body>
     </html>

@@ -7,10 +7,32 @@
 import { Page } from "@/components/PageLayout";
 import { AuthButton } from "@/components/AuthButton";
 import { LiveExplorer } from "@/components/Explorer";
+import { Navigation } from "@/components/Navigation";
 import { useMiniKit } from "@worldcoin/minikit-js/minikit-provider";
 
 export const ModeGate = () => {
   const { isInstalled } = useMiniKit();
+
+  // APP-1 (t_f16cf60b): null = MiniKit still resolving. Falling through to
+  // LiveExplorer here FLASHED the browser mode at World App users for a
+  // beat — a splash-first entry is the native-app cue and kills the flash.
+  if (isInstalled !== true && isInstalled !== false) {
+    return (
+      <Page>
+        <Page.Main className="flex flex-col items-center justify-center gap-3 px-6 text-center">
+          <p
+            className="text-xs font-bold uppercase tracking-[0.2em] text-[#3ec8ff]"
+            data-testid="app-splash-kicker"
+          >
+            TandaBill
+          </p>
+          <p className="font-semibold" style={{ fontSize: "clamp(1.2rem, 5vw, 1.6rem)" }}>
+            Funded means funded.
+          </p>
+        </Page.Main>
+      </Page>
+    );
+  }
 
   if (isInstalled === true) {
     return (
@@ -35,10 +57,20 @@ export const ModeGate = () => {
             </p>
           </div>
           <AuthButton />
+          <footer className="mt-10 flex items-center justify-center gap-4 text-xs opacity-70" data-testid="compliance-links">
+            <a href="/privacy" className="underline">Privacy</a>
+            <a href="/terms" className="underline">Terms</a>
+            <a href="mailto:tandabill-support@agentmail.to" className="underline">Support</a>
+          </footer>
         </Page.Main>
       </Page>
     );
   }
 
-  return <LiveExplorer />;
+  return (
+    <>
+      <LiveExplorer />
+      <Navigation />
+    </>
+  );
 };

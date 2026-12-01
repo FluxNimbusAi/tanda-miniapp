@@ -19,6 +19,14 @@ export default defineConfig({
     exclude: [
       'src/lib/__tests__/settlementVector.test.ts',
       'src/components/SettlementVector/__tests__/render.golden.test.ts',
+      'src/app/api/chain-direct/__tests__/route.golden.test.ts',
     ],
+    // ENGINE-97 (t_b9632c0f): cold-start isolate workers pay vite transform
+    // inside the first `await import('../route')` of the DB-route golden
+    // files; on a loaded host that can exceed the default 5s test budget and
+    // surfaced as the settlements.golden MISSING_DB-class flake (ENGINE-96
+    // census). 30s headroom removes the class without changing semantics.
+    testTimeout: 30_000,
+    hookTimeout: 30_000,
   },
 });

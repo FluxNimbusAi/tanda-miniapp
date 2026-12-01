@@ -6,6 +6,10 @@ const authUrl = process.env.AUTH_URL;
 const allowedDevOrigins = authUrl ? [new URL(authUrl).host] : [];
 
 const nextConfig: NextConfig = {
+  // ENGINE-81a (Flux ruling 2026-11-28): bridge Vercel's plain TARGET_CHAIN
+  // into client bundles at build time (src/lib/wallet.ts defaults to Sepolia
+  // 11155111 when unset).
+  env: { TARGET_CHAIN: process.env.TARGET_CHAIN },
   // Hosting Plan B (ADR-0009): self-contained Node server output for the
   // production Dockerfile (hosting/Dockerfile). Adds .next/standalone to the
   // build; does not change `next dev` or existing `next start` behaviour.
