@@ -155,6 +155,16 @@ body {
   padding-top: max(env(safe-area-inset-top), 2rem);
 }
 
+/* BATON-C-8 (t_860e8e63): unlayered header belt — vendor/sourced <header>
+   elements (PageLayout band, Explorer card head) must never paint light on
+   the always-dark canvas. Unlayered beats every Tailwind utility (C-5 law),
+   so a stray bg-white upstream cannot re-lighten the TopBar. Golden:
+   src/app/__tests__/c8DarkHeader.golden.test.tsx. */
+header {
+  background-color: transparent;
+  color: var(--foreground);
+}
+
 /* Visible filled buttons (escrow CTA, /bills wallet buttons): ui-kit light
    ghost-button default renders invisible on dark canvas. */
 button:not([data-tap-tight]) {
