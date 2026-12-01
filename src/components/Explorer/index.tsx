@@ -16,6 +16,9 @@
 // no longer see indexer:offline merely because the edge cannot dial loopback.
 import { formatUnits6 } from "@/lib/settlementVector";
 import { useCallback, useEffect, useState } from "react";
+import { loadSnapshot } from "@/lib/snapshot";
+import { billRows, settlementRows, type SnapshotSettlementRow } from "@/lib/snapshot-view";
+import type { Snapshot as ChainSnapshot } from "@/lib/snapshot";
 
 type LiveStatus = {
   indexed?: boolean;
@@ -118,6 +121,11 @@ export const LiveExplorer = () => {
   const [seatCount, setSeatCount] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+  // Fix-2 (t_f2c0b2e6): the real seed snapshot — 7 bills / 5 settlements —
+  // served through the chain rung (loadSnapshot: proxy first, GitHub snapshots
+  // branch fallback). Rendered as static rows when no live read is available.
+  const [seedRows, setSeedRows] = useState<Array<{ bill_id: string; status: string }> | null>(null);
+  const [seedSettlements, setSeedSettlements] = useState<SnapshotSettlementRow[] | null>(null);
 
   const [retries, setRetries] = useState(0);
   useEffect(() => {
@@ -157,6 +165,11 @@ export const LiveExplorer = () => {
         });
     };
     probe(1);
+    void loadSnapshot().then((snap: ChainSnapshot | null) => {
+      if (!alive || !snap) return;
+      setSeedRows(billRows(snap));
+      setSeedSettlements(settlementRows(snap));
+    });
     return () => {
       alive = false;
       if (timer) clearTimeout(timer);
@@ -181,7 +194,7 @@ export const LiveExplorer = () => {
       setFeed(f);
       setSeatCount(Object.keys(g.grants ?? {}).length);
     } catch {
-      setError("Indexer unavailable — try again shortly.");
+      setError("Ledger read unavailable — try again shortly.");
     } finally {
       setPending(false);
     }
@@ -228,23 +241,24 @@ export const LiveExplorer = () => {
           Funded means funded. Watch it happen.
         </h1>
         <p className="text-sm opacity-85">
-          Live Sepolia (4801) state, straight from the escrow indexer. No
-          wallet, no login — receipts only.
+          Live Sepolia (4801) state, decoded straight from World Chain — the
+          real 7-bill / 5-settlement ledger. No wallet, no login — receipts
+          only.
         </p>
       </header>
 
       <section
-        aria-label="Indexer status"
+        aria-label="Ledger status"
         className="flex flex-wrap gap-2 text-xs"
       >
-        <Chip label="indexer" value={indexerState} />
+        <Chip label="ledger" value={indexerState} />
         {cached && <Chip label="as of" value={fmtAsOf(cached.stamp)} />}
         <Chip
           label="chain"
           value={data?.chain_id === undefined ? "—" : String(data.chain_id)}
         />
         <Chip
-          label="bills indexed"
+          label="bills on ledger"
           value={
             data?.bills_indexed === undefined
               ? "—"
@@ -266,7 +280,7 @@ export const LiveExplorer = () => {
           }
         />
         <Chip
-          label="seat grants"
+          label="seats added"
           value={
             data?.seat_grants === undefined ? "—" : String(data.seat_grants)
           }
@@ -283,8 +297,8 @@ export const LiveExplorer = () => {
 
       {cached && (
         <p className="text-xs opacity-70">
-          The live indexer could not be reached — numbers above are the last
-          known-good snapshot from {fmtAsOf(cached.stamp)}.
+          The live ledger read could not be reached — numbers above are the
+          last known-good snapshot from {fmtAsOf(cached.stamp)}.
         </p>
       )}
 
@@ -382,6 +396,37 @@ export const LiveExplorer = () => {
 
       {/* DEF-4 [t_1d9b5038]: World mini-app rule — no footer element; the
           read-only disclaimer lives inline at the end of the page flow. */}
+      {seedRows && (
+        <section className="grid gap-3">
+          <h2 className="text-lg font-semibold">
+            Ledger snapshot · {seedRows.length} bills · {seedSettlements?.length ?? 0} settlements
+          </h2>
+          <p className="text-xs opacity-60">
+            The real on-chain ledger, decoded straight from World Chain Sepolia —
+            statuses normalized to lifecycle states.
+          </p>
+          <ol className="grid gap-1 text-xs">
+            {seedRows.map((row) => (
+              <li key={row.bill_id} className="flex flex-wrap gap-2">
+                <span className="font-mono">{short(row.bill_id)}</span>
+                <span className="font-semibold">{row.status}</span>
+              </li>
+            ))}
+          </ol>
+          {seedSettlements && (
+            <ol className="grid gap-1 text-xs">
+              {seedSettlements.map((s) => (
+                <li key={s.tx_hash} className="flex flex-wrap gap-2 tabular-nums">
+                  <span>settlement {String(s.settlement_id ?? "—")}</span>
+                  <span>{fmtUSDC(s.amount_units)}</span>
+                  <span className="font-mono">{short(s.tx_hash)}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+      )}
+
       <p className="mt-auto text-xs opacity-50">
         Public read-only view — nothing here can move funds.
       </p>
