@@ -78,6 +78,11 @@ const writeSnapshot = (body: LiveStatus): number => {
   return savedAt;
 };
 
+// UX-CRAFT (t_7exp0001, phone sight 2026-12-01): rolling FIFO window — the
+// feed is unbounded on the server; a phone page must cap at the last 5 bills +
+// 5 settlements (newest first). Single source of truth for both lists.
+const FIFO_MAX = 5;
+const fifoWindow = <T,>(rows: T[]): T[] => rows.slice(0, FIFO_MAX);
 const fmtUSDC = (units: unknown): string => {
   const n = Number(units);
 // QUALITY WAVE 1 (I4): was (n/1e6).toFixed(6) => "12.500000 USDC" false
@@ -184,8 +189,8 @@ export const LiveExplorer = () => {
     probe(1);
     void loadSnapshot().then((snap: ChainSnapshot | null) => {
       if (!alive || !snap) return;
-      setSeedRows(billRows(snap));
-      setSeedSettlements(settlementRows(snap));
+      setSeedRows(fifoWindow(billRows(snap)));
+      setSeedSettlements(fifoWindow(settlementRows(snap)));
     });
     return () => {
       alive = false;
@@ -217,8 +222,9 @@ export const LiveExplorer = () => {
     }
   }, []);
 
-  const rows = feed?.settlements ?? [];
-  const events = feed?.events ?? [];
+  // FIFO window (t_7exp0001): render only the last 5 rows; totals stay honest.
+  const rows = fifoWindow(feed?.settlements ?? []);
+  const events = fifoWindow(feed?.events ?? []);
   // KAIZEN-8 ladder: live -> last-known-good (server warm cache first, then
   // browser snapshot) -> offline. Cached rows always carry their timestamp.
   const cached =
@@ -324,8 +330,11 @@ export const LiveExplorer = () => {
         </p>
       )}
 
+      {/* UX-CRAFT (t_7exp0001): CTA anchors cleanly at the bottom of the page
+          flow — in external browsers a bare inline form overlapped rows; the
+          sticky-bottom shape keeps it anchored without floating. */}
       <form
-        className="flex flex-col gap-2 sm:flex-row"
+        className="sticky bottom-0 z-10 flex flex-col gap-2 bg-[#0a0b10] py-2 sm:flex-row"
         onSubmit={(e) => {
           e.preventDefault();
           void lookup(bill);
@@ -385,7 +394,7 @@ export const LiveExplorer = () => {
               <p className="tabular-nums">
                 Total escrowed: {fmtUSDC(r.total_amount)}
               </p>
-              {r.tx_hash ? <p>Execute tx: {String(r.tx_hash)}</p> : null}
+              {r.tx_hash ? <p className="font-mono">Execute tx: <a href={`${CONFIG.chains.explorerTxBase}${String(r.tx_hash)}`} target="_blank" rel="noreferrer" className="text-sky-500 hover:underline">{short(r.tx_hash)}</a></p> : null}
               {r.claimed_count !== undefined && (
                 <p className="tabular-nums">
                   Claimed: {String(r.claimed_count)} seat(s) ·{" "}
