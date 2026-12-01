@@ -27,13 +27,18 @@ export default async function Home() {
       <Page.Header className="p-0">
         <TopBar
           title="Home"
-          // BATON-C-7 (t_21597b1f): at 360px the vendor row (px-6 + 2×gap-10
-          // + 40px mark + 163px chip) overflows and the flex-1 truncate title
-          // absorbs the deficit — "Home" rendered as "H…". Below the xs
-          // breakpoint (375px) the gap tightens 40→16px and the chip swaps to
-          // "Connect" (~61px), freeing ~130px so the title keeps full width.
-          // 390/414 keep the untouched vendor gap-10 + long chip (acceptance).
-          className="max-xs:gap-4"
+          // BATON-C-7 (t_21597b1f) + BATON-C-12 (t_682ce7c7): at phone widths the
+          // vendor row (px-6 + 2×gap-10 + 40px mark + 163px chip) overflows and the
+          // flex-1 truncate title absorbs the deficit — "H…" at 360, sw 46 > cw 43
+          // at 390. C-7's xs tier (375px) covered only Galaxy-class phones; C-12
+          // extends the relief to <420px so the whole 360–414 band gets gap
+          // 40→16px and the chip swaps to "Connect" (~61px), freeing ~130px so the
+          // title keeps full width. >=420 fits the untouched vendor geometry.
+          // NOTE (C-12 finding): the bang is load-bearing — the vendor ui-kit
+          // chunk (e531…) ships UNLAYERED .gap-10{gap:2.5rem}, which beats any
+          // layered Tailwind v4 utility regardless of source order; max-xs:gap-4
+          // in #161 was cascade-dead (chip swap did all the work at 360).
+          className="max-phone:gap-4!"
           startAdornment={
             <Image
               src="/brand/navbar-mark.png"
@@ -59,9 +64,11 @@ export default async function Home() {
                 </>
               ) : (
                 <p className="text-sm text-slate-400">
-                  {/* BATON-C-7: long hint only fits >=375px; narrow phones get "Connect" */}
-                  <span className="max-xs:hidden">Connect to see your profile</span>
-                  <span className="xs:hidden">Connect</span>
+                  {/* BATON-C-7 + C-12: long hint only fits >=420px; phones get "Connect" */}
+                  <span className="max-phone:hidden">
+                    Connect to see your profile
+                  </span>
+                  <span className="phone:hidden">Connect</span>
                 </p>
               )}
             </div>
