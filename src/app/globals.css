@@ -130,6 +130,8 @@ body {
 }
 
 body {
+  /* FIX-3 P1 (t_f3c0a3e7): 'TWK Lausanne' is declared only inside ui-kit CSS and
+     never loads — dropped from the stack; Geist Sans renders cleanly (golden below). */
   font-family: var(--font-sans), Arial, Helvetica, sans-serif;
   padding: 0;
 }
@@ -174,8 +176,26 @@ textarea {
   padding-inline: 0.75rem;
 }
 
-/* Visible cyan/white active bottom tab (baby blue accent). */
+/* FIX-3 (t_f3c0a3e7): ui-kit h*/a tokens carry unlayered LIGHT defaults that
+   compute rgb(0,0,0) on the dark canvas — Audit-1 P0 (1.07:1 /proofs hero,
+   /profile title, "Just curious?"). Force kit headings/links onto the palette:
+   h* -> #F1F5F9 (17.97:1), a/focus -> #56CCF2 (10.60:1). Golden: fix3_colors_golden. */
+h1, h2, h3, h4, h5, h6 {
+  color: var(--foreground);
+}
+a, a:focus, a:hover {
+  color: #56CCF2;
+}
+a:focus-visible {
+  outline: 1px solid #56CCF2;
+  outline-offset: 2px;
+}
+
+/* FIX-3 P0 survivor: active bottom tab computed rgb(24,24,24) = 1.18:1 — the
+   kit's own color beat the accent rule. Dark-on-pill self-computed pair:
+   #181818 text on #56CCF2 fill = 9.57:1 (WCAG math in commit body). */
 [role="tablist"] [data-state="active"],
 [role="tablist"] [aria-selected="true"] {
-  color: #56ccf2;
+  background: #56CCF2;
+  color: #181818;
 }

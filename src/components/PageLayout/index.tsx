@@ -18,7 +18,7 @@ const Header = (props: { children: ReactNode; className?: string }) => {
   return (
     <header
       className={twMerge(
-        "bg-white flex flex-col justify-center px-6 pt-6 pb-3 z-10",
+        "bg-transparent text-foreground topbar-clearance flex flex-col justify-center px-6 pt-6 pb-3 z-10",
         clsx(props.className),
       )}
     >
