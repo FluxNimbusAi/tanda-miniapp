@@ -242,12 +242,18 @@ button:not([data-tap-tight]):not([data-cta]) {
      and the shell clearance — one rule, one node set. Two rules in this family broke
      navigation.golden C-18's count contract; the goldens now key on the same rule. */
   padding-inline: 0;
-  margin-bottom: calc(7rem + env(safe-area-inset-bottom));
 }
 
 /* BATON-6 (t_b6000001, owner correction 2026-12-01): shell clearance. The
    fixed bottom nav covers content at scroll-max on phone glass; every page's
    bottom padding must clear the nav height + safe area in ONE rule. */
+/* GLASS-VERIFIED (sight1 @390x844): the nav is position:fixed and main is the
+   ONLY scroller (sh751/ch740, padBottom 24px -> $TANDA row drowned). Clearance
+   must live on the scroller; margin-bottom inside a fixed element adds zero
+   scroll space. Unlayered => beats the p-6 utility (BATON-C-5 cascade law). */
+main {
+  padding-bottom: calc(7rem + env(safe-area-inset-bottom));
+}
 /* Generous input/button horizontal padding + focus ring. */
 input,
 select,
