@@ -442,7 +442,8 @@ export const LiveExplorer = () => {
                 <li key={s.tx_hash} className="flex flex-wrap gap-2 tabular-nums">
                   <span>settlement #{i + 1}</span>
                   <span>{fmtUSDC(s.amount_units)}</span>
-                  <span className="font-mono">{short(s.tx_hash)}</span>
+                  {/* BATON-6 (t_b6000001): tx anchor through CONFIG.chains.explorerTxBase — one tap from the public chain record. */}
+                  <a href={`${CONFIG.chains.explorerTxBase}${s.tx_hash}`} target="_blank" rel="noreferrer" className="font-mono text-sky-500 hover:underline">{short(s.tx_hash)}</a>
                 </li>
               ))}
             </ol>

@@ -192,7 +192,7 @@ export function CreateBillForm() {
         {amount && !amountOk && <span data-testid="create-amount-error" className="text-xs text-red-400">Numbers only, up to 6 decimals, greater than zero.</span>}
         {perSeatUsdc !== null && (
           <span data-testid="create-split-per-seat" className="text-xs text-neutral-400">
-            Split evenly: ${perSeatUsdc.toFixed(2)} per seat.
+            Total: ${perSeatUsdc.toFixed(2)} USDC.
           </span>
         )}
       </label>
