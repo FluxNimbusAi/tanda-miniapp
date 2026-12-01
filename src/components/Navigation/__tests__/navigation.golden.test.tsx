@@ -181,8 +181,13 @@ describe('Navigation shell (APP-1, ENGINE-93 re-pin)', () => {
 
   it('C-9: globals.css active-nav rule keys on the shipped contract + rose-500 token', () => {
     const rules = [...readGlobalsCss().matchAll(/([^{}]*bottom-nav-tabs[^{}]*)\{([^{}]*)\}/g)];
-    expect(rules).toHaveLength(1);
-    const [, selectorText, declBlock] = rules[0];
+    // C-18 (t_56491eeb) RE-PIN: the file now ships TWO bottom-nav-tabs rules —
+    // this accent rule and the container-independent padding-kill (was
+    // `nav button`, which never reached the bare root mount). Narrow to the
+    // accent by its data-state hook instead of assuming a singleton.
+    const accent = rules.filter(([, sel]) => sel.includes('[data-state="on"]'));
+    expect(accent).toHaveLength(1);
+    const [, selectorText, declBlock] = accent[0];
     expect(selectorText).toContain('[data-state="on"]'); // matches what ships, not "active"
     expect(selectorText).not.toContain('tablist');
     expect(selectorText).not.toContain('aria-selected');
@@ -205,7 +210,10 @@ describe('Navigation shell (APP-1, ENGINE-93 re-pin)', () => {
     expect(readFileSync(path.resolve(process.cwd(), 'src/app/(protected)/layout.tsx'), 'utf8'))
       .toContain('<nav');
     const selector = [...readGlobalsCss().matchAll(/([^{}]*bottom-nav-tabs[^{}]*)\{[^{}]*\}/g)]
-      .map((m) => m[1].trim());
+      .map((m) => m[1].trim())
+      // C-18 RE-PIN: exclude the padding-kill rule — the accent singleton is
+      // the only bottom-nav-tabs selector that must match exactly one node.
+      .filter((sel) => sel.includes('[data-state="on"]'));
     expect(selector).toHaveLength(1);
     const cases: [string, string][] = [
       ['/bills', 'Home'],
@@ -239,6 +247,47 @@ describe('Navigation shell (APP-1, ENGINE-93 re-pin)', () => {
     expect(bareHits).toHaveLength(1);
     expect(bareHits[0].getAttribute('data-state')).toBe('on');
     expect(bareHits[0].textContent).toBe('Home');
+  });
+
+  // ─── C-18 [t_56491eeb]: padding-kill must reach the BARE root mount ──────
+  // run785 prod @594757a: root "/" leaf label span measured cw46 < sw50,
+  // "Explorer" ellipsised to "Explo..." at 360px (vision r785_root360_nav.jpg),
+  // while every WRAPPED tab route stayed clean — the CTA base rule's
+  // padding-inline:1rem leak was killed by C-11 under a `nav button` ancestor
+  // selector, and the root ModeGate lane mounts <Navigation/> with no <nav>.
+  it('C-18: globals.css padding-kill keys on .bottom-nav-tabs, not a nav ancestor', () => {
+    const rules = [...readGlobalsCss().matchAll(/([^{}]*bottom-nav-tabs[^{}]*)\{([^{}]*)\}/g)];
+    const pad = rules.filter(([, sel]) => !sel.includes('[data-state="on"]'));
+    expect(pad).toHaveLength(1); // exactly one kill rule; it lives in this hook family
+    const [, selectorText, declBlock] = pad[0];
+    expect(selectorText.trim()).toBe(
+      '.bottom-nav-tabs button:not([data-tap-tight]):not([data-cta])'
+    );
+    expect(selectorText).not.toMatch(/(^|[\s>+~])nav([\s>+~]|$)/);
+    expect(declBlock).toMatch(/padding-inline:\s*0\s*;/);
+    // Cascade order: the kill must FOLLOW the CTA base rule (0,2,1) it beats —
+    // first `padding-inline: 1rem` occurrence is that rule's declaration.
+    const css = readGlobalsCss();
+    expect(css.indexOf('.bottom-nav-tabs button:not([data-tap-tight])')).toBeGreaterThan(
+      css.indexOf('padding-inline: 1rem')
+    );
+  });
+
+  it('C-18: bare mount (root "/" ModeGate shape) — padding rule hits all 4 tab buttons', () => {
+    const selector = [...readGlobalsCss().matchAll(/([^{}]*bottom-nav-tabs[^{}]*)\{[^{}]*\}/g)]
+      .map((m) => m[1].trim())
+      .filter((sel) => !sel.includes('[data-state="on"]'));
+    expect(selector).toHaveLength(1);
+    H.path = '/'; // route "/" matches no TAB_ROUTES -> Home-active, bare shell
+    cleanup();
+    render(<Navigation />);
+    expect(document.querySelectorAll('nav')).toHaveLength(0); // the bare-lane shape
+    const hits = Array.from(document.querySelectorAll(selector[0]));
+    // Mock vendor root ships 4 real TabItem buttons + 4 synthetic tap drivers;
+    // the contract that matters: EVERY real tab button is padding-killed bare.
+    for (const label of ['Home', 'New', 'Explorer', 'Profile'])
+      expect(hits).toContain(screen.getByText(label).closest('button'));
+    for (const el of hits) expect(el.tagName).toBe('BUTTON');
   });
 
   it('every tab carries the 48px touch floor (BATON-C-3 [t_6fcccd4a])', () => {

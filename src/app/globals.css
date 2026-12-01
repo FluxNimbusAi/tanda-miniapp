@@ -211,10 +211,19 @@ button:not([data-tap-tight]):not([data-cta]) {
    "Explorer" to "Explo..." (vision-confirmed @360/@390, run755/756).
    Tabs are full-column flex-centered items; zero horizontal padding is their
    correct geometry (vendor ships w-full flex-col items-center, and the label
-   keeps its own truncate + px-1 breathing room). Selector specificity
-   0-1-2 beats the CTA rule's 0-1-1. Scoped to padding only — the
-   bg/foreground bleed on tabs is C-9/C-10 territory, untouched here. */
-nav button:not([data-tap-tight]):not([data-cta]) {
+   keeps its own truncate + px-1 breathing room). Scoped to padding only — the
+   bg/foreground bleed on tabs is C-9/C-10 territory, untouched here.
+
+   C-18 (t_56491eeb): the nav-ancestor form only rescued the WRAPPED lane —
+   (protected)/layout.tsx wraps <Navigation/> in <nav>, but the root "/"
+   (ModeGate browser lane) and /bill/[address] mount it bare. There the CTA
+   leak survived: tab label spans measured cw46 < sw50 at 360px, "Explorer"
+   rendered "Explo..." (vision-confirmed r785_root360_nav.jpg; tab routes
+   were clean, which is why C-11's sweep missed it). Same container-
+   independence law as C-15's color fix: key on the class the component
+   itself ships. Specificity (0,3,1) beats the CTA base rule (0,2,1).
+   Golden: navigation.golden.test.tsx C-18 pins. */
+.bottom-nav-tabs button:not([data-tap-tight]):not([data-cta]) {
   padding-inline: 0;
 }
 
