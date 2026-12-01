@@ -26,7 +26,9 @@ export default function ProofsPage() {
             (C-17), href is the universal world.org/mini-app form (not the
             worldapp:// scheme, which dead-ends in external browsers).
             Golden: src/app/__tests__/fix4Cta.golden.test.ts */}
-        <div className="sticky bottom-0 z-10 -mx-6 mt-4 border-t border-[var(--color-surface-2)] bg-[var(--color-canvas)] px-6 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))]"><OpenInWorldApp
+        {/* clearance band: rows must scroll fully past the sticky CTA (t_e5c00001 probe) */}
+      <div aria-hidden className="h-16 shrink-0" />
+      <div className="sticky bottom-0 z-10 -mx-6 mt-4 border-t border-[var(--color-surface-2)] bg-[var(--color-canvas)] px-6 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))]"><OpenInWorldApp
           path="/proofs"
           testId="worldapp-cta"
           className="w-full rounded-xl border border-line px-4 py-2 text-sm font-semibold text-sky-500"
