@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { auth } from '@/auth';
 import { Page } from '@/components/PageLayout';
 import { TopBar } from '@worldcoin/mini-apps-ui-kit-react';
@@ -15,7 +16,11 @@ export default async function BillsPage() {
   return (
     <Page>
       <Page.Header className="p-0">
-        <TopBar title="Bills" />
+        <TopBar title="Bills"
+          startAdornment={
+            <Image src="/brand/navbar-mark.png" alt="TandaBill brand mark" width={24} height={24} unoptimized className="rounded-full" data-testid="navbar-brand-mark" />
+          }
+        />
       </Page.Header>
       <Page.Main className="flex flex-col gap-4 mb-20 px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] overscroll-none" data-testid="tab-bills">
         <p className="text-sm text-slate-400">

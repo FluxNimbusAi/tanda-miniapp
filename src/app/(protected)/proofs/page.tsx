@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { Page } from '@/components/PageLayout';
 import { TopBar } from '@worldcoin/mini-apps-ui-kit-react';
 import { LiveExplorer } from '@/components/Explorer';
@@ -9,7 +10,11 @@ export default function ProofsPage() {
   return (
     <Page>
       <Page.Header className="p-0">
-        <TopBar title="Receipts" />
+        <TopBar title="Receipts"
+          startAdornment={
+            <Image src="/brand/navbar-mark.png" alt="TandaBill brand mark" width={24} height={24} unoptimized className="rounded-full" data-testid="navbar-brand-mark" />
+          }
+        />
       </Page.Header>
       <Page.Main className="flex flex-col gap-4 mb-20 px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] overscroll-none" data-testid="tab-proofs">
         <div className="rounded-2xl border border-neutral-800 bg-neutral-900 p-4" data-testid="proofs-explainer">

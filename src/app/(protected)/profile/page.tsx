@@ -19,7 +19,7 @@ export default function ProfilePage() {
   const session = useSession();
   return (
     <Page>
-      <Page.Main className="grid gap-6 px-6 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+      <Page.Main className="grid gap-4 pt-2 px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         <h1 className="text-xl font-semibold">Profile</h1>
         {session.status === "authenticated" ? (
           <UserInfo />

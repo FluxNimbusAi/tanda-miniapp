@@ -5,6 +5,7 @@
 // first proves on testnet; golden pins the no-sign posture). viem publicClient
 // reads come straight from World Chain Test 4801 — the Direct-Truth posture
 // of chainBill.ts applied to the connected account.
+import { MiniKit } from "@worldcoin/minikit-js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPublicClient, http } from "viem";
 import { OpenInWorldApp } from "@/components/OpenInWorldApp";
@@ -103,7 +104,14 @@ export function WalletConnect() {
 
   const wrong = isWrongNetwork(chainId);
 
+  // BATON-4 gap 4 (Flux): environment gate. Inside World App the panel is
+  // World Wallet ONLY — MiniKit.walletAuth() is the single action leg (no
+  // EIP-6963 provider hunting inside the app shell). Outside World App the
+  // primary CTA is neon-pink "Open in World App" via the proven worldapp://
+  // deeplink, and EIP-6963 browser wallets render underneath as a secondary
+  // preview. Gate evaluated once per mount; SSR-safe (typeof check).
   if (phase === "idle" || phase === "error") {
+    const inWorldApp = typeof window !== "undefined" && MiniKit.isInstalled();
     return (
       <section data-testid="wallet-connect" className="rounded-2xl border border-neutral-800 bg-neutral-900 p-4">
         <div className="flex items-center justify-between">
@@ -112,39 +120,44 @@ export function WalletConnect() {
             {TARGET_CHAIN.shortName}
           </span>
         </div>
-        <p className="mt-1 text-xs text-neutral-500">
-          Preview only — signing happens inside World App.
-        </p>
-        {error && <p data-testid="wallet-error" role="alert" className="mt-2 text-xs text-red-400">{error}</p>}
-        <div className="mt-3 flex flex-wrap gap-2">
-          {providers.length === 0 && (
-            <button type="button" disabled data-testid="wallet-connect-none" className="rounded-xl border border-neutral-700 px-3 py-2 text-sm text-neutral-500">
-              No wallet detected
-            </button>
-          )}
-          {providers.map((p) => (
-            <button
-              key={`${p.rdns}|${p.uuid}`}
-              type="button"
-              data-testid={`wallet-provider-${p.rdns.replace(/[^a-z0-9]/gi, "-")}`}
-              onClick={() => void onProvider(p)}
-              className="rounded-xl border border-neutral-600 bg-neutral-800 px-3 py-2 text-sm text-neutral-100 active:opacity-70"
-            >
-              {p.name}
-            </button>
-          ))}
-        </div>
-        {/* C-13 (t_5bad92b7): the "Preview only" copy above was dead text —
-            outside WA this launch link is the real fallback (universal form;
-            app-store degradation when WA is not installed). */}
-        <OpenInWorldApp
-          path="/home"
-          testId="wallet-open-in-wa"
-          className="mt-3 inline-flex min-h-[44px] items-center rounded-xl border border-neutral-600 bg-neutral-800 px-3 py-2 text-sm text-neutral-100 active:opacity-70"
-        />
+        {inWorldApp ? (
+          <button
+            type="button"
+            data-cta
+            data-testid="wallet-minikit-cta"
+            className="mt-3 w-full rounded-xl border border-neutral-700 bg-neutral-800 px-4 py-2 text-sm font-medium text-neutral-100"
+            onClick={() => {
+              void MiniKit.walletAuth({ message: "Connect to TandaBill", nonce: crypto.randomUUID() })
+                .then((r) => setPhase(r.success ? "connected" : "error"));
+            }}
+          >
+            Connect World Wallet
+          </button>
+        ) : (
+          <>
+            <OpenInWorldApp />
+            <div className="mt-3 border-t border-neutral-800 pt-3" data-testid="eip6963-preview">
+              <span className="text-xs text-neutral-400">Browser wallets (secondary)</span>
+              {providers.length > 0 ? (
+                <ul className="mt-2 grid gap-1">
+                  {providers.map((prov) => (
+                    <li key={prov.id}>
+                      <button type="button" data-testid="eip6963-provider" className="text-sm text-[#56CCF2]" onClick={() => void onProvider(prov)}>
+                        {prov.name}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-1 text-xs text-neutral-500">No EIP-6963 providers announced yet.</p>
+              )}
+            </div>
+          </>
+        )}
       </section>
     );
   }
+
 
   if (phase === "connecting") {
     return (
