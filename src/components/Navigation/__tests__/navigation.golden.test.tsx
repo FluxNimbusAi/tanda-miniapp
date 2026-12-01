@@ -188,8 +188,13 @@ describe('Navigation shell (APP-1, ENGINE-93 re-pin)', () => {
     expect(selectorText).not.toContain('aria-selected');
     // Cascade law (BATON-C-5 comment block): rule must be UNLAYERED and
     // outspecify the vendor's unlayered data-[state=on]:text-gray-900 (0,2,0).
-    // nav + class + attribute = (0,2,1). The file has no @layer around it.
-    expect(selectorText.trim()).toMatch(/^nav\s+\.bottom-nav-tabs\b/);
+    // class + button + attribute = (0,2,1). The file has no @layer around it.
+    // C-15 (t_6e1b17b1): the rule MUST NOT key on a nav ancestor — the root
+    // "/" (ModeGate) and /bill/[address] lanes mount <Navigation/> bare, and
+    // the old `nav .bottom-nav-tabs ...` form left the root active tab
+    // vendor-dark (#181818 on #171C2B, run774 @360/@390).
+    expect(selectorText.trim()).toBe('.bottom-nav-tabs button[data-state="on"]');
+    expect(selectorText).not.toMatch(/(^|[\s>+~])nav([\s>+~]|$)/);
     // Night Ledger accent: pink = action (design.css law; @theme line rose-500).
     expect(declBlock).toMatch(/var\(--color-rose-500\)/);
   });
@@ -221,6 +226,19 @@ describe('Navigation shell (APP-1, ENGINE-93 re-pin)', () => {
       expect(hit[0].getAttribute('data-state')).toBe('on');
       expect(hit[0].textContent).toBe(activeLabel);
     }
+
+    // C-15 (t_6e1b17b1): the root "/" (ModeGate) and /bill/[address] lanes
+    // mount <Navigation /> with NO <nav> wrapper. The selector must paint the
+    // active tab there too — the nav-ancestor-scoped C-9 form did not, and
+    // prod measured the root Home tab at #181818-on-#171C2B (run774).
+    // Route "/" matches no TAB_ROUTES, so derivation falls back to Home.
+    H.path = '/';
+    cleanup();
+    render(<Navigation />);
+    const bareHits = Array.from(document.querySelectorAll(selector[0]));
+    expect(bareHits).toHaveLength(1);
+    expect(bareHits[0].getAttribute('data-state')).toBe('on');
+    expect(bareHits[0].textContent).toBe('Home');
   });
 
   it('every tab carries the 48px touch floor (BATON-C-3 [t_6fcccd4a])', () => {
