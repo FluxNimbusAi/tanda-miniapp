@@ -20,12 +20,14 @@ describe("explorer cards [t_e5c00001]", () => {
     expect(ex).toMatch(/CONFIG\.chains\.explorerTxBase \+ s\.tx_hash/);
     expect(ex).toMatch(/on Worldscan/);
   });
-  it("proofs CTA is sticky-anchored, old mb-20 float hack removed", () => {
-    expect(pg).toMatch(/sticky bottom-0/);
-    expect(pg).not.toMatch(/mb-20/);
+  it("proofs carries NO CTA at all (guru-mirror ruling: Home/Profile own the bridge)", () => {
+    expect(pg).not.toMatch(/OpenInWorldApp|sticky bottom-0|mb-20/);
   });
-  it("rows scroll fully clear the sticky CTA band (spacer reserved)", () => {
-    expect(pg).toMatch(/h-16 shrink-0" \/>\s*<div className="sticky bottom-0/);
+  it("no double-unit strings (fmtUSDC already appends USDC) [guru-mirror]", () => {
+    expect(ex).not.toMatch(/USDC\s+USDC/);
+  });
+  it("explorer surface carries NO wallet CTA band (Home/Profile own it)", () => {
+    expect(pg).not.toMatch(/OpenInWorldApp/);
   });
   it("desktop scrollbar chrome is dead on the scroller", () => {
     expect(css).toMatch(/scrollbar-width:\s*none/);

@@ -451,7 +451,7 @@ export const LiveExplorer = () => {
               {seedSettlements.slice(-5).map((s, i) => (
                 <li key={s.tx_hash} data-settlement-row className="rounded-xl border border-[var(--color-surface-2)] bg-[var(--color-surface-2)]/40 p-3 flex flex-wrap items-center gap-2 tabular-nums">
                   <span className="font-semibold">Settlement #{i + 1}</span>
-                  <span>{fmtUSDC(s.amount_units)} USDC settled</span>
+                  <span>{fmtUSDC(s.amount_units)} settled</span>
                   <a href={CONFIG.chains.explorerTxBase + s.tx_hash} target="_blank" rel="noopener noreferrer" className="font-mono text-[var(--color-sky-500)] underline underline-offset-2">{short(s.tx_hash)} on Worldscan</a>
                 </li>
               ))}

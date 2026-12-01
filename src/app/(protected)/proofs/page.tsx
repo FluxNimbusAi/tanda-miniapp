@@ -2,7 +2,6 @@ import Image from "next/image";
 import { Page } from '@/components/PageLayout';
 import { TopBar } from '@worldcoin/mini-apps-ui-kit-react';
 import { LiveExplorer } from '@/components/Explorer';
-import { OpenInWorldApp } from '@/components/OpenInWorldApp';
 
 // Tab 4 — verified receipt history. The chain explorer moves here per the
 // owner directive; each row carries a Worldscan link so any claim is one tap
@@ -28,11 +27,6 @@ export default function ProofsPage() {
             Golden: src/app/__tests__/fix4Cta.golden.test.ts */}
         {/* clearance band: rows must scroll fully past the sticky CTA (t_e5c00001 probe) */}
       <div aria-hidden className="h-16 shrink-0" />
-      <div className="sticky bottom-0 z-10 -mx-6 mt-4 border-t border-[var(--color-surface-2)] bg-[var(--color-canvas)] px-6 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))]"><OpenInWorldApp
-          path="/proofs"
-          testId="worldapp-cta"
-          className="w-full rounded-xl border border-line px-4 py-2 text-sm font-semibold text-sky-500"
-        /></div>
       </Page.Main>
     </Page>
   );
