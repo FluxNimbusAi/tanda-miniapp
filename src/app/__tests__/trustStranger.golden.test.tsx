@@ -23,6 +23,6 @@ describe("logged-out stranger: affordance truth [t_9c0a71ee]", () => {
     expect(screen).toMatch(/data-cta=\{blocked \|\| locked \? undefined : true\}/);
   });
   it("the locked hint names reality: nothing sent, nothing chargeable", () => {
-    expect(screen).toMatch(/Nothing was sent, and nothing can be charged/);
+    expect(screen).toMatch(/nothing was sent, nothing can be charged/i);
   });
 });

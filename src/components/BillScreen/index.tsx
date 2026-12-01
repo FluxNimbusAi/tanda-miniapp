@@ -276,7 +276,7 @@ export function BillScreen({ billId }: { billId: string }) {
               </div>
               <p className="text-xs text-neutral-500">
                 {locked
-                    ? "&quot;You&apos;re not signed in yet — open TandaBill in World App to move money. Nothing was sent, and nothing can be charged from this screen.&quot;"
+                    ? "&quot;Sign in to split — nothing was sent, nothing can be charged. Open TandaBill in World App to begin.&quot;"
                     : blocked
                       ? 'Not available in this bill state.'
                       : a.hint}

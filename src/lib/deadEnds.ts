@@ -98,9 +98,9 @@ export const DEAD_END_COPY: Record<OpsFailReason, DeadEndCopy> = {
       "Open TandaBill inside the World App, or connect a browser wallet, then tap again. Your invite link still works.",
   },
   not_signed_in: {
-    headline: "You're not signed in yet.",
+    headline: "Sign in to split — nothing was sent.",
     nextAction:
-      "Open TandaBill inside World App (or connect your wallet), then tap again. Nothing was sent, and nothing can be charged.",
+      "Connect your World App wallet, then tap the same action again. Nothing was sent, nothing can be charged.",
   },
   failed: {
     headline: "The transaction didn't go through.",

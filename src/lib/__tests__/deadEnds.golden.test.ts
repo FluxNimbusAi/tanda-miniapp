@@ -126,7 +126,7 @@ describe("deadEnds — not-signed-in honesty [t_9c0a71ee]", () => {
     const c = classifySendOpsError(e);
     expect(c.reason).toBe("not_signed_in");
     expect(c.code).toBe("provider_4100");
-    expect(c.headline).toBe("You're not signed in yet.");
+    expect(c.headline).toBe("Sign in to split — nothing was sent.");
     expect(c.headline).not.toMatch(/didn't go through/);
     expect(c.nextAction).toMatch(/nothing can be charged/i);
   });
