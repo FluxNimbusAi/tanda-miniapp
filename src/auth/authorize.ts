@@ -177,3 +177,22 @@ export async function authorizeWallet(
     profilePictureUrl: userInfo.profilePictureUrl ?? '',
   };
 }
+
+// BATON-D instrument (t_1a600001, Eye lane): the ONLY way headless probes ever
+// saw the authenticated branch was the owner's phone. maybeDevSession is the
+// pure seam: with DEV_WU=1 (server env, unset in prod => zero behavior change),
+// an anonymous request resolves to a synthetic probe session; a real session
+// always wins; nothing else about wallet-auth is touched.
+export const DEV_WU_SESSION = {
+  walletAddress: "0x000000000000000000000000000000000000000d",
+  username: "devprobe",
+  profilePictureUrl: "",
+};
+export function maybeDevSession<T extends { user?: unknown; expires?: string } | null>(
+  session: T,
+  devWu: string | undefined,
+): T | { user: typeof DEV_WU_SESSION; expires: string } {
+  if (session) return session;
+  if (devWu === "1") return { user: DEV_WU_SESSION, expires: new Date(Date.now() + 3_600_000).toISOString() };
+  return session as T;
+}

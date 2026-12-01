@@ -55,7 +55,7 @@ export const UserInfo = () => {
           type="button"
           data-testid="sign-out"
           onClick={onSignOut}
-          className="text-sm font-medium text-gray-500 underline underline-offset-2 hover:text-gray-700"
+          className="whitespace-nowrap text-sm font-medium text-gray-500 underline underline-offset-2 hover:text-gray-700"
         >
           Sign out
         </button>

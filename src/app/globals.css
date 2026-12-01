@@ -129,7 +129,16 @@ textarea {
      explicit utilities (text-slate-400 etc.) still win — an unlayered rule
      beats every utility regardless of specificity (BATON-C-5 lesson).
      #F1F5F9 = 17.97:1 vs #090B10, 15.49:1 vs #171C2B, 16.64:1 vs #111520. */
-  main {
+  /* BATON-D leg 3 (t_e5c00001): no desktop chrome on phone glass - the thin
+   scrollbar rendered inside World App on the owner's device. */
+main[class*="overflow-y-auto"] {
+  scrollbar-width: none;
+}
+main[class*="overflow-y-auto"]::-webkit-scrollbar {
+  display: none;
+}
+
+main {
     color: var(--foreground);
   }
 
