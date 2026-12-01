@@ -5,7 +5,10 @@
 // anchors on the 6-tab shell. Disposition after live re-scan of prod
 // @3106f17 (2026-12-01): /home + /bills already carry the C-13 mounts
 // (wallet-open-in-wa / bills-empty-wa) — pinned by their own goldens.
-// The real remaining gap was /proofs and /profile: dead "install the World
+// GURU-MIRROR 2026-12-01 (owner phone ruling): the /proofs mount is RETIRED —
+// receipts are clickable links and Home/Profile own the World App bridge; the
+// floating band over the feed was the collision class. Absence is now pinned
+// below. The historical gap text: "install the World
 // App" copy with no link. This file pins those two mounts at the source.
 //
 // Why a source-pinning golden: the component behavior (mount gate, universal
@@ -30,7 +33,6 @@ const SRC = path.join(process.cwd(), "src");
 const read = (p: string) => readFileSync(path.join(SRC, p), "utf8");
 
 const PAGES: Array<{ file: string; path: string }> = [
-  { file: "app/(protected)/proofs/page.tsx", path: "/proofs" },
   { file: "app/(protected)/profile/page.tsx", path: "/profile" },
 ];
 
@@ -68,4 +70,14 @@ describe("FIX-4 'Open in World App' fallback mounts [t_f4c0d4e8]", () => {
       });
     });
   }
+});
+
+// Absence law (supersedes the /proofs mount pin retired above): the receipts
+// surface carries NO wallet CTA — Home/Profile own the bridge, receipts are
+// links; band deleted in t_e5c00001 (guru-mirror v2, #204, owner phone ruling).
+describe("/proofs CTA absence law [t_e5c00001]", () => {
+  it("no OpenInWorldApp mount survives on the receipts route (absence is the fix)", () => {
+    const src = read("app/(protected)/proofs/page.tsx");
+    expect(src).not.toMatch(/OpenInWorldApp|worldapp-cta/);
+  });
 });
