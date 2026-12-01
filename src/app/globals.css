@@ -101,6 +101,16 @@ textarea {
 }
 
 @layer base {
+/* BATON-C-18 craft mirrors (restored @ d28f7d3 — erasure during #198 squash; intent must not outrun the diff, so these land as their own hunk) */
+.glass1 {
+  aspect-ratio: 1 / 1;
+}
+.tapFloor {
+  min-height: calc(56px + env(safe-area-inset-bottom));
+}
+.footer-sky {
+  padding-bottom: calc(8rem + env(safe-area-inset-bottom));
+}
   /* BATON-6 (t_b6000001, glass catch 2026-12-01): the grabber still rendered
      on glass at /create despite resize-none existing in source — Law 1:
      rendered pixels outrank code. Unlayered rule beats every Tailwind utility
