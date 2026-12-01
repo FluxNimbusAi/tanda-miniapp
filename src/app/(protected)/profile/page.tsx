@@ -7,6 +7,7 @@ import { Page } from "@/components/PageLayout";
 import { UserInfo } from "@/components/UserInfo";
 import { NotificationConsent } from "@/components/NotificationConsent";
 import { AuthButton } from "@/components/AuthButton";
+import { OpenInWorldApp } from "@/components/OpenInWorldApp";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 
@@ -64,6 +65,18 @@ export default function ProfilePage() {
         )}
         <NotificationConsent />
         <ViewPermissions />
+        {/* FIX-4 (t_f4c0d4e8, audit-2 leg 2): persistent 'Open in World App'
+            fallback outside WA, independent of auth state — turns the
+            signed-out panel's "Install the World App" copy into a live
+            affordance and keeps it for every other browser session.
+            Self-gating component: null inside WA (C-13), 44px box owned by
+            the component (C-17), universal href form (worldAppLaunch law).
+            Golden: src/app/__tests__/fix4Cta.golden.test.ts */}
+        <OpenInWorldApp
+          path="/profile"
+          testId="worldapp-cta"
+          className="w-full rounded-xl border border-line px-4 py-2 text-sm font-semibold text-sky-500"
+        />
       </Page.Main>
     </Page>
   );
