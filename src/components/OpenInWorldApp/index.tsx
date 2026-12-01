@@ -12,8 +12,13 @@
 // page when not — see lib/worldAppLaunch.ts header for the schema citation
 // and why the worldapp:// scheme form is not the button href.
 //
-// Tap-target law (C-3/C-4/C-5 geometry floor): caller-passed className must
-// carry min-h-[44px] — both shipped call sites do; goldens pin it.
+// Tap-target law (C-3/C-4/C-5 geometry floor): the component OWNS the box —
+// C-17 (t_c16e6a05) proved that a caller-declared min-h-[44px] is a no-op on
+// the default display:inline anchor box (min-height does not apply to
+// non-replaced inline elements), so the 44px floor was declared, never
+// computed. The anchor now always carries inline-flex + items-center +
+// justify-center + min-h-[44px] itself, so the floor holds regardless of what
+// the caller passes; caller className layers on top (spacing, colors, width).
 import { useEffect, useState } from "react";
 import { MiniKit } from "@worldcoin/minikit-js";
 import { buildWorldAppLaunch } from "@/lib/worldAppLaunch";
@@ -27,7 +32,7 @@ export function OpenInWorldApp({
   path: string;
   /** golden/sweep selector handle */
   testId: string;
-  /** token-styled classes; must include the 44px tap target */
+  /** token-styled layers (spacing/colors/width); the 44px box lives on the component now */
   className: string;
 }) {
   const [href, setHref] = useState<string | null>(null);
@@ -39,7 +44,11 @@ export function OpenInWorldApp({
 
   if (!href) return null;
   return (
-    <a href={href} data-testid={testId} className={className}>
+    <a
+      href={href}
+      data-testid={testId}
+      className={`inline-flex min-h-[44px] items-center justify-center ${className}`}
+    >
       Open in World App ↗
     </a>
   );
