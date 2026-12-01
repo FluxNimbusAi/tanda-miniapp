@@ -88,14 +88,14 @@ body {
 
 /* S-29-D: mobile tap-target floor for the app's raw form controls (ui-kit
    Buttons already ship >=44px; the dev probe inputs and inline buttons did not).
-   BATON-C-5 (t_88047ce9): block MUST stay inside @layer base — an unlayered
+   BATON-C-5 (t_88047ce9): block MUST stay inside the base layer — an unlayered
    global rule beats every Tailwind utility regardless of specificity, which
    silently clobbered the authored min-h-[44px] on EmptyState CTAs (prod render
    40-41px @360/@390). Button floor raised 40 -> 44 to meet the WCAG 44px
    touch-target minimum. Golden: src/app/__tests__/tapFloor.golden.test.tsx */
 /* BATON-6 glass law (t_b6000001): UNLAYERED — an unlayered rule beats every
    Tailwind utility regardless of specificity (BATON-C-5 cascade law); while this
-   lived inside @layer base the grabber still rendered on glass at /create. */
+   lived inside the base layer the grabber still rendered on glass at /create. */
 textarea {
   resize: none;
 }
