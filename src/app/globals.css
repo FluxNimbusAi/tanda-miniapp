@@ -103,6 +103,19 @@ body {
     color: var(--foreground);
     font-family: Arial, Helvetica, sans-serif;
   }
+  /* BATON-C-14 (t_3c773105): Night Ledger foreground inheritance. Tailwind v4
+     preflight sets no color on html/body, so class-less text (EmptyState hero
+     h2 "Split the tab without the awkward.", the "Permissions" heading, and
+     2-4 more per route) computed CanvasText #000000 on the #090B10 canvas —
+     invisible dark-on-dark (run756 CDP: hero h2 rgb(0,0,0)). Scoped to MAIN,
+     not body: the TopBar title is class-less black on the white C-8 header
+     band; a body flip would render it white-on-white. Kept in @layer base so
+     explicit utilities (text-slate-400 etc.) still win — an unlayered rule
+     beats every utility regardless of specificity (BATON-C-5 lesson).
+     #F1F5F9 = 17.97:1 vs #090B10, 15.49:1 vs #171C2B, 16.64:1 vs #111520. */
+  main {
+    color: var(--foreground);
+  }
 }
 
 /* APP-1 World mini-app shell law: no scroll bounce (docs app-guidelines),
