@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-const src = readFileSync(resolve(process.cwd(), "src/app/guide/page.tsx"), "utf8");
+const src = readFileSync(resolve(process.cwd(), "src/app/guide/page.tsx"), "utf8").replace(/\r\n/g, "\n"); // CRLF-safe for Windows worktrees
 
 describe("guide world-facing craft [t_4a5e0002]", () => {
   it("static page: no client directive or handlers", () => {
