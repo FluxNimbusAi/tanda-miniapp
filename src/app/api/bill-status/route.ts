@@ -69,7 +69,14 @@ export async function GET(req: NextRequest) {
         escrow_balance: chain.core.escrow_balance,
         initiated, fullyConfirmed, executable, settled, refunded: !!last?.refunded,
       }),
+      // TRUST-LANE: a drained (settled) bill's live escrow is 0 — the headline
+      // money figure must be what the bill MOVED, not what it still holds.
+      // settled_units = sum of settled settlement totals; amount_units stays
+      // the raw live escrow so nothing downstream silently changes meaning.
       amount_units: chain.core.escrow_balance,
+      settled_units: chain.settlements
+        .filter((s) => s.settled_at > 0)
+        .reduce((a, s) => a + (Number(s.total_amount) || 0), 0),
       settlement_id: last?.id ?? null,
       initiated,
       fully_confirmed: fullyConfirmed,
