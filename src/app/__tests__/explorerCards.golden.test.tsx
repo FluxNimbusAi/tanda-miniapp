@@ -11,7 +11,12 @@ describe("explorer cards [t_7exp0001]", () => {
     expect(ex).toMatch(/data-bill-row/);
     expect(ex).toMatch(/data-status-pill/);
     expect(ex).toMatch(/var\(--color-emerald-500\)/);
+    it("desktop scrollbar chrome is dead on the scroller", () => {
+    const css = readFileSync(resolve(process.cwd(), "src/app/globals.css"), "utf8");
+    expect(css).toMatch(/scrollbar-width:\s*none/);
+    expect(css).toMatch(/::-webkit-scrollbar\s*\{\s*display:\s*none/);
   });
+});
   it("settlements capped with visible worldscan anchors, no raw hex dump", () => {
     expect(ex).toMatch(/seedSettlements\.slice\(-5\)/);
     expect(ex).toMatch(/data-settlement-row/);
