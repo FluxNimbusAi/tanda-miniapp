@@ -155,6 +155,16 @@ body {
   padding-top: max(env(safe-area-inset-top), 2rem);
 }
 
+/* BATON-C-8 (t_860e8e63): unlayered header belt — vendor/sourced <header>
+   elements (PageLayout band, Explorer card head) must never paint light on
+   the always-dark canvas. Unlayered beats every Tailwind utility (C-5 law),
+   so a stray bg-white upstream cannot re-lighten the TopBar. Golden:
+   src/app/__tests__/c8DarkHeader.golden.test.tsx. */
+header {
+  background-color: transparent;
+  color: var(--foreground);
+}
+
 /* Visible filled buttons (escrow CTA, /bills wallet buttons): ui-kit light
    ghost-button default renders invisible on dark canvas. */
 button:not([data-tap-tight]) {
@@ -187,8 +197,18 @@ textarea {
   padding-inline: 0.75rem;
 }
 
-/* Visible cyan/white active bottom tab (baby blue accent). */
-[role="tablist"] [data-state="active"],
-[role="tablist"] [aria-selected="true"] {
-  color: #56ccf2;
+/* C-9 (t_cbc01a11): the FIX-1 rule this replaces was dead-on-arrival. The
+   vendored Tabs is a Radix TOGGLE GROUP (root role="group"; items are buttons
+   exposing data-state="on"/"off") — no tablist role, no data-state="active",
+   so [role="tablist"] never matched and the ui-kit's unlayered light token
+   data-[state=on]:text-gray-900 (#18181b) painted the active tab invisible on
+   the #171C2B button box (run756: fg rgb(24,24,24) on rgb(23,28,43),
+   vision-confirmed). Selector matches the SHIPPED DOM contract; nav + class +
+   attribute = specificity (0,2,1) > vendor (0,2,0), unlayered per the
+   BATON-C-5 cascade law above, so it wins chunk-order-independently. Label +
+   icon inherit (vendor Typography emits no color utility). Accent =
+   --color-rose-500 #FF3B9A per @theme law: pink = action = active nav.
+   Golden: src/components/Navigation/__tests__/navigation.golden.test.tsx. */
+nav .bottom-nav-tabs [data-state="on"] {
+  color: var(--color-rose-500);
 }
