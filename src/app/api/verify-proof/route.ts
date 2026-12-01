@@ -37,12 +37,18 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { rp_id, idkitResponse, bill, wallet } = (await req.json()) as {
-    rp_id?: string;
-    idkitResponse?: IDKitResult;
-    bill?: string;
-    wallet?: string;
-  };
+  let payload: Record<string, unknown>;
+  try {
+    payload = await req.json();
+  } catch {
+    // t_c0534205 hygiene (S29E-verify): a runtime error string must never leak
+    // into the served payload — malformed JSON is a client fault answered as 400.
+    return NextResponse.json({ error: 'invalid JSON body' }, { status: 400 });
+  }
+  const rp_id = payload.rp_id as string | undefined;
+  const idkitResponse = payload.idkitResponse as IDKitResult | undefined;
+  const bill = payload.bill as string | undefined;
+  const wallet = payload.wallet as string | undefined;
 
   if (rp_id !== expectedRpId) {
     return NextResponse.json({ error: 'Invalid rp_id' }, { status: 400 });
@@ -136,10 +142,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: true, granted: res.status === 200, indexer: body });
     }
     return NextResponse.json({ success: true, granted: false, indexer: body });
-  } catch (e) {
+  } catch {
     return NextResponse.json({
       success: true, granted: false,
-      note: 'indexer unreachable: ' + (e as Error).message.slice(0, 80),
+      // Honest degradation without leaking the runtime error string
+      // (t_c0534205 law: no error-note leakage on served prod).
+      note: 'indexer unreachable',
     });
   }
 }
