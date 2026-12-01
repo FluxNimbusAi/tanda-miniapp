@@ -71,6 +71,7 @@ export const ConfirmPreview = ({
         <button
           type="button"
           data-testid="confirm-sign"
+          data-cta
           onClick={onConfirm}
           className="rounded-[14px] bg-rose-500 px-5 py-2.5 text-sm font-bold text-[#0a0b10]"
         >
