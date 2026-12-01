@@ -250,7 +250,13 @@ button:not([data-tap-tight]):not([data-cta]) {
 /* GLASS-VERIFIED (sight1 @390x844): the nav is position:fixed and main is the
    ONLY scroller (sh751/ch740, padBottom 24px -> $TANDA row drowned). Clearance
    must live on the scroller; margin-bottom inside a fixed element adds zero
-   scroll space. Unlayered => beats the p-6 utility (BATON-C-5 cascade law). */
+   scroll space. Unlayered => beats layered utilities, BUT lightningcss legacy fallback emits UNLAYERED utilities too:
+   pb-[max(1.5rem,env(...))] (0,1,0) then outranks bare main (0,0,1) — measured prod 2026-12-01:
+   served f0672a9aa55457fb.css carries both, computed paddingBottom stayed 24px. Pin form
+   main[class*="overflow-y-auto"] (0,2,1... actually 0,1,1) outranks the utility; plain main kept for bare scrollers. */
+main[class*="overflow-y-auto"] {
+  padding-bottom: calc(7rem + env(safe-area-inset-bottom));
+}
 main {
   padding-bottom: calc(7rem + env(safe-area-inset-bottom));
 }
