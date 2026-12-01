@@ -54,9 +54,13 @@ export async function GET(req: NextRequest) {
   // not-built note preserved). Only when no local DB exists — the hosted/Vercel
   // case — does the snapshot answer honestly, so a runtime error string from a
   // failed DatabaseSync open can never leak into the payload (t_c0534205).
+  // S29E reconciled (handoff 2026-12-01): ONE snapshot rung serves both
+  // the no-DB hosted path and the dead-proxy catch below — hoisted to
+  // function scope so neither block shadows the other (TS2304 fix).
+  let snap: Awaited<ReturnType<typeof loadSnapshot>> | null = null;
   const dbExists = (() => { try { return existsSync(DEFAULT_DB); } catch { return false; } })();
   if (!dbExists) {
-    const snap = await loadSnapshot();
+    snap = await loadSnapshot();
     if (snap) {
       const claims = claimsForPayee(snap, address);
       return NextResponse.json({
@@ -155,7 +159,7 @@ export async function GET(req: NextRequest) {
     // S29E chain-fallback rung (t_c0534205): the proxy was configured AND is
     // dead, and the local DB is unavailable — decode honestly through the
     // snapshot instead of leaking "index db unavailable" on served prod.
-    if (INDEX_URL && snap) {
+    if (INDEX_URL && (snap ??= await loadSnapshot())) {
       const claims = claimsForPayee(snap, address);
       return NextResponse.json({
         address,
