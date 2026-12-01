@@ -177,6 +177,7 @@ export const ClaimSweep = () => {
       <button
         type="button"
         data-testid="claim-sweep-cta"
+        data-cta
         onClick={onSweep}
         disabled={busy || pool <= BigInt(0)}
         className="rounded-[14px] bg-rose-500 px-5 py-2.5 text-sm font-bold text-[#0a0b10] disabled:opacity-40"

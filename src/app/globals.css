@@ -156,12 +156,32 @@ body {
 }
 
 /* Visible filled buttons (escrow CTA, /bills wallet buttons): ui-kit light
-   ghost-button default renders invisible on dark canvas. */
-button:not([data-tap-tight]) {
+   ghost-button default renders invisible on dark canvas.
+   C-10 (t_f61e9e2d): [data-cta] primaries are EXCLUDED here — an unlayered
+   rule beats every Tailwind utility regardless of specificity (BATON-C-5
+   law), so this slate fill silently clobbered the authored bg-rose-500
+   (#FF3B9A) on create/fund/claim CTAs (prod run755/756: zero pink renders). */
+button:not([data-tap-tight]):not([data-cta]) {
   background: #171C2B;
   color: var(--foreground);
   border: 1px solid #1F2636;
   padding-inline: 1rem;
+}
+
+/* C-10: primary-CTA law — neon pink #FF3B9A (C-Polish palette). MUST stay
+   unlayered and after the ui-kit import (layout.tsx order): the bundle ships
+   an UNLAYERED button{background-color:transparent} preflight, so a layered
+   bg-rose-500 utility can never paint a <button> alone. [data-cta] (0,1,1)
+   out-specifies that preflight (0,0,1); bg derives from the @theme rose stop
+   — no raw hex outside @theme. Foreground flips white->canvas-dark:
+   5.92:1 vs 3.31:1 on #FF3B9A (old text-white failed WCAG AA body). */
+button[data-cta] {
+  background-color: var(--color-rose-500);
+  color: var(--background);
+  padding-inline: 1rem;
+}
+button[data-cta]:hover:not(:disabled) {
+  background-color: var(--color-rose-600);
 }
 
 /* Generous input/button horizontal padding + focus ring. */
