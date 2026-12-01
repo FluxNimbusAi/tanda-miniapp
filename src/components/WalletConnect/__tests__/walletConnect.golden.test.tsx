@@ -155,6 +155,31 @@ describe('ENGINE-81a wallet connect', () => {
     expect(screen.queryByTestId('wallet-error')).toBeNull();
   });
 
+  // C-13 (t_5bad92b7): WALLET GATE deeplink fallback — the "Preview only —
+  // signing happens inside World App" copy must ship as a tappable universal
+  // link OUTSIDE World App, and vanish inside it (window.WorldApp set).
+  it('golden-8: outside WA the idle card carries the Open-in-WA universal link', async () => {
+    await renderPanel();
+    const a = await screen.findByTestId('wallet-open-in-wa');
+    expect(a).toHaveAttribute(
+      'href',
+      'https://world.org/mini-app?app_id=app_d3f03e8bce15b7c4580069bf4ea882c2&path=%2Fhome',
+    );
+    expect(a.className).toContain('min-h-[44px]');
+    expect(a.textContent).toContain('Open in World App');
+  });
+
+  it('golden-9: inside WA (window.WorldApp) the fallback link is NOT rendered', async () => {
+    (window as { WorldApp?: unknown }).WorldApp = {};
+    try {
+      await renderPanel();
+      await screen.findByTestId('wallet-connect-none'); // mount + effects flushed
+      expect(screen.queryByTestId('wallet-open-in-wa')).toBeNull();
+    } finally {
+      delete (window as { WorldApp?: unknown }).WorldApp;
+    }
+  });
+
 
 });
 

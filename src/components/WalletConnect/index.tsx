@@ -7,6 +7,7 @@
 // of chainBill.ts applied to the connected account.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPublicClient, http } from "viem";
+import { OpenInWorldApp } from "@/components/OpenInWorldApp";
 import {
   collectProviders,
   ensureTargetChain,
@@ -133,6 +134,14 @@ export function WalletConnect() {
             </button>
           ))}
         </div>
+        {/* C-13 (t_5bad92b7): the "Preview only" copy above was dead text —
+            outside WA this launch link is the real fallback (universal form;
+            app-store degradation when WA is not installed). */}
+        <OpenInWorldApp
+          path="/home"
+          testId="wallet-open-in-wa"
+          className="mt-3 inline-flex min-h-[44px] items-center rounded-xl border border-neutral-600 bg-neutral-800 px-3 py-2 text-sm text-neutral-100 active:opacity-70"
+        />
       </section>
     );
   }

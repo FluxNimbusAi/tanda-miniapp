@@ -10,6 +10,7 @@
 // globals.css @theme, money figures sky-500 tabular-nums, 44px tap targets.
 import { useEffect, useState } from "react";
 import { WalletConnect } from "@/components/WalletConnect";
+import { OpenInWorldApp } from "@/components/OpenInWorldApp";
 import Link from "next/link";
 import { BillCardSkeleton } from "./BillCardSkeleton";
 import { StatChips } from "./StatChips";
@@ -112,13 +113,23 @@ export function BillsDashboard({ address }: { address: string | null }) {
             ? "Live trail unreachable right now — it will appear here as soon as the indexer catches the chain."
             : "Tap \"New\" in the bar below to create your first bill."}
         </p>
-        <a
-          href="/create"
-          data-testid="bills-empty-cta"
-          className="mt-3 inline-flex min-h-[44px] items-center rounded-xl bg-rose-500 px-4 py-2 text-body font-semibold text-white hover:bg-rose-600"
-        >
-          Create your first →
-        </a>
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <a
+            href="/create"
+            data-testid="bills-empty-cta"
+            className="inline-flex min-h-[44px] items-center rounded-xl bg-rose-500 px-4 py-2 text-body font-semibold text-white hover:bg-rose-600"
+          >
+            Create your first →
+          </a>
+          {/* C-13 (t_5bad92b7): WALLET GATE deeplink fallback — outside WA
+              the empty state now offers a real launch link (universal form)
+              into the create flow, not just copy. */}
+          <OpenInWorldApp
+            path="/create"
+            testId="bills-empty-wa"
+            className="inline-flex min-h-[44px] items-center rounded-xl border border-line px-4 py-2 text-body font-semibold text-sky-500"
+          />
+        </div>
       </div>
     );
   }

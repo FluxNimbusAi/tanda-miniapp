@@ -39,8 +39,12 @@ export const Navigation = () => {
   // (merged last through cn()), so no vendor fork is needed. The safe-area
   // home-indicator inset lives on the <nav> wrapper in (protected)/layout.tsx.
   return (
+    // C-9 (t_cbc01a11): bottom-nav-tabs is the CSS hook the globals.css
+    // active-accent rule keys on (vendor Tabs merges className onto its
+    // role="group" root; items ship data-state="on"/"off").
     <Tabs
       value={value}
+      className="bottom-nav-tabs"
       onValueChange={(v: string) => router.push(TAB_ROUTES[v] ?? "/home")}
     >
       <TabItem value="home" icon={<Home />} label="Home" className="min-h-12" />
