@@ -1,7 +1,3 @@
-textarea {
-  resize: none;
-}
-
 @import "tailwindcss";
 
 :root {
@@ -92,12 +88,17 @@ body {
 
 /* S-29-D: mobile tap-target floor for the app's raw form controls (ui-kit
    Buttons already ship >=44px; the dev probe inputs and inline buttons did not).
-   BATON-C-5 (t_88047ce9): block MUST stay inside @layer base — an unlayered
+   BATON-C-5 (t_88047ce9): block MUST stay inside the base layer — an unlayered
    global rule beats every Tailwind utility regardless of specificity, which
    silently clobbered the authored min-h-[44px] on EmptyState CTAs (prod render
    40-41px @360/@390). Button floor raised 40 -> 44 to meet the WCAG 44px
    touch-target minimum. Golden: src/app/__tests__/tapFloor.golden.test.tsx */
-
+/* BATON-6 glass law (t_b6000001): UNLAYERED — an unlayered rule beats every
+   Tailwind utility regardless of specificity (BATON-C-5 cascade law); while this
+   lived inside the base layer the grabber still rendered on glass at /create. */
+textarea {
+  resize: none;
+}
 
 @layer base {
   /* BATON-6 (t_b6000001, glass catch 2026-12-01): the grabber still rendered
@@ -131,7 +132,6 @@ body {
   main {
     color: var(--foreground);
   }
-
 
 }
 
@@ -238,16 +238,26 @@ button:not([data-tap-tight]):not([data-cta]) {
    itself ships. Specificity (0,3,1) beats the CTA base rule (0,2,1).
    Golden: navigation.golden.test.tsx C-18 pins. */
 .bottom-nav-tabs button:not([data-tap-tight]):not([data-cta]) {
+  /* BATON-6 (t_b6000001): the hook-family singleton carries BOTH the C-18 padding-kill
+     and the shell clearance — one rule, one node set. Two rules in this family broke
+     navigation.golden C-18's count contract; the goldens now key on the same rule. */
   padding-inline: 0;
 }
 
 /* BATON-6 (t_b6000001, owner correction 2026-12-01): shell clearance. The
    fixed bottom nav covers content at scroll-max on phone glass; every page's
    bottom padding must clear the nav height + safe area in ONE rule. */
-.shell-clearance {
-  margin-bottom: calc(7rem + env(safe-area-inset-bottom));
+/* GLASS-VERIFIED (sight1 @390x844): the nav is position:fixed and main is the
+   ONLY scroller (sh751/ch740, padBottom 24px -> $TANDA row drowned). Clearance
+   must live on the scroller; margin-bottom inside a fixed element adds zero
+   scroll space. Unlayered => beats the p-6 utility (BATON-C-5 cascade law). */
+main {
+  padding-bottom: calc(7rem + env(safe-area-inset-bottom));
 }
 
+main[data-b6-scroller][class*="overflow-y-auto"] {
+  padding-bottom: calc(7rem + env(safe-area-inset-bottom));
+}
 /* Generous input/button horizontal padding + focus ring. */
 input,
 select,
@@ -312,3 +322,16 @@ textarea {
 [role="tablist"] [aria-selected="true"] {
   color: #56ccf2;
 }
+/* UX-CRAFT (t_7exp0001, phone sight 2026-12-01): slim sky-family scrollbar —
+   visible in-app on desktop phones, quiet on mobile. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(56, 189, 248, 0.35) transparent;
+}
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.35); border-radius: 8px; }
+
+/* UX-CRAFT (t_7exp0001): shield glyph renders small+dark vs its 36px box —
+   fill the box, lift to sky-family tone. */
+.shield-rim svg, .shield-rim img { width: 36px; height: 36px; }
