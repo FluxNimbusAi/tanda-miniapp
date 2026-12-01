@@ -19,6 +19,7 @@ export type OpsFailReason =
   | "contract_not_allowed"
   | "simulation_failed"
   | "not_ready"
+  | "not_signed_in"
   | "failed";
 
 export type DeadEndCopy = { headline: string; nextAction: string };
@@ -96,6 +97,11 @@ export const DEAD_END_COPY: Record<OpsFailReason, DeadEndCopy> = {
     nextAction:
       "Open TandaBill inside the World App, or connect a browser wallet, then tap again. Your invite link still works.",
   },
+  not_signed_in: {
+    headline: "Sign in to split — nothing was sent.",
+    nextAction:
+      "Connect your World App wallet, then tap the same action again. Nothing was sent, nothing can be charged.",
+  },
   failed: {
     headline: "The transaction didn't go through.",
     nextAction: "Nothing was confirmed. Check the bill state below, then try once more.",
@@ -142,6 +148,15 @@ export function classifySendOpsError(err: unknown): ClassifiedOpsError {
   } else if (e?.name === "FallbackRequiredError" || e?.name === "CommandUnavailableError" || /minikit is not|not installed|no bridge|command ?unavailable/i.test(msg)) {
     code = "not_in_worldapp";
     reason = "not_ready";
+  } else if (codeStr === "4100" || codeStr === "32002" || codeStr === "-32002" ||
+    /\b4100\b|not authenticated|authentication required|connector is not initialized|user is not authorized/i.test(msg)) {
+    code =
+      codeStr === "32002" || codeStr === "-32002"
+        ? "provider_32002"
+        : codeStr === "4100"
+          ? "provider_4100"
+          : "auth_required";
+    reason = "not_signed_in";
   } else if (/insufficient (funds|balance)|balance is too low|gas.*(insufficient|low)/i.test(msg)) {
     code = "insufficient";
     reason = "insufficient_balance";

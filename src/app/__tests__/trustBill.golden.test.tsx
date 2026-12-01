@@ -35,8 +35,10 @@ describe("trust: bill page receipts [t_5ee70001]", () => {
     expect(screen).toMatch(/USDC settled — paid out in full/);
     expect(screen).toMatch(/settled_units/);
   });
-  it("blocked actions render slate, never the rose invitation", () => {
-    expect(screen).toMatch(/blocked\s*\?\s*'bg-neutral-800/);
-    expect(screen).toMatch(/data-cta=\{blocked \? undefined : true\}/);
+  it("blocked or logged-out-money actions render slate, never the rose invitation", () => {
+    // [t_9c0a71ee] pin follows the W3 source shape: locked === signedOut && money.
+    // Spirit unchanged: a button that cannot honestly be tapped never glows rose.
+    expect(screen).toMatch(/blocked \|\| locked\s*\n?\s*\?\s*'bg-neutral-800/);
+    expect(screen).toMatch(/data-cta=\{blocked \|\| locked \? undefined : true\}/);
   });
 });
