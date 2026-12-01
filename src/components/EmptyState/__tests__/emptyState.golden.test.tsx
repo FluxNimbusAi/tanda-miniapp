@@ -9,7 +9,7 @@
 //  G4b funnel rule: zero github.com hrefs anywhere in the empty state (§4e)
 import { afterEach, describe, expect, it } from 'vitest';
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup,  render, screen } from '@testing-library/react';
 
 import { EmptyState } from '@/components/EmptyState';
 import { EMPTY_STATE_COPY, FORBIDDEN_STRINGS } from '@/lib/emptyState';
@@ -23,7 +23,7 @@ function renderState() {
   render(<EmptyState onCreate={onCreate} />);
 }
 
-describe.skip('EmptyState — UX3-#9 spec pins', () => {
+describe('EmptyState — UX3-#9 spec pins', () => {
   it('G1 renders the exact §4b copy', () => {
     renderState();
     expect(screen.getByTestId('empty-state')).toBeInTheDocument();
