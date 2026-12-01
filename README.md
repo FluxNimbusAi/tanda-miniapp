@@ -2,6 +2,8 @@
 
 # TandaBill mini-app
 
+> 🏅 Flagship build, audits, and receipts: **[Swarm Proof of Work](docs/SWARM_PROOF_OF_WORK.md)** — WCAG-measured 360/390 audits, 517-case suite, and the full Kaizen ledger.
+
 The World App front-end for [Tanda](https://github.com/FluxNimbusAi/tanda) — [tandabill.world](https://tandabill.world). Next.js 15 + MiniKit 2.0: verify a seat with World ID, create/fund/confirm/settle bills, and track every claim through the indexer.
 
 ## Demo — bill lifecycle, end-to-end
