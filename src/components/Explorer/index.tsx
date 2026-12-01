@@ -115,6 +115,10 @@ const fmtAge = (sec: number): string => {
   const hrs = Math.round(mins / 60);
   return hrs < 24 ? `${hrs}h ago` : `${Math.round(hrs / 24)}d ago`;
 };
+// t_0d3f52aa (Law 1, time axis): snapshot-sourced row labels state their age
+// bound — a stranger never reads yesterday's snapshot as now. Minute precision.
+const fmtHHMM = (sec: number): string =>
+  new Date(sec * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 // SR-003 precedence (golden contract in src/app/settlements):
 // refunded > executed > fully_confirmed > initiated.
 const deriveStatus = (r: Record<string, unknown>): string => {
@@ -148,6 +152,9 @@ export const LiveExplorer = () => {
   // branch fallback). Rendered as static rows when no live read is available.
   const [seedRows, setSeedRows] = useState<Array<{ bill_id: string; status: string }> | null>(null);
   const [seedSettlements, setSeedSettlements] = useState<SnapshotSettlementRow[] | null>(null);
+  // t_0d3f52aa: snapshot build time (epoch secs; 0 = builder shipped no
+  // parseable generated_at — the bounded tag still renders, just unpinned).
+  const [seedStamp, setSeedStamp] = useState<number | null>(null);
 
   const [retries, setRetries] = useState(0);
   useEffect(() => {
@@ -191,6 +198,8 @@ export const LiveExplorer = () => {
       if (!alive || !snap) return;
       setSeedRows(fifoWindow(billRows(snap)));
       setSeedSettlements(fifoWindow(settlementRows(snap)));
+      const g = Date.parse(snap.generated_at);
+      setSeedStamp(Number.isNaN(g) ? 0 : Math.round(g / 1000));
     });
     return () => {
       alive = false;
@@ -250,6 +259,14 @@ export const LiveExplorer = () => {
             ? "reconnecting…"
             : "offline";
   const data = cached && !status?.indexed ? cached.body : status;
+  // t_0d3f52aa: bound tag for every snapshot-sourced row label (#193 law on the
+  // time axis). Seed rows are cache-sourced BY CONSTRUCTION (cron-walker build).
+  const seedAgeTag =
+    seedStamp === null
+      ? ""
+      : seedStamp === 0
+        ? "≤ cached —"
+        : `≤ cached ${fmtHHMM(seedStamp)}`;
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col gap-6 px-6 py-10">
@@ -435,13 +452,17 @@ export const LiveExplorer = () => {
           </h2>
           <p className="text-xs opacity-60">
             The real on-chain ledger, decoded straight from World Chain Sepolia —
-            statuses normalized to lifecycle states.
+            statuses normalized to lifecycle states; every label is bounded by
+            its ≤ cached tag — never read a snapshot as now.
           </p>
           <ol className="grid gap-1 text-xs">
             {seedRows.slice(-5).map((row) => (
               <li key={row.bill_id} data-bill-row className="rounded-xl border border-[var(--color-surface-2)] bg-[var(--color-surface-2)]/40 p-3"><Link href={`/bills/${row.bill_id}`} className="flex flex-wrap items-center gap-2">
                 <span className="font-mono">{short(row.bill_id)}</span>
               <span data-status-pill className={`rounded-full px-2 py-0.5 text-xs font-semibold ${row.status === "executed" ? "bg-[var(--color-emerald-500)]/15 text-[var(--color-emerald-500)]" : "bg-[var(--color-sky-500)]/15 text-[var(--color-sky-500)]"}`}>{row.status}</span>
+                {seedAgeTag && (
+                  <span data-cache-age className="text-[10px] tabular-nums opacity-60">{seedAgeTag}</span>
+                )}
               </Link></li>
             ))}
           </ol>
@@ -452,6 +473,9 @@ export const LiveExplorer = () => {
                 <li key={s.tx_hash} data-settlement-row className="rounded-xl border border-[var(--color-surface-2)] bg-[var(--color-surface-2)]/40 p-3 flex flex-wrap items-center gap-2 tabular-nums">
                   <span className="font-semibold">Settlement #{i + 1}</span>
                   <span>{fmtUSDC(s.amount_units)} settled</span>
+                  {seedAgeTag && (
+                    <span data-cache-age className="text-[10px] tabular-nums opacity-60">{seedAgeTag}</span>
+                  )}
                   <a href={CONFIG.chains.explorerTxBase + s.tx_hash} target="_blank" rel="noopener noreferrer" className="font-mono text-[var(--color-sky-500)] underline underline-offset-2">{short(s.tx_hash)} on Worldscan</a>
                 </li>
               ))}
