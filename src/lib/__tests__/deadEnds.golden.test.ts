@@ -116,3 +116,41 @@ describe("deadEnds — copy law", () => {
     expect(line).toContain(DEAD_END_COPY.daily_limit.nextAction);
   });
 });
+
+// TRUST-W3 [t_9c0a71ee]: the not-signed-in case must NEVER land on the
+// transaction-failure scare. Stranger law: no money affordance lies about a
+// transaction that never existed.
+describe("deadEnds — not-signed-in honesty [t_9c0a71ee]", () => {
+  it("EIP-1193 4100 unauthorized reads as a calm invitation, not a money failure", () => {
+    const e = Object.assign(new Error("Unauthorized access to requested account"), { code: 4100 });
+    const c = classifySendOpsError(e);
+    expect(c.reason).toBe("not_signed_in");
+    expect(c.code).toBe("provider_4100");
+    expect(c.headline).toBe("You're not signed in yet.");
+    expect(c.headline).not.toMatch(/didn't go through/);
+    expect(c.nextAction).toMatch(/nothing can be charged/i);
+  });
+  it("resource-unavailable (-32002) routes to the invitation copy too", () => {
+    const e = Object.assign(new Error("request already pending"), { code: -32002 });
+    expect(classifySendOpsError(e).reason).toBe("not_signed_in");
+    expect(classifySendOpsError(e).code).toBe("provider_32002");
+  });
+  it("wagmi connector-not-initialized shape lands on the invitation, not 'failed'", () => {
+    const e = Object.assign(new Error("Connector is not initialized"), {});
+    expect(classifySendOpsError(e).reason).toBe("not_signed_in");
+  });
+  it("genuine unknown failures keep the old failed copy", () => {
+    const e = Object.assign(new Error("Internal JSON-RPC error"), { code: -32603 });
+    expect(classifySendOpsError(e).reason).toBe("failed");
+  });
+  it("every taxonomy reason carries headline + next action (record exhaustive)", () => {
+    const reasons: OpsFailReason[] = [
+      "user_reject", "insufficient_balance", "wrong_network", "daily_limit",
+      "contract_not_allowed", "simulation_failed", "not_ready", "not_signed_in", "failed",
+    ];
+    for (const r of reasons) {
+      expect(DEAD_END_COPY[r].headline.length).toBeGreaterThan(10);
+      expect(DEAD_END_COPY[r].nextAction.trim().length).toBeGreaterThan(10);
+    }
+  });
+});

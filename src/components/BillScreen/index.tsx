@@ -59,6 +59,10 @@ type ActionSpec = {
   /** availability derived from the chain oracle; unknown status = enabled,
    *  the CONTRACT is the final gate and reverts narrate honestly. */
   available?: (s: NonNullable<Status>) => boolean;
+  /** W3-T9: money affordance — needs a live session before it may render hot. */
+  money?: boolean;
+  /** Logged-out button label ('Sign in to fund' etc.) — invitation, not failure. */
+  signLabel?: string;
 };
 
 const ACTIONS: ActionSpec[] = [
@@ -68,7 +72,7 @@ const ACTIONS: ActionSpec[] = [
     available: (s) => !s.initiated,
   },
   {
-    id: 'fund', label: 'Fund escrow', verb: 'fundEscrow',
+    id: 'fund', label: 'Fund escrow', verb: 'fundEscrow', money: true, signLabel: 'Sign in to fund',
     hint: 'Money is held by the contract — not the other person — before work starts.',
     amountField: 'fund',
   },
@@ -78,17 +82,17 @@ const ACTIONS: ActionSpec[] = [
     available: (s) => !s.initiated,
   },
   {
-    id: 'confirm', label: 'Confirm settlement', verb: 'confirmSettlement',
+    id: 'confirm', label: 'Confirm settlement', verb: 'confirmSettlement', money: true, signLabel: 'Sign in to confirm',
     hint: 'Say the deal was kept, from your side.', fn: 'confirmSettlement',
     available: (s) => !!s.initiated,
   },
   {
-    id: 'execute', label: 'Execute', verb: 'executeSettlement',
+    id: 'execute', label: 'Execute', verb: 'executeSettlement', money: true, signLabel: 'Sign in to execute',
     hint: 'Once everyone confirms, the money is released.', fn: 'executeSettlement',
     available: (s) => !!s.initiated,
   },
   {
-    id: 'claim', label: 'Claim payout', verb: 'claimSettlement',
+    id: 'claim', label: 'Claim payout', verb: 'claimSettlement', money: true, signLabel: 'Sign in to claim',
     hint: 'Your money comes to you; we track it until it lands.', fn: 'claimSettlement',
     available: (s) => !!s.claimable,
   },
@@ -111,6 +115,9 @@ export function BillScreen({ billId }: { billId: string }) {
   const lastAction = useRef<string | null>(null);
   const session = useSession();
   const myWallet = (session.data?.user as { walletAddress?: string } | undefined)?.walletAddress;
+  // W3-T9: only an EXPLICIT unauthenticated session locks money buttons —
+  // loading/unknown stays optimistic (same law as `available`: unknown = enabled).
+  const signedOut = session.status === 'unauthenticated' && !myWallet;
 
   const fetchStatus = useCallback(() => {
     let cancelled = false;
@@ -247,6 +254,7 @@ export function BillScreen({ billId }: { billId: string }) {
       <section className={`flex flex-col gap-2 ${dead ? 'pointer-events-none opacity-40' : ''}`} data-testid="bill-actions" aria-label="Settlement actions" aria-hidden={dead}>
         {ACTIONS.map((a) => {
           const blocked = status && !dead && a.available ? !a.available(status) : false;
+          const locked = signedOut && !!a.money;
           return (
             <div key={a.id} className="flex flex-col gap-2 rounded-2xl border border-neutral-800 bg-neutral-900 p-4">
               <div className="flex items-center justify-between gap-3">
@@ -254,20 +262,24 @@ export function BillScreen({ billId }: { billId: string }) {
                 <button
                   type="button"
                   data-testid={`action-${a.id}`}
-                  data-cta={blocked ? undefined : true}
-                  disabled={pending !== null || dead || blocked || intent !== null}
+                  data-cta={blocked || locked ? undefined : true}
+                  disabled={pending !== null || dead || blocked || intent !== null || locked}
                   onClick={() => click(a)}
                   className={`rounded-xl px-4 py-2 text-xs font-bold disabled:opacity-40 ${
-                    blocked
+                    blocked || locked
                       ? 'bg-neutral-800 text-neutral-500'
                       : 'bg-rose-500 hover:bg-rose-600 text-[#0a0b10]'
                   }`}
                 >
-                  {pending === a.id ? 'Confirming…' : 'Sign'}
+                  {locked ? a.signLabel : pending === a.id ? 'Confirming…' : 'Sign'}
                 </button>
               </div>
               <p className="text-xs text-neutral-500">
-                {blocked ? 'Not available in this bill state.' : a.hint}
+                locked
+                    ? "You're not signed in yet — open TandaBill in World App to move money. Nothing was sent, and nothing can be charged from this screen."
+                    : blocked
+                      ? 'Not available in this bill state.'
+                      : a.hint
               </p>
               {a.amountField && (
                 <input
