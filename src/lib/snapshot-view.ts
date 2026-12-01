@@ -6,12 +6,19 @@
 // Pure module: no fetch here; routes keep their proxy-first + local sqlite lanes.
 import type { Snapshot } from "./snapshot";
 
+// Seed-status remap (Fix-2 t_f2c0b2e6): the cron-walker seed carries raw
+// "success" for executed bills; the app vocabulary is lifecycle states, so the
+// view layer normalizes on read — never a rewrite of the seed file.
+export function normalizeStatus(status: string): string {
+  return status === "success" ? "executed" : status;
+}
+
 export type ViewRow = { bill_id: string; status: string };
 
 export function billRows(snapshot: Snapshot): Array<ViewRow & { creator: string }> {
   return snapshot.bills.map((b) => ({
     bill_id: b.bill_address.toLowerCase(),
-    status: b.status,
+    status: normalizeStatus(b.status),
     creator: b.creator.toLowerCase(),
   }));
 }
@@ -22,6 +29,27 @@ export function billsForPayee(snapshot: Snapshot, wallet: string): Array<ViewRow
   return snapshot.bills
     .filter((b) => b.legs.some((l) => l.who.toLowerCase() === want))
     .map((b) => ({ bill_id: b.bill_address.toLowerCase(), status: "joined" }));
+}
+
+// Fix-2 (t_f2c0b2e6): settlement rows for the /proofs chain rung — real seed
+// rows only, no fabricated timestamps or statuses. Latest settlement wins per
+// house precedence; amounts stay in units until the UI formats them.
+export type SnapshotSettlementRow = {
+  bill_id: string;
+  settlement_id: number | null;
+  amount_units: number;
+  tx_hash: string;
+  settled_at: number | null;
+};
+
+export function settlementRows(snapshot: Snapshot): Array<SnapshotSettlementRow> {
+  return snapshot.settlements.map((s) => ({
+    bill_id: s.bill_id.toLowerCase(),
+    settlement_id: s.settlement_id ?? null,
+    amount_units: s.amount_units,
+    tx_hash: s.tx_hash,
+    settled_at: s.settled_at ?? null,
+  }));
 }
 // S29E chain-fallback rung for /api/claims (Flux directive 2026-11-30): when the
 // indexer DB is unavailable on the hosted lane, the snapshot carries just enough
@@ -42,7 +70,9 @@ export function claimsForPayee(snapshot: Snapshot, wallet: string): Array<ClaimV
   const want = wallet.toLowerCase();
   const rows: ClaimViewRow[] = [];
   for (const b of snapshot.bills) {
-    if (b.status !== "executed") continue;
+    // Fix-2 (t_f2c0b2e6): honest-math rule reads lifecycle state, so the seed's
+    // raw walker status ("success") must normalize here too — same remap as billRows.
+    if (normalizeStatus(b.status) !== "executed") continue;
     const bill = b.bill_address.toLowerCase();
     const payeeLegs = b.legs.filter(
       (l) => l.what === "payee" && l.who.toLowerCase() === want && l.amount_units !== null && l.amount_units > 0,

@@ -1,7 +1,7 @@
 // S29K golden: snapshot -> route-row mapping + payee legs[] decode. Offline fixture
 // (no network): the live snapshot lane is covered by chain-direct goldens.
 import { describe, expect, it } from "vitest";
-import { billRows, billsForPayee, claimsForPayee } from "../snapshot-view";
+import { billRows, billsForPayee, claimsForPayee, normalizeStatus, settlementRows } from "../snapshot-view";
 import type { Snapshot } from "../snapshot";
 
 const CREATOR = "0x1111111111111111111111111111111111111111";
@@ -34,6 +34,15 @@ const snap: Snapshot = {
 };
 
 describe("snapshot-view (S29K wiring)", () => {
+  it("seed-status remap: raw 'success' normalizes to lifecycle 'executed' on read", () => {
+    // Fix-2 t_f2c0b2e6: the cron-walker seed carries raw "success"; the view
+    // layer normalizes without rewriting the seed file.
+    const rawSeed: Snapshot = { ...snap, bills: [{ ...snap.bills[0], status: "success" }] };
+    expect(normalizeStatus("success")).toBe("executed");
+    expect(billRows(rawSeed)).toEqual([
+      { bill_id: snap.bills[0].bill_address, status: "executed", creator: CREATOR },
+    ]);
+  });
   it("bill_address -> bill_id key rename, lowercased", () => {
     const rows = billRows(snap);
     expect(rows[0].bill_id).toBe("0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb");
@@ -104,5 +113,29 @@ describe("snapshot-view claims rung (S29E)", () => {
   it("non-executed bills never yield claims (honest-math rule)", () => {
     const rows = claimsForPayee(snapClaim, CREATOR);
     expect(rows).toEqual([]);
+  });
+
+  it("settlement rows render real seed fields only (Fix-2 t_f2c0b2e6)", () => {
+    // t_f2c0b2e6 golden #4: settlementRows emits exactly the seed's own fields —
+    // no fabricated ids/timestamps; missing optional fields render as null.
+    const rows = settlementRows(snapClaim);
+    expect(rows).toEqual([
+      {
+        bill_id: "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        settlement_id: null,
+        amount_units: 5000000,
+        tx_hash: "0xcafe",
+        settled_at: null,
+      },
+    ]);
+  });
+
+  it("seed-status remap on the claims fixture too (success -> executed)", () => {
+    const raw = { ...snapClaim, bills: [{ ...snapClaim.bills[0], status: "success" }] };
+    expect(normalizeStatus("success")).toBe("executed");
+    // honest-math rule holds after remap: normalized 'executed' still yields the open slot
+    expect(claimsForPayee(raw, PAYEE)).toEqual([
+      { bill: "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", settlement_id: 1, unclaimed_units: 3000000, settled_at: null },
+    ]);
   });
 });

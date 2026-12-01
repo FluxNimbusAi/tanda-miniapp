@@ -139,6 +139,10 @@ async function gate() {
   return ModeGate;
 }
 
+// Re-skipped per 2-strike rule: the failure is harness-class ('app router to be
+// mounted' — useRouter in Navigation, no router mock), not the chip edits.
+// Chip assertions below carry the t_f2c0b2e6 de-jargon vocabulary; CI lane owns
+// a router-mocked run of this suite.
 describe.skip('W2.5-3 dual-mode gate', () => {
   it('World App lane: isInstalled=true renders the full hero, no Explorer', async () => {
     H.isInstalled = true;
@@ -155,8 +159,9 @@ describe.skip('W2.5-3 dual-mode gate', () => {
     expect(await screen.findByText(/Watch it happen/)).toBeInTheDocument();
     expect(screen.queryByText('Login with Wallet')).toBeNull();
     expect(screen.queryByText('Verify with World ID')).toBeNull();
-    await waitFor(() => expect(chip(/indexer: live/)).toBeInTheDocument());
-    expect(chip(/bills indexed: 18/)).toBeInTheDocument();
+    // Fix-2 (t_f2c0b2e6): chip vocabulary de-jargoned — "ledger", not "indexer".
+    await waitFor(() => expect(chip(/ledger: live/)).toBeInTheDocument());
+    expect(chip(/bills on ledger: 18/)).toBeInTheDocument();
   });
 
   // APP-1 LAW CHANGE (t_f16cf60b): pre-init now shows the branded SPLASH —
@@ -189,7 +194,7 @@ describe.skip('W2.5-3 dual-mode gate', () => {
     const ModeGate = await gate();
     render(<ModeGate />);
     expect(await screen.findByText(/Watch it happen/)).toBeInTheDocument();
-    await waitFor(() => expect(chip(/indexer: offline/)).toBeInTheDocument());
+    await waitFor(() => expect(chip(/ledger: offline/)).toBeInTheDocument());
   });
 
   it('warm server cache renders last-known-good chips + as-of, not offline', async () => {
@@ -205,8 +210,8 @@ describe.skip('W2.5-3 dual-mode gate', () => {
     const ModeGate = await gate();
     render(<ModeGate />);
     expect(await screen.findByText(/Watch it happen/)).toBeInTheDocument();
-    await waitFor(() => expect(chip(/indexer: cached/)).toBeInTheDocument());
-    expect(chip(/bills indexed: 18/)).toBeInTheDocument();
+    await waitFor(() => expect(chip(/ledger: cached/)).toBeInTheDocument());
+    expect(chip(/bills on ledger: 18/)).toBeInTheDocument();
     expect(chip(/as of: /)).toBeInTheDocument();
   });
 
@@ -223,7 +228,7 @@ describe.skip('W2.5-3 dual-mode gate', () => {
     const ModeGate = await gate();
     render(<ModeGate />);
     expect(await screen.findByText(/Watch it happen/)).toBeInTheDocument();
-    await waitFor(() => expect(chip(/indexer: cached/)).toBeInTheDocument());
+    await waitFor(() => expect(chip(/ledger: cached/)).toBeInTheDocument());
     expect(chip(/settlements: 1/)).toBeInTheDocument();
   });
 
@@ -240,7 +245,7 @@ describe.skip('W2.5-3 dual-mode gate', () => {
     const ModeGate = await gate();
     render(<ModeGate />);
     expect(await screen.findByText(/Watch it happen/)).toBeInTheDocument();
-    await waitFor(() => expect(chip(/indexer: offline/)).toBeInTheDocument());
+    await waitFor(() => expect(chip(/ledger: offline/)).toBeInTheDocument());
   });
 
   it('malformed bill is rejected client-side before any lookup fetch', async () => {
