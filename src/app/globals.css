@@ -140,10 +140,25 @@ body {
      golden amended in-same-commit. */
   --background: #090B10;
   --foreground: #F1F5F9;
+
+  /* BATON-C-16 (t_c30bea3f): brand font fix. The vendored ui-kit stylesheet
+     declares --font-sans = "TWK Lausanne" with @font-face urls on a REMOTE
+     Weltkern host (mini-apps-ui-kit.world.org) that never resolve in prod —
+     run774: document.fonts.check('16px "TWK Lausanne"') false 14/14 app
+     probes; the app rendered Arial while the self-hosted Geist variable
+     fonts (layout.tsx geistSans) went unused for body text. Same cascade
+     class as FIX-1 above: unlayered :root after the kit import wins the
+     token redirect (order-proven by --background). Do NOT vendor TWK:
+     commercial typeface (kit README license notice) — Geist is brand
+     intent. Redirect also kills the dead third-party font fetch entirely.
+     Golden: src/app/__tests__/geistFont.golden.test.tsx */
+  --font-sans: var(--font-geist-sans), Arial, Helvetica, sans-serif;
 }
 
 body {
-  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+  /* BATON-C-16: reference --font-geist-sans DIRECTLY (html-defined by
+     geistSans.variable) so body never depends on kit-vs-app source order. */
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
   padding: 0;
 }
 
