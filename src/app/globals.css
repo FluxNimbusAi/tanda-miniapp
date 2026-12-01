@@ -155,6 +155,16 @@ body {
   padding-top: max(env(safe-area-inset-top), 2rem);
 }
 
+/* BATON-C-8 (t_860e8e63): unlayered header belt — vendor/sourced <header>
+   elements (PageLayout band, Explorer card head) must never paint light on
+   the always-dark canvas. Unlayered beats every Tailwind utility (C-5 law),
+   so a stray bg-white upstream cannot re-lighten the TopBar. Golden:
+   src/app/__tests__/c8DarkHeader.golden.test.tsx. */
+header {
+  background-color: transparent;
+  color: var(--foreground);
+}
+
 /* Visible filled buttons (escrow CTA, /bills wallet buttons): ui-kit light
    ghost-button default renders invisible on dark canvas. */
 button:not([data-tap-tight]) {
@@ -162,6 +172,19 @@ button:not([data-tap-tight]) {
   color: var(--foreground);
   border: 1px solid #1F2636;
   padding-inline: 1rem;
+}
+
+/* BATON-C-11 [t_beaadbd4]: the CTA rule above leaked onto the bottom-nav tab
+   buttons — padding-inline 1rem ate 32px of every 80px tab column at 360px
+   viewport, leaving the vendor label span a ~46px floor and clipping
+   "Explorer" to "Explo..." (vision-confirmed @360/@390, run755/756).
+   Tabs are full-column flex-centered items; zero horizontal padding is their
+   correct geometry (vendor ships w-full flex-col items-center, and the label
+   keeps its own truncate + px-1 breathing room). Selector specificity
+   0-1-2 beats the CTA rule's 0-1-1. Scoped to padding only — the
+   bg/foreground bleed on tabs is C-9/C-10 territory, untouched here. */
+nav button:not([data-tap-tight]) {
+  padding-inline: 0;
 }
 
 /* Generous input/button horizontal padding + focus ring. */
