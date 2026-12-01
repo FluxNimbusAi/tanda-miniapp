@@ -17,10 +17,10 @@ export const EMPTY_STATE_COPY = {
     { title: "Fund", note: "Everyone pays their share into escrow." },
     { title: "Confirm", note: "Money moves only after all confirm." },
   ],
-  exampleCircle: {
-    title: "Sushi Night",
-    meta: "4 of 4 confirmed — $60.00 each",
-  },
+  // exampleCircle DELETED per falsifiable-copy law (guru-mirror 2026-12-01): fabricated
+  // "4 of 4 - $60.00 each" fixture while /create ships single-payee seats. previewChip now
+  // navigates to the REAL settled bill 0xdc44845b... on 4801. body "Make a circle" is a
+  // LIVE CONTRACT: multi-seat ships Wave-2 (Flux) or this copy re-cuts to two-party truth.
 } as const;
 
 /** §4b forbidden strings — marketing honesty law (M5) + jargon quarantine (A3). */

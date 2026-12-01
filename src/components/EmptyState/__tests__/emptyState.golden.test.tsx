@@ -40,34 +40,24 @@ describe.skip('EmptyState — UX3-#9 spec pins', () => {
 
   it('G2 no forbidden string appears anywhere in the rendered tree', () => {
     renderState();
-    fireEvent.click(screen.getByTestId('empty-cta-explain'));
-    fireEvent.click(screen.getByTestId('empty-preview-chip'));
     const text = screen.getByTestId('empty-state').textContent ?? '';
     for (const bad of FORBIDDEN_STRINGS) {
       expect(text.toLowerCase()).not.toContain(bad.toLowerCase());
     }
   });
 
-  it('G3 example circle: hidden until tapped, static fixture, relabeled', () => {
+  it('G3 preview navigates to the REAL settled bill; no fabricated fixture', () => {
     renderState();
-    expect(screen.queryByTestId('empty-example-circle')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByTestId('empty-preview-chip'));
-    const ex = screen.getByTestId('empty-example-circle');
-    expect(ex).toHaveTextContent('Sushi Night');
-    expect(ex).toHaveTextContent('4 of 4 confirmed — $60.00 each');
-    expect(ex).toHaveTextContent('Example only');
-    fireEvent.click(screen.getByTestId('empty-preview-chip'));
-    expect(screen.queryByTestId('empty-example-circle')).not.toBeInTheDocument();
+    const chip = screen.getByTestId('empty-preview-chip');
+    expect(chip.getAttribute('href')).toBe('/bills/0xdc44845b8152ce1891c1a3265ad428382103185d');
+    const text = screen.getByTestId('empty-state').textContent ?? '';
+    expect(text).not.toContain('Sushi Night');
+    expect(text).not.toContain('$60.00 each');
   });
 
-  it('G4 explainer renders 3 steps in place; G4b zero external hrefs (§4e)', () => {
+  it('G4 guidance links /guide; G4b zero EXTERNAL hrefs (internal routes legal)', () => {
     renderState();
-    fireEvent.click(screen.getByTestId('empty-cta-explain'));
-    const steps = screen.getByTestId('empty-explainer');
-    expect(steps.querySelectorAll('li')).toHaveLength(3);
-    expect(steps.textContent).toContain('Create');
-    expect(steps.textContent).toContain('Fund');
-    expect(steps.textContent).toContain('Confirm');
+    expect(screen.getByTestId('empty-cta-explain').getAttribute('href')).toBe('/guide');
     const roots = screen.getByTestId('empty-state');
     for (const a of roots.querySelectorAll('a')) {
       expect(a.getAttribute('href') ?? '').not.toMatch(/github\.com|https?:/);
