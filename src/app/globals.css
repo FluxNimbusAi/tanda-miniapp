@@ -94,8 +94,16 @@ body {
    40-41px @360/@390). Button floor raised 40 -> 44 to meet the WCAG 44px
    touch-target minimum. Golden: src/app/__tests__/tapFloor.golden.test.tsx */
 @layer base {
+  /* BATON-6 (t_b6000001, glass catch 2026-12-01): the grabber still rendered
+     on glass at /create despite resize-none existing in source — Law 1:
+     rendered pixels outrank code. Unlayered rule beats every Tailwind utility
+     regardless of specificity (BATON-C-5 cascade law), so the textarea is now
+     locked non-resizable at render, not just by class. */
   input, select, textarea {
     min-height: 44px;
+  }
+  textarea {
+    resize: none;
   }
   button:not([data-tap-tight]) {
     min-height: 44px;
@@ -104,7 +112,7 @@ body {
     min-height: 40px;
     display: inline-flex;
     align-items: center;
-    color: var(--foreground);
+    color: var(--color-sky-500);  /* BATON-6 glass catch (t_b6000001): active-link styling — community/footer links must read clickable, not dead foreground text */
     font-family: Arial, Helvetica, sans-serif;
   }
   /* BATON-C-14 (t_3c773105): Night Ledger foreground inheritance. Tailwind v4
@@ -226,6 +234,13 @@ button:not([data-tap-tight]):not([data-cta]) {
    Golden: navigation.golden.test.tsx C-18 pins. */
 .bottom-nav-tabs button:not([data-tap-tight]):not([data-cta]) {
   padding-inline: 0;
+}
+
+/* BATON-6 (t_b6000001, owner correction 2026-12-01): shell clearance. The
+   fixed bottom nav covers content at scroll-max on phone glass; every page's
+   bottom padding must clear the nav height + safe area in ONE rule. */
+.bottom-nav-tabs {
+  margin-bottom: calc(7rem + env(safe-area-inset-bottom));
 }
 
 /* Generous input/button horizontal padding + focus ring. */
