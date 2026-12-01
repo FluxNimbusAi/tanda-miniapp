@@ -46,7 +46,9 @@ export function settlementRows(snapshot: Snapshot): Array<SnapshotSettlementRow>
   return snapshot.settlements.map((s) => ({
     bill_id: s.bill_id.toLowerCase(),
     settlement_id: s.settlement_id ?? null,
-    amount_units: s.amount_units,
+    // FIX-5: seed settlements carry total_amount, not amount_units — the
+    // em-dash column was a key mismatch, not a null value.
+    amount_units: s.amount_units ?? s.total_amount,
     tx_hash: s.tx_hash,
     settled_at: s.settled_at ?? null,
   }));

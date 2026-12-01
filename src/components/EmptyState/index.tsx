@@ -18,7 +18,7 @@ export function EmptyState({ onCreate }: { onCreate: () => void }) {
 
   return (
     <div
-      className="flex w-full flex-col gap-4 rounded-xl border p-5"
+      className="shield-rim flex w-full flex-col gap-4 rounded-xl border-0 outline-none p-5"
       data-testid="empty-state"
     >
       <h2 className="text-2xl font-bold tracking-tight">{C.headline}</h2>
@@ -35,15 +35,26 @@ export function EmptyState({ onCreate }: { onCreate: () => void }) {
       >
         {C.ctaPrimary}
       </Button>
-      <button
-        type="button"
-        className="self-start text-base text-sky-500 underline-offset-4 hover:underline min-h-[44px] min-w-[44px]"
-        onClick={() => setShowExplainer((v) => !v)}
-        aria-expanded={showExplainer}
-        data-testid="empty-cta-explain"
-      >
-        {C.ctaSecondary}
-      </button>
+      <div className="grid grid-cols-2 items-start gap-3" data-testid="empty-cta-pair">
+        <button
+          type="button"
+          className="justify-self-start text-base text-sky-500 underline-offset-4 hover:underline min-h-[44px] min-w-[44px] whitespace-nowrap"
+          onClick={() => setShowExplainer((v) => !v)}
+          aria-expanded={showExplainer}
+          data-testid="empty-cta-explain"
+        >
+          {C.ctaSecondary}
+        </button>
+        <button
+          type="button"
+          className="justify-self-end rounded-full border px-4 py-2 text-sm text-slate-400 hover:text-sky-500 min-h-[44px]"
+          onClick={() => setShowPreview((v) => !v)}
+          aria-expanded={showPreview}
+          data-testid="empty-preview-chip"
+        >
+          {C.previewChip}
+        </button>
+      </div>
 
       {showExplainer && (
         <ol
@@ -62,15 +73,6 @@ export function EmptyState({ onCreate }: { onCreate: () => void }) {
       )}
 
       {/* 4c: tap-to-load example circle — static fixture, never a fake live tick */}
-      <button
-        type="button"
-        className="self-start rounded-full border px-4 py-2 text-sm text-slate-400 hover:text-sky-500 min-h-[44px]"
-        onClick={() => setShowPreview((v) => !v)}
-        aria-expanded={showPreview}
-        data-testid="empty-preview-chip"
-      >
-        {C.previewChip}
-      </button>
       {showPreview && (
         <div
           className="rounded-lg border p-3"

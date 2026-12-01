@@ -325,7 +325,8 @@ export const LiveExplorer = () => {
         <button
           type="submit"
           disabled={pending}
-          className="rounded-lg bg-black px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+          data-cta
+          className="whitespace-nowrap rounded-lg bg-rose-500 px-4 py-2 text-sm font-semibold text-[#0a0b10] disabled:opacity-40"
         >
           {pending ? "Loading…" : "Find a bill"}
         </button>
@@ -421,9 +422,9 @@ export const LiveExplorer = () => {
           </ol>
           {seedSettlements && (
             <ol className="grid gap-1 text-xs">
-              {seedSettlements.map((s) => (
+              {seedSettlements.map((s, i) => (
                 <li key={s.tx_hash} className="flex flex-wrap gap-2 tabular-nums">
-                  <span>settlement {String(s.settlement_id ?? "—")}</span>
+                  <span>settlement #{i + 1}</span>
                   <span>{fmtUSDC(s.amount_units)}</span>
                   <span className="font-mono">{short(s.tx_hash)}</span>
                 </li>

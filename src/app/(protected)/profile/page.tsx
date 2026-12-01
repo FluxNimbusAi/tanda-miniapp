@@ -1,5 +1,8 @@
 "use client";
 
+import Image from "next/image";
+import { TopBar } from "@worldcoin/mini-apps-ui-kit-react";
+import { ViewPermissions } from "@/components/ViewPermissions";
 import { Page } from "@/components/PageLayout";
 import { UserInfo } from "@/components/UserInfo";
 import { NotificationConsent } from "@/components/NotificationConsent";
@@ -19,7 +22,14 @@ export default function ProfilePage() {
   const session = useSession();
   return (
     <Page>
-      <Page.Main className="grid gap-4 pt-2 px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+      <Page.Header className="p-0">
+        <TopBar title="Profile"
+          startAdornment={
+            <Image src="/brand/navbar-mark.png" alt="TandaBill brand mark" width={24} height={24} unoptimized className="rounded-full" data-testid="navbar-brand-mark" />
+          }
+        />
+      </Page.Header>
+      <Page.Main className="flex flex-col gap-4 px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         <h1 className="text-xl font-semibold">Profile</h1>
         {session.status === "authenticated" ? (
           <UserInfo />
@@ -43,7 +53,7 @@ export default function ProfilePage() {
                 <AuthButton />
                 <Link
                   href="/proofs"
-                  className="text-sm text-amber-400 underline-offset-4"
+                  className="text-sm text-sky-500 underline-offset-4"
                   data-testid="profile-proof-exit"
                 >
                   Just curious? See real settled bills →
@@ -53,6 +63,7 @@ export default function ProfilePage() {
           </div>
         )}
         <NotificationConsent />
+        <ViewPermissions />
       </Page.Main>
     </Page>
   );
