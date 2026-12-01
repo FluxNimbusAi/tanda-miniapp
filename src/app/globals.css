@@ -264,7 +264,7 @@ main {
   padding-bottom: calc(7rem + env(safe-area-inset-bottom));
 }
 
-main[data-b6-scroller][class*="overflow-y-auto"] {
+main[class*="overflow-y-auto"] {
   padding-bottom: calc(7rem + env(safe-area-inset-bottom));
 }
 /* Generous input/button horizontal padding + focus ring. */

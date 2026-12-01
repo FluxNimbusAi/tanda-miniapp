@@ -12,6 +12,7 @@
 // and build/types-B3FhypWE.d.ts (SendTransactionV2Result.userOpHash).
 
 export type OpsFailReason =
+  | "signed_out"
   | "user_reject"
   | "insufficient_balance"
   | "wrong_network"
@@ -63,6 +64,13 @@ export function reasonFromCode(code: string): OpsFailReason {
  * register (repo resilience-trio law), and 'beta/demo/trial' untouched.
  */
 export const DEAD_END_COPY: Record<OpsFailReason, DeadEndCopy> = {
+  // PARENT LAW t_252b233b (frozen 2026-12-01): a money tap before auth is an
+  // INVITATION, never a transaction scare. No hash existed, so no "failed".
+  signed_out: {
+    headline: "Sign in to split — nothing was sent.",
+    nextAction:
+      "Connect your World App wallet, then tap the same action again. No transaction ever started, so there is nothing to undo and nothing was charged.",
+  },
   user_reject: {
     headline: "You cancelled in World App — nothing was sent.",
     nextAction: "Take your time; tap the same action again whenever you're ready.",
@@ -139,6 +147,9 @@ export function classifySendOpsError(err: unknown): ClassifiedOpsError {
   } else if (codeStr === "4902" || /unrecognized chain|chain id|wrong network|switch network/i.test(msg)) {
     code = "provider_4902";
     reason = "wrong_network";
+  } else if (codeStr === "4100" || /unauthorized|wallet is not connected|not connected|no (wallet|provider) connected|connect your wallet|please (connect|sign in)/i.test(msg)) {
+    code = "wallet_signed_out";
+    reason = "signed_out";
   } else if (e?.name === "FallbackRequiredError" || e?.name === "CommandUnavailableError" || /minikit is not|not installed|no bridge|command ?unavailable/i.test(msg)) {
     code = "not_in_worldapp";
     reason = "not_ready";

@@ -116,3 +116,16 @@ describe("deadEnds — copy law", () => {
     expect(line).toContain(DEAD_END_COPY.daily_limit.nextAction);
   });
 });
+
+// PARENT LAW t_252b233b (frozen 2026-12-01): auth-before-money classification.
+it("signed_out is a first-class honest reason: invitation copy, no fake tx semantics", () => {
+  const line = deadEndLine("signed_out");
+  expect(line).toMatch(/Sign in to split/i);
+  expect(line.toLowerCase()).not.toMatch(/didn.t go through|transaction failed|bill state below/);
+});
+it("a logged-out provider error classifies to signed_out, never generic failed", () => {
+  const c = classifySendOpsError({ code: 4100, message: "Unauthorized: wallet not connected" });
+  expect(c.reason).toBe("signed_out");
+  const m = classifySendOpsError(new Error("Please connect your wallet first"));
+  expect(m.reason).toBe("signed_out");
+});
