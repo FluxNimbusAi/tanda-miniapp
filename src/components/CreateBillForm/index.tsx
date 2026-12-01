@@ -93,6 +93,11 @@ export function CreateBillForm() {
   const amountOk = /^\d+(\.\d{1,6})?$/.test(amount) && Number(amount) > 0;
   const ready = !!resolved?.address && amountOk && !inflight;
 
+  // VIRAL SPRINT-1 (owner ruling 2026-12-01): live Split Evenly calculator —
+  // Total ÷ People = Per-seat USDC. Pure display math on the raw string input,
+  // never mutates state, only shows when both sides are valid (>0).
+  const perSeatUsdc = amountOk ? Number(amount) : null;
+
   // rank-14/D6: the invite exists ONLY for a deployed bill — the universal
   // World App link, real bill address baked in, /bills/[id] landing route,
   // deal context riding the path query (KAIZEN-1 wire contract).
@@ -159,6 +164,19 @@ export function CreateBillForm() {
 
       <label className="flex flex-col gap-1 text-sm text-neutral-300">
         Amount (USDC)
+        <div data-testid="create-quick-chips" className="flex flex-wrap gap-2">
+          {[10, 25, 50, 100].map((q) => (
+            <button
+              key={q}
+              type="button"
+              data-testid={`create-quick-${q}`}
+              className="rounded-lg border border-neutral-700 px-3 py-1.5 text-sm text-neutral-200 hover:border-rose-500"
+              onClick={() => setAmount(String(q))}
+            >
+              ${q}
+            </button>
+          ))}
+        </div>
         <input
           data-testid="create-amount"
           inputMode="decimal"
@@ -172,6 +190,11 @@ export function CreateBillForm() {
           empty; you fund this amount in the next step.
         </span>
         {amount && !amountOk && <span data-testid="create-amount-error" className="text-xs text-red-400">Numbers only, up to 6 decimals, greater than zero.</span>}
+        {perSeatUsdc !== null && (
+          <span data-testid="create-split-per-seat" className="text-xs text-neutral-400">
+            Split evenly: ${perSeatUsdc.toFixed(2)} per seat.
+          </span>
+        )}
       </label>
 
       <label className="flex flex-col gap-1 text-sm text-neutral-300">
