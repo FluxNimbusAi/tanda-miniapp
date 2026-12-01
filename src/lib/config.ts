@@ -23,6 +23,10 @@ export const CONFIG = {
     /** Production chain id; ZERO mainnet deploys until Sepolia is
      *  promotion-ready (owner ruling 2026-11-29). */
     mainnetId: 480,
+    /** Explorer tx base for share/dispute receipts (BATON-6, Flux lane key —
+     *  golden pinned same commit; worldscan helper consumes via CONFIG, no
+     *  re-hardcoding per the worldAppLaunch rule). */
+    explorerTxBase: "https://sepolia.worldscan.org/tx/",
   },
   worldId: {
     /** Official World ID Router on testnet (Flux #92-S1 catch, 2026-12-01:
