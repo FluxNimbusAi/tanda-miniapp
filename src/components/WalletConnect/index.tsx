@@ -9,6 +9,7 @@ import { MiniKit } from "@worldcoin/minikit-js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPublicClient, http } from "viem";
 import { OpenInWorldApp } from "@/components/OpenInWorldApp";
+import { walletAuth } from "@/auth/wallet";
 import {
   collectProviders,
   ensureTargetChain,
@@ -111,7 +112,7 @@ export function WalletConnect() {
   // deeplink, and EIP-6963 browser wallets render underneath as a secondary
   // preview. Gate evaluated once per mount; SSR-safe (typeof check).
   if (phase === "idle" || phase === "error") {
-    const inWorldApp = typeof window !== "undefined" && MiniKit.isInstalled();
+    const inWorldApp = typeof window !== "undefined" && ((window as { WorldApp?: unknown }).WorldApp != null || (() => { try { return MiniKit.isInstalled(); } catch { return false; } })());
     return (
       <section data-testid="wallet-connect" className="rounded-2xl border border-neutral-800 bg-neutral-900 p-4">
         <div className="flex items-center justify-between">
@@ -119,6 +120,7 @@ export function WalletConnect() {
           <span data-testid="wallet-chain-chip" className="rounded-full border border-neutral-700 px-2 py-0.5 text-xs text-neutral-400">
             {TARGET_CHAIN.shortName}
           </span>
+          {error ? <span data-testid="wallet-error" className="text-xs text-amber-400">{error}</span> : null}
         </div>
         {inWorldApp ? (
           <button
@@ -127,29 +129,35 @@ export function WalletConnect() {
             data-testid="wallet-minikit-cta"
             className="mt-3 w-full rounded-xl border border-neutral-700 bg-neutral-800 px-4 py-2 text-sm font-medium text-neutral-100"
             onClick={() => {
-              void MiniKit.walletAuth({ message: "Connect to TandaBill", nonce: crypto.randomUUID() })
-                .then((r) => setPhase(r.success ? "connected" : "error"));
+              void (async () => {
+                try {
+                  await walletAuth();
+                  setPhase("connected");
+                } catch {
+                  setPhase("error");
+                }
+              })();
             }}
           >
             Connect World Wallet
           </button>
         ) : (
           <>
-            <OpenInWorldApp />
+            <OpenInWorldApp path="/home" testId="wallet-open-in-wa" className="mt-3 w-full rounded-xl px-4 py-2 text-sm font-semibold min-h-[44px]" />
             <div className="mt-3 border-t border-neutral-800 pt-3" data-testid="eip6963-preview">
               <span className="text-xs text-neutral-400">Browser wallets (secondary)</span>
               {providers.length > 0 ? (
                 <ul className="mt-2 grid gap-1">
                   {providers.map((prov) => (
-                    <li key={prov.id}>
-                      <button type="button" data-testid="eip6963-provider" className="text-sm text-[#56CCF2]" onClick={() => void onProvider(prov)}>
+                    <li key={prov.rdns}>
+                      <button type="button" data-testid={`wallet-provider-${prov.rdns.replace(/\./g, "-")}`} className="text-sm text-[#56CCF2]" onClick={() => void onProvider(prov)}>
                         {prov.name}
                       </button>
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="mt-1 text-xs text-neutral-500">No EIP-6963 providers announced yet.</p>
+                <p className="mt-1 text-xs text-neutral-500" data-testid="wallet-connect-none">No EIP-6963 providers announced yet.</p>
               )}
             </div>
           </>
