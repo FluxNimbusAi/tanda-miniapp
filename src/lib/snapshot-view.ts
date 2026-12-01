@@ -24,11 +24,27 @@ export function billRows(snapshot: Snapshot): Array<ViewRow & { creator: string 
 }
 
 // Payee decode: legs[] is the only place a payee appears on the snapshot lane.
+// PROD-RUNG-LADDER (t_77fd2d28): the rung must not stop at seat-join. House
+// lifecycle precedence (settles/route.ts, Explorer ladder) is
+// refunded > executed > fully_confirmed > initiated/joined — a payee leg on a
+// bill with settlement rows surfaces the settlement status, not "joined".
+// View layer only: never a rewrite of the seed file.
 export function billsForPayee(snapshot: Snapshot, wallet: string): Array<ViewRow> {
   const want = wallet.toLowerCase();
   return snapshot.bills
     .filter((b) => b.legs.some((l) => l.who.toLowerCase() === want))
-    .map((b) => ({ bill_id: b.bill_address.toLowerCase(), status: "joined" }));
+    .map((b) => {
+      const billId = b.bill_address.toLowerCase();
+      const settlements = snapshot.settlements.filter(
+        (s) => String(s.bill_id ?? "").toLowerCase() === billId,
+      );
+      // No settlement rows: the seat-join rung stands (granted-but-unsettled).
+      if (settlements.length === 0) return { bill_id: billId, status: "joined" };
+      let status = normalizeStatus(b.status);
+      if (settlements.some((s) => s.refunded)) status = "refunded";
+      else status = "executed";
+      return { bill_id: billId, status };
+    });
 }
 
 // Fix-2 (t_f2c0b2e6): settlement rows for the /proofs chain rung — real seed
