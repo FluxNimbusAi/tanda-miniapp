@@ -90,6 +90,16 @@ def main():
                      "user_op_hash": None, "tx_hash": lg["transactionHash"], "token": addr(lg["topics"][1]),
                      "seat_count": 0, "created_at": None, "legs": [], "settled_at": None, "settlement_id": None}
 
+    # WALKER INVARIANT (t_c7fd6269): every BillInitialized row materializes a
+    # {who: creator, what: "created"} leg — route.golden.test.ts:42 requires it and a
+    # payee's phone must never see leg-emptiness. topic2 of the init event IS the
+    # creator, so this is chain-derived materialization, never fabrication.
+    # Idempotent; also heals seed rows captured before this leg existed.
+    for b in bills.values():
+        c = b.get("creator") or ""
+        if c and not any(l.get("what") == "created" and l["who"].lower() == c.lower() for l in b.get("legs", [])):
+            b.setdefault("legs", []).insert(0, {"who": c, "what": "created", "amount_units": None})
+
     for ba, b in bills.items():
         if b.get("legs") and ba in {x["bill_address"].lower() for x in seed["bills"]}: continue  # seed rows verbatim
         blk0 = int(next((c["blockNumber"] for c in created if c["address"].lower() == ba), "0x0"), 16) if created else int(seed.get("as_of_block", 0))
