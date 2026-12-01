@@ -13,7 +13,7 @@ export default function ProofsPage() {
       <Page.Header className="p-0">
         <TopBar title="Receipts"
           startAdornment={
-            <Image src="/brand/navbar-mark.png" alt="TandaBill brand mark" width={24} height={24} unoptimized className="rounded-full" data-testid="navbar-brand-mark" />
+            <Image src="/brand/navbar-mark.png" alt="TandaBill brand mark" width={36} height={36} unoptimized className="rounded-full" data-testid="navbar-brand-mark" />
           }
         />
       </Page.Header>
