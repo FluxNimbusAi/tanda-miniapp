@@ -247,10 +247,9 @@ export function BillScreen({ billId }: { billId: string }) {
                 <button
                   type="button"
                   data-testid={`action-${a.id}`}
-                  data-cta
                   disabled={pending !== null || dead || blocked || intent !== null}
                   onClick={() => click(a)}
-                  className="rounded-xl bg-rose-500 hover:bg-rose-600 px-4 py-2 text-xs font-bold text-[#0a0b10] disabled:opacity-40"
+                  className="rounded-xl bg-white px-4 py-2 text-xs font-bold text-black disabled:opacity-40"
                 >
                   {pending === a.id ? 'Confirming…' : 'Sign'}
                 </button>
