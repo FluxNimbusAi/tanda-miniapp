@@ -11,6 +11,10 @@
 export type FeedEvent = {
   event: string;
   block: number | string;
+  // synthetic=true means the direct-RPC path bounded this row by observation
+  // height; the label must say "<= block" so a receipt never fakes an exact
+  // mining block it did not read (trust-bill-page t_5ee70001).
+  synthetic?: boolean;
   seat_id?: number | string | null;
   amount?: string | number | null;
   tx_hash?: string | null;
@@ -34,7 +38,9 @@ export function lifecycleSteps(events: FeedEvent[], seatTotal = 0): LifecycleSte
       key: "funded",
       label: "Escrow funded",
       done: funded.length > 0,
-      detail: funded.length ? `block ${String(funded[0].block)}` : undefined,
+      detail: funded.length
+        ? `${funded[0].synthetic ? "<= block" : "block"} ${String(funded[0].block)}`
+        : undefined,
     },
     {
       key: "confirmed",
@@ -49,7 +55,7 @@ export function lifecycleSteps(events: FeedEvent[], seatTotal = 0): LifecycleSte
       label: "Settlement executed",
       done: executed.length > 0,
       detail: executed.length
-        ? `block ${String(executed[0].block)}`
+        ? `${executed[0].synthetic ? "<= block" : "block"} ${String(executed[0].block)}`
         : undefined,
     },
     {

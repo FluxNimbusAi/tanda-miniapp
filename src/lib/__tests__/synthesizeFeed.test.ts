@@ -20,7 +20,7 @@ describe('synthesizeFeed implied-completion rule (Flux audit item 1 / Xixi 7.4)'
   });
   it('live escrow => funded row carries the balance itself', () => {
     const ev = synthesizeFeed(BigInt(5000), [], 100);
-    expect(ev).toEqual([{ event: 'EscrowFunded', block: 100, amount: '5000' }]);
+    expect(ev).toEqual([{ event: 'EscrowFunded', block: 100, amount: '5000', synthetic: true }]);
   });
   it('zero balance AND zero settlements => nothing synthesized (no faked ticks)', () => {
     expect(synthesizeFeed(BigInt(0), [], 100)).toEqual([]);

@@ -246,6 +246,7 @@ export type ChainFeedEvent = {
   seat_id?: number | null;
   amount?: string | null;
   tx_hash?: string | null;
+  synthetic?: boolean;
 };
 
 export type ChainBill = {
@@ -295,25 +296,36 @@ export function synthesizeFeed(
 ): ChainFeedEvent[] {
   if (escrowBalance <= BigInt(0) && settlements.length === 0) return [];
   const out: ChainFeedEvent[] = [];
+  // TRUST-LANE (t_5ee70001, Nimbus sight 2026-12-01): the direct-RPC path knows
+  // WHAT the state is but not WHEN each event mined — every row here is bounded
+  // by `blk` (the observation height), not timestamped by it. synthetic=true
+  // forces the UI to say "<= block N" instead of printing one identical block
+  // number on every receipt row (the share-link page was doing exactly that).
   out.push({
     event: "EscrowFunded",
     block: blk,
+    synthetic: true,
     amount:
       escrowBalance > BigInt(0)
         ? escrowBalance.toString()
         : (settlements[0]?.total_amount ?? null),
   });
   for (const st of settlements) {
-    out.push({ event: "SettlementInitiated", block: blk, amount: st.total_amount });
+    out.push({ event: "SettlementInitiated", block: blk,
+    synthetic: true, amount: st.total_amount });
     for (const seat of maskBits(BigInt(st.confirmed_mask)))
-      out.push({ event: "SeatConfirmed", block: blk, seat_id: seat });
+      out.push({ event: "SeatConfirmed", block: blk,
+    synthetic: true, seat_id: seat });
     if (st.settled_at > 0)
-      out.push({ event: "SettlementExecuted", block: blk, amount: st.total_amount });
+      out.push({ event: "SettlementExecuted", block: blk,
+    synthetic: true, amount: st.total_amount });
     if (st.claimed_mask != null)
       for (const seat of maskBits(BigInt(st.claimed_mask)))
-        out.push({ event: "SeatPayoutClaimed", block: blk, seat_id: seat });
+        out.push({ event: "SeatPayoutClaimed", block: blk,
+    synthetic: true, seat_id: seat });
     if (st.refunded)
-      out.push({ event: "SettlementRefunded", block: blk, amount: st.total_amount });
+      out.push({ event: "SettlementRefunded", block: blk,
+    synthetic: true, amount: st.total_amount });
   }
   return out;
 }

@@ -44,6 +44,7 @@ type Status = {
   refundable?: boolean;
   claimable?: boolean;
   missing?: boolean;
+  settled_units?: number | string;
 } | null;
 
 type ActionSpec = {
@@ -214,7 +215,13 @@ export function BillScreen({ billId }: { billId: string }) {
           </div>
         )}
         {status?.amount_units != null && (
-          <p className="mt-0.5 text-xs text-neutral-400">{(Number(status.amount_units) / 1e6).toFixed(2)} USDC escrowed</p>
+          <p data-testid="bill-money" className="mt-0.5 text-xs text-neutral-400">
+            {Number(status.amount_units) > 0
+              ? `${(Number(status.amount_units) / 1e6).toFixed(2)} USDC escrowed`
+              : Number(status.settled_units ?? 0) > 0
+                ? `${(Number(status.settled_units) / 1e6).toFixed(2)} USDC settled — paid out in full`
+                : '0.00 USDC escrowed'}
+          </p>
         )}
       </section>
 
@@ -247,10 +254,14 @@ export function BillScreen({ billId }: { billId: string }) {
                 <button
                   type="button"
                   data-testid={`action-${a.id}`}
-                  data-cta
+                  data-cta={blocked ? undefined : true}
                   disabled={pending !== null || dead || blocked || intent !== null}
                   onClick={() => click(a)}
-                  className="rounded-xl bg-rose-500 hover:bg-rose-600 px-4 py-2 text-xs font-bold text-[#0a0b10] disabled:opacity-40"
+                  className={`rounded-xl px-4 py-2 text-xs font-bold disabled:opacity-40 ${
+                    blocked
+                      ? 'bg-neutral-800 text-neutral-500'
+                      : 'bg-rose-500 hover:bg-rose-600 text-[#0a0b10]'
+                  }`}
                 >
                   {pending === a.id ? 'Confirming…' : 'Sign'}
                 </button>
