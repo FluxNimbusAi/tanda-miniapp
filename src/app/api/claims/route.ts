@@ -17,6 +17,7 @@ export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server";
 import { createRequire } from "node:module";
 import path from "node:path";
+import { existsSync } from "node:fs";
 import { claimsForPayee } from "../../../lib/snapshot-view";
 import { loadSnapshot } from "../../../lib/snapshot";
 
@@ -49,10 +50,19 @@ export async function GET(req: NextRequest) {
   // proxy, before the local sqlite attempt — same shape as bills-for via:"chain".
   // When BILL_INDEX_URL is unset on Vercel and no local DB exists, the snapshot
   // answers honestly (indexed:false, via:"chain") instead of "index db unavailable".
-  const snap = await loadSnapshot();
-  if (snap) {
-    const claims = claimsForPayee(snap, address);
-    if (claims.length > 0) { // S29E fast-hit: non-empty snapshot answers first
+  // Local sqlite lane first when the DB EXISTS (dev-lane membership math and
+  // not-built note preserved). Only when no local DB exists — the hosted/Vercel
+  // case — does the snapshot answer honestly, so a runtime error string from a
+  // failed DatabaseSync open can never leak into the payload (t_c0534205).
+  // S29E reconciled (handoff 2026-12-01): ONE snapshot rung serves both
+  // the no-DB hosted path and the dead-proxy catch below — hoisted to
+  // function scope so neither block shadows the other (TS2304 fix).
+  let snap: Awaited<ReturnType<typeof loadSnapshot>> | null = null;
+  const dbExists = (() => { try { return existsSync(DEFAULT_DB); } catch { return false; } })();
+  if (!dbExists) {
+    snap = await loadSnapshot();
+    if (snap) {
+      const claims = claimsForPayee(snap, address);
       return NextResponse.json({
         address,
         claims,
@@ -149,7 +159,7 @@ export async function GET(req: NextRequest) {
     // S29E chain-fallback rung (t_c0534205): the proxy was configured AND is
     // dead, and the local DB is unavailable — decode honestly through the
     // snapshot instead of leaking "index db unavailable" on served prod.
-    if (INDEX_URL && snap) {
+    if (INDEX_URL && (snap ??= await loadSnapshot())) {
       const claims = claimsForPayee(snap, address);
       return NextResponse.json({
         address,
