@@ -429,24 +429,24 @@ export const LiveExplorer = () => {
             statuses normalized to lifecycle states.
           </p>
           <ol className="grid gap-1 text-xs">
-            {seedRows.map((row) => (
-              <li key={row.bill_id} className="flex flex-wrap gap-2"><Link href={`/bills/${row.bill_id}`} className="contents">
+            {seedRows.slice(-5).map((row) => (
+              <li key={row.bill_id} data-bill-row className="rounded-xl border border-[var(--color-surface-2)] bg-[var(--color-surface-2)]/40 p-3"><Link href={`/bills/${row.bill_id}`} className="flex flex-wrap items-center gap-2">
                 <span className="font-mono">{short(row.bill_id)}</span>
-                <span className={`font-semibold ${row.status === "executed" ? "text-[#22C55E]" : ""}`}>{row.status}</span>
+              <span data-status-pill className={`rounded-full px-2 py-0.5 text-xs font-semibold ${row.status === "executed" ? "bg-[var(--color-emerald-500)]/15 text-[var(--color-emerald-500)]" : "bg-[var(--color-sky-500)]/15 text-[var(--color-sky-500)]"}`}>{row.status}</span>
               </Link></li>
             ))}
           </ol>
-          {seedSettlements && (
-            <ol className="grid gap-1 text-xs">
-              {seedSettlements.map((s, i) => (
-                <li key={s.tx_hash} className="flex flex-wrap gap-2 tabular-nums">
-                  <span>settlement #{i + 1}</span>
-                  <span>{fmtUSDC(s.amount_units)}</span>
-                  {/* BATON-6 (t_b6000001): tx anchor through CONFIG.chains.explorerTxBase — one tap from the public chain record. */}
-                  <a href={`${CONFIG.chains.explorerTxBase}${s.tx_hash}`} target="_blank" rel="noreferrer" className="font-mono text-sky-500 hover:underline">{short(s.tx_hash)}</a>
+          {seedSettlements && (<>
+            <p className="text-xs opacity-60">Showing the latest 5 — the full trail lives on Worldscan.</p>
+              <ol className="grid gap-1 text-xs">
+              {seedSettlements.slice(-5).map((s, i) => (
+                <li key={s.tx_hash} data-settlement-row className="rounded-xl border border-[var(--color-surface-2)] bg-[var(--color-surface-2)]/40 p-3 flex flex-wrap items-center gap-2 tabular-nums">
+                  <span className="font-semibold">Settlement #{i + 1}</span>
+                  <span>{fmtUSDC(s.amount_units)} USDC settled</span>
+                  <a href={CONFIG.chains.explorerTxBase + s.tx_hash} target="_blank" rel="noopener noreferrer" className="font-mono text-[var(--color-sky-500)] underline underline-offset-2">{short(s.tx_hash)} on Worldscan</a>
                 </li>
               ))}
-            </ol>
+            </ol></>
           )}
         </section>
       )}
