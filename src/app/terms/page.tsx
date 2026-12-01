@@ -12,7 +12,7 @@ export default function Terms() {
   return (
     <main className="mx-auto flex max-w-2xl flex-col gap-5 px-6 py-10 text-sm leading-relaxed">
       <h1 className="text-xl font-semibold">Terms</h1>
-      <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#3ec8ff]">
+      <p className="text-xs font-bold uppercase tracking-[0.2em] text-sky-500">
         TandaBill is a production app deployed on World Chain testnet (chain
         4801) with mainnet GA planned; testnet transactions carry no real
         funds.
@@ -47,7 +47,7 @@ export default function Terms() {
         <p className="opacity-90">
           Support and data requests:{" "}
           <a
-            className="text-[#3ec8ff] underline"
+            className="text-sky-500 underline"
             href="mailto:tandabill-support@agentmail.to"
           >
             tandabill-support@agentmail.to
@@ -56,10 +56,10 @@ export default function Terms() {
         </p>
       </section>
       <div className="flex gap-4">
-        <Link href="/privacy" className="text-[#3ec8ff] underline">
+        <Link href="/privacy" className="text-sky-500 underline">
           Privacy
         </Link>
-        <Link href="/" className="text-[#3ec8ff] underline">
+        <Link href="/" className="text-sky-500 underline">
           Back to Tanda
         </Link>
       </div>

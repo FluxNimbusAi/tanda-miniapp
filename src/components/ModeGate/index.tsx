@@ -21,7 +21,7 @@ export const ModeGate = () => {
       <Page>
         <Page.Main className="flex flex-col items-center justify-center gap-3 px-6 text-center">
           <p
-            className="text-xs font-bold uppercase tracking-[0.2em] text-[#3ec8ff]"
+            className="text-xs font-bold uppercase tracking-[0.2em] text-sky-500"
             data-testid="app-splash-kicker"
           >
             TandaBill
@@ -39,7 +39,7 @@ export const ModeGate = () => {
       <Page>
         <Page.Main className="flex flex-col items-center justify-center gap-8 px-6 text-center">
           <div className="grid gap-2">
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#3ec8ff]">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-sky-500">
               TandaBill
             </p>
             <h1

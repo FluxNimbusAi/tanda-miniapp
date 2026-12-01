@@ -43,10 +43,10 @@ export const ConfirmPreview = ({
     <section
       aria-labelledby="confirm-preview-heading"
       data-testid="confirm-preview"
-      className="grid gap-3 rounded-[14px] border-l-[3px] border-l-[#3ec8ff] bg-[#171a25] p-4 text-[#e8eaf2]"
+      className="grid gap-3 rounded-[14px] border-l-[3px] border-l-[#56CCF2] bg-[#171a25] p-4 text-[#e8eaf2]"
       style={{
         border: "1px solid rgba(255,255,255,.06)",
-        borderLeft: "3px solid #3ec8ff",
+        borderLeft: "3px solid #56CCF2",
       }}
     >
       <p
@@ -58,7 +58,7 @@ export const ConfirmPreview = ({
       <p className="text-base font-semibold">{verb}</p>
       {summary.amount !== undefined && (
         <p
-          className="text-lg font-extrabold text-[#3ec8ff]"
+          className="text-lg font-extrabold text-sky-500"
           style={{ fontVariantNumeric: "tabular-nums" }}
         >
           {summary.amount} USDC
@@ -72,7 +72,7 @@ export const ConfirmPreview = ({
           type="button"
           data-testid="confirm-sign"
           onClick={onConfirm}
-          className="rounded-[14px] bg-[#ff3e7f] px-5 py-2.5 text-sm font-bold text-[#0a0b10]"
+          className="rounded-[14px] bg-rose-500 px-5 py-2.5 text-sm font-bold text-[#0a0b10]"
         >
           Confirm &amp; sign
         </button>

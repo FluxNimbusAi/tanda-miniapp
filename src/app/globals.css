@@ -4,12 +4,14 @@
   /* Night Ledger always-dark invariant [t_1bb63dcb]: tokens pinned
      from design/design.css --bg/--text. Dark is a product conviction,
      not an OS preference. */
-  --background: #0a0b10;
-  --foreground: #e8eaf2;
+  --background: #090B10;
+  --foreground: #F1F5F9;
   /* dp2 (#89): card surface + hairline lifted verbatim from design/design.css
      (--surface #12141d, border rgba(255,255,255,.07)). BillsDashboard rows off
      raw neutral-800/900 onto these. */
-  --surface: #12141d;
+  --surface: #111520;
+  --surface-2: #171C2B;
+  --surface-3: #1F2636;
   --line: rgba(255, 255, 255, 0.07);
 }
 
@@ -44,9 +46,9 @@
   --color-slate-400: #a7adc0;
   --color-slate-500: #8b90a3;
   --color-slate-600: #6f7589;
-  --color-sky-500: #3ec8ff;
+  --color-sky-500: #56CCF2;
   --color-sky-600: #1fa9e0;
-  --color-blue-500: #3ec8ff;
+  --color-blue-500: #56CCF2;
   --color-blue-600: #1fa9e0;
   --color-emerald-400: #5eead4;
   --color-emerald-500: #2dd4bf;
@@ -56,10 +58,12 @@
   --color-amber-500: #fbbf24;
   --color-amber-600: #d9a514;
   --color-amber-700: #b98a12;
-  --color-rose-500: #ff3e7f;
-  --color-rose-600: #e02e6b;
-  --color-red-500: #ff3e7f;
-  --color-red-600: #e02e6b;
+  --color-rose-500: #FF3B9A;  /* Baton C: neon pink = primary CTA + active nav accent */
+  --color-rose-600: #E02E6B;
+  --color-red-500: #FF3B9A;
+  --color-red-600: #E02E6B;
+  --color-sky-500: #56CCF2;  /* Baton C: baby blue = chain badges, chips, links, focus rings, progress steps */
+  --color-blue-500: #56CCF2;
 }
 
 @theme inline {
@@ -119,8 +123,10 @@ body {
    #090B10 palette family ships as ONE Baton C commit). Canvas stays; text,
    buttons, inputs, active tab get crisp dark-mode rendering. */
 :root {
-  --background: #0a0b10;
-  --foreground: #e8eaf2;
+  /* Baton C-Polish (t_ba7c0390): canvas moves to the pinned #090B10 family;
+     golden amended in-same-commit. */
+  --background: #090B10;
+  --foreground: #F1F5F9;
 }
 
 body {
@@ -128,12 +134,33 @@ body {
   padding: 0;
 }
 
+/* Baton C-Polish (t_ba7c0390): hero/active-escrow shield rim — 1px gradient
+   stroke baby blue -> neon pink, hero card only. */
+.shield-rim {
+  border: 1px solid transparent;
+  background-image: linear-gradient(#111520, #111520),
+    linear-gradient(135deg, #56CCF2, #FF3B9A);
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+}
+
+/* All USDC figures render tabular-nums globally (money columns must align). */
+.money, .usdc-figure {
+  font-variant-numeric: tabular-nums;
+}
+
+/* TopBar clearance for World App native controls (in-app webview chrome sits
+   over the page top; content must not collide). */
+.topbar-clearance {
+  padding-top: max(env(safe-area-inset-top), 2rem);
+}
+
 /* Visible filled buttons (escrow CTA, /bills wallet buttons): ui-kit light
    ghost-button default renders invisible on dark canvas. */
 button:not([data-tap-tight]) {
-  background: #171c2b;
+  background: #171C2B;
   color: var(--foreground);
-  border: 1px solid #1f2636;
+  border: 1px solid #1F2636;
   padding-inline: 1rem;
 }
 

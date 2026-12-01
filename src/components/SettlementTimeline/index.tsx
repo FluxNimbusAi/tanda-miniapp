@@ -81,7 +81,7 @@ export const SettlementTimeline = ({ bill }: { bill: string }) => {
             <span
               aria-hidden
               className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${
-                s.done ? "bg-[#3ec8ff]" : "bg-[#232834]"
+                s.done ? "bg-[#56CCF2]" : "bg-[#232834]"
               }`}
             />
             <span
@@ -114,7 +114,7 @@ export const SettlementTimeline = ({ bill }: { bill: string }) => {
           <span
             data-testid="timeline-cta-chevron"
             aria-hidden
-            className="text-sm font-semibold text-[#3ec8ff]"
+            className="text-sm font-semibold text-sky-500"
           >
             ›
           </span>

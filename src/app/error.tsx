@@ -23,7 +23,7 @@ export default function RouteError({
       role="alert"
       data-testid="route-error"
     >
-      <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#3ec8ff]">
+      <p className="text-xs font-bold uppercase tracking-[0.2em] text-sky-500">
         Tanda
       </p>
       <h1 className="text-xl font-semibold">This part of the app hit a snag</h1>
@@ -34,7 +34,7 @@ export default function RouteError({
       <button
         type="button"
         onClick={reset}
-        className="rounded-full bg-[#3ec8ff] px-5 py-2 text-sm font-semibold text-black"
+        className="rounded-full bg-[#56CCF2] px-5 py-2 text-sm font-semibold text-black"
       >
         Try again
       </button>
