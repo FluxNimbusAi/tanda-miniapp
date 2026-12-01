@@ -24,6 +24,9 @@ describe("explorer cards [t_e5c00001]", () => {
     expect(pg).toMatch(/sticky bottom-0/);
     expect(pg).not.toMatch(/mb-20/);
   });
+  it("rows scroll fully clear the sticky CTA band (spacer reserved)", () => {
+    expect(pg).toMatch(/h-16 shrink-0" \/>\s*<div className="sticky bottom-0/);
+  });
   it("desktop scrollbar chrome is dead on the scroller", () => {
     expect(css).toMatch(/scrollbar-width:\s*none/);
     expect(css).toMatch(/::-webkit-scrollbar\s*\{\s*display:\s*none/);
