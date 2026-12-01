@@ -102,9 +102,6 @@ body {
   input, select, textarea {
     min-height: 44px;
   }
-  textarea {
-    resize: none;
-  }
   button:not([data-tap-tight]) {
     min-height: 44px;
   }
@@ -128,6 +125,10 @@ body {
   main {
     color: var(--foreground);
   }
+
+textarea {
+  resize: none;
+}
 }
 
 /* APP-1 World mini-app shell law: no scroll bounce (docs app-guidelines),
