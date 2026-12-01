@@ -40,6 +40,9 @@ const Main = (props: { children: ReactNode; className?: string }) => {
     <main
       className={twMerge(
         clsx("grow overflow-y-auto p-6 pt-3", props.className),
+        "pb-[calc(7rem+env(safe-area-inset-bottom))]",
+      )}
+      data-b6-scroller="",
       )}
     >
       {props.children}
