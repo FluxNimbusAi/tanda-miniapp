@@ -275,11 +275,11 @@ export function BillScreen({ billId }: { billId: string }) {
                 </button>
               </div>
               <p className="text-xs text-neutral-500">
-                locked
+                {locked
                     ? "&quot;You&apos;re not signed in yet — open TandaBill in World App to move money. Nothing was sent, and nothing can be charged from this screen.&quot;"
                     : blocked
                       ? 'Not available in this bill state.'
-                      : a.hint
+                      : a.hint}
               </p>
               {a.amountField && (
                 <input
