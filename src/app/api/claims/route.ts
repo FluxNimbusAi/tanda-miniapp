@@ -17,6 +17,7 @@ export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server";
 import { createRequire } from "node:module";
 import path from "node:path";
+import { existsSync } from "node:fs";
 import { claimsForPayee } from "../../../lib/snapshot-view";
 import { loadSnapshot } from "../../../lib/snapshot";
 
@@ -49,10 +50,15 @@ export async function GET(req: NextRequest) {
   // proxy, before the local sqlite attempt — same shape as bills-for via:"chain".
   // When BILL_INDEX_URL is unset on Vercel and no local DB exists, the snapshot
   // answers honestly (indexed:false, via:"chain") instead of "index db unavailable".
-  const snap = await loadSnapshot();
-  if (snap) {
-    const claims = claimsForPayee(snap, address);
-    if (claims.length > 0) { // S29E fast-hit: non-empty snapshot answers first
+  // Local sqlite lane first when the DB EXISTS (dev-lane membership math and
+  // not-built note preserved). Only when no local DB exists — the hosted/Vercel
+  // case — does the snapshot answer honestly, so a runtime error string from a
+  // failed DatabaseSync open can never leak into the payload (t_c0534205).
+  const dbExists = (() => { try { return existsSync(DEFAULT_DB); } catch { return false; } })();
+  if (!dbExists) {
+    const snap = await loadSnapshot();
+    if (snap) {
+      const claims = claimsForPayee(snap, address);
       return NextResponse.json({
         address,
         claims,
