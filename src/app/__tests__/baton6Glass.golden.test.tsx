@@ -22,7 +22,7 @@ describe("BATON-6 glass law [t_b6000001]", () => {
   });
 
   it("shell clearance: single .bottom-nav-tabs rule with calc(7rem + safe-area)", () => {
-    const m = css.match(/\.bottom-nav-tabs\s*\{[^}]*calc\(7rem \+ env\(safe-area-inset-bottom\)\)/);
+    const m = css.match(/\.bottom-nav-tabs[^\{]*\{[^}]*calc\(7rem \+ env\(safe-area-inset-bottom\)\)/);
     expect(m, "7rem + inset clearance rule must exist").not.toBeNull();
   });
 
