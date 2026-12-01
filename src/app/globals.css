@@ -10,7 +10,8 @@
      (--surface #12141d, border rgba(255,255,255,.07)). BillsDashboard rows off
      raw neutral-800/900 onto these. */
   --surface: #111520;
-  --surface-2: #171C2B;
+  --color-surface-2: #171C2B; /* FIX-5: expose surface-2 as a Tailwind color token (bg-surface-2) */
+--surface-2: #171C2B;
   --surface-3: #1F2636;
   --line: rgba(255, 255, 255, 0.07);
 }

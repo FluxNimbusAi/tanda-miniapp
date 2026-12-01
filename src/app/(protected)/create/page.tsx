@@ -16,6 +16,14 @@ export default function CreatePage() {
         />
       </Page.Header>
       <Page.Main className="flex flex-col gap-4 mb-20 px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] overscroll-none" data-testid="tab-create">
+        <div className="flex items-center gap-2">
+          <span
+            data-testid="create-chain-badge"
+            className="shrink-0 rounded-full border border-sky-500/50 px-2 py-0.5 text-[11px] font-medium text-sky-500"
+          >
+            USDC · Sepolia
+          </span>
+        </div>
         <p className="text-sm text-slate-400" data-testid="create-explainer">
           Creates the escrow contract; you fund it in the next step —
           nobody can ghost the payout.

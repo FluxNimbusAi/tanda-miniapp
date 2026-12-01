@@ -165,7 +165,7 @@ export function CreateBillForm() {
           value={amount}
           onChange={(e) => setAmount(e.target.value.trim())}
           placeholder="25.00"
-          className="rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-3 text-sm text-neutral-100"
+          className="resize-none rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-3 text-sm text-neutral-100"
         />
         <span data-testid="create-amount-note" className="text-xs text-neutral-500">
           USDC on World Chain Sepolia — up to 6 decimals. The bill is created
@@ -219,7 +219,7 @@ export function CreateBillForm() {
         data-cta
         disabled={!ready}
         onClick={() => void submit()}
-        className="rounded-xl bg-rose-500 hover:bg-rose-600 px-4 py-3 text-sm font-bold text-[#0a0b10] disabled:opacity-40"
+        className="rounded-xl bg-rose-500 hover:bg-rose-600 px-4 py-3 text-sm font-bold text-[#0a0b10] disabled:bg-surface-2 disabled:text-slate-500 disabled:opacity-100"
       >
         {inflight ? 'Escrowing…' : created ? 'Bill created — open it' : 'Create bill & escrow'}
       </button>

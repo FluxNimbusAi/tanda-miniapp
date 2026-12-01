@@ -30,7 +30,7 @@ export interface Snapshot {
     created_at: string;
     legs: Array<{ who: string; what: string; amount_units: number | null }>;
   }>;
-  settlements: Array<{ tx_hash: string; bill_id: string; payer: string; amount_units: number; settlement_id?: number; block?: number; settled_at?: number; confirmed_at?: string }>;
+  settlements: Array<{ tx_hash: string; bill_id: string; payer: string; amount_units: number; settlement_id?: number; block?: number; settled_at?: number; confirmed_at?: string; total_amount?: number; claimed_amount?: number; claimed_count?: number; refunded?: boolean; initiated_block?: number; fully_confirmed_at?: number; user_op_hash?: string }>;
   seat_grants: Array<{ tx_hash: string; bill_id: string; grantee: string }>;
 }
 
