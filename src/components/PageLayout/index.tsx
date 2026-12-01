@@ -18,7 +18,15 @@ const Header = (props: { children: ReactNode; className?: string }) => {
   return (
     <header
       className={twMerge(
-        "bg-white flex flex-col justify-center px-6 pt-6 pb-3 z-10",
+        /* BATON-C-8 (t_860e8e63): band was vendor `bg-white` + inherited
+           black text — full-width white stripe over the Night Ledger canvas
+           on all 6 Page.Header routes (run755/756 CDP: rgb(255,255,255), h=72).
+           Dark trio: bg-transparent (canvas shows through), text-foreground
+           (--foreground #F1F5F9), topbar-clearance (the C-Polish class that
+           shipped with zero DOM consumers — this is its wiring point).
+           NOTE: census strips block comments only — keep light literals
+           quoted inside THIS style, never // line comments. */
+        "bg-transparent text-foreground topbar-clearance flex flex-col justify-center px-6 pt-6 pb-3 z-10",
         clsx(props.className),
       )}
     >
