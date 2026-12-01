@@ -20,9 +20,12 @@
    rhythm used in SettlementTimeline/EmptyState goldens; names > numbers so a
    later pass retunes one block, not every component. */
 @theme {
-  /* BATON-C-7 (t_21597b1f): phone-narrow tier — 360px Galaxy-class fits under
-     375, iPhone 12+ (390/414) sits above it. Enables xs: / max-xs: variants. */
-  --breakpoint-xs: 375px;
+  /* BATON-C-12 (t_682ce7c7) supersedes the C-7 xs tier (375px): the vendor
+     TopBar row (px-6 + 2×gap-10 + 40px mark + ~163px chip) still squeezed the
+     flex-1 title to 43px at 390 (sw 46 > cw 43). Phone-narrow relief now runs
+     below 420px — the whole 360–414 defect band — and >=420 fits the untouched
+     vendor geometry (~20px slack at 414+). Enables phone: / max-phone: variants. */
+  --breakpoint-phone: 420px;
   --text-micro: 0.7rem;
   --text-micro--line-height: 1rem;
   --text-label: 0.78rem;
