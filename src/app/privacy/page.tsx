@@ -14,7 +14,7 @@ export default function Privacy() {
   return (
     <main className="mx-auto flex max-w-2xl flex-col gap-5 px-6 py-10 text-sm leading-relaxed">
       <h1 className="text-xl font-semibold">Privacy</h1>
-      <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#3ec8ff]">
+      <p className="text-xs font-bold uppercase tracking-[0.2em] text-sky-500">
         TandaBill runs on World Chain testnet (4801); mainnet GA is planned.
         Testnet transactions carry no real funds.
       </p>
@@ -52,7 +52,7 @@ export default function Privacy() {
           (read-only views) can be purged for your address on request. Email
           {" "}
           <a
-            className="text-[#3ec8ff] underline"
+            className="text-sky-500 underline"
             href="mailto:tandabill-support@agentmail.to"
           >
             tandabill-support@agentmail.to
@@ -60,7 +60,7 @@ export default function Privacy() {
           with your address and we will confirm removal.
         </p>
       </section>
-      <Link href="/" className="text-[#3ec8ff] underline">
+      <Link href="/" className="text-sky-500 underline">
         Back to Tanda
       </Link>
     </main>

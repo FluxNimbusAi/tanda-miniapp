@@ -2,7 +2,7 @@
 
 // BS-4.1 / UX3-#9 — Empty state that pulls to first value (example circle).
 // Spec: UX3_SPEC_BS23_20261124.md (§4a-4e). Tokens: DESIGN-F @theme law —
-// rose/red = action pink #ff3e7f, sky/blue = accent #3ec8ff, slate-400 = muted;
+// rose/red = action pink #ff3e7f, sky/blue = accent #56CCF2, slate-400 = muted;
 // NO raw hex outside @theme. Copy single-sourced from lib/emptyState.
 import { useState } from "react";
 

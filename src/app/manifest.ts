@@ -12,7 +12,7 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/",
     display: "standalone",
     background_color: "#0a0e14",
-    theme_color: "#3ec8ff",
+    theme_color: "#56CCF2",
     // BATON-B brand integration: pwa tiles generated from the owner source set
     // (tight-crop mark on dark field #0a0e14 with cyan frame). Receipts in
     // proofs/batonB-brand.sha256.

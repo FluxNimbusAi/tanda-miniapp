@@ -142,8 +142,8 @@ export const ClaimSweep = () => {
     <section
       aria-labelledby="claim-sweep-heading"
       data-testid="claim-sweep"
-      className="w-full max-w-md grid gap-3 rounded-[14px] border-l-[3px] border-l-[#3ec8ff] bg-[#171a25] p-4 text-[#e8eaf2]"
-      style={{ border: "1px solid rgba(255,255,255,.06)", borderLeft: "3px solid #3ec8ff" }}
+      className="w-full max-w-md grid gap-3 rounded-[14px] border-l-[3px] border-l-[#56CCF2] bg-[#171a25] p-4 text-[#e8eaf2]"
+      style={{ border: "1px solid rgba(255,255,255,.06)", borderLeft: "3px solid #56CCF2" }}
     >
       <p
         id="claim-sweep-heading"
@@ -163,7 +163,7 @@ export const ClaimSweep = () => {
                 onChange={() => setSelected((s) => toggleBillSelection(s, g.key))}
               />
               <span className="break-all">{short(g.bill)}</span>
-              <span className="ml-auto font-bold text-[#3ec8ff]" style={{ fontVariantNumeric: "tabular-nums" }}>
+              <span className="ml-auto font-bold text-sky-500" style={{ fontVariantNumeric: "tabular-nums" }}>
                 {formatUSDC(g.poolUnits)} USDC
               </span>
               <span className="text-xs opacity-60">
@@ -179,7 +179,7 @@ export const ClaimSweep = () => {
         data-testid="claim-sweep-cta"
         onClick={onSweep}
         disabled={busy || pool <= BigInt(0)}
-        className="rounded-[14px] bg-[#ff3e7f] px-5 py-2.5 text-sm font-bold text-[#0a0b10] disabled:opacity-40"
+        className="rounded-[14px] bg-rose-500 px-5 py-2.5 text-sm font-bold text-[#0a0b10] disabled:opacity-40"
       >
         {sweepCtaCopy(selected.length ? groups.filter((g) => selected.includes(g.key)).length : 0, pool)}
       </button>

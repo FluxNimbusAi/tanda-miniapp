@@ -102,7 +102,7 @@ export default async function BillProfile({
       <Page.Main className="flex flex-col items-center justify-start gap-4 mb-16">
         <div className="grid w-full max-w-xl gap-4" data-testid="bill-profile">
           <header className="flex flex-col gap-2">
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#3ec8ff]">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-sky-500">
               Tanda
             </p>
             <h1 className="text-xl font-semibold">
@@ -160,7 +160,7 @@ export default async function BillProfile({
           <Link
             href={ctx.redirect ?? "/"}
             data-testid="open-tandabill"
-            className="text-sm text-[#3ec8ff] underline"
+            className="text-sm text-sky-500 underline"
           >
             Open in app
           </Link>

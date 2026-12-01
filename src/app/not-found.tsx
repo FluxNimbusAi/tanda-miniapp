@@ -7,7 +7,7 @@ export default function NotFound() {
       className="flex min-h-[60vh] flex-col items-center justify-center gap-4 px-6 text-center"
       data-testid="not-found"
     >
-      <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#3ec8ff]">
+      <p className="text-xs font-bold uppercase tracking-[0.2em] text-sky-500">
         404
       </p>
       <h1 className="text-xl font-semibold">No bill or page lives here</h1>
@@ -16,7 +16,7 @@ export default function NotFound() {
       </p>
       <Link
         href="/explorer"
-        className="rounded-full border border-[#3ec8ff] px-5 py-2 text-sm font-semibold text-[#3ec8ff]"
+        className="rounded-full border border-sky-500 px-5 py-2 text-sm font-semibold text-sky-500"
       >
         Open explorer
       </Link>

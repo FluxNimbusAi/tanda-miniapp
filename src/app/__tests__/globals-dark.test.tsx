@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 // Night Ledger always-dark invariant [t_1bb63dcb]: the shell must render dark
 // on EVERY OS preference — light-mode OS must not leak a white background.
-// Close proof demanded by the card: body computed background = rgb(10, 11, 16)
+// Close proof demanded by the card: body computed background = rgb(9, 11, 16)
+// (Baton C-Polish t_ba7c0390: canvas #0a0b10 -> #090B10 family, golden amended here.)
 // plus absence of any light default token in globals.css.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -12,13 +13,13 @@ const css = readFileSync(cssPath, "utf8");
 
 describe("globals.css always-dark invariant [t_1bb63dcb]", () => {
   it("pins the Night Ledger tokens with no light default and no OS gate", () => {
-    expect(css).toMatch(/--background:\s*#0a0b10;/);
-    expect(css).toMatch(/--foreground:\s*#e8eaf2;/);
+    expect(css).toMatch(/--background:\s*#090B10;/);
+    expect(css).toMatch(/--foreground:\s*#F1F5F9;/);  // Baton C-Polish t_ba7c0390 text token
     expect(css).not.toMatch(/--background:\s*#ffffff;/i);
     expect(css).not.toMatch(/prefers-color-scheme/);
   });
 
-  it("computes body background rgb(10, 11, 16) in jsdom", () => {
+  it("computes body background rgb(9, 11, 16) in jsdom", () => {
     const style = document.createElement("style");
     // @import 'tailwindcss' is not resolvable in jsdom; the token layer is
     // what the invariant claims, so inject the file minus the import.
@@ -37,13 +38,13 @@ describe("globals.css always-dark invariant [t_1bb63dcb]", () => {
       )?.style
         ?.getPropertyValue?.("--background")
         ?.trim();
-      expect(token).toBe("#0a0b10");
+      expect(token).toBe("#090B10");
       // hex -> rgb() per the invariant's expected computed value
       expect(
         `rgb(${parseInt(token.slice(1, 3), 16)}, ${parseInt(token.slice(3, 5), 16)}, ${parseInt(token.slice(5, 7), 16)})`,
-      ).toBe("rgb(10, 11, 16)");
+      ).toBe("rgb(9, 11, 16)");
     } else {
-      expect(bg).toBe("rgb(10, 11, 16)");
+      expect(bg).toBe("rgb(9, 11, 16)");
     }
   });
 });
