@@ -11,6 +11,7 @@ describe("config SSOT [t_e2e1f9a1]", () => {
     expect(CONFIG.miniApp.appId).toBe("app_d3f03e8bce15b7c4580069bf4ea882c2");
     expect(CONFIG.chains.testnetId).toBe(4801);
     expect(CONFIG.chains.mainnetId).toBe(480);
+    expect(CONFIG.chains.explorerTxBase).toBe("https://sepolia.worldscan.org/tx/");
     expect(CONFIG.worldId.routerTestnet.toLowerCase()).toBe("0x57f928158c3ee7cdad1e4d8642503c4d0201f611");
     expect(CONFIG.tanda.token).toBe("0x41037758b5C51594CADEFf954529064600F48CDb");
     expect(CONFIG.tanda.fusionUrl).toContain(CONFIG.tanda.token);

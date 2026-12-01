@@ -32,7 +32,7 @@ export default function ProfilePage() {
         />
       </Page.Header>
       <Page.Main className="flex flex-col gap-4 px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-        <h1 className="text-xl font-semibold">Profile</h1>
+        <h1 className="sr-only" data-testid="profile-heading">Profile</h1>
         {session.status === "authenticated" ? (
           <UserInfo />
         ) : (
@@ -76,7 +76,7 @@ export default function ProfilePage() {
         <OpenInWorldApp
           path="/profile"
           testId="worldapp-cta"
-          className="w-full rounded-xl border border-line px-4 py-2 text-sm font-semibold text-sky-500"
+          className="w-full rounded-xl bg-rose-500 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-600"
         />
         <CommunityCard />
       </Page.Main>
