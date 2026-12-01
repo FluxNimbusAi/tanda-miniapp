@@ -173,8 +173,9 @@ describe('ENGINE-81a wallet connect', () => {
     (window as { WorldApp?: unknown }).WorldApp = {};
     try {
       await renderPanel();
-      await screen.findByTestId('wallet-connect-none'); // mount + effects flushed
+      await screen.findByTestId('wallet-minikit-cta'); // inside WA: ONLY World Wallet
       expect(screen.queryByTestId('wallet-open-in-wa')).toBeNull();
+      expect(screen.queryByTestId('eip6963-preview')).toBeNull(); // no provider hunting in-app
     } finally {
       delete (window as { WorldApp?: unknown }).WorldApp;
     }
