@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { TopBar } from "@worldcoin/mini-apps-ui-kit-react";
 import { ViewPermissions } from "@/components/ViewPermissions";
+import { CommunityCard } from "@/components/CommunityCard";
 import { Page } from "@/components/PageLayout";
 import { UserInfo } from "@/components/UserInfo";
 import { NotificationConsent } from "@/components/NotificationConsent";
@@ -77,6 +78,7 @@ export default function ProfilePage() {
           testId="worldapp-cta"
           className="w-full rounded-xl border border-line px-4 py-2 text-sm font-semibold text-sky-500"
         />
+        <CommunityCard />
       </Page.Main>
     </Page>
   );

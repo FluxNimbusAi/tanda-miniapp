@@ -16,6 +16,7 @@
 // no longer see indexer:offline merely because the edge cannot dial loopback.
 import Link from "next/link";
 import { formatUnits6 } from "@/lib/settlementVector";
+import { CONFIG } from "@/lib/config";
 import { useCallback, useEffect, useState } from "react";
 import { loadSnapshot } from "@/lib/snapshot";
 import { billRows, settlementRows, type SnapshotSettlementRow } from "@/lib/snapshot-view";
@@ -33,6 +34,7 @@ type LiveStatus = {
   // KAIZEN-8 ladder tags from /api/live-status.
   source?: 'live' | 'cache' | 'chain';
   as_of?: number;
+  stale?: boolean;
 };
 type Feed = {
   bill?: string;
@@ -99,6 +101,15 @@ const fmtAsOf = (sec: number): string =>
     hour: "2-digit",
     minute: "2-digit",
   });
+// GATE-UX (t_e2e1f9a1): age makes silent walker/deploy staleness visible —
+// "37m ago" cannot lie the way a bare timestamp can.
+const fmtAge = (sec: number): string => {
+  const mins = Math.max(0, Math.round((Date.now() - sec * 1000) / 60000));
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.round(mins / 60);
+  return hrs < 24 ? `${hrs}h ago` : `${Math.round(hrs / 24)}d ago`;
+};
 // SR-003 precedence (golden contract in src/app/settlements):
 // refunded > executed > fully_confirmed > initiated.
 const deriveStatus = (r: Record<string, unknown>): string => {
@@ -247,7 +258,7 @@ export const LiveExplorer = () => {
           Funded means funded. Watch it happen.
         </h1>
         <p className="text-sm opacity-85">
-          Live Sepolia (4801) state, decoded straight from World Chain — the
+          Live Sepolia ({CONFIG.chains.testnetId}) state, decoded straight from World Chain — the
           real 7-bill / 5-settlement ledger. No wallet, no login — receipts
           only.
         </p>
@@ -258,7 +269,12 @@ export const LiveExplorer = () => {
         className="flex flex-wrap gap-2 text-xs"
       >
         <Chip label="ledger" value={indexerState} />
-        {cached && <Chip label="as of" value={fmtAsOf(cached.stamp)} />}
+        {cached && (
+          <Chip
+            label={(status?.stale ? "stale · " : "") + "as of"}
+            value={`${fmtAsOf(cached.stamp)} · ${fmtAge(cached.stamp)}`}
+          />
+        )}
         <Chip
           label="chain"
           value={data?.chain_id === undefined ? String(SEED_STATS["chain_id"]) : String(data.chain_id)}
