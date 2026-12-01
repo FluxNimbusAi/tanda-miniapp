@@ -96,7 +96,10 @@ export function CreateBillForm() {
   // VIRAL SPRINT-1 (owner ruling 2026-12-01): live Split Evenly calculator —
   // Total ÷ People = Per-seat USDC. Pure display math on the raw string input,
   // never mutates state, only shows when both sides are valid (>0).
-  const perSeatUsdc = amountOk ? Number(amount) : null;
+  // t_77fd2d28 review fix (Nimbus #191): /create is single-payee — seats=[payee]
+  // per the factory ABI — so People = 1 here; the divide lives downstream in
+  // BillScreen settlement rows. Renamed to totalUsdc to match what it computes.
+  const totalUsdc = amountOk ? Number(amount) : null;
 
   // rank-14/D6: the invite exists ONLY for a deployed bill — the universal
   // World App link, real bill address baked in, /bills/[id] landing route,
@@ -190,9 +193,9 @@ export function CreateBillForm() {
           empty; you fund this amount in the next step.
         </span>
         {amount && !amountOk && <span data-testid="create-amount-error" className="text-xs text-red-400">Numbers only, up to 6 decimals, greater than zero.</span>}
-        {perSeatUsdc !== null && (
+        {totalUsdc !== null && (
           <span data-testid="create-split-per-seat" className="text-xs text-neutral-400">
-            Split evenly: ${perSeatUsdc.toFixed(2)} per seat.
+            Split evenly: ${totalUsdc.toFixed(2)} per seat.
           </span>
         )}
       </label>

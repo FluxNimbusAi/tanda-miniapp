@@ -13,9 +13,15 @@ import { loadSnapshot, type Snapshot } from '@/lib/snapshot';
 
 type BillRow = Snapshot['bills'][number];
 
-const PINK = '#FF3B9A';
-const BLUE = '#3E7BFA';
-const DARK = '#0A0A0A';
+// t_77fd2d28 review fix (Nimbus #191): Night Ledger palette, golden-pinned.
+// ImageResponse can't read CSS vars (accepted token-law exception), so the
+// values must equal globals.css: --background #090B10, --color-blue-500
+// #56CCF2, --color-rose-500 #FF3B9A.
+const OG_COLORS = {
+  pink: '#FF3B9A',   // == --color-rose-500 (primary CTA / nav accent)
+  blue: '#56CCF2',   // == --color-blue-500 (baby blue info accent)
+  canvas: '#090B10', // == --background (Night Ledger dark canvas)
+} as const;
 const MUTED = '#9CA3AF';
 
 export const runtime = 'nodejs';
@@ -63,24 +69,24 @@ export default async function OgImage({ params }: { params: Promise<{ id: string
       <div
         style={{
           width: '100%', height: '100%', display: 'flex', flexDirection: 'column',
-          background: DARK, color: '#FFFFFF', padding: '64px',
+          background: OG_COLORS.canvas, color: '#FFFFFF', padding: '64px',
           fontFamily: 'Geist, sans-serif', justifyContent: 'space-between',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div style={{ width: 20, height: 20, borderRadius: 6, background: PINK }} />
+          <div style={{ width: 20, height: 20, borderRadius: 6, background: OG_COLORS.pink }} />
           <div style={{ fontSize: 28, fontWeight: 700, letterSpacing: '0.04em' }}>TandaBill</div>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div style={{ fontSize: 52, fontWeight: 800, lineHeight: 1.15, maxWidth: '90%' }}>{title}</div>
           <div style={{ display: 'flex', gap: 32, fontSize: 34, color: MUTED }}>
-            <div style={{ color: PINK, fontWeight: 700 }}>{fmtUsdc(totalUnits)} USDC total</div>
+            <div style={{ color: OG_COLORS.pink, fontWeight: 700 }}>{fmtUsdc(totalUnits)} USDC total</div>
             {seats ? <div>{seats} seat{seats > 1 ? 's' : ''}</div> : null}
-            {perSeat ? <div style={{ color: BLUE }}>{perSeat} per seat</div> : null}
+            {perSeat ? <div style={{ color: OG_COLORS.blue }}>{perSeat} per seat</div> : null}
           </div>
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div style={{ fontSize: 30, fontWeight: 700, color: PINK }}>Pay with World App</div>
+          <div style={{ fontSize: 30, fontWeight: 700, color: OG_COLORS.pink }}>Pay with World App</div>
           <div style={{ fontSize: 22, color: MUTED, fontFamily: 'monospace' }}>{id.slice(0, 10)}…{id.slice(-6)}</div>
         </div>
       </div>
