@@ -259,7 +259,7 @@ main {
    pb-[max(1.5rem,...)] utility class which out-cascades the element selector;
    an unlayered rule beats every Tailwind utility regardless of specificity
    (BATON-C-5 law), so the scroller clearance is pinned by attribute selector. */
-main[class*="overflow-y-auto"] {
+main[data-b6-scroller][class*="overflow-y-auto"] {
   padding-bottom: calc(7rem + env(safe-area-inset-bottom));
 }
 /* Generous input/button horizontal padding + focus ring. */
