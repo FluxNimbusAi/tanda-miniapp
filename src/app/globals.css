@@ -20,9 +20,12 @@
    rhythm used in SettlementTimeline/EmptyState goldens; names > numbers so a
    later pass retunes one block, not every component. */
 @theme {
-  /* BATON-C-7 (t_21597b1f): phone-narrow tier — 360px Galaxy-class fits under
-     375, iPhone 12+ (390/414) sits above it. Enables xs: / max-xs: variants. */
-  --breakpoint-xs: 375px;
+  /* BATON-C-12 (t_682ce7c7) supersedes the C-7 xs tier (375px): the vendor
+     TopBar row (px-6 + 2×gap-10 + 40px mark + ~163px chip) still squeezed the
+     flex-1 title to 43px at 390 (sw 46 > cw 43). Phone-narrow relief now runs
+     below 420px — the whole 360–414 defect band — and >=420 fits the untouched
+     vendor geometry (~20px slack at 414+). Enables phone: / max-phone: variants. */
+  --breakpoint-phone: 420px;
   --text-micro: 0.7rem;
   --text-micro--line-height: 1rem;
   --text-label: 0.78rem;
@@ -195,7 +198,7 @@ header {
 
 /* Visible filled buttons (escrow CTA, /bills wallet buttons): ui-kit light
    ghost-button default renders invisible on dark canvas. */
-button:not([data-tap-tight]) {
+button:not([data-tap-tight]):not([data-cta]) {
   background: #171C2B;
   color: var(--foreground);
   border: 1px solid #1F2636;
@@ -211,7 +214,7 @@ button:not([data-tap-tight]) {
    keeps its own truncate + px-1 breathing room). Selector specificity
    0-1-2 beats the CTA rule's 0-1-1. Scoped to padding only — the
    bg/foreground bleed on tabs is C-9/C-10 territory, untouched here. */
-nav button:not([data-tap-tight]) {
+nav button:not([data-tap-tight]):not([data-cta]) {
   padding-inline: 0;
 }
 
@@ -246,4 +249,36 @@ textarea {
    Golden: src/components/Navigation/__tests__/navigation.golden.test.tsx. */
 .bottom-nav-tabs button[data-state="on"] {
   color: var(--color-rose-500);
+}
+
+/* C-10: primary-CTA law — neon pink #FF3B9A (C-Polish palette). MUST stay
+   unlayered and after the ui-kit import (layout.tsx order): the bundle ships
+   an UNLAYERED button{background-color:transparent} preflight, so a layered
+   bg-rose-500 utility can never paint a <button> alone. [data-cta] (0,1,1)
+   out-specifies that preflight (0,0,1); bg derives from the @theme rose stop
+   — no raw hex outside @theme. Foreground flips white->canvas-dark:
+   5.92:1 vs 3.31:1 on #FF3B9A (old text-white failed WCAG AA body). */
+button[data-cta] {
+  background-color: var(--color-rose-500);
+  color: var(--background);
+  padding-inline: 1rem;
+}
+button[data-cta]:hover:not(:disabled) {
+  background-color: var(--color-rose-600);
+}
+
+/* Generous input/button horizontal padding + focus ring. */
+input,
+select,
+textarea {
+  background: #171c2b;
+  color: var(--foreground);
+  border: 1px solid #1f2636;
+  padding-inline: 0.75rem;
+}
+
+/* Visible cyan/white active bottom tab (baby blue accent). */
+[role="tablist"] [data-state="active"],
+[role="tablist"] [aria-selected="true"] {
+  color: #56ccf2;
 }
