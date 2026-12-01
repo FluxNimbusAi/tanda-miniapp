@@ -24,8 +24,10 @@ type Phase = "idle" | "connecting" | "connected" | "error";
 
 const client = createPublicClient({ transport: http(TARGET_CHAIN.rpcUrl) });
 
-export function WalletConnect() {
+export function WalletConnect(props: { connected?: boolean }) {
   const [phase, setPhase] = useState<Phase>("idle");
+  // BATON-D: session-connected users never see the Connect affordance (phone sight).
+  const effectivePhase: Phase = phase === "idle" && props.connected ? "connected" : phase;
   const [providers, setProviders] = useState<AnnouncedProvider[]>([]);
   const [address, setAddress] = useState<string | null>(null);
   const [chainId, setChainId] = useState<number | null>(null);
@@ -111,7 +113,7 @@ export function WalletConnect() {
   // primary CTA is neon-pink "Open in World App" via the proven worldapp://
   // deeplink, and EIP-6963 browser wallets render underneath as a secondary
   // preview. Gate evaluated once per mount; SSR-safe (typeof check).
-  if (phase === "idle" || phase === "error") {
+  if (effectivePhase === "idle" || effectivePhase === "error") {
     const inWorldApp = typeof window !== "undefined" && ((window as { WorldApp?: unknown }).WorldApp != null || (() => { try { return MiniKit.isInstalled(); } catch { return false; } })());
     return (
       <section data-testid="wallet-connect" className="rounded-2xl border border-neutral-800 bg-neutral-900 p-4">

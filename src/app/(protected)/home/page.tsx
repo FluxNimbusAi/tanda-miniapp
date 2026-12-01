@@ -53,9 +53,8 @@ export default async function Home() {
             <div className="flex items-center gap-2">
               {session?.user ? (
                 <>
-                  <p className="text-sm font-semibold capitalize max-w-[7.5rem] truncate">
-                    {session.user.username}
-                  </p>
+                  {/* BATON-D (t_1a600001): handle removed — UserInfo profile card is
+                      the single identity surface; the phone showed D3b0m3n twice. */}
                   <Marble
                     src={session.user.profilePictureUrl}
                     className="w-12"
@@ -76,7 +75,7 @@ export default async function Home() {
       </Page.Header>
       <Page.Main className="flex flex-col items-center justify-start gap-4 mb-16">
         <UserInfo />
-        <WalletConnect />
+        <WalletConnect connected={!!session?.user} />
         <NotificationConsent />
         <TandaBill />
         <ClaimSweep />

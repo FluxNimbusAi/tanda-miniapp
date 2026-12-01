@@ -37,6 +37,10 @@ export const ViewPermissions = () => {
     fetchPermissions();
   }, [isInstalled]);
 
+  // BATON-D: the section does not exist without items (phone: empty Permissions
+  // heading stranded after OpenInWorldApp self-hid inside WA).
+  if (!Object.keys(permissions).length) return null;
+
   return (
     <div className="grid w-full gap-4">
       <p className="text-lg font-semibold">Permissions</p>
