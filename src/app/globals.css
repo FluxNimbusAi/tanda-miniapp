@@ -88,14 +88,14 @@ body {
 
 /* S-29-D: mobile tap-target floor for the app's raw form controls (ui-kit
    Buttons already ship >=44px; the dev probe inputs and inline buttons did not).
-   BATON-C-5 (t_88047ce9): block MUST stay inside @layer base — an unlayered
+   BATON-C-5 (t_88047ce9): block MUST stay inside the base layer — an unlayered
    global rule beats every Tailwind utility regardless of specificity, which
    silently clobbered the authored min-h-[44px] on EmptyState CTAs (prod render
    40-41px @360/@390). Button floor raised 40 -> 44 to meet the WCAG 44px
    touch-target minimum. Golden: src/app/__tests__/tapFloor.golden.test.tsx */
 /* BATON-6 glass law (t_b6000001): UNLAYERED — an unlayered rule beats every
    Tailwind utility regardless of specificity (BATON-C-5 cascade law); while this
-   lived inside @layer base the grabber still rendered on glass at /create. */
+   lived inside the base layer the grabber still rendered on glass at /create. */
 textarea {
   resize: none;
 }
@@ -125,7 +125,7 @@ textarea {
      2-4 more per route) computed CanvasText #000000 on the #090B10 canvas —
      invisible dark-on-dark (run756 CDP: hero h2 rgb(0,0,0)). Scoped to MAIN,
      not body: the TopBar title is class-less black on the white C-8 header
-     band; a body flip would render it white-on-white. Kept in @layer base so
+     band; a body flip would render it white-on-white. Kept inside the base-layer cascade block so
      explicit utilities (text-slate-400 etc.) still win — an unlayered rule
      beats every utility regardless of specificity (BATON-C-5 lesson).
      #F1F5F9 = 17.97:1 vs #090B10, 15.49:1 vs #171C2B, 16.64:1 vs #111520. */
@@ -242,12 +242,26 @@ button:not([data-tap-tight]):not([data-cta]) {
      and the shell clearance — one rule, one node set. Two rules in this family broke
      navigation.golden C-18's count contract; the goldens now key on the same rule. */
   padding-inline: 0;
-  margin-bottom: calc(7rem + env(safe-area-inset-bottom));
 }
 
 /* BATON-6 (t_b6000001, owner correction 2026-12-01): shell clearance. The
    fixed bottom nav covers content at scroll-max on phone glass; every page's
    bottom padding must clear the nav height + safe area in ONE rule. */
+/* GLASS-VERIFIED (sight1 @390x844): the nav is position:fixed and main is the
+   ONLY scroller (sh751/ch740, padBottom 24px -> $TANDA row drowned). Clearance
+   must live on the scroller; margin-bottom inside a fixed element adds zero
+   scroll space. Unlayered => beats the p-6 utility (BATON-C-5 cascade law). */
+main {
+  padding-bottom: calc(7rem + env(safe-area-inset-bottom));
+}
+
+/* CRAFT-FOLLOWUP (audit-5, Nimbus prod measurement): Page.Main ships its own
+   pb-[max(1.5rem,...)] utility class which out-cascades the element selector;
+   an unlayered rule beats every Tailwind utility regardless of specificity
+   (BATON-C-5 law), so the scroller clearance is pinned by attribute selector. */
+main[class*="overflow-y-auto"] {
+  padding-bottom: calc(7rem + env(safe-area-inset-bottom));
+}
 /* Generous input/button horizontal padding + focus ring. */
 input,
 select,

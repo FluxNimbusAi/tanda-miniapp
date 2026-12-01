@@ -21,8 +21,10 @@ describe("BATON-6 glass law [t_b6000001]", () => {
     expect(block).toContain("resize: none");
   });
 
-  it("shell clearance: single .bottom-nav-tabs rule with calc(7rem + safe-area)", () => {
-    const m = css.match(/\.bottom-nav-tabs[^\{]*\{[^}]*calc\(7rem \+ env\(safe-area-inset-bottom\)\)/);
+  it("shell clearance: unlayered main scroller rule with calc(7rem + safe-area)", () => {
+    // glass-physics law (2nd owner mirror): fixed-nav descendants cannot add
+    // scroll space; the ONLY legitimate clearance target is main (measured scroller).
+    const m = css.match(/main\s*\{[^}]*padding-bottom:\s*calc\(7rem \+ env\(safe-area-inset-bottom\)\)/);
     expect(m, "7rem + inset clearance rule must exist").not.toBeNull();
   });
 
