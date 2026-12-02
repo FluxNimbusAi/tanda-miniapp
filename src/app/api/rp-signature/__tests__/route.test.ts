@@ -82,6 +82,20 @@ describe('rp-signature REJECT PATH (4xx + log + count)', () => {
     expect(warnLines[0]).toContain('DENY reason=offlist_action action="test-action"');
   });
 
+  it('F2 divergence guard: portal echo `verify` is DENIED while the client-law name signs', async () => {
+    // Portal echoes 'verify'; client law is 'tanda_bill_settlement'. The gate
+    // must never accept the portal echo — only the frozen enum + the single
+    // operator-pinned confirm name.
+    const res = await POST(json({ action: 'verify' }));
+    expect(res.status).toBe(403);
+    const data = (await res.json()) as { error: string; allowed: string[] };
+    expect(data.allowed).toEqual(['bill:confirm', 'bill:execute', 'bill:rotate', 'tanda_bill_settlement']);
+    expect(getRpDenyStats().denied.offlist_action).toBe(1);
+
+    const ok = await POST(json({ action: 'tanda_bill_settlement' }));
+    expect(ok.status).toBe(200);
+  });
+
   it('403 for case-variant + prefix/suffix smuggling (exact match, no normalization)', async () => {
     for (const action of [
       'Bill:Confirm',

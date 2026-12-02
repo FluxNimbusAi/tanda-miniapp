@@ -7,6 +7,7 @@ import { NextResponse } from 'next/server';
 import { PORTAL_RP_ID } from '@/lib/portalAnchors';
 import {
   BILL_RP_ACTIONS,
+  TANDA_CONFIRM_ACTION,
   isBillRpAction,
   isRateLimited,
   recordRpDeny,
@@ -129,7 +130,7 @@ export async function POST(req: Request) {
   if (!isBillRpAction(action)) {
     recordRpDeny('offlist_action', action);
     return NextResponse.json(
-      { error: 'action not allowed', allowed: BILL_RP_ACTIONS },
+      { error: 'action not allowed', allowed: [...new Set([...BILL_RP_ACTIONS, TANDA_CONFIRM_ACTION])] },
       { status: 403 },
     );
   }
