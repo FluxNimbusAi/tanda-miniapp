@@ -46,7 +46,7 @@ export default async function Home() {
               width={40}
               height={40}
               unoptimized
-              className="rounded-full"
+              className="object-contain"
               data-testid="navbar-brand-mark"
             />
           }
