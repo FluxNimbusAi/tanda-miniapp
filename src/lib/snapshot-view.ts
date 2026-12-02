@@ -1,3 +1,10 @@
+import { feedSortKey } from "./feedSelector";
+
+/** L1b: snapshot created_at arrives as ISO string; rows need epoch seconds. */
+const dateKey = (x: unknown): number => {
+  const n = typeof x === "string" ? Date.parse(x) / 1000 : Number(x);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+};
 // S29K snapshot wiring (Flux directive T-002, 2026-11-29): the read model that
 // turns the cron-walker snapshot into route-shaped rows. Two decode traps fixed:
 //   (1) mapper renames bill_address -> bill_id so routes/goldens share one key;
@@ -13,13 +20,14 @@ export function normalizeStatus(status: string): string {
   return status === "success" ? "executed" : status;
 }
 
-export type ViewRow = { bill_id: string; status: string };
+export type ViewRow = { bill_id: string; status: string; block?: number }; // L1b: recency key rides the row
 
 export function billRows(snapshot: Snapshot): Array<ViewRow & { creator: string }> {
   return snapshot.bills.map((b) => ({
     bill_id: b.bill_address.toLowerCase(),
     status: normalizeStatus(b.status),
     creator: b.creator.toLowerCase(),
+    block: dateKey(b.created_at), // L1b: render window sorts on this, not on hex
   }));
 }
 
@@ -39,11 +47,11 @@ export function billsForPayee(snapshot: Snapshot, wallet: string): Array<ViewRow
         (s) => String(s.bill_id ?? "").toLowerCase() === billId,
       );
       // No settlement rows: the seat-join rung stands (granted-but-unsettled).
-      if (settlements.length === 0) return { bill_id: billId, status: "joined" };
+      if (settlements.length === 0) return { bill_id: billId, status: "joined", block: dateKey(b.created_at) };
       let status = normalizeStatus(b.status);
       if (settlements.some((s) => s.refunded)) status = "refunded";
       else status = "executed";
-      return { bill_id: billId, status };
+      return { bill_id: billId, status, block: dateKey(b.created_at) };
     });
 }
 
@@ -110,6 +118,7 @@ export function claimsForPayee(snapshot: Snapshot, wallet: string): Array<ClaimV
     if (pool <= 0) continue;
     rows.push({ bill, settlement_id: firstOpenIdx, unclaimed_units: pool, settled_at: null });
   }
-  rows.sort((a, c) => (a.bill < c.bill ? -1 : a.bill > c.bill ? 1 : a.settlement_id - c.settlement_id));
+  // L1b SELECTOR LAW: newest-first by the shared chronological key
+rows.sort((a, c) => feedSortKey(c) - feedSortKey(a));
   return rows;
 }

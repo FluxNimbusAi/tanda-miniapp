@@ -9,13 +9,13 @@ const pg = readFileSync(resolve(process.cwd(), "src/app/(protected)/proofs/page.
 const css = readFileSync(resolve(process.cwd(), "src/app/globals.css"), "utf8");
 describe("explorer cards [t_e5c00001]", () => {
   it("bills render as capped cards with status pills", () => {
-    expect(ex).toMatch(/seedRows\.slice\(-5\)/);
+    expect(ex).toMatch(/newestFirst\(seedRows\)\.slice\(0, 5\)/); // L1b: sort-then-slice (M1)
     expect(ex).toMatch(/data-bill-row/);
     expect(ex).toMatch(/data-status-pill/);
     expect(ex).toMatch(/var\(--color-emerald-500\)/);
   });
   it("settlements capped with visible worldscan anchors, no raw hex dump", () => {
-    expect(ex).toMatch(/seedSettlements\.slice\(-5\)/);
+    expect(ex).toMatch(/newestFirst\(seedSettlements[^\n]*\).slice\(0, 5\)/); // L1b
     expect(ex).toMatch(/data-settlement-row/);
     expect(ex).toMatch(/CONFIG\.chains\.explorerTxBase \+ s\.tx_hash/);
     expect(ex).toMatch(/on Worldscan/);

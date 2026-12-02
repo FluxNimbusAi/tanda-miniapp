@@ -20,6 +20,7 @@ export default defineConfig({
       'src/lib/__tests__/settlementVector.test.ts',
       'src/components/SettlementVector/__tests__/render.golden.test.ts',
       'src/app/api/chain-direct/__tests__/route.golden.test.ts',
+      'src/lib/__tests__/feedSelector.golden.test.ts',
     ],
     // ENGINE-97 (t_b9632c0f): cold-start isolate workers pay vite transform
     // inside the first `await import('../route')` of the DB-route golden

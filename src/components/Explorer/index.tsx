@@ -15,6 +15,7 @@
 // cache replay, then a 24h-ttl browser snapshot) -> offline. Public visitors
 // no longer see indexer:offline merely because the edge cannot dial loopback.
 import Link from "next/link";
+import { feedView, newestFirst } from "@/lib/feedSelector";
 import { formatUnits6 } from "@/lib/settlementVector";
 import { CONFIG } from "@/lib/config";
 import { useCallback, useEffect, useState } from "react";
@@ -78,11 +79,9 @@ const writeSnapshot = (body: LiveStatus): number => {
   return savedAt;
 };
 
-// UX-CRAFT (t_7exp0001, phone sight 2026-12-01): rolling FIFO window — the
-// feed is unbounded on the server; a phone page must cap at the last 5 bills +
-// 5 settlements (newest first). Single source of truth for both lists.
-const FIFO_MAX = 5;
-const fifoWindow = <T,>(rows: T[]): T[] => rows.slice(0, FIFO_MAX);
+// UX-CRAFT (t_7exp0001) + L1b LAW (M1): the FIFO window sorts by the shared
+// chronological key BEFORE slicing. Single selector module feeds rows AND the
+// census — one source, so the screen cannot argue with itself. @/lib/feedSelector.
 const fmtUSDC = (units: unknown): string => {
   const n = Number(units);
 // QUALITY WAVE 1 (I4): was (n/1e6).toFixed(6) => "12.500000 USDC" false
@@ -128,6 +127,9 @@ const deriveStatus = (r: Record<string, unknown>): string => {
   return "initiated";
 };
 
+// L1b: the literal census was a SECOND SOURCE (7/5/3 hardcoded, drifting from
+// the rows actually rendered). Kept only as last-resort fallback when no
+// snapshot arrays exist; the render path prefers derived lengths.
 const SEED_STATS: Record<string, number> = {
   chain_id: 4801, bills_indexed: 7, bills_resolved: 5, settlements: 3,
   seat_grants: 2, verifications: 4,
@@ -196,8 +198,8 @@ export const LiveExplorer = () => {
     probe(1);
     void loadSnapshot().then((snap: ChainSnapshot | null) => {
       if (!alive || !snap) return;
-      setSeedRows(fifoWindow(billRows(snap)));
-      setSeedSettlements(fifoWindow(settlementRows(snap)));
+      setSeedRows(billRows(snap));
+      setSeedSettlements(settlementRows(snap));
       const g = Date.parse(snap.generated_at);
       setSeedStamp(Number.isNaN(g) ? 0 : Math.round(g / 1000));
     });
@@ -231,9 +233,12 @@ export const LiveExplorer = () => {
     }
   }, []);
 
-  // FIFO window (t_7exp0001): render only the last 5 rows; totals stay honest.
-  const rows = fifoWindow(feed?.settlements ?? []);
-  const events = fifoWindow(feed?.events ?? []);
+  // L1b single-selector: rows and the census below come from the SAME
+  // feedView() result — total is the full sorted length, shown is the window.
+  const settlementView = feedView(feed?.settlements);
+  const eventView = feedView(feed?.events);
+  const rows = settlementView.shown;
+  const events = eventView.shown;
   // KAIZEN-8 ladder: live -> last-known-good (server warm cache first, then
   // browser snapshot) -> offline. Cached rows always carry their timestamp.
   const cached =
@@ -282,7 +287,7 @@ export const LiveExplorer = () => {
         </h1>
         <p className="text-sm opacity-85">
           Live Sepolia ({CONFIG.chains.testnetId}) state, decoded straight from World Chain — the
-          real 7-bill / 5-settlement ledger. No wallet, no login — receipts
+          the real on-chain ledger — counts render live from the same selector. No wallet, no login — receipts
           only.
         </p>
       </header>
@@ -385,8 +390,8 @@ export const LiveExplorer = () => {
             Settlements for {short(feed.bill)}
           </h2>
           <p className="text-xs opacity-60">
-            {feed.total_settlements ?? rows.length} settlement(s) ·{" "}
-            {feed.total_events ?? events.length} lifecycle event(s)
+            {settlementView.total} settlement(s){settlementView.capped ? ` — showing newest ${rows.length}` : ""} ·{" "}
+            {eventView.total} lifecycle event(s){eventView.capped ? ` — showing newest ${events.length}` : ""}
             {seatCount !== null && ` · ${seatCount} verified seat(s)`}
           </p>
           {rows.length === 0 && (
@@ -411,7 +416,7 @@ export const LiveExplorer = () => {
               <p className="tabular-nums">
                 Total escrowed: {fmtUSDC(r.total_amount)}
               </p>
-              {r.tx_hash ? <p className="font-mono">Execute tx: <a href={`${CONFIG.chains.explorerTxBase}${String(r.tx_hash)}`} target="_blank" rel="noreferrer" className="text-sky-500 hover:underline">{short(r.tx_hash)}</a></p> : null}
+              {r.tx_hash ? <p className="font-mono">Execute tx: <a href={`${CONFIG.chains.explorerTxBase}${String(r.tx_hash)}`} target="_blank" rel="noreferrer" className="inline-flex min-h-[44px] items-center gap-1 !underline decoration-sky-500/50 underline-offset-2 text-sky-500 hover:underline">{short(r.tx_hash)}</a></p> : null}
               {r.claimed_count !== undefined && (
                 <p className="tabular-nums">
                   Claimed: {String(r.claimed_count)} seat(s) ·{" "}
@@ -448,7 +453,7 @@ export const LiveExplorer = () => {
       {seedRows && (
         <section className="grid gap-3">
           <h2 className="text-lg font-semibold">
-            Ledger snapshot · {seedRows.length} bills · {seedSettlements?.length ?? 0} settlements
+            Ledger snapshot · {seedRows.length} bills · {newestFirst(seedSettlements ?? []).length} settlements
           </h2>
           <p className="text-xs opacity-60">
             The real on-chain ledger, decoded straight from World Chain Sepolia —
@@ -456,9 +461,10 @@ export const LiveExplorer = () => {
             its ≤ cached tag — never read a snapshot as now.
           </p>
           <ol className="grid gap-1 text-xs">
-            {seedRows.slice(-5).map((row) => (
-              <li key={row.bill_id} data-bill-row className="rounded-xl border border-[var(--color-surface-2)] bg-[var(--color-surface-2)]/40 p-3"><Link href={`/bills/${row.bill_id}`} className="flex flex-wrap items-center gap-2">
-                <span className="font-mono">{short(row.bill_id)}</span>
+            {newestFirst(seedRows).slice(0, 5).map((row) => (
+              <li key={row.bill_id} data-bill-row className="rounded-xl border border-[var(--color-surface-2)] bg-[var(--color-surface-2)]/40"><Link href={`/bills/${row.bill_id}`} className="flex min-h-[44px] flex-wrap items-center gap-2 px-3 py-2">
+                <span className="font-mono underline decoration-sky-500/40 underline-offset-2">{short(row.bill_id)}</span>
+                <span aria-hidden className="text-sky-500">→</span>
               <span data-status-pill className={`rounded-full px-2 py-0.5 text-xs font-semibold ${row.status === "executed" ? "bg-[var(--color-emerald-500)]/15 text-[var(--color-emerald-500)]" : "bg-[var(--color-sky-500)]/15 text-[var(--color-sky-500)]"}`}>{row.status}</span>
                 {seedAgeTag && (
                   <span data-cache-age className="text-[10px] tabular-nums opacity-60">{seedAgeTag}</span>
@@ -469,14 +475,14 @@ export const LiveExplorer = () => {
           {seedSettlements && (<>
             <p className="text-xs opacity-60">Showing the latest 5 — the full trail lives on Worldscan.</p>
               <ol className="grid gap-1 text-xs">
-              {seedSettlements.slice(-5).map((s, i) => (
+              {newestFirst(seedSettlements!).slice(0, 5).map((s, i) => (
                 <li key={s.tx_hash} data-settlement-row className="rounded-xl border border-[var(--color-surface-2)] bg-[var(--color-surface-2)]/40 p-3 flex flex-wrap items-center gap-2 tabular-nums">
                   <span className="font-semibold">Settlement #{i + 1}</span>
                   <span>{fmtUSDC(s.amount_units)} settled</span>
                   {seedAgeTag && (
                     <span data-cache-age className="text-[10px] tabular-nums opacity-60">{seedAgeTag}</span>
                   )}
-                  <a href={CONFIG.chains.explorerTxBase + s.tx_hash} target="_blank" rel="noopener noreferrer" className="font-mono text-[var(--color-sky-500)] underline underline-offset-2">{short(s.tx_hash)} on Worldscan</a>
+                  <a href={CONFIG.chains.explorerTxBase + s.tx_hash} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center gap-1 font-mono !underline decoration-sky-500/50 underline-offset-2">{short(s.tx_hash)} on Worldscan →</a>
                 </li>
               ))}
             </ol></>
