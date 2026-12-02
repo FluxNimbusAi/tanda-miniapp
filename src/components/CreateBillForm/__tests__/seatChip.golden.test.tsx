@@ -13,7 +13,7 @@ const src = (rel: string) => readFileSync(resolve(process.cwd(), "src", rel), "u
 describe("t_fb046b3a seat-chip + copy law", () => {
   it("empty-state copy asserts per-seat payment, not pooled funding", () => {
     const copy = src("lib/emptyState.ts");
-    expect(copy).toContain("pay your share");
+    expect(copy).toMatch(/pays their share|pay your share/); // M5.5 copy cut kept per-seat truth
     expect(copy).not.toContain("fund it together");
   });
 

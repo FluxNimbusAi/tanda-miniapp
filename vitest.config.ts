@@ -20,6 +20,7 @@ export default defineConfig({
       'src/app/__tests__/m4MultiSeat.golden.test.ts',
       'src/app/__tests__/m45Polish.golden.test.ts',
       'src/app/__tests__/m5ThreeDirectives.golden.test.ts',
+      'src/app/__tests__/m55Home.golden.test.ts',
       'src/lib/__tests__/settlementVector.test.ts',
       'src/components/SettlementVector/__tests__/render.golden.test.ts',
       'src/app/api/chain-direct/__tests__/route.golden.test.ts',

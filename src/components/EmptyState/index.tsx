@@ -21,7 +21,6 @@ export function EmptyState({ onCreate }: { onCreate: () => void }) {
     >
       <h2 className="text-2xl font-bold tracking-tight">{C.headline}</h2>
       <p className="text-base leading-relaxed text-slate-400">{C.body}</p>
-      <p className="text-sm text-slate-400">{C.subnote}</p>
 
       {/* 4a: one primary CTA (action pink) + one secondary link (accent) */}
       <Button
@@ -33,9 +32,10 @@ export function EmptyState({ onCreate }: { onCreate: () => void }) {
       >
         {C.ctaPrimary}
       </Button>
-      <div className="flex flex-col items-start gap-3" data-testid="empty-cta-pair">
-        <Link href="/guide" data-testid="empty-cta-explain" className="self-start rounded-full border px-4 py-2 text-sm text-sky-500 hover:text-sky-400 min-h-[44px] flex items-center">{C.ctaSecondary}</Link>
-        <Link href="/bills/0xdc44845b8152ce1891c1a3265ad428382103185d" data-testid="empty-preview-chip" className="self-start rounded-full border px-4 py-2 text-sm text-slate-400 hover:text-sky-500 min-h-[44px] flex items-center">{C.previewChip}</Link>
+      {/* M5.5 (owner 12-02): balanced 2-column row under the primary CTA — no left-stacked orphan space */}
+      <div className="grid grid-cols-2 gap-3" data-testid="empty-cta-pair">
+        <Link href="/guide" data-testid="empty-cta-explain" className="flex min-h-[44px] items-center justify-center rounded-xl border border-sky-500/30 bg-sky-500/5 px-3 py-2 text-center text-sm font-medium text-sky-400 active:bg-sky-500/10">{C.ctaSecondary}</Link>
+        <Link href="/bills/0xdc44845b8152ce1891c1a3265ad428382103185d" data-testid="empty-preview-chip" className="flex min-h-[44px] items-center justify-center rounded-xl border border-neutral-700 bg-neutral-800/40 px-3 py-2 text-center text-sm font-medium text-slate-300 active:bg-neutral-700/40">{C.previewChip}</Link>
       </div>
 
 

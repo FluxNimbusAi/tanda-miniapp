@@ -29,13 +29,11 @@ describe('EmptyState — UX3-#9 spec pins', () => {
     expect(screen.getByTestId('empty-state')).toBeInTheDocument();
     expect(screen.getByText(C.headline)).toBeInTheDocument();
     expect(screen.getByText(C.body)).toBeInTheDocument();
-    expect(screen.getByText(C.subnote)).toBeInTheDocument();
+    // M5.5 (owner 12-02): single-sentence regime — subnote emptied, not rendered
     expect(screen.getByTestId('empty-cta-create')).toHaveTextContent('Create a bill');
     // byte-pins, not just presence — copy drift must fail loudly
     expect(C.headline).toBe('Split the tab without the awkward.');
-    expect(C.subnote).toBe(
-      'Round-trip in two steps: fund your share, then confirm. No one can pull funds until the group executes.',
-    );
+    expect(C.subnote).toBe("");
   });
 
   it('G2 no forbidden string appears anywhere in the rendered tree', () => {
