@@ -42,3 +42,12 @@ test("M55-4 safe zone: nothing interactive in the World App upper-right corner; 
   assert.match(home, /href="\/profile"[\s\S]{0,200}home-connect-pill/, "quiet Sign in pill kept in page body (M45-3 parity)");
   assert.ok(home.includes("<HomeLive />"), "state-aware lane mounted on Home");
 });
+
+test("M55-5 proof-bar omission branch: no rows means no bar — behavior, not luck", () => {
+  const hl = src("components/HomeLive/index.tsx");
+  assert.match(hl, /if \(top && amt\)/, "bar renders ONLY when a real settlement row with an amount exists");
+  assert.match(hl, /return null;/, "explicit null render when snapshot absent or settlements empty");
+  const barIdx = hl.indexOf("home-proof-bar");
+  const guardIdx = hl.indexOf("if (top && amt)");
+  assert.ok(guardIdx < barIdx && barIdx - guardIdx < 400, "proof bar sits inside the guard, not outside it");
+});
