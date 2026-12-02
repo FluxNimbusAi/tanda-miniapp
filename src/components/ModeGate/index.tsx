@@ -6,12 +6,14 @@
 // to the old landing hero (W2.5-3 moved it here; nothing else changed).
 import { Page } from "@/components/PageLayout";
 import { AuthButton } from "@/components/AuthButton";
-import { LiveExplorer } from "@/components/Explorer";
+import { EmptyState } from "@/components/EmptyState";
 import { Navigation } from "@/components/Navigation";
 import { useMiniKit } from "@worldcoin/minikit-js/minikit-provider";
+import { useRouter } from "next/navigation";
 
 export const ModeGate = () => {
   const { isInstalled } = useMiniKit();
+  const router = useRouter();
 
   // APP-1 (t_f16cf60b): null = MiniKit still resolving. Falling through to
   // LiveExplorer here FLASHED the browser mode at World App users for a
@@ -67,9 +69,18 @@ export const ModeGate = () => {
     );
   }
 
+  // M2 UNIFIED HOME (t_a68861ea, owner directive 2026-12-02): root / renders
+  // the Home world for every visitor — same pitch, same buttons, same tab
+  // truth. The old lane (LiveExplorer content under a lit Home tab) created
+  // the double-tap ghost: highlight said Home, pixels said Explorer. The
+  // public proof feed now lives where its tab points (/proofs), never here.
   return (
     <>
-      <LiveExplorer />
+      <Page>
+        <Page.Main className="flex flex-col gap-4 px-6 pt-6">
+          <EmptyState onCreate={() => router.push("/create")} />
+        </Page.Main>
+      </Page>
       <Navigation />
     </>
   );

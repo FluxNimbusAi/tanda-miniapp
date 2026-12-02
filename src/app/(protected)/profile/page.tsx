@@ -60,6 +60,13 @@ export default function ProfilePage() {
                 >
                   Just curious? See real settled bills →
                 </Link>
+                <Link
+                  href="/guide"
+                  className="text-sm text-sky-500 underline-offset-4 hover:underline"
+                  data-testid="profile-guide-exit"
+                >
+                  How it works →
+                </Link>
               </>
             )}
           </div>
