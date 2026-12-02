@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import { auth } from '@/auth';
 import { Page } from '@/components/PageLayout';
+import Link from "next/link";
 import { UserInfo } from '@/components/UserInfo';
 import { WalletConnect } from '@/components/WalletConnect';
 import { TandaBill } from '@/components/TandaBill';
@@ -61,13 +62,16 @@ export default async function Home() {
                   />
                 </>
               ) : (
-                <p className="text-sm text-slate-400">
-                  {/* BATON-C-7 + C-12: long hint only fits >=420px; phones get "Connect" */}
-                  <span className="max-phone:hidden">
-                    Connect to see your profile
-                  </span>
+                // M4.5 (owner 12-02): was a dead <p> hint — one honest tap
+                // target now walks the user to the login surface.
+                <Link
+                  href="/profile"
+                  data-testid="home-connect-pill"
+                  className="inline-flex min-h-[44px] items-center rounded-full border border-sky-500/60 bg-sky-500/10 px-4 text-sm font-semibold text-sky-300 active:bg-sky-500/20"
+                >
+                  <span className="max-phone:hidden">Connect to see your profile</span>
                   <span className="phone:hidden">Connect</span>
-                </p>
+                </Link>
               )}
             </div>
           }

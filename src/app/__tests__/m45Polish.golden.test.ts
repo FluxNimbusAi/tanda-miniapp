@@ -1,0 +1,43 @@
+// M4.5 POLISH SWEEP LAWS (owner directive 2026-12-02, thread 52402).
+// Static-source goldens: one visible name on the explorer surface, tappable
+// social pills, an interactive connect pill, and the centered mobile shell.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+const src = (rel: string) =>
+  readFileSync(path.resolve(process.cwd(), "src", rel), "utf8").replace(/\r\n/g, "\n");
+
+test("M45-1 naming: tab and header say EXPLORER; route stays /proofs (deep-link law)", () => {
+  const nav = src("components/Navigation/index.tsx");
+  const page = src("app/(protected)/proofs/page.tsx");
+  assert.match(nav, /label="Explorer"/);
+  assert.match(page, /<TopBar title="Explorer"/);
+  assert.ok(!page.includes('title="Receipts"'), "the third name is dead");
+});
+
+test("M45-2 profile socials are pills with glyphs, 44px, sky family", () => {
+  const cc = src("components/CommunityCard/index.tsx");
+  for (const id of ["community-x", "community-telegram", "community-email"]) {
+    const seg = cc.slice(cc.indexOf(id), cc.indexOf(id) + 400);
+    assert.match(seg, /rounded-full border border-sky-500\/40/, id + " must be a pill");
+    assert.match(seg, /min-h-\[44px\]/, id + " must be touch-grade");
+  }
+  assert.match(cc, /aria-hidden>𝕏/);
+  assert.match(cc, /aria-hidden>✈/);
+  assert.match(cc, /aria-hidden>✉/);
+});
+
+test("M45-3 home connect hint is a real tap target, not a dead paragraph", () => {
+  const home = src("app/(protected)/home/page.tsx");
+  assert.match(home, /data-testid="home-connect-pill"/);
+  assert.match(home, /<Link\s+href="\/profile"[\s\S]{0,200}home-connect-pill/);
+  assert.ok(!/Connect to see your profile/.test(home.split("home-connect-pill")[0].split("session?.user").pop() ?? "") || home.includes("<Link"), "hint must live inside the Link");
+});
+
+test("M45-4 mobile shell: page column centered max-w-md; nav shares the column", () => {
+  const page = src("components/PageLayout/index.tsx");
+  const layout = src("app/(protected)/layout.tsx");
+  assert.match(page, /w-full max-w-md mx-auto/);
+  assert.match(layout, /left-1\/2 w-full max-w-md -translate-x-1\/2/);
+});

@@ -15,9 +15,14 @@ describe("explorer cards [t_e5c00001]", () => {
     expect(ex).toMatch(/var\(--color-emerald-500\)/);
   });
   it("settlements capped with visible worldscan anchors, no raw hex dump", () => {
-    expect(ex).toMatch(/newestFirst\(seedSettlements[^\n]*\).slice\(0, 5\)/); // L1b
+    // M4.5 (owner 12-02): settlements GROUP under their parent bill; card face
+    // leads with human context (USDC total or honest "Awaiting settlement").
+    expect(ex).toMatch(/newestFirst\(seedRows\)\.slice\(0, 5\)/); // L1b window survives
+    expect(ex).toMatch(/String\(s\.bill_id \?\? ""\)\.toLowerCase\(\) === row\.bill_id/);
+    expect(ex).toMatch(/data-bill-amount/);
+    expect(ex).toMatch(/Awaiting settlement/);
     expect(ex).toMatch(/data-settlement-row/);
-    expect(ex).toMatch(/CONFIG\.chains\.explorerTxBase \+ s\.tx_hash/);
+    expect(ex).toMatch(/CONFIG\.chains\.explorerTxBase \+ k\.tx_hash/);
     expect(ex).toMatch(/on Worldscan/);
   });
   it("proofs carries NO CTA at all (guru-mirror ruling: Home/Profile own the bridge)", () => {

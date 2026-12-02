@@ -460,33 +460,44 @@ export const LiveExplorer = () => {
             statuses normalized to lifecycle states; every label is bounded by
             its ≤ cached tag — never read a snapshot as now.
           </p>
-          <ol className="grid gap-1 text-xs">
-            {newestFirst(seedRows).slice(0, 5).map((row) => (
-              <li key={row.bill_id} data-bill-row className="rounded-xl border border-[var(--color-surface-2)] bg-[var(--color-surface-2)]/40"><Link href={`/bills/${row.bill_id}`} className="flex min-h-[44px] flex-wrap items-center gap-2 px-3 py-2">
-                <span className="font-mono underline decoration-sky-500/40 underline-offset-2">{short(row.bill_id)}</span>
-                <span aria-hidden className="text-sky-500">→</span>
-              <span data-status-pill className={`rounded-full px-2 py-0.5 text-xs font-semibold ${row.status === "executed" ? "bg-[var(--color-emerald-500)]/15 text-[var(--color-emerald-500)]" : "bg-[var(--color-sky-500)]/15 text-[var(--color-sky-500)]"}`}>{row.status}</span>
-                {seedAgeTag && (
-                  <span data-cache-age className="text-[10px] tabular-nums opacity-60">{seedAgeTag}</span>
-                )}
-              </Link></li>
-            ))}
-          </ol>
-          {seedSettlements && (<>
-            <p className="text-xs opacity-60">Showing the latest 5 — the full trail lives on Worldscan.</p>
-              <ol className="grid gap-1 text-xs">
-              {newestFirst(seedSettlements!).slice(0, 5).map((s, i) => (
-                <li key={s.tx_hash} data-settlement-row className="rounded-xl border border-[var(--color-surface-2)] bg-[var(--color-surface-2)]/40 p-3 flex flex-wrap items-center gap-2 tabular-nums">
-                  <span className="font-semibold">Settlement #{i + 1}</span>
-                  <span>{fmtUSDC(s.amount_units)} settled</span>
-                  {seedAgeTag && (
-                    <span data-cache-age className="text-[10px] tabular-nums opacity-60">{seedAgeTag}</span>
+          {/* M4.5 (owner 12-02): cards lead with HUMAN context — what settled,
+              how many seats, which state — hex is the receipt ref, never the
+              headline. Settlements group under their parent bill; a bill with
+              no settlement rows says so honestly (no invented amounts). */}
+          <ol className="grid gap-2 text-xs">
+            {newestFirst(seedRows).slice(0, 5).map((row) => {
+              const kids = newestFirst(
+                (seedSettlements ?? []).filter(
+                  (s) => String(s.bill_id ?? "").toLowerCase() === row.bill_id,
+                ),
+              );
+              const settled = kids.reduce((a, k) => a + Number(k.amount_units || 0), 0);
+              return (
+                <li key={row.bill_id} data-bill-row className="rounded-xl border border-[var(--color-surface-2)] bg-[var(--color-surface-2)]/40">
+                  <Link href={`/bills/${row.bill_id}`} className="flex min-h-[44px] flex-wrap items-center gap-2 px-3 py-2">
+                    <span data-bill-amount className="text-sm font-semibold text-neutral-100">
+                      {settled > 0 ? fmtUSDC(settled) : "Awaiting settlement"}
+                    </span>
+                    <span data-status-pill className={`rounded-full px-2 py-0.5 text-xs font-semibold ${row.status === "executed" ? "bg-[var(--color-emerald-500)]/15 text-[var(--color-emerald-500)]" : "bg-[var(--color-sky-500)]/15 text-[var(--color-sky-500)]"}`}>{row.status}</span>
+                    {seedAgeTag && (
+                      <span data-cache-age className="text-[10px] tabular-nums opacity-60">{seedAgeTag}</span>
+                    )}
+                    <span className="w-full font-mono text-[10px] opacity-50">{short(row.bill_id)} · {kids.length} settlement{kids.length === 1 ? "" : "s"} ↴</span>
+                  </Link>
+                  {kids.length > 0 && (
+                    <ol className="grid gap-1 border-t border-[var(--color-surface-2)] px-3 py-2">
+                      {kids.slice(0, 3).map((k) => (
+                        <li key={k.tx_hash} data-settlement-row className="flex min-h-[44px] flex-wrap items-center gap-2 tabular-nums">
+                          <span className="font-semibold">{fmtUSDC(k.amount_units)} settled</span>
+                          <a href={CONFIG.chains.explorerTxBase + k.tx_hash} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-mono !underline decoration-sky-500/50 underline-offset-2">{short(k.tx_hash)} on Worldscan →</a>
+                        </li>
+                      ))}
+                    </ol>
                   )}
-                  <a href={CONFIG.chains.explorerTxBase + s.tx_hash} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center gap-1 font-mono !underline decoration-sky-500/50 underline-offset-2">{short(s.tx_hash)} on Worldscan →</a>
                 </li>
-              ))}
-            </ol></>
-          )}
+              );
+            })}
+          </ol>
         </section>
       )}
 
