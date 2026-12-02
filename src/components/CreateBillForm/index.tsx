@@ -68,6 +68,24 @@ export function CreateBillForm() {
   const [chipActive, setChipActive] = useState(false);
   useEffect(() => { setChipActive(false); }, [payee]);
 
+  // M4 TRUE MULTI-SEAT CIRCLES (t_fb046b3a Part 2, owner directive 2026-12-02):
+  // the resolved chip is now ADDABLE to a roster of up to 5 seats. Contract
+  // truth (FastTandaBillV2 initialize(token, creator, initialSeats[])): the
+  // signer is the creator, seats[] is the circle — so this array IS the wire.
+  const [circle, setCircle] = useState<Resolved[]>([]);
+  const MAX_SEATS = 5;
+  const alreadyIn = (r: Resolved) => circle.some((c) => c.address.toLowerCase() === r.address.toLowerCase());
+  function addToCircle() {
+    if (!resolved?.address || circle.length >= MAX_SEATS) return;
+    if (alreadyIn(resolved)) { setPayee(''); setChipActive(false); return; }
+    setCircle((cs) => [...cs, resolved]);
+    setPayee(''); // cleared for the next friend; input never lies about state
+  }
+  function removeFromCircle(i: number) {
+    setCircle((cs) => cs.filter((_, k) => k !== i));
+  }
+  const seatsTotal = 1 + circle.length; // creator + circle — honest people count
+
   const resolveGen = useRef(0);
   useEffect(() => {
     if (timer.current) clearTimeout(timer.current);
@@ -99,12 +117,13 @@ export function CreateBillForm() {
   }, [payee]);
 
   const amountOk = /^\d+(\.\d{1,6})?$/.test(amount) && Number(amount) > 0;
-  const ready = !!resolved?.address && amountOk && !inflight;
+  const ready = (circle.length > 0 || !!resolved?.address) && amountOk && !inflight;
 
   // VIRAL SPRINT-1 (owner ruling 2026-12-01): live Split Evenly calculator —
   // Total ÷ People = Per-seat USDC. Pure display math on the raw string input,
   // never mutates state, only shows when both sides are valid (>0).
   const perSeatUsdc = amountOk ? Number(amount) : null;
+  const totalUsdc = perSeatUsdc !== null ? perSeatUsdc * seatsTotal : null;
 
   // rank-14/D6: the invite exists ONLY for a deployed bill — the universal
   // World App link, real bill address baked in, /bills/[id] landing route,
@@ -127,7 +146,8 @@ export function CreateBillForm() {
     if (!ready || !resolved?.address) return;
     setWalletUnreachable(false);
     reset();
-    const tx = createBillData(resolved.address as Address);
+    const seats = circle.length ? circle.map((c) => c.address as Address) : [resolved.address as Address];
+    const tx = createBillData(seats[0], seats);
     const r = await sendOps([tx]);
     if (r.ok && r.hash) lifecycle.track(r.hash); // S29B-3 census: create sign rides the golden lifecycle
     if (r.ok && r.hash) { track(r.hash); return; }
@@ -161,6 +181,7 @@ export function CreateBillForm() {
         />
         {payee && resolving && <span data-testid="create-payee-resolving" className="text-xs text-neutral-500">Resolving {payee.replace(/^@/, '')}…</span>}
         {payee && resolved?.address && !resolving && (
+          <>
           <button
             type="button"
             data-testid="create-payee-chip"
@@ -175,6 +196,24 @@ export function CreateBillForm() {
           >
             {resolved.kind === 'username' ? `@${resolved.username} → ${resolved.address.slice(0, 8)}…${resolved.address.slice(-4)}` : 'Wallet address ✓'}
           </button>
+          {resolved?.address && circle.length < MAX_SEATS && !alreadyIn(resolved) && (
+            <button type="button" data-testid="create-circle-add" onClick={addToCircle}
+              className="min-h-[44px] rounded-full border border-sky-500/60 px-4 text-sm font-semibold text-sky-300">
+              + Add {resolved.username ? `@${resolved.username}` : 'wallet'} to the circle
+            </button>
+          )}
+          {circle.length > 0 && (
+            <div data-testid="create-circle-roster" className="flex flex-wrap gap-2" role="list" aria-label="Split circle">
+              {circle.map((c, i) => (
+                <button key={c.address} type="button" role="listitem" data-testid={`create-seat-${i}`}
+                  onClick={() => removeFromCircle(i)} aria-label={`Remove ${c.username ?? c.address}`}
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-sky-500/15 px-4 text-sm font-semibold text-sky-200">
+                  @{c.username ?? `${c.address.slice(0, 6)}…`}<span aria-hidden className="text-neutral-400">×</span>
+                </button>
+              ))}
+            </div>
+          )}
+          </>
         )}
         {payee && !resolved?.address && !resolving && resolveErr && (
           <span data-testid="create-payee-error" className="text-xs text-red-400">{RESOLVE_ERR_COPY[resolveErr]}</span>
@@ -210,10 +249,11 @@ export function CreateBillForm() {
         </span>
         {amount && !amountOk && <span data-testid="create-amount-error" className="text-xs text-red-400">Numbers only, up to 6 decimals, greater than zero.</span>}
         {perSeatUsdc !== null && (
-          <span data-testid="create-split-per-seat" className="text-xs text-neutral-400">
-            Total: ${perSeatUsdc.toFixed(2)} USDC.
-          </span>
-        )}
+            <p data-testid="create-escrow-preview" className="rounded-xl border border-neutral-800 bg-neutral-900 px-3 py-2 text-xs text-neutral-300">
+              <span data-testid="create-total-line">Total: ${perSeatUsdc.toFixed(2)} USDC</span>
+              {circle.length > 0 ? ` — each of ${seatsTotal} people pays ${(perSeatUsdc / seatsTotal).toFixed(2)} USDC, held by the contract until everyone confirms.` : ' — held by the contract until everyone confirms.'}
+            </p>
+          )}
       </label>
 
       <label className="flex flex-col gap-1 text-sm text-neutral-300">
