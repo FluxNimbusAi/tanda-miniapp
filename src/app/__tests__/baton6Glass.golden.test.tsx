@@ -51,9 +51,13 @@ describe("BATON-6 glass law [t_b6000001]", () => {
     expect(form).not.toContain("per seat");
   });
 
-  it("/profile has no duplicate visible Profile h1 and pink WA CTA", () => {
+  it("/profile: sr-only h1; WA CTA demoted below login primary (M4.5 owner 12-02)", () => {
     const page = src("app/(protected)/profile/page.tsx");
     expect(page).toMatch(/<h1 className="sr-only"/);
-    expect(page).toContain("bg-rose-500");
+    // M4.5 sweep: AuthButton owns the rose primary; OpenInWorldApp is a
+    // secondary outline CTA — hierarchy law supersedes the old pink pin.
+    expect(page).toContain("<AuthButton />");
+    expect(page).toMatch(/OpenInWorldApp[\s\S]*?border-neutral-700/);
+    expect(page).not.toMatch(/OpenInWorldApp[\s\S]{0,200}?bg-rose-500/);
   });
 });

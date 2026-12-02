@@ -1,0 +1,61 @@
+// M4.5 POLISH SWEEP LAWS (owner directive 2026-12-02, thread 52402).
+// Static-source goldens: one visible name on the explorer surface, tappable
+// social pills, an interactive connect pill, and the centered mobile shell.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+const src = (rel: string) =>
+  readFileSync(path.resolve(process.cwd(), "src", rel), "utf8").replace(/\r\n/g, "\n");
+
+test("M45-1 naming: tab and header say EXPLORER; route stays /proofs (deep-link law)", () => {
+  const nav = src("components/Navigation/index.tsx");
+  const page = src("app/(protected)/proofs/page.tsx");
+  assert.match(nav, /label="Explorer"/);
+  assert.match(page, /<TopBar title="Explorer"/);
+  assert.ok(!page.includes('title="Receipts"'), "the third name is dead");
+});
+
+test("M45-2 profile socials are pills with glyphs, 44px, sky family", () => {
+  const cc = src("components/CommunityCard/index.tsx");
+  for (const id of ["community-x", "community-telegram", "community-email"]) {
+    const seg = cc.slice(cc.indexOf(id), cc.indexOf(id) + 400);
+    assert.match(seg, /rounded-full border border-sky-500\/40/, id + " must be a pill");
+    assert.match(seg, /min-h-\[44px\]/, id + " must be touch-grade");
+  }
+  assert.match(cc, /aria-hidden>𝕏/);
+  assert.match(cc, /aria-hidden>✈/);
+  assert.match(cc, /aria-hidden>✉/);
+});
+
+test("M45-3 home connect hint is a real tap target, not a dead paragraph", () => {
+  const home = src("app/(protected)/home/page.tsx");
+  assert.match(home, /data-testid="home-connect-pill"/);
+  assert.match(home, /<Link\s+href="\/profile"[\s\S]{0,200}home-connect-pill/);
+  assert.ok(!/Connect to see your profile/.test(home.split("home-connect-pill")[0].split("session?.user").pop() ?? "") || home.includes("<Link"), "hint must live inside the Link");
+});
+
+test("M45-4 mobile shell: page column centered max-w-md; nav shares the column", () => {
+  const page = src("components/PageLayout/index.tsx");
+  const layout = src("app/(protected)/layout.tsx");
+  assert.match(page, /w-full max-w-md mx-auto/);
+  assert.match(layout, /fixed bottom-0 inset-x-0[\s\S]{0,300}mx-auto w-full max-w-md/);
+});
+test("M45-5 hero copy: no duplicated word, desktop scrollbar hidden in shell", () => {
+  const ex = src("components/Explorer/index.tsx");
+  assert.ok(!/— the\n\s+the real/.test(ex), "the-the stutter is dead");
+  const page = src("components/PageLayout/index.tsx");
+  assert.match(page, /\[scrollbar-width:none\]/); // belt: utility still declared
+  const gcss = src("app/globals.css");
+  assert.match(gcss, /main::-webkit-scrollbar \{/);
+  assert.match(gcss, /main \{\n  scrollbar-width: none;/);
+});
+test("M45-6 Call 3/5 vision catches folded: testnet truth, census scope, shell island gone, quiet WA CTA", () => {
+  const ex = src("components/Explorer/index.tsx");
+  assert.match(ex, /Live Sepolia TESTNET \(/);
+  assert.match(ex, /real testnet ledger, decoded straight from World Chain Sepolia \(4801\)/);
+  assert.match(ex, /showing \{seedRows\.length\} of \{status\?\.bills_indexed \?\? seedRows\.length\} indexed bills/);
+  assert.ok(!ex.includes("min-h-dvh w-full max-w-2xl"), "explorer must live INSIDE the max-w-md shell");
+  const prof = src("app/(protected)/profile/page.tsx");
+  assert.match(prof, /mx-auto w-auto rounded-full border border-neutral-700/, "WA CTA is a quiet centered affordance");
+});

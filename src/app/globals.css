@@ -344,3 +344,14 @@ textarea {
 /* UX-CRAFT (t_7exp0001): shield glyph renders small+dark vs its 36px box —
    fill the box, lift to sky-family tone. */
 .shield-rim svg, .shield-rim img { width: 36px; height: 36px; }
+
+/* M4.5 desktop shell (owner 12-02): no scrollbar chrome inside the mobile
+   column. Plain rule beats the vendor's unlayered utilities (C-12 lesson). */
+main::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+main {
+  scrollbar-width: none;
+}

@@ -18,31 +18,31 @@ export const CommunityCard = () => (
       World ID-gated loyalty token for streaks and share rewards.
       Bill settlement stays 100% USDC; $TANDA never touches checkout.
     </p>
-    <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+    <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
       <a
         href={CONFIG.social.x}
         target="_blank"
         rel="noreferrer"
         data-testid="community-x"
-        className="text-sky-500 hover:underline min-h-[44px] inline-flex items-center"
+        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-sky-500/40 bg-sky-500/10 px-3.5 font-medium text-sky-300 active:bg-sky-500/20"
       >
-        X / Twitter
+        <span aria-hidden>𝕏</span> X / Twitter
       </a>
       <a
         href={CONFIG.social.telegram}
         target="_blank"
         rel="noreferrer"
         data-testid="community-telegram"
-        className="text-sky-500 hover:underline min-h-[44px] inline-flex items-center"
+        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-sky-500/40 bg-sky-500/10 px-3.5 font-medium text-sky-300 active:bg-sky-500/20"
       >
-        Telegram
+        <span aria-hidden>✈</span> Telegram
       </a>
       <a
         href={`mailto:${CONFIG.social.email}`}
         data-testid="community-email"
-        className="text-sky-500 hover:underline min-h-[44px] inline-flex items-center"
+        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-sky-500/40 bg-sky-500/10 px-3.5 font-medium text-sky-300 active:bg-sky-500/20"
       >
-        Email
+        <span aria-hidden>✉</span> Email
       </a>
       <a
         href={CONFIG.tanda.fusionUrl}

@@ -8,7 +8,7 @@ import { twMerge } from "tailwind-merge";
  */
 export const Page = (props: { children: ReactNode; className?: string }) => {
   return (
-    <div className={twMerge(clsx("flex h-dvh flex-col", props.className))}>
+    <div className={twMerge(clsx("flex h-dvh w-full max-w-md mx-auto flex-col", props.className))}>
       {props.children}
     </div>
   );
@@ -39,7 +39,7 @@ const Main = (props: { children: ReactNode; className?: string }) => {
   return (
     <main
       className={twMerge(
-        clsx("grow overflow-y-auto p-6 pt-3", props.className),
+        clsx("grow overflow-y-auto p-6 pt-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden", props.className),
         "pb-[calc(7rem+env(safe-area-inset-bottom))]",
       )}
       data-b6-scroller=""

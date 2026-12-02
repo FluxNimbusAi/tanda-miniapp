@@ -83,7 +83,7 @@ export default function ProfilePage() {
         <OpenInWorldApp
           path="/profile"
           testId="worldapp-cta"
-          className="w-full rounded-xl bg-rose-500 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-600"
+          className="mx-auto w-auto rounded-full border border-neutral-700 bg-transparent px-5 py-2 text-sm font-medium text-neutral-400 hover:text-neutral-200 min-h-[44px]"
         />
         <CommunityCard />
       </Page.Main>
