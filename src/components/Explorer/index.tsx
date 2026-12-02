@@ -274,7 +274,7 @@ export const LiveExplorer = () => {
         : `≤ cached ${fmtHHMM(seedStamp)}`;
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col gap-6 px-6 py-10">
+    <main className="mx-auto flex w-full flex-col gap-6 px-6 py-10">
       <header className="grid gap-1">
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-sky-500">
           TandaBill · read-only live explorer
@@ -286,7 +286,7 @@ export const LiveExplorer = () => {
           Funded means funded. Watch it happen.
         </h1>
         <p className="text-sm opacity-85">
-          Live Sepolia ({CONFIG.chains.testnetId}) state, decoded straight from World Chain — the
+          Live Sepolia TESTNET ({CONFIG.chains.testnetId}) state, decoded straight from World Chain —
           the real on-chain ledger — counts render live from the same selector. No wallet, no login — receipts
           only.
         </p>
@@ -453,10 +453,10 @@ export const LiveExplorer = () => {
       {seedRows && (
         <section className="grid gap-3">
           <h2 className="text-lg font-semibold">
-            Ledger snapshot · {seedRows.length} bills · {newestFirst(seedSettlements ?? []).length} settlements
+            Recent ledger · showing {seedRows.length} of {status?.bills_indexed ?? seedRows.length} indexed bills · {newestFirst(seedSettlements ?? []).length} settlements
           </h2>
           <p className="text-xs opacity-60">
-            The real on-chain ledger, decoded straight from World Chain Sepolia —
+            The real testnet ledger, decoded straight from World Chain Sepolia (4801) —
             statuses normalized to lifecycle states; every label is bounded by
             its ≤ cached tag — never read a snapshot as now.
           </p>

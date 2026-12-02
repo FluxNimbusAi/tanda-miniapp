@@ -41,3 +41,18 @@ test("M45-4 mobile shell: page column centered max-w-md; nav shares the column",
   assert.match(page, /w-full max-w-md mx-auto/);
   assert.match(layout, /left-1\/2 w-full max-w-md -translate-x-1\/2/);
 });
+test("M45-5 hero copy: no duplicated word, desktop scrollbar hidden in shell", () => {
+  const ex = src("components/Explorer/index.tsx");
+  assert.ok(!/— the\n\s+the real/.test(ex), "the-the stutter is dead");
+  const page = src("components/PageLayout/index.tsx");
+  assert.match(page, /\[scrollbar-width:none\] \[&::-webkit-scrollbar\]:hidden/);
+});
+test("M45-6 Call 3/5 vision catches folded: testnet truth, census scope, shell island gone, quiet WA CTA", () => {
+  const ex = src("components/Explorer/index.tsx");
+  assert.match(ex, /Live Sepolia TESTNET \(/);
+  assert.match(ex, /real testnet ledger, decoded straight from World Chain Sepolia \(4801\)/);
+  assert.match(ex, /showing \{seedRows\.length\} of \{status\?\.bills_indexed \?\? seedRows\.length\} indexed bills/);
+  assert.ok(!ex.includes("min-h-dvh w-full max-w-2xl"), "explorer must live INSIDE the max-w-md shell");
+  const prof = src("app/(protected)/profile/page.tsx");
+  assert.match(prof, /mx-auto w-auto rounded-full border border-neutral-700/, "WA CTA is a quiet centered affordance");
+});

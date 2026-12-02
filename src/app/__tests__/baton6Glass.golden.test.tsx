@@ -57,7 +57,7 @@ describe("BATON-6 glass law [t_b6000001]", () => {
     // M4.5 sweep: AuthButton owns the rose primary; OpenInWorldApp is a
     // secondary outline CTA — hierarchy law supersedes the old pink pin.
     expect(page).toContain("<AuthButton />");
-    expect(page).toMatch(/OpenInWorldApp[\s\S]*?border-sky-500\/50/);
+    expect(page).toMatch(/OpenInWorldApp[\s\S]*?border-neutral-700/);
     expect(page).not.toMatch(/OpenInWorldApp[\s\S]{0,200}?bg-rose-500/);
   });
 });
