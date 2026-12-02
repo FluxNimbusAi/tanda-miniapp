@@ -13,7 +13,7 @@ const BRAND = (name: string) => fileURLToPath(new URL(`../../../public/brand/${n
 describe("batonB - brand surfaces pinned to receipts", () => {
   it("apple-touch-icon matches receipt", () => {
     expect(sha256(readFileSync(BRAND("apple-touch-icon.png")))).toBe(
-      "18d1e7941f8670072b2d3435a0b1b144f2589f3f82208a05dc5e9af3c1451823",
+      "8213802e8eae805727ca49cd9320eef7d7502d9732fabc352e5770f67f6baf10",
     );
   });
   it("favicon-32 matches receipt", () => {
@@ -23,10 +23,10 @@ describe("batonB - brand surfaces pinned to receipts", () => {
   });
   it("pwa tiles match receipts (dark field + cyan frame; re-pinned owner brand-craft 2026-12-02)", () => {
     expect(sha256(readFileSync(BRAND("pwa-192.png")))).toBe(
-      "5a01caf1c68eec704eb08fd61e2ec3a87eed96ebffdc7f1608964ce96703226f",
+      "df32110ed251b28be2d33c18d16ddbbb90e046435a80301b1b97364a0d4d21bc",
     );
     expect(sha256(readFileSync(BRAND("pwa-512.png")))).toBe(
-      "a91fb55ae57aac53a67a323fc24f4369e7d60700fa488c8ac34f6a29450e688b",
+      "f09b2586874f241c30d34577d10730538ef5a42c0fa421dde9313eee88fe2739",
     );
   });
   it("OG card matches receipt", () => {

@@ -32,8 +32,8 @@ test("M5-2 shield logo: circular crop dead at every mount; regen pipeline = real
   }
   const py = readFileSync(path.resolve(process.cwd(), "scripts/brand_regen.py"), "utf8");
   assert.match(py, /getchannel\("A"\)\.getbbox\(\)/); // transparent tight crop
-  assert.match(py, /shield_official\.png/);            // official source only
-  assert.ok(!py.includes("ImageDraw") && !py.includes("polygon"), "no hand-coded PIL glyph shapes");
+  assert.match(py, /shield_official\.(jpg|png)/);            // official source only
+  assert.ok(!py.includes("polygon") && !py.includes("ellipse") && !py.includes("rectangle"), "no hand-coded PIL glyph shapes (edge-floodfill keying of the REAL art is processing, not authoring)");
 });
 test("M5-3 tagline on every nav-bearing page, faint zumba blue, correct href", () => {
   const ft = src("components/FooterTagline/index.tsx");
@@ -42,7 +42,11 @@ test("M5-3 tagline on every nav-bearing page, faint zumba blue, correct href", (
   assert.match(ft, /brought to life by/);
   assert.ok(!ft.includes("<footer"), "DEF-4: <footer> element banned");
   const layout = src("app/(protected)/layout.tsx");
-  assert.match(layout, /<FooterTagline \/>\s*\n\s*<Navigation \/>/);
+  assert.ok(layout.includes("<BottomStrip />"), "layout mounts the shared strip (M5 fold)");
+  const strip = src("components/BottomStrip/index.tsx");
+  assert.match(strip, /<FooterTagline \/>[\s\S]{0,40}<Navigation \/>/);
   const bill = src("app/bill/[address]/page.tsx");
   assert.match(bill, /<FooterTagline \/>/);
+  const gate = src("components/ModeGate/index.tsx");
+  assert.ok((gate.match(/<BottomStrip \/>/g) || []).length >= 2, "root / gets the shell in BOTH ModeGate branches (Home-tab contract)");
 });

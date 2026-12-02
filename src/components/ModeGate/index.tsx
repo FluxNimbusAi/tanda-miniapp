@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 // W2.5-3 dual-mode gate. useMiniKit().isInstalled is the live view of
 // MiniKit.isInstalled() that MiniKitProvider resolves on mount; until it
 // resolves (SSR + first paint) the gate renders the browser lane, so the
@@ -7,8 +8,7 @@
 import { Page } from "@/components/PageLayout";
 import { AuthButton } from "@/components/AuthButton";
 import { EmptyState } from "@/components/EmptyState";
-import { FooterTagline } from "@/components/FooterTagline";
-import { Navigation } from "@/components/Navigation";
+import { BottomStrip } from "@/components/BottomStrip";
 import { useMiniKit } from "@worldcoin/minikit-js/minikit-provider";
 import { useRouter } from "next/navigation";
 
@@ -22,6 +22,12 @@ export const ModeGate = () => {
   if (isInstalled !== true && isInstalled !== false) {
     return (
       <Page>
+        <Page.Header className="p-0">
+          <div className="flex items-center gap-2 px-4 py-2">
+            <Image src="/brand/navbar-mark.png" alt="TandaBill brand mark" width={36} height={36} unoptimized className="object-contain" data-testid="navbar-brand-mark" />
+            <span className="text-sm font-semibold">TandaBill</span>
+          </div>
+        </Page.Header>
         <Page.Main className="flex flex-col items-center justify-center gap-3 px-6 text-center">
           <p
             className="text-xs font-bold uppercase tracking-[0.2em] text-sky-500"
@@ -33,6 +39,7 @@ export const ModeGate = () => {
             Funded means funded.
           </p>
         </Page.Main>
+        <BottomStrip />
       </Page>
     );
   }
@@ -66,6 +73,7 @@ export const ModeGate = () => {
             <a href="mailto:tandabill-support@agentmail.to" className="underline">Support</a>
           </footer>
         </Page.Main>
+        <BottomStrip />
       </Page>
     );
   }
@@ -78,12 +86,17 @@ export const ModeGate = () => {
   return (
     <>
       <Page>
-        <Page.Main className="flex flex-col gap-4 px-6 pt-6">
+        <Page.Header className="p-0">
+          <div className="flex items-center gap-2 px-4 py-2">
+            <Image src="/brand/navbar-mark.png" alt="TandaBill brand mark" width={36} height={36} unoptimized className="object-contain" data-testid="navbar-brand-mark" />
+            <span className="text-sm font-semibold">TandaBill</span>
+          </div>
+        </Page.Header>
+        <Page.Main className="flex flex-col gap-4 px-6 pt-6 justify-center">
           <EmptyState onCreate={() => router.push("/create")} />
         </Page.Main>
       </Page>
-      <FooterTagline />
-        <Navigation />
+      <BottomStrip />
     </>
   );
 };
