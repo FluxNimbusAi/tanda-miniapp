@@ -24,6 +24,17 @@ test("M4-3 people-aware honest math: each/total, never a bare 'Total'", () => {
   assert.match(src, /each of \$\{seatsView\} seats is paid about \$\{viewShare\.toFixed\(2\)\} USDC once everyone confirms plus a 60-second safety window/); // M4 derived share, window-true
   assert.ok(!src.includes("per seat")); // pinned vocabulary ban survives
 });
+test("M4-4b roster survives payee clear (glass-caught prod defect)", () => {
+  // The roster div must sit AFTER the payee-conditional fragment closes.
+  const chipOpen = src.indexOf('data-testid="create-payee-chip"');
+  const rosterOpen = src.indexOf('data-testid="create-circle-roster"');
+  const amountLabel = src.indexOf('Amount (USDC)');
+  assert.ok(chipOpen > -1 && rosterOpen > chipOpen && rosterOpen < amountLabel,
+    "roster must render outside the payee block but above Amount");
+  // structural law: roster guarded by circle.length only, never by payee truthiness
+  const guard = src.slice(src.lastIndexOf("circle.length > 0", rosterOpen), rosterOpen);
+  assert.ok(!guard.includes("payee &&"), "roster guard must not require payee");
+});
 test("M4-4 touch + a11y: roster pills 44px with named remove labels", () => {
   assert.match(src, /data-testid=\{`create-seat-\$\{i\}`\}/);
   assert.match(src, /min-h-\[44px\][^"]*rounded-full/);

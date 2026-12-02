@@ -227,18 +227,20 @@ export function CreateBillForm() {
               + Add {resolved.username ? `@${resolved.username}` : 'wallet'} to the circle
             </button>
           )}
-          {circle.length > 0 && (
-            <div data-testid="create-circle-roster" className="flex flex-wrap gap-2" role="list" aria-label="Split circle">
-              {circle.map((c, i) => (
-                <button key={c.address} type="button" role="listitem" data-testid={`create-seat-${i}`}
-                  onClick={() => removeFromCircle(i)} aria-label={`Remove ${c.username ?? c.address}`}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-sky-500/15 px-4 text-sm font-semibold text-sky-200">
-                  @{c.username ?? `${c.address.slice(0, 6)}…`}<span aria-hidden className="text-neutral-400">×</span>
-                </button>
-              ))}
-            </div>
-          )}
           </>
+        )}
+        {/* GLASS-CAUGHT (prod :3118 run): the roster must survive the payee-input
+            clear — it is the circle's own surface, not the chip's child. */}
+        {circle.length > 0 && (
+          <div data-testid="create-circle-roster" className="flex flex-wrap gap-2" role="list" aria-label="Split circle">
+            {circle.map((c, i) => (
+              <button key={c.address} type="button" role="listitem" data-testid={`create-seat-${i}`}
+                onClick={() => removeFromCircle(i)} aria-label={`Remove ${c.username ?? c.address}`}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-sky-500/15 px-4 text-sm font-semibold text-sky-200">
+                @{c.username ?? `${c.address.slice(0, 6)}…`}<span aria-hidden className="text-neutral-400">×</span>
+              </button>
+            ))}
+          </div>
         )}
         {payee && !resolved?.address && !resolving && resolveErr && (
           <span data-testid="create-payee-error" className="text-xs text-red-400">{RESOLVE_ERR_COPY[resolveErr]}</span>
