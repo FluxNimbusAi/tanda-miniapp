@@ -1,0 +1,163 @@
+// @vitest-environment node
+// S30 (t_45c0cf5b) golden: /api/bill-status chain-status oracle wire contract.
+// Zero network: @/lib/chainBill mocked. Pins (a) 400 rejection BEFORE any
+// chain read, (b) the state ladder draft -> funded -> initiated ->
+// fully_confirmed -> executable -> executed/refunded, (c) settled_units
+// headline (trust-lane: money MOVED, not escrow left), (d) honest 502 with
+// the narratable error when the RPC is unreachable. Contract-is-truth
+// doctrine; posture mirrors /api/settlements goldens.
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { NextRequest } from "next/server";
+
+const BILL = "0xaabbccddeeff00112233445566778899aabbccdd";
+const NOW = 1800000000;
+
+type Settlement = {
+  id?: string;
+  initiated_at: number;
+  settled_at: number;
+  refunded?: boolean;
+  expected_mask: string;
+  confirmed_mask: string;
+  total_amount: string;
+};
+
+const cfg = {
+  escrow: "0",
+  settlements: [] as Settlement[],
+  window: BigInt(3600),
+  asOf: 42,
+  readFails: false,
+};
+let chainReads = 0;
+
+vi.mock("@/lib/chainBill", () => ({
+  readChainBill: vi.fn(async () => {
+    chainReads += 1;
+    if (cfg.readFails) throw new Error("rpc unreachable in tests");
+    return {
+      core: { escrow_balance: cfg.escrow },
+      settlements: cfg.settlements,
+      as_of_block: cfg.asOf,
+    };
+  }),
+  chainClient: vi.fn(() => ({
+    getBlock: async () => ({ timestamp: NOW }),
+    readContract: async () => cfg.window,
+  })),
+}));
+
+async function get(query: string): Promise<{ status: number; body: Record<string, unknown> }> {
+  vi.resetModules();
+  const { GET } = await import("../route");
+  const req = {
+    nextUrl: { searchParams: new URLSearchParams(query) },
+  } as unknown as NextRequest;
+  const res = (await GET(req)) as unknown as Response;
+  return { status: res.status, body: (await res.json()) as Record<string, unknown> };
+}
+
+function one(over: Partial<Settlement>): Settlement[] {
+  return [
+    {
+      id: "7",
+      initiated_at: NOW - 10,
+      settled_at: 0,
+      refunded: false,
+      expected_mask: "3",
+      confirmed_mask: "0",
+      total_amount: "5",
+      ...over,
+    },
+  ];
+}
+
+beforeEach(() => {
+  cfg.escrow = "0";
+  cfg.settlements = [];
+  cfg.window = BigInt(3600);
+  cfg.readFails = false;
+  chainReads = 0;
+});
+
+describe("GET /api/bill-status", () => {
+  it("rejects missing bill param with 400 before any chain read", async () => {
+    const res = await get("");
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe("invalid bill address");
+    expect(chainReads).toBe(0);
+  });
+
+  it("rejects malformed bill address with 400", async () => {
+    const res = await get("bill=0x123");
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe("invalid bill address");
+    expect(chainReads).toBe(0);
+  });
+
+  it("draft: no settlements, empty escrow", async () => {
+    const res = await get(`bill=${BILL}`);
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({
+      exists: true,
+      state: "draft",
+      initiated: false,
+      refundable: false,
+      claimable: false,
+      settlement_id: null,
+      as_of_block: 42,
+    });
+    expect(res.body.amount_units).toBe("0");
+  });
+
+  it("funded: escrow without a settlement", async () => {
+    cfg.escrow = "7";
+    const res = await get(`bill=${BILL}`);
+    expect(res.body.state).toBe("funded");
+  });
+
+  it("initiated: settlement opened, no confirmations", async () => {
+    cfg.settlements = one({});
+    const res = await get(`bill=${BILL}`);
+    expect(res.body).toMatchObject({ state: "initiated", initiated: true, refundable: true });
+  });
+
+  it("fully_confirmed: masks match, window not yet elapsed", async () => {
+    cfg.settlements = one({ confirmed_mask: "3" });
+    const res = await get(`bill=${BILL}`);
+    expect(res.body).toMatchObject({ state: "fully_confirmed", fully_confirmed: true, executable: false });
+  });
+
+  it("executable: fully confirmed and settlement window elapsed", async () => {
+    cfg.settlements = one({ confirmed_mask: "3", initiated_at: NOW - 3601 });
+    const res = await get(`bill=${BILL}`);
+    expect(res.body).toMatchObject({ state: "executable", executable: true, refundable: true });
+  });
+
+  it("executed: settled bill is claimable, not refundable; headline is money moved", async () => {
+    cfg.escrow = "0";
+    cfg.settlements = one({ id: "9", settled_at: NOW - 5, total_amount: "10" });
+    const res = await get(`bill=${BILL}`);
+    expect(res.body).toMatchObject({
+      state: "executed",
+      settlement_id: "9",
+      claimable: true,
+      refundable: false,
+      settled_units: 10,
+      amount_units: "0",
+    });
+  });
+
+  it("refunded: refund flag wins over settlement tail", async () => {
+    cfg.settlements = one({ refunded: true, confirmed_mask: "3" });
+    const res = await get(`bill=${BILL}`);
+    expect(res.body).toMatchObject({ state: "refunded", claimable: false });
+  });
+
+  it("unreachable RPC degrades to 502 with the narratable error", async () => {
+    cfg.readFails = true;
+    const res = await get(`bill=${BILL}`);
+    expect(res.status).toBe(502);
+    expect(String(res.body.error)).toContain("rpc unreachable in tests");
+  });
+});
