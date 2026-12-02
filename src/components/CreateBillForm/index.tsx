@@ -60,6 +60,14 @@ export function CreateBillForm() {
       : null;
   const stuck = snapshot.stage === 'failed' && snapshot.terminal;
 
+  // t_fb046b3a (Wave-2): a resolved handle is a LIVE CHIP — tap-to-select.
+  // Pure selection UI: clicking the chip arms/disarms it; submit() reads the
+  // active state, never the other way around. Multi-seat add (up to 5) is
+  // blocked until per-seat settlement ships on-chain (t_fb046b3a comment);
+  // this patch lands the falsifiable chip half of the contract.
+  const [chipActive, setChipActive] = useState(false);
+  useEffect(() => { setChipActive(false); }, [payee]);
+
   const resolveGen = useRef(0);
   useEffect(() => {
     if (timer.current) clearTimeout(timer.current);
@@ -153,9 +161,20 @@ export function CreateBillForm() {
         />
         {payee && resolving && <span data-testid="create-payee-resolving" className="text-xs text-neutral-500">Resolving {payee.replace(/^@/, '')}…</span>}
         {payee && resolved?.address && !resolving && (
-          <span data-testid="create-payee-ok" className="text-xs text-emerald-400">
+          <button
+            type="button"
+            data-testid="create-payee-chip"
+            aria-pressed={chipActive}
+            title="Tap to select this seat"
+            onClick={() => setChipActive((a) => !a)}
+            className={`self-start rounded-lg border px-2 py-1 text-xs ${
+              chipActive
+                ? 'border-emerald-500 bg-emerald-500/15 text-emerald-300'
+                : 'border-neutral-700 bg-neutral-900 text-emerald-400 hover:border-emerald-500'
+            }`}
+          >
             {resolved.kind === 'username' ? `@${resolved.username} → ${resolved.address.slice(0, 8)}…${resolved.address.slice(-4)}` : 'Wallet address ✓'}
-          </span>
+          </button>
         )}
         {payee && !resolved?.address && !resolving && resolveErr && (
           <span data-testid="create-payee-error" className="text-xs text-red-400">{RESOLVE_ERR_COPY[resolveErr]}</span>
