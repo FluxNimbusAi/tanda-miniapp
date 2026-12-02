@@ -72,9 +72,9 @@ export function CreateBillForm() {
   // the resolved chip is now ADDABLE to a roster of up to 5 seats. Contract
   // truth (FastTandaBillV2 initialize(token, creator, initialSeats[])): the
   // signer is the creator, seats[] is the circle — so this array IS the wire.
-  const [circle, setCircle] = useState<Resolved[]>([]);
+  const [circle, setCircle] = useState<NonNullable<Resolved>[]>([]);
   const MAX_SEATS = 5;
-  const alreadyIn = (r: Resolved) => circle.some((c) => c.address.toLowerCase() === r.address.toLowerCase());
+  const alreadyIn = (r: NonNullable<Resolved>) => circle.some((c) => c.address.toLowerCase() === r.address.toLowerCase());
   function addToCircle() {
     if (!resolved?.address || circle.length >= MAX_SEATS) return;
     if (alreadyIn(resolved)) { setPayee(''); setChipActive(false); return; }
@@ -290,6 +290,33 @@ export function CreateBillForm() {
         </div>
       )}
 
+      {perSeatUsdc !== null && resolved?.address && (
+        <div
+          data-testid="create-escrow-receipt"
+          className="rounded-2xl border border-neutral-800 bg-neutral-900/70 p-3 text-xs leading-relaxed text-neutral-300"
+        >
+          <p data-testid="create-receipt-title" className="font-bold text-neutral-100">
+            {circle.length > 0
+              ? `Splitting $${totalUsdc!.toFixed(2)} USDC between ${seatsTotal} people`
+              : `$${perSeatUsdc.toFixed(2)} USDC to ${resolved.username ? `@${resolved.username}` : 'your payee'}`}
+          </p>
+          <p>
+            The TandaBill contract holds the escrow — payouts unlock only after
+            every seat confirms the settlement. If confirmation never completes,
+            the escrow stays refundable. The contract enforces this, not a person.
+          </p>
+          <p data-testid="create-receipt-share">
+            Each seat’s share: ${circle.length > 0
+              ? (perSeatUsdc / seatsTotal).toFixed(2)
+              : perSeatUsdc.toFixed(2)}{' '}
+            USDC, split evenly — on-chain rounding leaves at most a millionth of a
+            dollar between seats, favoring the earliest joined.
+          </p>
+          <p data-testid="create-receipt-roster" className="mt-1 text-neutral-500">
+            Circle: you{circle.length ? `, ${circle.map((c) => `@${c.username ?? `${c.address.slice(0, 6)}…`}`).join(', ')}` : ''} · {seatsTotal} seat{seatsTotal > 1 ? 's' : ''}
+          </p>
+        </div>
+      )}
       {!ready && !inflight && !created && (
         <p data-testid="create-ready-hint" className="text-xs text-neutral-500">
           Add a valid counterparty and an amount above — the button wakes up when the bill is ready.
