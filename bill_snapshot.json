@@ -1,5 +1,5 @@
 {
- "as_of_block": 37784257,
+ "as_of_block": 37823457,
  "bills": [
   {
    "bill_address": "0x2032cc313c5b115e8aaa1ae7615d60aa3a199810",
@@ -344,10 +344,10 @@
    "user_op_hash": null
   }
  ],
- "census_note": "walker: window 37764257-37784257, new_clones=7, bills=14 | canonical GATE-1 bill 0xdc44845b executed+claimed x2 (blocks 37780106-37786001) merged from bill_index DB truth",
+ "census_note": "walker: window 37803457-37823457, new_clones=0, bills=14",
  "chain_id": 4801,
  "factory": "0x010872d47bd7bb001037577a15d090556bfd24c3",
- "generated_at": "2026-12-01T12:24:37Z",
+ "generated_at": "2026-12-02T06:53:01Z",
  "schema": "tanda-bill-snapshot/v1",
  "seat_grants": [
   {
