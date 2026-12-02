@@ -7,6 +7,7 @@
 import { Page } from "@/components/PageLayout";
 import { AuthButton } from "@/components/AuthButton";
 import { EmptyState } from "@/components/EmptyState";
+import { FooterTagline } from "@/components/FooterTagline";
 import { Navigation } from "@/components/Navigation";
 import { useMiniKit } from "@worldcoin/minikit-js/minikit-provider";
 import { useRouter } from "next/navigation";
@@ -81,7 +82,8 @@ export const ModeGate = () => {
           <EmptyState onCreate={() => router.push("/create")} />
         </Page.Main>
       </Page>
-      <Navigation />
+      <FooterTagline />
+        <Navigation />
     </>
   );
 };
