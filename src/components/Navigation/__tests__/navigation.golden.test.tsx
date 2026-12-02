@@ -43,8 +43,9 @@ vi.mock('@worldcoin/mini-apps-ui-kit-react', async () => {
       <div role="group" data-testid="tabs" data-value={value} className={className}>
         {children}
         <button data-testid="tap-home" onClick={() => onValueChange('home')} />
+        <button data-testid="tap-bills" onClick={() => onValueChange('bills')} />
         <button data-testid="tap-new" onClick={() => onValueChange('new')} />
-        <button data-testid="tap-wallet" onClick={() => onValueChange('wallet')} />
+        <button data-testid="tap-explorer" onClick={() => onValueChange('explorer')} />
         <button data-testid="tap-profile" onClick={() => onValueChange('profile')} />
       </div>
     </TabsCtx.Provider>
@@ -78,9 +79,9 @@ describe('Navigation shell (APP-1, ENGINE-93 re-pin)', () => {
   afterEach(cleanup);
   beforeEach(() => { H.path = '/bills'; H.query = ''; H.pushed = ''; });
 
-  it('renders four tabs: Home, New, Explorer, Profile', () => {
+  it('renders five tabs: Home, Bills, New, Explorer, Profile (M5 one-to-one law)', () => {
     render(<Navigation />);
-    for (const label of ['Home', 'New', 'Explorer', 'Profile'])
+    for (const label of ['Home', 'Bills', 'New', 'Explorer', 'Profile'])
       expect(screen.getByText(label)).toBeInTheDocument();
   });
 
@@ -93,10 +94,14 @@ describe('Navigation shell (APP-1, ENGINE-93 re-pin)', () => {
     cleanup();
     render(<Navigation />);
     fireEvent.click(screen.getByTestId('tap-home'));
+    expect(H.pushed).toBe('/'); // M5: Home is ROOT — the /bills alias WAS the 2x-tap bug
+    cleanup();
+    render(<Navigation />);
+    fireEvent.click(screen.getByTestId('tap-bills'));
     expect(H.pushed).toBe('/bills');
     cleanup();
     render(<Navigation />);
-    fireEvent.click(screen.getByTestId('tap-wallet'));
+    fireEvent.click(screen.getByTestId('tap-explorer'));
     expect(H.pushed).toBe('/proofs');
     cleanup();
     render(<Navigation />);
@@ -106,10 +111,13 @@ describe('Navigation shell (APP-1, ENGINE-93 re-pin)', () => {
 
   it('active tab derives from pathname across all four routes', () => {
     const cases: [string, string][] = [
-      ['/bills', 'home'],
+      ['/', 'home'],
+      ['/home', 'home'],
+      ['/bills', 'bills'],
       ['/create', 'new'],
-      ['/proofs', 'wallet'],
+      ['/proofs', 'explorer'],
       ['/profile', 'profile'],
+      ['/guide', 'profile'],
     ];
     for (const [path, value] of cases) {
       H.path = path;
@@ -119,20 +127,17 @@ describe('Navigation shell (APP-1, ENGINE-93 re-pin)', () => {
     }
   });
 
-  it('deep link /bill/0x… keeps Home active (fallback pin)', () => {
+  it('deep link /bill/0x… highlights BILLS (M5: bill detail is Bills-world)', () => {
     H.path = '/bill/0x1234567890abcdef1234567890abcdef12345678';
     render(<Navigation />);
-    expect(screen.getByTestId('tabs').getAttribute('data-value')).toBe('home');
+    expect(screen.getByTestId('tabs').getAttribute('data-value')).toBe('bills');
   });
 
-  it('legacy intent=create query no longer hijacks active state (behavior change)', () => {
-    // Pre-shell, /home?intent=create highlighted New. Post-shell the New tab
-    // pushes the plain /create route, so an intent query on a non-/create path
-    // must NOT flip the active tab — Home stays active on /bills?intent=create.
+  it('intent query can never hijack active state (M5: searchParams unused)', () => {
     H.path = '/bills';
     H.query = 'intent=create';
     render(<Navigation />);
-    expect(screen.getByTestId('tabs').getAttribute('data-value')).toBe('home');
+    expect(screen.getByTestId('tabs').getAttribute('data-value')).toBe('bills');
   });
 
   // ─── C-9 [t_cbc01a11]: live-CSS <-> shipped-DOM contract ─────────────────
@@ -147,8 +152,8 @@ describe('Navigation shell (APP-1, ENGINE-93 re-pin)', () => {
     render(<Navigation />);
     expect(screen.queryByRole('tablist')).toBeNull();
     expect(screen.getByTestId('tabs').getAttribute('role')).toBe('group');
-    const active = screen.getByText('Home').closest('button');
-    const inactive = screen.getByText('New').closest('button');
+    const active = screen.getByText('Bills').closest('button'); // H.path='/bills'
+    const inactive = screen.getByText('Home').closest('button');
     expect(active?.getAttribute('data-state')).toBe('on');
     expect(active?.getAttribute('aria-pressed')).toBe('true');
     expect(inactive?.getAttribute('data-state')).toBe('off');
@@ -216,7 +221,8 @@ describe('Navigation shell (APP-1, ENGINE-93 re-pin)', () => {
       .filter((sel) => sel.includes('[data-state="on"]'));
     expect(selector).toHaveLength(1);
     const cases: [string, string][] = [
-      ['/bills', 'Home'],
+      ['/', 'Home'],
+      ['/bills', 'Bills'], // M5 one-to-one: /bills highlights BILLS, never Home
       ['/create', 'New'],
       ['/proofs', 'Explorer'],
       ['/profile', 'Profile'],

@@ -23,6 +23,7 @@
 // can at worst paint sanitized display text; the redirect is never
 // auto-followed — it only retargets the same-origin "Open TandaBill" link.
 import Image from "next/image";
+import { FooterTagline } from "@/components/FooterTagline";
 import { auth } from "@/auth";
 import Link from "next/link";
 import type { Metadata } from "next";
@@ -170,6 +171,7 @@ export default async function BillProfile({
           </Link>
         </div>
       </Page.Main>
+      <FooterTagline />
       <Navigation />
     </Page>
   );

@@ -1,4 +1,5 @@
 import { auth } from "@/auth";
+import { FooterTagline } from "@/components/FooterTagline";
 import { Navigation } from "@/components/Navigation";
 import { Page } from "@/components/PageLayout";
 
@@ -24,6 +25,7 @@ export default async function TabsLayout({
         {/* M4.5: strip is full-bleed (invisible on the dark bg);
             the tab cluster itself rides the centered max-w-md column. */}
         <div className="mx-auto w-full max-w-md">
+          <FooterTagline />
           <Navigation />
         </div>
       </nav>
