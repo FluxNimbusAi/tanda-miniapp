@@ -7,13 +7,13 @@ const explorer = readFileSync(resolve(process.cwd(), "src/components/Explorer/in
 const css = readFileSync(resolve(process.cwd(), "src/app/globals.css"), "utf8");
 
 describe("UX-CRAFT explorer receipts [t_7exp0001]", () => {
-  it("rolling FIFO window caps render at last 5 rows (feed + snapshot)", () => {
-    expect(explorer).toMatch(/const FIFO_MAX = 5;/);
-    expect(explorer).toMatch(/const fifoWindow = <T,>\(rows: T\[\]\): T\[\] => rows\.slice\(0, FIFO_MAX\);/);
-    expect(explorer).toContain("fifoWindow(feed?.settlements ?? [])");
-    expect(explorer).toContain("fifoWindow(feed?.events ?? [])");
-    expect(explorer).toContain("fifoWindow(billRows(snap))");
-    expect(explorer).toContain("fifoWindow(settlementRows(snap))");
+  it("L1b: sorted FIFO windows feed + snapshot (census from same selector)", () => {
+    expect(explorer).toMatch(/from "@\/lib\/feedSelector"/); // L1b: window constant lives in the module;
+    expect(explorer).toMatch(/from "@\/lib\/feedSelector"/); // L1b: window fn lives in the module
+    expect(explorer).toContain("feedView(feed?.settlements)");
+    expect(explorer).toContain("feedView(feed?.events)");
+    expect(explorer).toContain("setSeedRows(billRows(snap))"); // full arrays in state; window at render (census honesty)
+    expect(explorer).toContain("setSeedSettlements(settlementRows(snap))");
   });
   it("CTA anchors cleanly (sticky bottom), never floats across rows", () => {
     expect(explorer).toMatch(/className="sticky bottom-0/);

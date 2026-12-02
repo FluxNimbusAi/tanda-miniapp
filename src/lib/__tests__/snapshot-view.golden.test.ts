@@ -40,7 +40,7 @@ describe("snapshot-view (S29K wiring)", () => {
     const rawSeed: Snapshot = { ...snap, bills: [{ ...snap.bills[0], status: "success" }] };
     expect(normalizeStatus("success")).toBe("executed");
     expect(billRows(rawSeed)).toEqual([
-      { bill_id: snap.bills[0].bill_address, status: "executed", creator: CREATOR },
+      { bill_id: snap.bills[0].bill_address, status: "executed", creator: CREATOR, block: 1795910400 },
     ]);
   });
   it("bill_address -> bill_id key rename, lowercased", () => {
@@ -71,7 +71,7 @@ describe("snapshot-view (S29K wiring)", () => {
     };
     const rows = billsForPayee(settled, PAYEE);
     expect(rows).toEqual([
-      { bill_id: "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", status: "executed" },
+      { bill_id: "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", status: "executed", block: 1795910400 },
     ]);
     // refunded precedence still wins over executed
     const refunded: Snapshot = {
