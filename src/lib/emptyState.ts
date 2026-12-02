@@ -6,12 +6,11 @@
  */
 export const EMPTY_STATE_COPY = {
   headline: "Split the tab without the awkward.",
-  body: "Make a circle, agree the amount, pay your share. The money only moves when everyone confirms.",
-  subnote:
-    "Round-trip in two steps: fund your share, then confirm. No one can pull funds until the group executes.",
+  body: "Everyone pays their share up front, and the money moves only when everyone confirms.",
+  subnote: "",
   ctaPrimary: "Create a bill",
-  ctaSecondary: "See how it works",
-  previewChip: "See a sample bill",
+  ctaSecondary: "How it works",
+  previewChip: "Sample bill",
   explainerSteps: [
     { title: "Create", note: "Name the circle and its amount." },
     { title: "Fund", note: "Everyone pays their share into escrow." },

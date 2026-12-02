@@ -60,3 +60,5 @@ UTC--*
 credentials
 worldcoin-mcp-key*
 .mcp*
+node_modules.stale/
+.glass_*

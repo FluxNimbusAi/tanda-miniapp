@@ -21,13 +21,14 @@ test("M2-2 nav oracle: '/' lights Home — highlight and content share one truth
   assert.match(nv, /pathname === "\/" \|\| pathname === "\/home"/);
 });
 
-test("M2-3 hero CTA pair parity: guide + sample bill ship the same pill tokens", () => {
+test("M2-3 hero CTA pair parity: guide + sample bill ship the same tile tokens (M5.5 grid re-cut)", () => {
   const es = read("components/EmptyState/index.tsx");
-  const pill = /self-start rounded-full border px-4 py-2 text-sm/;
-  const guides = es.split("\n").filter((l) => l.includes("/guide") && pill.test(l));
-  const samples = es.split("\n").filter((l) => l.includes("/bills/0xdc4484") && pill.test(l));
-  assert.equal(guides.length, 1, "guide link is a pill");
-  assert.equal(samples.length, 1, "sample link is a pill");
+  const tile = /flex min-h-\[44px\] items-center justify-center rounded-xl/;
+  const guides = es.split("\n").filter((l) => l.includes("/guide") && tile.test(l));
+  const samples = es.split("\n").filter((l) => l.includes("/bills/0xdc4484") && tile.test(l));
+  assert.equal(guides.length, 1, "guide link is a grid tile");
+  assert.equal(samples.length, 1, "sample link is a grid tile");
+  assert.match(es, /grid grid-cols-2/, "pair ships side-by-side (owner M5.5 layout law)");
 });
 
 test("M2-4 honest copy: pooled-escrow phrase stays dead, per-seat truth lives", () => {

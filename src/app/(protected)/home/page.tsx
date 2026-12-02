@@ -7,7 +7,8 @@ import { WalletConnect } from '@/components/WalletConnect';
 import { TandaBill } from '@/components/TandaBill';
 import { ClaimSweep } from '@/components/ClaimSweep';
 import { NotificationConsent } from '@/components/NotificationConsent';
-import { Marble, TopBar } from '@worldcoin/mini-apps-ui-kit-react';
+import { HomeLive } from '@/components/HomeLive';
+import { TopBar } from '@worldcoin/mini-apps-ui-kit-react';
 
 // W2.5-3 (t_14b21fee, review-critical per Harley OPP-001): template residue
 // PURGED from the app home - the demo Verify widget (pinned to the dead demo
@@ -50,34 +51,20 @@ export default async function Home() {
               data-testid="navbar-brand-mark"
             />
           }
-          endAdornment={
-            <div className="flex items-center gap-2">
-              {session?.user ? (
-                <>
-                  {/* BATON-D (t_1a600001): handle removed — UserInfo profile card is
-                      the single identity surface; the phone showed D3b0m3n twice. */}
-                  <Marble
-                    src={session.user.profilePictureUrl}
-                    className="w-12"
-                  />
-                </>
-              ) : (
-                // M4.5 (owner 12-02): was a dead <p> hint — one honest tap
-                // target now walks the user to the login surface.
-                <Link
-                  href="/profile"
-                  data-testid="home-connect-pill"
-                  className="inline-flex min-h-[44px] items-center rounded-full border border-sky-500/60 bg-sky-500/10 px-4 text-sm font-semibold text-sky-300 active:bg-sky-500/20"
-                >
-                  <span className="max-phone:hidden">Connect to see your profile</span>
-                  <span className="phone:hidden">Connect</span>
-                </Link>
-              )}
-            </div>
-          }
+          endAdornment={null /* M5.5 safe zone (owner 12-02): World App native corner controls own the upper-right; identity surfaces in-page */}
         />
       </Page.Header>
-      <Page.Main className="flex flex-col items-center justify-start gap-4 mb-16">
+      <Page.Main className="flex w-full max-w-md flex-col items-center justify-start gap-4 mb-16 px-4">
+        <HomeLive />
+        {!session?.user && (
+          <Link
+            href="/profile"
+            data-testid="home-connect-pill"
+            className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-sky-500/60 bg-sky-500/10 px-4 text-sm font-semibold text-sky-300 active:bg-sky-500/20"
+          >
+            Sign in to see your bills
+          </Link>
+        )}
         <UserInfo />
         <WalletConnect connected={!!session?.user} />
         <NotificationConsent />
