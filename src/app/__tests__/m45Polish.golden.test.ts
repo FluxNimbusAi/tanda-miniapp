@@ -39,13 +39,16 @@ test("M45-4 mobile shell: page column centered max-w-md; nav shares the column",
   const page = src("components/PageLayout/index.tsx");
   const layout = src("app/(protected)/layout.tsx");
   assert.match(page, /w-full max-w-md mx-auto/);
-  assert.match(layout, /left-1\/2 w-full max-w-md -translate-x-1\/2/);
+  assert.match(layout, /fixed bottom-0 inset-x-0[\s\S]{0,300}mx-auto w-full max-w-md/);
 });
 test("M45-5 hero copy: no duplicated word, desktop scrollbar hidden in shell", () => {
   const ex = src("components/Explorer/index.tsx");
   assert.ok(!/— the\n\s+the real/.test(ex), "the-the stutter is dead");
   const page = src("components/PageLayout/index.tsx");
-  assert.match(page, /\[scrollbar-width:none\] \[&::-webkit-scrollbar\]:hidden/);
+  assert.match(page, /\[scrollbar-width:none\]/); // belt: utility still declared
+  const gcss = src("app/globals.css");
+  assert.match(gcss, /main::-webkit-scrollbar \{/);
+  assert.match(gcss, /main \{\n  scrollbar-width: none;/);
 });
 test("M45-6 Call 3/5 vision catches folded: testnet truth, census scope, shell island gone, quiet WA CTA", () => {
   const ex = src("components/Explorer/index.tsx");
