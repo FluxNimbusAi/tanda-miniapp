@@ -12,7 +12,7 @@
     "start": "next start",
     "lint": "next lint --dir src",
     "test": "vitest run",
-    "test:goldens": "node --test --experimental-strip-types src/lib/__tests__/settlementVector.test.ts src/components/SettlementVector/__tests__/render.golden.test.ts src/app/api/chain-direct/__tests__/route.golden.test.ts src/lib/__tests__/feedSelector.golden.test.ts src/app/__tests__/m2UnifiedHome.golden.test.ts src/app/__tests__/m3BillProof.golden.test.ts",
+    "test:goldens": "node --test --experimental-strip-types src/lib/__tests__/settlementVector.test.ts src/components/SettlementVector/__tests__/render.golden.test.ts src/app/api/chain-direct/__tests__/route.golden.test.ts src/lib/__tests__/feedSelector.golden.test.ts src/app/__tests__/m2UnifiedHome.golden.test.ts src/app/__tests__/m3BillProof.golden.test.ts src/app/__tests__/m4MultiSeat.golden.test.ts",
     "test:watch": "vitest",
     "verify:ci": "tsc --noEmit && next lint --dir src && npx vitest run && npm run test:goldens && node e2e/lifecycle_leg.mts --mock && next build"
   },

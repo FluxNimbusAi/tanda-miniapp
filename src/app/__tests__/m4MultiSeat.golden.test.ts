@@ -1,0 +1,89 @@
+// M4 MULTI-SEAT CIRCLE LAW (t_fb046b3a Part 2) — wire + roster + honest math.
+// Contract anchor: FastTandaBillV2.initialize(token, creator, initialSeats[])
+// — signer is creator, seats[] is the circle. UI must collect 1..5, submit
+// them all, and show people-aware math. Chromium leg proves the painted flow.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+const src = readFileSync(path.resolve(process.cwd(), "src/components/CreateBillForm/index.tsx"), "utf8").replace(/\r\n/g, "\n");
+
+test("M4-1 roster: add/remove up to 5, deduped, input clears on add", () => {
+  assert.match(src, /const \[circle, setCircle\] = useState<NonNullable<Resolved>\[\]>\(\[\]\);/);
+  assert.match(src, /MAX_SEATS = 5/);
+  assert.match(src, /alreadyIn\(resolved\)/);
+  assert.match(src, /setPayee\(''\); \/\/ cleared for the next friend/);
+  assert.match(src, /removeFromCircle/);
+});
+test("M4-2 wire: seats array is the whole circle, not just the last chip", () => {
+  assert.match(src, /circle\.map\(\(c\) => c\.address as Address\)/);
+  assert.match(src, /createBillData\(seats\[0\], seats\)/);
+});
+test("M4-3 people-aware honest math: each/total, never a bare 'Total'", () => {
+  assert.match(src, /Total: \$\{perSeatUsdc\.toFixed\(2\)\} USDC/); // #211 honest-total law KEPT
+  assert.match(src, /each of \$\{seatsView\} seats is paid about \$\{viewShare\.toFixed\(2\)\} USDC once everyone confirms plus a 60-second safety window/); // M4 derived share, window-true
+  assert.ok(!src.includes("per seat")); // pinned vocabulary ban survives
+});
+test("M4-4b roster survives payee clear (glass-caught prod defect)", () => {
+  // The roster div must sit AFTER the payee-conditional fragment closes.
+  const chipOpen = src.indexOf('data-testid="create-payee-chip"');
+  const rosterOpen = src.indexOf('data-testid="create-circle-roster"');
+  const amountLabel = src.indexOf('Amount (USDC)');
+  assert.ok(chipOpen > -1 && rosterOpen > chipOpen && rosterOpen < amountLabel,
+    "roster must render outside the payee block but above Amount");
+  // structural law: roster guarded by circle.length only, never by payee truthiness
+  const guard = src.slice(src.lastIndexOf("circle.length > 0", rosterOpen), rosterOpen);
+  assert.ok(!guard.includes("payee &&"), "roster guard must not require payee");
+});
+test("M4-4 touch + a11y: roster pills 44px with named remove labels", () => {
+  assert.match(src, /data-testid=\{`create-seat-\$\{i\}`\}/);
+  assert.match(src, /min-h-\[44px\][^"]*rounded-full/);
+  assert.match(src, /aria-label=\{`Remove \$\{c\.username/);
+});
+test("M4-5 ready gate counts the circle (no phantom single-payee lock)", () => {
+  assert.match(src, /circle\.length > 0 \|\| !!resolved\?\.address/);
+});
+test("M4-6 escrow receipt: plain English, above submit, contract-truth copy", () => {
+  const receipt = src.indexOf("create-escrow-receipt");
+  const submit = src.indexOf("create-submit");
+  assert.ok(receipt > -1 && receipt < submit, "receipt block must render above the submit button");
+  // S3 machine truth: release requires every-seat confirmation; else refundable.
+  assert.match(src, /payouts unlock only after/);
+  assert.match(src, /every seat confirms and a 60-second safety window passes/);
+  assert.match(src, /the escrow refunds back to you/);
+  assert.match(src, /after 2 minutes/);
+  assert.match(src, /The contract enforces this, not a person/);
+  // initiateSettlement(): base + (idx < remainder) wei — micro-rounding to earliest seats.
+  assert.match(src, /whole micro-USDC/);
+  assert.match(src, /earliest seats receive the extra 0\.000001/);
+});
+test("M4-7 roster line: creator + every circle member, honest seat count", () => {
+  assert.match(src, /data-testid="create-receipt-roster"/);
+  assert.match(src, /Circle: you/);
+  assert.match(src, /\$\{seatsView\} seats on-chain · you fund the escrow next/);
+  // multi vs single copy branches both exist (never claims a "split" of one)
+  assert.match(src, /Splitting \$\$\{perSeatUsdc\.toFixed\(2\)\} USDC between \$\{seatsView\} people/);
+  assert.match(src, /USDC to \$\{payeeLabel\}/);
+});
+test("M4-8 creator-seat truth: on-chain roster is EXACTLY seatAddrs, no phantom seats", () => {
+  // FastTandaBillV2.initialize seats[] = the whole circle INCLUDING the creator.
+  assert.match(src, /const session = useSession\(\);/);
+  assert.match(src, /myWallet as Address, \.\.\.circle\.map/);
+  assert.match(src, /const seats = seatAddrs;/);
+  assert.match(src, /rosterOk && seatAddrs\.length > 0 && amountOk/);
+  // self-wallet add is a no-op, not a DuplicateSeat revert (FastTandaBillV2 L155).
+  assert.match(src, /resolved\.address\.toLowerCase\(\) === myWallet\.toLowerCase\(\)/);
+  // amount field = bill TOTAL (what the funder fronts); share is derived, never multiplied.
+  assert.match(src, /perSeatUsdc \/ seatsView/);
+  // display copy uses seatsView (creator included even pre-wallet); wire math never does.
+  assert.match(src, /const seatsView = circle\.length \? 1 \+ circle\.length/);
+  assert.match(src, /const viewShare = perSeatUsdc !== null && seatsView > 0 && \(circle\.length === 0 \|\| !!myWallet\)/);
+  assert.ok(!src.includes("totalUsdc"), "multiplied-total math is banned copy-math");
+});
+test("M4-9 audit-call-2/5 negative laws: no early-cancel lie, no create-funds claim, no raw-template leak", () => {
+  assert.ok(!src.includes("cancel early"), "refund is post-initiation + 2min only (refundSettlement L396)");
+  assert.ok(!src.includes("Create bill & escrow"), "createBill does NOT fund — separate tx (fundEscrow L255)");
+  assert.ok(!src.includes("You can cancel"), "no generic cancel right exists pre-settlement");
+  assert.match(src, /\{viewShare !== null\s*\n\s*\? `Each seat receives about \$\{viewShare\.toFixed\(2\)\}/, "share line must render via expression, never raw JSX text");
+  assert.match(src, /Connect your World App wallet — your creator seat locks in/);
+});

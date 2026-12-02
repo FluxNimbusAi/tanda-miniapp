@@ -16,6 +16,7 @@
 //     /bills/[id] deep link survives a signed-out open (rank 14) — never the
 //     old hand-rolled /bill/<payee>?intent=seat shell.
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useSession } from 'next-auth/react';
 import { getAddress, isAddress, type Address } from 'viem';
 import { createBillData, sendOps } from '@/components/TxLane';
 import { normalizeHandle, resolveHandle } from '@/lib/worldUsernames';
@@ -37,6 +38,11 @@ const RESOLVE_ERR_COPY: Record<Exclude<ResolveErr, null>, string> = {
 };
 
 export function CreateBillForm() {
+  // M4 CONTRACT TRUTH: initialize(token, creator, initialSeats[]) — the creator joins
+  // the on-chain roster ONLY if we wire their wallet as seat 0 (FastTandaBillV2 L148;
+  // factory passes seats verbatim). Session wallet is the signer's address.
+  const session = useSession();
+  const myWallet = (session.data?.user as { walletAddress?: string } | undefined)?.walletAddress;
   const [payee, setPayee] = useState('');
   const [resolved, setResolved] = useState<Resolved>(null);
   const [resolveErr, setResolveErr] = useState<ResolveErr>(null);
@@ -63,10 +69,39 @@ export function CreateBillForm() {
   // t_fb046b3a (Wave-2): a resolved handle is a LIVE CHIP — tap-to-select.
   // Pure selection UI: clicking the chip arms/disarms it; submit() reads the
   // active state, never the other way around. Multi-seat add (up to 5) is
-  // blocked until per-seat settlement ships on-chain (t_fb046b3a comment);
-  // this patch lands the falsifiable chip half of the contract.
+  // 5 friends is a PRODUCT cap (contract MAX_SEATS=256) — V2 already
+  // ships equal-split settlement. This lane lands the true multi-seat wire.
   const [chipActive, setChipActive] = useState(false);
   useEffect(() => { setChipActive(false); }, [payee]);
+
+  // M4 TRUE MULTI-SEAT CIRCLES (t_fb046b3a Part 2, owner directive 2026-12-02):
+  // the resolved chip is now ADDABLE to a roster of up to 5 seats. Contract
+  // truth (FastTandaBillV2 initialize(token, creator, initialSeats[])): the
+  // signer is the creator, seats[] is the circle — so this array IS the wire.
+  const [circle, setCircle] = useState<NonNullable<Resolved>[]>([]);
+  const MAX_SEATS = 5;
+  const alreadyIn = (r: NonNullable<Resolved>) => circle.some((c) => c.address.toLowerCase() === r.address.toLowerCase());
+  function addToCircle() {
+    if (!resolved?.address || circle.length >= MAX_SEATS) return;
+    if (alreadyIn(resolved)) { setPayee(''); setChipActive(false); return; }
+    // Circle mode: creator = seat 0 in seatAddrs, so adding your own wallet
+    // twice would revert (FastTandaBillV2 DuplicateSeat L155) — no-op + clear.
+    // Single-payee bills seat the PAYEE ONLY; the creator is not on-chain there.
+    if (myWallet && resolved.address.toLowerCase() === myWallet.toLowerCase()) { setPayee(''); setChipActive(false); return; }
+    setCircle((cs) => [...cs, resolved]);
+    setPayee(''); // cleared for the next friend; input never lies about state
+  }
+  function removeFromCircle(i: number) {
+    setCircle((cs) => cs.filter((_, k) => k !== i));
+  }
+  // On-chain roster = EXACTLY this array: circle bills seat the creator + every friend;
+  // a single-payee bill seats the payee alone. No phantom seats, ever (spec §3).
+  const seatAddrs: Address[] = circle.length
+    ? myWallet ? [myWallet as Address, ...circle.map((c) => c.address as Address)] : []
+    : resolved?.address ? [resolved.address as Address] : [];
+  // DISPLAY count: the circle always conceptually includes the creator, even before a
+  // session wallet lands (dev/preview states). Wire math stays seatAddrs — never this.
+  const seatsView = circle.length ? 1 + circle.length : resolved?.address ? 1 : 0;
 
   const resolveGen = useRef(0);
   useEffect(() => {
@@ -99,12 +134,20 @@ export function CreateBillForm() {
   }, [payee]);
 
   const amountOk = /^\d+(\.\d{1,6})?$/.test(amount) && Number(amount) > 0;
-  const ready = !!resolved?.address && amountOk && !inflight;
+  const rosterOk = circle.length > 0 || !!resolved?.address;
+  const ready = rosterOk && seatAddrs.length > 0 && amountOk && !inflight;
 
   // VIRAL SPRINT-1 (owner ruling 2026-12-01): live Split Evenly calculator —
   // Total ÷ People = Per-seat USDC. Pure display math on the raw string input,
   // never mutates state, only shows when both sides are valid (>0).
+  // Legacy name: perSeatUsdc holds the bill TOTAL (what you front). Per-seat share is
+  // derived — payouts are total ÷ seats (L299-306), never a multiplied total.
   const perSeatUsdc = amountOk ? Number(amount) : null;
+  // Circle-only state: the payee input was cleared on add — the label must read the
+  // LAST added member's truth from `resolved` while it survives, never lie when null.
+  const payeeLabel = resolved?.username ? `@${resolved.username}` : resolved?.address ? `${resolved.address.slice(0, 6)}…` : 'your payee';
+  const viewShare = perSeatUsdc !== null && seatsView > 0 && (circle.length === 0 || !!myWallet)
+    ? perSeatUsdc / seatsView : null;
 
   // rank-14/D6: the invite exists ONLY for a deployed bill — the universal
   // World App link, real bill address baked in, /bills/[id] landing route,
@@ -124,10 +167,11 @@ export function CreateBillForm() {
 
 
   async function submit() {
-    if (!ready || !resolved?.address) return;
+    if (!ready) return; // circle-only submits ride seatAddrs, never the cleared payee input
     setWalletUnreachable(false);
     reset();
-    const tx = createBillData(resolved.address as Address);
+    const seats = seatAddrs;
+    const tx = createBillData(seats[0], seats);
     const r = await sendOps([tx]);
     if (r.ok && r.hash) lifecycle.track(r.hash); // S29B-3 census: create sign rides the golden lifecycle
     if (r.ok && r.hash) { track(r.hash); return; }
@@ -146,8 +190,9 @@ export function CreateBillForm() {
     <div className="flex flex-col gap-4" data-testid="create-form">
       <p data-testid="create-explainer" className="text-sm text-neutral-400">
         A bill holds money safely in the contract — not in a person — until
-        everyone confirms the deal was kept. You can cancel early for a full
-        refund.
+        everyone confirms the deal was kept. Once settlement starts, if every seat
+        has not confirmed within 2 minutes the full escrow comes back to you —
+        money can never stay locked forever.
       </p>
       <label className="flex flex-col gap-1 text-sm text-neutral-300">
         Counterparty — World username or wallet
@@ -161,6 +206,7 @@ export function CreateBillForm() {
         />
         {payee && resolving && <span data-testid="create-payee-resolving" className="text-xs text-neutral-500">Resolving {payee.replace(/^@/, '')}…</span>}
         {payee && resolved?.address && !resolving && (
+          <>
           <button
             type="button"
             data-testid="create-payee-chip"
@@ -175,6 +221,26 @@ export function CreateBillForm() {
           >
             {resolved.kind === 'username' ? `@${resolved.username} → ${resolved.address.slice(0, 8)}…${resolved.address.slice(-4)}` : 'Wallet address ✓'}
           </button>
+          {resolved?.address && circle.length < MAX_SEATS && !alreadyIn(resolved) && (
+            <button type="button" data-testid="create-circle-add" onClick={addToCircle}
+              className="min-h-[44px] rounded-full border border-sky-500/60 px-4 text-sm font-semibold text-sky-300">
+              + Add {resolved.username ? `@${resolved.username}` : 'wallet'} to the circle
+            </button>
+          )}
+          </>
+        )}
+        {/* GLASS-CAUGHT (prod :3118 run): the roster must survive the payee-input
+            clear — it is the circle's own surface, not the chip's child. */}
+        {circle.length > 0 && (
+          <div data-testid="create-circle-roster" className="flex flex-wrap gap-2" role="list" aria-label="Split circle">
+            {circle.map((c, i) => (
+              <button key={c.address} type="button" role="listitem" data-testid={`create-seat-${i}`}
+                onClick={() => removeFromCircle(i)} aria-label={`Remove ${c.username ?? c.address}`}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-sky-500/15 px-4 text-sm font-semibold text-sky-200">
+                @{c.username ?? `${c.address.slice(0, 6)}…`}<span aria-hidden className="text-neutral-400">×</span>
+              </button>
+            ))}
+          </div>
         )}
         {payee && !resolved?.address && !resolving && resolveErr && (
           <span data-testid="create-payee-error" className="text-xs text-red-400">{RESOLVE_ERR_COPY[resolveErr]}</span>
@@ -210,10 +276,11 @@ export function CreateBillForm() {
         </span>
         {amount && !amountOk && <span data-testid="create-amount-error" className="text-xs text-red-400">Numbers only, up to 6 decimals, greater than zero.</span>}
         {perSeatUsdc !== null && (
-          <span data-testid="create-split-per-seat" className="text-xs text-neutral-400">
-            Total: ${perSeatUsdc.toFixed(2)} USDC.
-          </span>
-        )}
+            <p data-testid="create-escrow-preview" className="rounded-xl border border-neutral-800 bg-neutral-900 px-3 py-2 text-xs text-neutral-300">
+              <span data-testid="create-total-line">Total: ${perSeatUsdc.toFixed(2)} USDC</span>
+              {circle.length > 0 && viewShare !== null ? ` — you fund it next; each of ${seatsView} seats is paid about ${viewShare.toFixed(2)} USDC once everyone confirms plus a 60-second safety window.` : ' — held by the contract until everyone confirms.'}
+            </p>
+          )}
       </label>
 
       <label className="flex flex-col gap-1 text-sm text-neutral-300">
@@ -250,6 +317,34 @@ export function CreateBillForm() {
         </div>
       )}
 
+      {perSeatUsdc !== null && (resolved?.address || circle.length > 0) && (
+        <div
+          data-testid="create-escrow-receipt"
+          className="rounded-2xl border border-neutral-800 bg-neutral-900/70 p-3 text-xs leading-relaxed text-neutral-300"
+        >
+          <p data-testid="create-receipt-title" className="font-bold text-neutral-100">
+            {circle.length > 0
+              ? `Splitting $${perSeatUsdc.toFixed(2)} USDC between ${seatsView} people`
+              : `$${perSeatUsdc.toFixed(2)} USDC to ${payeeLabel}`}
+          </p>
+          <p>
+            The TandaBill contract holds the escrow — payouts unlock only after
+            every seat confirms and a 60-second safety window passes. If a started
+            settlement never gets full confirmation, the escrow refunds back to you
+            after 2 minutes. The contract enforces this, not a person.
+          </p>
+          <p data-testid="create-receipt-share">
+            {viewShare !== null
+              ? `Each seat receives about ${viewShare.toFixed(2)} USDC — the contract settles in whole micro-USDC, so on an uneven split the earliest seats receive the extra 0.000001.`
+              : 'Connect your World App wallet — your creator seat locks in when it lands.'}
+          </p>
+          <p data-testid="create-receipt-roster" className="mt-1 text-neutral-500">
+            {circle.length > 0
+              ? `Circle: you, ${circle.map((c) => `@${c.username ?? `${c.address.slice(0, 6)}…`}`).join(', ')} · ${seatsView} seats on-chain · you fund the escrow next`
+              : `Pays out to ${payeeLabel} · 1 seat on-chain · you fund the escrow next`}
+          </p>
+        </div>
+      )}
       {!ready && !inflight && !created && (
         <p data-testid="create-ready-hint" className="text-xs text-neutral-500">
           Add a valid counterparty and an amount above — the button wakes up when the bill is ready.
@@ -263,7 +358,7 @@ export function CreateBillForm() {
         onClick={() => void submit()}
         className="rounded-xl bg-rose-500 hover:bg-rose-600 px-4 py-3 text-sm font-bold text-[#0a0b10] disabled:bg-surface-2 disabled:text-slate-500 disabled:opacity-100"
       >
-        {inflight ? 'Escrowing…' : created ? 'Bill created — open it' : 'Create bill & escrow'}
+        {inflight ? 'Creating…' : created ? 'Bill created — open it' : 'Create bill — then fund it'}
       </button>
       {!inflight && !created && !stuck && !walletUnreachable && (
         <p data-testid="create-connect-hint" className="text-center text-xs text-neutral-500">
