@@ -39,7 +39,8 @@ test("M45-4 mobile shell: page column centered max-w-md; nav shares the column",
   const page = src("components/PageLayout/index.tsx");
   const layout = src("app/(protected)/layout.tsx");
   assert.match(page, /w-full max-w-md mx-auto/);
-  assert.match(layout, /fixed bottom-0 inset-x-0[\s\S]{0,300}mx-auto w-full max-w-md/);
+  assert.match(src("components/BottomStrip/index.tsx"), /fixed bottom-0 inset-x-0[\s\S]{0,300}mx-auto w-full max-w-md/); // M5 fold: strip extracted
+  assert.ok(layout.includes("BottomStrip"), "layout must mount the shared strip");
 });
 test("M45-5 hero copy: no duplicated word, desktop scrollbar hidden in shell", () => {
   const ex = src("components/Explorer/index.tsx");

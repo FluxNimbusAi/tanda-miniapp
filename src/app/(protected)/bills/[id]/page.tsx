@@ -26,7 +26,7 @@ export default async function BillDetailPage({ params }: { params: Promise<{ id:
   return (
     <Page>
       <Page.Header className="p-0">
-        <TopBar title="Bill" startAdornment={<Image src="/brand/navbar-mark.png" alt="TandaBill brand mark" width={36} height={36} unoptimized className="rounded-full" data-testid="navbar-brand-mark" />} />
+        <TopBar title="Bill" startAdornment={<Image src="/brand/navbar-mark.png" alt="TandaBill brand mark" width={36} height={36} unoptimized className="object-contain" data-testid="navbar-brand-mark" />} />
       </Page.Header>
       <Page.Main className="flex flex-col gap-4 mb-20 px-6 pt-3 pb-[calc(5.5rem+env(safe-area-inset-bottom))] overscroll-none" data-testid="tab-bill-detail">
         <BillScreen billId={id} />

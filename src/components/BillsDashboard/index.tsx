@@ -65,7 +65,7 @@ export function BillsDashboard({ address }: { address: string | null }) {
           <Link
             href="/proofs"
             data-testid="bills-preview-link"
-            className="inline-flex min-h-[44px] items-center py-1.5 text-sky-500 underline underline-offset-2"
+            className="inline text-sky-500 underline underline-offset-2"
           >
             See real settled bills →
           </Link>

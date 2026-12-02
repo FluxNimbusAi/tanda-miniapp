@@ -23,6 +23,7 @@
 // can at worst paint sanitized display text; the redirect is never
 // auto-followed — it only retargets the same-origin "Open TandaBill" link.
 import Image from "next/image";
+import { FooterTagline } from "@/components/FooterTagline";
 import { auth } from "@/auth";
 import Link from "next/link";
 import type { Metadata } from "next";
@@ -81,7 +82,7 @@ export default async function BillProfile({
       <Page.Header className="p-0">
         <TopBar
           startAdornment={
-            <Image src="/brand/navbar-mark.png" alt="TandaBill brand mark" width={36} height={36} unoptimized className="rounded-full" data-testid="navbar-brand-mark" />
+            <Image src="/brand/navbar-mark.png" alt="TandaBill brand mark" width={36} height={36} unoptimized className="object-contain" data-testid="navbar-brand-mark" />
           }
           title="Bill invite"
           endAdornment={
@@ -170,6 +171,7 @@ export default async function BillProfile({
           </Link>
         </div>
       </Page.Main>
+      <FooterTagline />
       <Navigation />
     </Page>
   );
