@@ -159,7 +159,7 @@ export function WalletConnect(props: { connected?: boolean }) {
                   ))}
                 </ul>
               ) : (
-                <p className="mt-1 text-xs text-neutral-500" data-testid="wallet-connect-none">No EIP-6963 providers announced yet.</p>
+                <p className="mt-1 text-xs text-neutral-500" data-testid="wallet-connect-none">This browser has not connected a wallet yet. Open TandaBill inside World App, or use a desktop browser with a wallet extension.</p>
               )}
             </div>
           </>

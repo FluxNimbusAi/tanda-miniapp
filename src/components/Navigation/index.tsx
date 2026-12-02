@@ -26,7 +26,7 @@ export const Navigation = () => {
   const value =
     Object.entries(TAB_ROUTES).find(([, route]) =>
       route === "/home"
-        ? (pathname === "/home" || pathname.startsWith("/bill")) && !isNew
+        ? (pathname === "/" || pathname === "/home" || pathname.startsWith("/bill")) && !isNew // M2: root IS home
         : route.startsWith("/home")
           ? pathname.startsWith("/home") && isNew
           : pathname.startsWith(route),

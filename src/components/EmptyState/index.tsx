@@ -34,7 +34,7 @@ export function EmptyState({ onCreate }: { onCreate: () => void }) {
         {C.ctaPrimary}
       </Button>
       <div className="flex flex-col items-start gap-3" data-testid="empty-cta-pair">
-        <Link href="/guide" data-testid="empty-cta-explain" className="text-base text-sky-500 underline-offset-4 hover:underline min-h-[44px] flex items-center">{C.ctaSecondary}</Link>
+        <Link href="/guide" data-testid="empty-cta-explain" className="self-start rounded-full border px-4 py-2 text-sm text-sky-500 hover:text-sky-400 min-h-[44px] flex items-center">{C.ctaSecondary}</Link>
         <Link href="/bills/0xdc44845b8152ce1891c1a3265ad428382103185d" data-testid="empty-preview-chip" className="self-start rounded-full border px-4 py-2 text-sm text-slate-400 hover:text-sky-500 min-h-[44px] flex items-center">{C.previewChip}</Link>
       </div>
 
