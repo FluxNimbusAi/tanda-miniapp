@@ -6,7 +6,7 @@
  */
 export const EMPTY_STATE_COPY = {
   headline: "Split the tab without the awkward.",
-  body: "Make a circle, agree the amount, fund it together. The money only moves when everyone confirms.",
+  body: "Make a circle, agree the amount, pay your share. The money only moves when everyone confirms.",
   subnote:
     "Round-trip in two steps: fund your share, then confirm. No one can pull funds until the group executes.",
   ctaPrimary: "Create a bill",
