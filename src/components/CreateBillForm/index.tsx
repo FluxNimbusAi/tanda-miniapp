@@ -69,8 +69,8 @@ export function CreateBillForm() {
   // t_fb046b3a (Wave-2): a resolved handle is a LIVE CHIP — tap-to-select.
   // Pure selection UI: clicking the chip arms/disarms it; submit() reads the
   // active state, never the other way around. Multi-seat add (up to 5) is
-  // blocked until per-seat settlement ships on-chain (t_fb046b3a comment);
-  // this patch lands the falsifiable chip half of the contract.
+  // 5 friends is a PRODUCT cap (contract MAX_SEATS=256) — V2 already
+  // ships equal-split settlement. This lane lands the true multi-seat wire.
   const [chipActive, setChipActive] = useState(false);
   useEffect(() => { setChipActive(false); }, [payee]);
 
@@ -84,8 +84,9 @@ export function CreateBillForm() {
   function addToCircle() {
     if (!resolved?.address || circle.length >= MAX_SEATS) return;
     if (alreadyIn(resolved)) { setPayee(''); setChipActive(false); return; }
-    // You are already seated as the creator — adding your own wallet twice would
-    // revert on-chain (FastTandaBillV2 DuplicateSeat L155). Same no-op + clear law.
+    // Circle mode: creator = seat 0 in seatAddrs, so adding your own wallet
+    // twice would revert (FastTandaBillV2 DuplicateSeat L155) — no-op + clear.
+    // Single-payee bills seat the PAYEE ONLY; the creator is not on-chain there.
     if (myWallet && resolved.address.toLowerCase() === myWallet.toLowerCase()) { setPayee(''); setChipActive(false); return; }
     setCircle((cs) => [...cs, resolved]);
     setPayee(''); // cleared for the next friend; input never lies about state
@@ -145,7 +146,8 @@ export function CreateBillForm() {
   // Circle-only state: the payee input was cleared on add — the label must read the
   // LAST added member's truth from `resolved` while it survives, never lie when null.
   const payeeLabel = resolved?.username ? `@${resolved.username}` : resolved?.address ? `${resolved.address.slice(0, 6)}…` : 'your payee';
-  const viewShare = perSeatUsdc !== null && seatsView > 0 ? perSeatUsdc / seatsView : null;
+  const viewShare = perSeatUsdc !== null && seatsView > 0 && (circle.length === 0 || !!myWallet)
+    ? perSeatUsdc / seatsView : null;
 
   // rank-14/D6: the invite exists ONLY for a deployed bill — the universal
   // World App link, real bill address baked in, /bills/[id] landing route,
@@ -188,8 +190,9 @@ export function CreateBillForm() {
     <div className="flex flex-col gap-4" data-testid="create-form">
       <p data-testid="create-explainer" className="text-sm text-neutral-400">
         A bill holds money safely in the contract — not in a person — until
-        everyone confirms the deal was kept. You can cancel early for a full
-        refund.
+        everyone confirms the deal was kept. Once settlement starts, if every seat
+        has not confirmed within 2 minutes the full escrow comes back to you —
+        money can never stay locked forever.
       </p>
       <label className="flex flex-col gap-1 text-sm text-neutral-300">
         Counterparty — World username or wallet
@@ -273,7 +276,7 @@ export function CreateBillForm() {
         {perSeatUsdc !== null && (
             <p data-testid="create-escrow-preview" className="rounded-xl border border-neutral-800 bg-neutral-900 px-3 py-2 text-xs text-neutral-300">
               <span data-testid="create-total-line">Total: ${perSeatUsdc.toFixed(2)} USDC</span>
-              {circle.length > 0 && viewShare !== null ? ` — you front it; each of ${seatsView} seats is paid ${viewShare.toFixed(2)} USDC when everyone confirms.` : ' — held by the contract until everyone confirms.'}
+              {circle.length > 0 && viewShare !== null ? ` — you fund it next; each of ${seatsView} seats is paid about ${viewShare.toFixed(2)} USDC once everyone confirms plus a 60-second safety window.` : ' — held by the contract until everyone confirms.'}
             </p>
           )}
       </label>
@@ -324,18 +327,19 @@ export function CreateBillForm() {
           </p>
           <p>
             The TandaBill contract holds the escrow — payouts unlock only after
-            every seat confirms the settlement. If confirmation never completes,
-            the escrow stays refundable. The contract enforces this, not a person.
+            every seat confirms and a 60-second safety window passes. If a started
+            settlement never gets full confirmation, the escrow refunds back to you
+            after 2 minutes. The contract enforces this, not a person.
           </p>
           <p data-testid="create-receipt-share">
-            Each seat receives: ${viewShare!.toFixed(2)}{' '}
-            USDC from the escrow you front — on-chain rounding leaves at most a millionth of a
-            dollar between seats, favoring the earliest joined.
+            {viewShare !== null
+              ? `Each seat receives about ${viewShare.toFixed(2)} USDC — the contract settles in whole micro-USDC, so on an uneven split the earliest seats receive the extra 0.000001.`
+              : 'Connect your World App wallet — your creator seat locks in when it lands.'}
           </p>
           <p data-testid="create-receipt-roster" className="mt-1 text-neutral-500">
             {circle.length > 0
-              ? `Circle: you, ${circle.map((c) => `@${c.username ?? `${c.address.slice(0, 6)}…`}`).join(', ')} · ${seatsView} seats on-chain · you front the escrow`
-              : `Pays out to ${payeeLabel} · 1 seat on-chain · you front the escrow`}
+              ? `Circle: you, ${circle.map((c) => `@${c.username ?? `${c.address.slice(0, 6)}…`}`).join(', ')} · ${seatsView} seats on-chain · you fund the escrow next`
+              : `Pays out to ${payeeLabel} · 1 seat on-chain · you fund the escrow next`}
           </p>
         </div>
       )}
@@ -352,7 +356,7 @@ export function CreateBillForm() {
         onClick={() => void submit()}
         className="rounded-xl bg-rose-500 hover:bg-rose-600 px-4 py-3 text-sm font-bold text-[#0a0b10] disabled:bg-surface-2 disabled:text-slate-500 disabled:opacity-100"
       >
-        {inflight ? 'Escrowing…' : created ? 'Bill created — open it' : 'Create bill & escrow'}
+        {inflight ? 'Creating…' : created ? 'Bill created — open it' : 'Create bill — then fund it'}
       </button>
       {!inflight && !created && !stuck && !walletUnreachable && (
         <p data-testid="create-connect-hint" className="text-center text-xs text-neutral-500">
