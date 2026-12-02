@@ -3,12 +3,14 @@
 // EIP-6963 dedupe, bill-state display via /api/bills-for, and the READ-ONLY
 // posture law (no signing method may ever be requested — Flux ruling: write
 // path proves on testnet before any leg).
+import { readFileSync } from 'node:fs';
+import { resolve as _r } from 'node:path';
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
 
 const ADDR = '0x98D2389C44438DA07D603a148239E706892497D7';
-const SEPOLIA_HEX = '0xaa36a7'; // 11155111 canonical (Flux ruling 2026-11-28: UX target = Sepolia)
+const WORLD_HEX = '0x12c1'; // 4801 HARD-PIN (owner P1 directive 2026-12-02; 11-28 env canon superseded)
 const SIGN_METHODS = ['eth_sendTransaction', 'personal_sign', 'eth_signTypedData_v4', 'eth_sign', 'wallet_sendTransaction'];
 
 // viem module mock: keep formatUnits real where trivial, fake only the client.
@@ -21,7 +23,7 @@ function makeProvider(opts: { chainId?: string; switchTo?: string; switchError?:
   const methods: string[] = [];
   const calls: Array<{ method: string; params?: unknown }> = [];
   const handlers: Record<string, (p: unknown) => void> = {};
-  let chainId = opts.chainId ?? SEPOLIA_HEX;
+  let chainId = opts.chainId ?? WORLD_HEX;
   let switchAttempts = 0;
   const provider = {
     request: vi.fn(async ({ method, params }: { method: string; params?: unknown }) => {
@@ -35,7 +37,7 @@ function makeProvider(opts: { chainId?: string; switchTo?: string; switchError?:
           switchAttempts += 1;
           if (opts.switchError) throw Object.assign(new Error('unknown chain'), { code: opts.switchError });
           if (opts.rejectFirstSwitch && switchAttempts === 1) throw Object.assign(new Error('user rejected'), { code: 4001 });
-          chainId = opts.switchTo ?? SEPOLIA_HEX;
+          chainId = opts.switchTo ?? WORLD_HEX;
           return null;
         case 'wallet_addEthereumChain':
           chainId = (params as { 0: { chainId: string } })[0].chainId;
@@ -73,7 +75,7 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.resetModules(); });
 describe('ENGINE-81a wallet connect', () => {
   it('golden-1: idle state shows connect section, chain chip, and no-wallet placeholder', async () => {
     await renderPanel();
-    expect(screen.getByTestId('wallet-chain-chip').textContent).toContain('Sepolia');
+    expect(screen.getByTestId('wallet-chain-chip').textContent).toContain('World');
     await waitFor(() => expect(screen.getByTestId('wallet-connect-none')).toBeInTheDocument());
   });
 
@@ -86,7 +88,7 @@ describe('ENGINE-81a wallet connect', () => {
   });
 
   it('golden-3: connect on target chain shows short address + balance, and NEVER touches a signing method', async () => {
-    const p = makeProvider({ chainId: SEPOLIA_HEX });
+    const p = makeProvider({ chainId: WORLD_HEX });
     announce(window, 'MetaMask', 'io.metamask', 'u1', p as never);
     await renderPanel();
     fireEvent.click(await screen.findByTestId('wallet-provider-io-metamask'));
@@ -96,7 +98,7 @@ describe('ENGINE-81a wallet connect', () => {
     expect(p.__methods.filter((m) => SIGN_METHODS.includes(m))).toEqual([]);
   });
 
-  it('golden-4: wrong network (user rejected switch) raises guard; switch button sends wallet_switchEthereumChain 0xaa36a7 and clears it', async () => {
+  it('golden-4: wrong network (user rejected switch) raises guard; switch button sends wallet_switchEthereumChain 0x12c1 and clears it', async () => {
     const p = makeProvider({ chainId: '0x1', rejectFirstSwitch: true });
     announce(window, 'MetaMask', 'io.metamask', 'u1', p as never);
     await renderPanel();
@@ -107,7 +109,7 @@ describe('ENGINE-81a wallet connect', () => {
     await waitFor(() => expect(screen.queryByTestId('wallet-network-guard')).toBeNull());
     const sws = p.__calls.filter((c) => c.method === 'wallet_switchEthereumChain');
     expect(sws.length).toBe(2); // one during connect (rejected), one from the button
-    expect(sws[0].params).toEqual([{ chainId: SEPOLIA_HEX }]);
+    expect(sws[0].params).toEqual([{ chainId: WORLD_HEX }]);
   });
 
   it('golden-5: 4902 on switch falls through to wallet_addEthereumChain with target payload', async () => {
@@ -119,7 +121,7 @@ describe('ENGINE-81a wallet connect', () => {
     await waitFor(() => expect(screen.getByTestId('wallet-address').textContent).toBe('0x98D2…97D7'));
     const add = p.__calls.find((c) => c.method === 'wallet_addEthereumChain') as { params: [{ chainId: string; rpcUrls: string[] }] } | undefined;
     expect(add).toBeTruthy();
-    expect(add!.params[0].chainId).toBe(SEPOLIA_HEX);
+    expect(add!.params[0].chainId).toBe(WORLD_HEX);
     expect(add!.params[0].rpcUrls[0]).toContain('sepolia');
     expect(screen.queryByTestId('wallet-network-guard')).toBeNull();
   });
@@ -136,7 +138,7 @@ describe('ENGINE-81a wallet connect', () => {
         ],
       }),
     })));
-    const p = makeProvider({ chainId: SEPOLIA_HEX });
+    const p = makeProvider({ chainId: WORLD_HEX });
     announce(window, 'MetaMask', 'io.metamask', 'u1', p as never);
     await renderPanel();
     fireEvent.click(await screen.findByTestId('wallet-provider-io-metamask'));
@@ -147,7 +149,7 @@ describe('ENGINE-81a wallet connect', () => {
 
   it('golden-7: bills-for failure degrades to honest empty, never an error state', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('network down'); }));
-    const p = makeProvider({ chainId: SEPOLIA_HEX });
+    const p = makeProvider({ chainId: WORLD_HEX });
     announce(window, 'MetaMask', 'io.metamask', 'u1', p as never);
     await renderPanel();
     fireEvent.click(await screen.findByTestId('wallet-provider-io-metamask'));
@@ -184,28 +186,41 @@ describe('ENGINE-81a wallet connect', () => {
 
 });
 
-describe('ENGINE-81a env-driven target chain (Flux ruling 2026-11-28)', () => {
-  const load = async () => { const m = await import('@/lib/wallet'); return m; };
-  it('default with no env = canonical Sepolia 11155111', async () => {
-    vi.resetModules(); delete process.env.TARGET_CHAIN; delete process.env.NEXT_PUBLIC_TARGET_CHAIN;
-    const { TARGET_CHAIN, PORTAL_CHAIN_ID } = await load();
-    expect(TARGET_CHAIN.id).toBe(11155111);
-    expect(TARGET_CHAIN.hex).toBe('0xaa36a7');
-    expect(TARGET_CHAIN.shortName).toBe('Sepolia');
-    expect(PORTAL_CHAIN_ID).toBe(4801); // portal leg documented, never the UX default
-  });
-  it('shorthand "1115" normalizes to 11155111 (no chain 1115 exists)', async () => {
-    vi.resetModules(); process.env.TARGET_CHAIN = '1115';
-    const { TARGET_CHAIN } = await load();
-    expect(TARGET_CHAIN.id).toBe(11155111);
-    delete process.env.TARGET_CHAIN;
-  });
-  it('explicit portal override 4801 resolves World Chain Test meta', async () => {
-    vi.resetModules(); process.env.TARGET_CHAIN = '4801';
+describe('M5 hotfix (owner P1 2026-12-02): strict World Chain Sepolia pin + containment', () => {
+  const load = async () => (await import('@/lib/wallet'));
+  it('TARGET_CHAIN is literal 4801 regardless of env', async () => {
+    vi.resetModules(); process.env.TARGET_CHAIN = '11155111'; process.env.NEXT_PUBLIC_TARGET_CHAIN = '1115';
     const { TARGET_CHAIN } = await load();
     expect(TARGET_CHAIN.id).toBe(4801);
     expect(TARGET_CHAIN.hex).toBe('0x12c1');
-    expect(TARGET_CHAIN.shortName).toBe('World Test');
-    delete process.env.TARGET_CHAIN;
+    expect(TARGET_CHAIN.rpcUrl).toContain('worldchain-sepolia');
+    delete process.env.TARGET_CHAIN; delete process.env.NEXT_PUBLIC_TARGET_CHAIN;
+  });
+it('BAN: the public-Sepolia URL + chain id appear nowhere in wallet code', () => {
+    const URL_BAN = ['rpc', 'sepolia.org'].join('.'); // self-exempt: this file must not trip its own scan
+    const ID_BAN = '1115' + '5111';
+    for (const rel of ['src/lib/wallet.ts', 'src/components/WalletConnect/index.tsx']) {
+      const f = readFileSync(_r(process.cwd(), rel), 'utf8');
+      expect(f).not.toContain(URL_BAN);
+      expect(f).not.toContain(ID_BAN);
+    }
+  });
+  it('BAN: raw viem/HTTP text can never reach the DOM — classifier only', () => {
+    const panel = readFileSync(_r(process.cwd(), 'src/components/WalletConnect/index.tsx'), 'utf8');
+    expect(panel).not.toMatch(/setError\(err instanceof Error \? err\.message/);
+    expect(panel).toContain('walletErrorCopy(err)');
+  });
+  it('walletErrorCopy: hostile inputs collapse to calm, URL-free copy', async () => {
+    const { walletErrorCopy } = await load();
+    const nasty = 'HTTP request failed. URL: https://rpc.sepolia.org/ Request body: {"method":"eth_getBalance"} Details: Failed to fetch Version: viem@2.45.3';
+    for (const out of [walletErrorCopy(new Error(nasty)), walletErrorCopy({ code: 4001, message: 'User rejected' }), walletErrorCopy('4902 unsupported chain')]) {
+      expect(out).not.toMatch(/https?:|viem|\{|eth_/);
+      expect(out.length).toBeGreaterThan(20);
+    }
+  });
+  it('containment: error span is break-words inside an overflow-hidden panel', () => {
+    const panel = readFileSync(_r(process.cwd(), 'src/components/WalletConnect/index.tsx'), 'utf8');
+    expect(panel).toMatch(/data-testid="wallet-error"[^>]*break-words/);
+    expect(panel).toMatch(/data-testid="wallet-connect"[^>]*overflow-hidden/);
   });
 });

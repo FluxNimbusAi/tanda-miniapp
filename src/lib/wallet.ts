@@ -16,32 +16,29 @@ export interface AnnouncedProvider {
   provider: Eip1193Provider;
 }
 
-/** Target chain is ENV-DRIVEN per Flux ruling 2026-11-28 (lane-1 canon):
- *  user-facing wallet UX targets Ethereum Sepolia; World Chain Test 4801
- *  remains the portal-leg chain only. Vercel exposes plain TARGET_CHAIN at
- *  build time (bridged via next.config env); NEXT_PUBLIC_TARGET_CHAIN works
- *  without config. Shorthand normalization: literal "1115" resolves to the
- *  canonical Sepolia id 11155111 (no chain 1115 exists). */
-const SEPOLIA_ID = 11155111;
-const rawChain = Number(process.env.NEXT_PUBLIC_TARGET_CHAIN ?? process.env.TARGET_CHAIN ?? SEPOLIA_ID);
-const targetId = rawChain === 1115 ? SEPOLIA_ID : Number.isInteger(rawChain) && rawChain > 0 ? rawChain : SEPOLIA_ID;
-
-interface ChainMeta { name: string; shortName: string; rpcUrl: string; explorer: string }
-const CHAIN_META: Record<number, ChainMeta> = {
-  [SEPOLIA_ID]: { name: "Sepolia", shortName: "Sepolia", rpcUrl: "https://rpc.sepolia.org", explorer: "https://sepolia.etherscan.io" },
-  4801: { name: "World Chain Test", shortName: "World Test", rpcUrl: "https://worldchain-sepolia.g.alchemy.com/public", explorer: "https://worldchain-sepolia.explorer.alchemy.com" },
-};
-const meta: ChainMeta = CHAIN_META[targetId] ?? { name: `Chain ${targetId}`, shortName: `${targetId}`, rpcUrl: "https://rpc.sepolia.org", explorer: "https://sepolia.etherscan.io" };
-
-/** Portal-leg chain constant (documentation only; never the UX target). */
-export const PORTAL_CHAIN_ID = 4801;
+/**
+ * M5 HOTFIX — owner P1 directive 2026-12-02 (live MetaMask walk): the wallet UX
+ * target is WORLD CHAIN SEPOLIA (4801) HARD-PINNED. The 2026-11-28 lane-1
+ * canon (env-driven Ethereum Sepolia UX) is SUPERSEDED — every bill, escrow and
+ * indexer read lives on 4801, so no code path may point a browser wallet or a
+ * viem transport at public-Ethereum Sepolia (that URL, or that chain id).
+ * Banned by golden: neither string may appear in src outside comments, and the
+ * env bridge is dead by construction — TARGET_CHAIN is a literal.
+ */
+const WORLD_SEPOLIA_ID = 4801;
 
 export const TARGET_CHAIN = {
-  id: targetId,
-  hex: "0x" + targetId.toString(16),
-  ...meta,
+  id: WORLD_SEPOLIA_ID,
+  hex: "0x" + WORLD_SEPOLIA_ID.toString(16),
+  name: "World Chain Sepolia",
+  shortName: "World Test",
+  rpcUrl: "https://worldchain-sepolia.g.alchemy.com/public",
+  explorer: "https://sepolia.worldscan.org",
   currency: { name: "Ether", symbol: "ETH", decimals: 18 },
 } as const;
+
+/** Kept as an alias: single-chain app, so portal chain == UX chain. */
+export const PORTAL_CHAIN_ID = 4801;
 
 /** EIP-6963 wire shapes (kept local — no external types package needed). */
 interface Eip6963ProviderDetail { info: { rdns: string; uuid: string; name: string, icon?: string }; provider: Eip1193Provider }
@@ -134,3 +131,19 @@ export function formatEth(wei: bigint | string): string {
 }
 
 export type { Address };
+
+/**
+ * M5 containment law (owner directive 2026-12-02): raw viem/HTTP payloads must
+ * NEVER reach the glass. One calm, stranger-safe line per failure family; the
+ * raw message stays in the console for engineers only.
+ */
+export function walletErrorCopy(err: unknown): string {
+  const msg = err instanceof Error ? err.message : String(err ?? "");
+  if (/4001|user rejected|rejected|denied|cancel/i.test(msg))
+    return "You dismissed the wallet prompt — nothing happened. Tap the wallet again when ready.";
+  if (/4902|unknown chain|unsupported chain/i.test(msg))
+    return "Your wallet is missing World Chain Sepolia — approve the prompt to add it.";
+  if (/fetch|network|timeout|HttpError|could not resolve/i.test(msg))
+    return "We couldn\u2019t reach World Chain just now — your funds are untouched. Try again in a moment.";
+  return "Something went wrong talking to your wallet — nothing was signed or sent. Try again.";
+}

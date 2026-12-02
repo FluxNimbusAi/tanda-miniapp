@@ -16,7 +16,7 @@ import {
   formatEth,
   isWrongNetwork,
   shortAddress,
-  TARGET_CHAIN,
+  TARGET_CHAIN, walletErrorCopy,
   type AnnouncedProvider,
 } from "@/lib/wallet";
 
@@ -67,8 +67,10 @@ export function WalletConnect(props: { connected?: boolean }) {
       setAddress(accounts[0]);
       const chain = await ensureTargetChain(chosen.provider);
       setChainId(chain);
-      const wei = await client.getBalance({ address: accounts[0] as `0x${string}` });
-      setBalance(formatEth(wei));
+      try { // M5: balance is decorative — a failed read must never lose a good connect
+        const wei = await client.getBalance({ address: accounts[0] as `0x${string}` });
+        setBalance(formatEth(wei));
+      } catch (err) { console.warn("[wallet] balance read failed", err); setBalance(null); }
       setPhase("connected");
       void loadBills(accounts[0]);
       const shim = active.current;
@@ -80,7 +82,7 @@ export function WalletConnect(props: { connected?: boolean }) {
       });
       shim?.on?.("chainChanged", (c: unknown) => setChainId(parseInt(c as string, 16)));
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(walletErrorCopy(err));
       setPhase("error");
     }
     // loadBills is stable ([]-deps); listed for exhaustive-deps honesty.
@@ -92,7 +94,7 @@ export function WalletConnect(props: { connected?: boolean }) {
     try {
       setChainId(await ensureTargetChain(p));
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(walletErrorCopy(err));
     }
   }, []);
 
@@ -116,13 +118,13 @@ export function WalletConnect(props: { connected?: boolean }) {
   if (effectivePhase === "idle" || effectivePhase === "error") {
     const inWorldApp = typeof window !== "undefined" && ((window as { WorldApp?: unknown }).WorldApp != null || (() => { try { return MiniKit.isInstalled(); } catch { return false; } })());
     return (
-      <section data-testid="wallet-connect" className="rounded-2xl border border-neutral-800 bg-neutral-900 p-4">
+      <section data-testid="wallet-connect" className="overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-900 p-4">
         <div className="flex items-center justify-between">
           <span className="text-sm font-medium text-neutral-200">Connect wallet</span>
           <span data-testid="wallet-chain-chip" className="rounded-full border border-neutral-700 px-2 py-0.5 text-xs text-neutral-400">
             {TARGET_CHAIN.shortName}
           </span>
-          {error ? <span data-testid="wallet-error" className="text-xs text-amber-400">{error}</span> : null}
+          {error ? <span data-testid="wallet-error" className="max-w-full break-words text-xs text-amber-400">{error}</span> : null}
         </div>
         {inWorldApp ? (
           <button
@@ -178,7 +180,7 @@ export function WalletConnect(props: { connected?: boolean }) {
   }
 
   return (
-    <section data-testid="wallet-connect" className="rounded-2xl border border-neutral-800 bg-neutral-900 p-4">
+    <section data-testid="wallet-connect" className="overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-900 p-4">
       <div className="flex items-center justify-between">
         <span data-testid="wallet-address" className="font-mono text-sm text-neutral-100">{address ? shortAddress(address) : "—"}</span>
         <button type="button" data-testid="wallet-disconnect" onClick={disconnect} className="text-xs text-neutral-500 underline underline-offset-2">
