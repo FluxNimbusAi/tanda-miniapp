@@ -206,12 +206,48 @@ export function BillScreen({ billId }: { billId: string }) {
 
   const dead = !!status?.missing;
 
+  // M3 CONSUMER RECEIPT (owner 2026-12-02): calm lifecycle story, not an ABI wall.
+  // Pure function of the chain oracle — stages never paint ahead of truth.
+  const au = Number(status?.amount_units ?? 0);
+  const su = Number(status?.settled_units ?? 0);
+  const STAGES: Array<{ key: string; label: string; done: boolean }> = [
+    { key: "created", label: "Created", done: !!status && !dead },
+    { key: "funded", label: "Funded", done: au > 0 || su > 0 }, // LATCH: drained escrow still proves funding
+    { key: "confirmed", label: "Confirmed", done: !!status?.initiated },
+    { key: "paidout", label: "Paid Out", done: su > 0 && (au === 0 || su >= au) },
+  ];
+  const NEXT_LINE = !status
+    ? "Reading the chain — nothing here is invented while it loads."
+    : dead
+      ? "This address has no bill on the watched network."
+      : STAGES[3].done
+        ? "Settled — every seat was paid from escrow. No further action."
+        : STAGES[2].done
+          ? "What happens next: once the last seat confirms, funds release automatically — nobody can ghost a payout."
+          : STAGES[1].done
+            ? "What happens next: start the settlement to freeze the split and open confirmations."
+            : "What happens next: the payer funds escrow — money sits with the contract, not a person.";
+  // ONE next action on the face of the receipt; the contract wall goes in a drawer.
+  const primaryId = dead ? null
+    : STAGES[3].done ? null
+      : STAGES[2].done ? "execute"
+        : STAGES[1].done ? "initiate"
+          : "fund";
+  const primary = ACTIONS.find((a) => a.id === primaryId && !(a.available && status && !a.available(status))) ?? null;
+  const advanced = ACTIONS.filter((a) => a !== primary);
+
   return (
     <div className="flex flex-col gap-4" data-testid="bill-screen">
       <section className="rounded-2xl border border-neutral-800 bg-neutral-900 p-4" data-testid="bill-header">
-        <p className="break-all font-mono text-xs text-neutral-500">{billId}</p>
+        <p data-testid="bill-title" className="text-lg font-bold tracking-tight text-neutral-50">USDC bill receipt</p>
+        <details className="mt-0.5" data-testid="bill-address-details">
+          <summary className="cursor-pointer text-[0.65rem] font-mono text-neutral-500">{billId.slice(0, 10)}…{billId.slice(-6)}</summary>
+          <p className="break-all pt-1 font-mono text-[0.65rem] text-neutral-400" data-testid="bill-address-full">{billId}</p>
+        </details>
         <p data-testid="bill-state" className="mt-1 text-sm font-semibold text-neutral-100">
-          {status?.state ?? (status ? 'Not on-chain yet' : 'Checking the chain…')}
+          {status ? (STAGES[3].done ? 'Paid out ✓' : STAGES[2].done ? 'Confirmed — releasing on the last payout'
+            : STAGES[1].done ? 'Funded — escrow holds the money' : 'Created — waiting on funding')
+            : 'Reading the chain…'}
         </p>
         {status?.missing && (
           <div data-testid="bill-missing-note" className="mt-2 flex flex-col gap-2 rounded-xl border border-amber-700/50 bg-amber-950/30 p-3">
@@ -230,12 +266,26 @@ export function BillScreen({ billId }: { billId: string }) {
                 : '0.00 USDC escrowed'}
           </p>
         )}
+        <p data-testid="bill-source-badge" className="mt-2 inline-flex items-center gap-1 rounded-full border border-neutral-700 bg-neutral-950 px-2.5 py-1 text-[0.65rem] text-neutral-400">
+          {!status ? "Reading chain — first answer can take a few seconds" : dead ? "No bill found at this address" : "Live readback · World Chain Sepolia (4801) · just now"}
+        </p>
+        <div data-testid="bill-stepper" className="mt-3 flex items-stretch gap-1" role="list" aria-label="Bill lifecycle">
+          {STAGES.map((s) => (
+            <div key={s.key} role="listitem" className="flex flex-1 flex-col items-center gap-1" data-testid={`stage-${s.key}`} data-done={s.done ? "yes" : "no"}>
+              <div className={"h-1.5 w-full rounded-full " + (s.done ? "bg-sky-400" : "bg-neutral-700")} />
+              <span className={"text-[0.6rem] font-semibold uppercase tracking-wide " + (s.done ? "text-sky-300" : "text-neutral-500")}>{s.label}</span>
+            </div>
+          ))}
+        </div>
+        <p data-testid="bill-what-next" className="mt-2 rounded-xl border border-sky-700/40 bg-sky-950/30 px-3 py-2 text-xs font-semibold text-sky-200">
+          {NEXT_LINE}
+        </p>
       </section>
 
       <SettlementTimeline bill={billId} />
 
-      {/* W2-F1 real seat join — the old 'verify' row was a stub hint. With a
-          World App session this mounts the REAL IDKit lane bound to this bill. */}
+      {/* M3 specialist catch #3: a settled bill shows no open identity CTA — verification is history here, not a task. */}
+      {!STAGES[3].done && (
       <section data-testid="action-verify" className="rounded-2xl border border-neutral-800 bg-neutral-900 p-4">
         <p className="mb-2 text-sm font-medium text-neutral-100">Verify with World ID</p>
         {myWallet ? (
@@ -250,9 +300,11 @@ export function BillScreen({ billId }: { billId: string }) {
           </p>
         )}
       </section>
+      )}
 
-      <section className={`flex flex-col gap-2 ${dead ? 'pointer-events-none opacity-40' : ''}`} data-testid="bill-actions" aria-label="Settlement actions" aria-hidden={dead}>
-        {ACTIONS.map((a) => {
+      {primary && (
+        <section className="flex flex-col gap-2" data-testid="bill-next-action" aria-label="Next action">
+        {[primary].map((a) => {
           const blocked = status && !dead && a.available ? !a.available(status) : false;
           const locked = signedOut && !!a.money;
           return (
@@ -276,7 +328,7 @@ export function BillScreen({ billId }: { billId: string }) {
               </div>
               <p className="text-xs text-neutral-500">
                 {locked
-                    ? "&quot;Sign in to split — nothing was sent, nothing can be charged. Open TandaBill in World App to begin.&quot;"
+                    ? "“Sign in to split — nothing was sent, nothing can be charged. Open TandaBill in World App to begin.”"
                     : blocked
                       ? 'Not available in this bill state.'
                       : a.hint}
@@ -297,6 +349,53 @@ export function BillScreen({ billId }: { billId: string }) {
           );
         })}
       </section>
+        )}
+<details className="rounded-2xl border border-neutral-800 bg-neutral-900/60 p-4" data-testid="bill-advanced-drawer"><summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide text-neutral-400">Details & advanced actions</summary><section className={`flex flex-col gap-2 ${dead ? 'pointer-events-none opacity-40' : ''}`} data-testid="bill-actions" aria-label="Advanced settlement actions" aria-hidden={dead}>
+        {advanced.map((a) => {
+          const blocked = status && !dead && a.available ? !a.available(status) : false;
+          const locked = signedOut && !!a.money;
+          return (
+            <div key={a.id} className="flex flex-col gap-2 rounded-2xl border border-neutral-800 bg-neutral-900 p-4">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-sm font-medium text-neutral-100">{a.label}</span>
+                <button
+                  type="button"
+                  data-testid={`action-${a.id}`}
+                  data-cta={blocked || locked ? undefined : true}
+                  disabled={pending !== null || dead || blocked || intent !== null || locked}
+                  onClick={() => click(a)}
+                  className={`rounded-xl px-4 py-2 text-xs font-bold disabled:opacity-40 ${
+                    blocked || locked
+                      ? 'bg-neutral-800 text-neutral-500'
+                      : 'bg-rose-500 hover:bg-rose-600 text-[#0a0b10]'
+                  }`}
+                >
+                  {locked ? a.signLabel : pending === a.id ? 'Confirming…' : 'Sign'}
+                </button>
+              </div>
+              <p className="text-xs text-neutral-500">
+                {locked
+                    ? "“Sign in to split — nothing was sent, nothing can be charged. Open TandaBill in World App to begin.”"
+                    : blocked
+                      ? 'Not available in this bill state.'
+                      : a.hint}
+              </p>
+              {a.amountField && (
+                <input
+                  data-testid={`amount-${a.amountField}`}
+                  inputMode="decimal"
+                  placeholder="25.00 USDC"
+                  value={a.amountField === 'expense' ? expenseAmt : fundAmt}
+                  onChange={(e) =>
+                    a.amountField === 'expense' ? setExpenseAmt(e.target.value) : setFundAmt(e.target.value)
+                  }
+                  className="rounded-xl border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm text-neutral-100"
+                />
+              )}
+            </div>
+          );
+        })}
+      </section></details>
 
       {intent && (
         <ConfirmPreview
@@ -327,7 +426,7 @@ export function BillScreen({ billId }: { billId: string }) {
         </p>
       )}
       <p data-testid="bill-safety-line" className="text-center text-[0.7rem] text-neutral-600">
-        Every action sends to the allowlisted TandaBill factory — never to a raw contract address.
+        Funds are held in escrow until everyone is paid.
       </p>
     </div>
   );

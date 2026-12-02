@@ -22,6 +22,7 @@
 // (parseInviteParams) and shows a pre-indexer invite banner. A crafted link
 // can at worst paint sanitized display text; the redirect is never
 // auto-followed — it only retargets the same-origin "Open TandaBill" link.
+import Image from "next/image";
 import { auth } from "@/auth";
 import Link from "next/link";
 import type { Metadata } from "next";
@@ -79,6 +80,9 @@ export default async function BillProfile({
     <Page>
       <Page.Header className="p-0">
         <TopBar
+          startAdornment={
+            <Image src="/brand/navbar-mark.png" alt="TandaBill brand mark" width={36} height={36} unoptimized className="rounded-full" data-testid="navbar-brand-mark" />
+          }
           title="Bill invite"
           endAdornment={
             <div className="flex items-center gap-2">
@@ -99,7 +103,7 @@ export default async function BillProfile({
           }
         />
       </Page.Header>
-      <Page.Main className="flex flex-col items-center justify-start gap-4 mb-16">
+      <Page.Main className="flex flex-col items-center justify-start gap-4 mb-16 pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
         <div className="grid w-full max-w-xl gap-4" data-testid="bill-profile">
           <header className="flex flex-col gap-2">
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-sky-500">
