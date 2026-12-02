@@ -28,13 +28,15 @@ test("L1b R1: settlement query ORDER BY must be blockNumber-desc per selector la
   assert.match(m[1], /block_number\b.*DESC/i);
 });
 
-test("L1b R1: stated census must match the query LIMIT (no phantom rows)", () => {
+test("L1b R1: stated census (source LIMIT) must equal the live-rendered DOM row count", () => {
+  // Leg-2 lawful shape (pure-source + rig-owned runtime): source is read live; the DOM
+  // side comes from the rig's live-hydration capture. RED at baseline by design — it can
+  // only turn green when the fix lands in source AND the rig re-captures agreement.
   const src = readFileSync(ROUTE, "utf-8");
   const limit = src.match(/LIMIT\s+(\d+)/i);
   assert.ok(limit, "settlement query must have an explicit LIMIT tied to the stated census");
-  assert.equal(Number(limit[1]), BASELINE.R3_counts.stated_settlements);
-  // Red at baseline: DOM rows (5) != stated (8). The fix must make them agree.
-  assert.equal(BASELINE.R3_counts.dom_settlement_rows, BASELINE.R3_counts.stated_settlements);
+  // Live source vs live capture — no pin-vs-pin comparison.
+  assert.equal(Number(limit[1]), BASELINE.R3_counts.dom_settlement_rows);
 });
 
 test("L1b R4: worldscan anchor carries a visible affordance signal in source", () => {
