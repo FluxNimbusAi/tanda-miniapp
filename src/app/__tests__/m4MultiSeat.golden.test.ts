@@ -21,7 +21,7 @@ test("M4-2 wire: seats array is the whole circle, not just the last chip", () =>
 });
 test("M4-3 people-aware honest math: each/total, never a bare 'Total'", () => {
   assert.match(src, /Total: \$\{perSeatUsdc\.toFixed\(2\)\} USDC/); // #211 honest-total law KEPT
-  assert.match(src, /each of \$\{seatsTotal\} people pays \$\{\(perSeatUsdc \/ seatsTotal\)\.toFixed\(2\)\} USDC/); // M4 derived share
+  assert.match(src, /each of \$\{seatsView\} seats is paid \$\{viewShare\.toFixed\(2\)\} USDC when everyone confirms/); // M4 derived share
   assert.ok(!src.includes("per seat")); // pinned vocabulary ban survives
 });
 test("M4-4 touch + a11y: roster pills 44px with named remove labels", () => {
@@ -48,8 +48,23 @@ test("M4-6 escrow receipt: plain English, above submit, contract-truth copy", ()
 test("M4-7 roster line: creator + every circle member, honest seat count", () => {
   assert.match(src, /data-testid="create-receipt-roster"/);
   assert.match(src, /Circle: you/);
-  assert.match(src, /\{seatsTotal\} seat\{seatsTotal > 1 \? 's' : ''\}/);
+  assert.match(src, /\$\{seatsView\} seats on-chain · you front the escrow/);
   // multi vs single copy branches both exist (never claims a "split" of one)
-  assert.match(src, /Splitting \$\$\{totalUsdc!\.toFixed\(2\)\} USDC between \$\{seatsTotal\} people/);
-  assert.match(src, /USDC to \$\{resolved\.username/);
+  assert.match(src, /Splitting \$\$\{perSeatUsdc\.toFixed\(2\)\} USDC between \$\{seatsView\} people/);
+  assert.match(src, /USDC to \$\{payeeLabel\}/);
+});
+test("M4-8 creator-seat truth: on-chain roster is EXACTLY seatAddrs, no phantom seats", () => {
+  // FastTandaBillV2.initialize seats[] = the whole circle INCLUDING the creator.
+  assert.match(src, /const session = useSession\(\);/);
+  assert.match(src, /myWallet as Address, \.\.\.circle\.map/);
+  assert.match(src, /const seats = seatAddrs;/);
+  assert.match(src, /rosterOk && seatAddrs\.length > 0 && amountOk/);
+  // self-wallet add is a no-op, not a DuplicateSeat revert (FastTandaBillV2 L155).
+  assert.match(src, /resolved\.address\.toLowerCase\(\) === myWallet\.toLowerCase\(\)/);
+  // amount field = bill TOTAL (what the funder fronts); share is derived, never multiplied.
+  assert.match(src, /perSeatUsdc \/ seatsView/);
+  // display copy uses seatsView (creator included even pre-wallet); wire math never does.
+  assert.match(src, /const seatsView = circle\.length \? 1 \+ circle\.length/);
+  assert.match(src, /const viewShare = perSeatUsdc !== null && seatsView > 0 \? perSeatUsdc \/ seatsView : null;/);
+  assert.ok(!src.includes("totalUsdc"), "multiplied-total math is banned copy-math");
 });

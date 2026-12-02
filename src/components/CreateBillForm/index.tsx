@@ -16,6 +16,7 @@
 //     /bills/[id] deep link survives a signed-out open (rank 14) — never the
 //     old hand-rolled /bill/<payee>?intent=seat shell.
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useSession } from 'next-auth/react';
 import { getAddress, isAddress, type Address } from 'viem';
 import { createBillData, sendOps } from '@/components/TxLane';
 import { normalizeHandle, resolveHandle } from '@/lib/worldUsernames';
@@ -37,6 +38,11 @@ const RESOLVE_ERR_COPY: Record<Exclude<ResolveErr, null>, string> = {
 };
 
 export function CreateBillForm() {
+  // M4 CONTRACT TRUTH: initialize(token, creator, initialSeats[]) — the creator joins
+  // the on-chain roster ONLY if we wire their wallet as seat 0 (FastTandaBillV2 L148;
+  // factory passes seats verbatim). Session wallet is the signer's address.
+  const session = useSession();
+  const myWallet = (session.data?.user as { walletAddress?: string } | undefined)?.walletAddress;
   const [payee, setPayee] = useState('');
   const [resolved, setResolved] = useState<Resolved>(null);
   const [resolveErr, setResolveErr] = useState<ResolveErr>(null);
@@ -78,13 +84,23 @@ export function CreateBillForm() {
   function addToCircle() {
     if (!resolved?.address || circle.length >= MAX_SEATS) return;
     if (alreadyIn(resolved)) { setPayee(''); setChipActive(false); return; }
+    // You are already seated as the creator — adding your own wallet twice would
+    // revert on-chain (FastTandaBillV2 DuplicateSeat L155). Same no-op + clear law.
+    if (myWallet && resolved.address.toLowerCase() === myWallet.toLowerCase()) { setPayee(''); setChipActive(false); return; }
     setCircle((cs) => [...cs, resolved]);
     setPayee(''); // cleared for the next friend; input never lies about state
   }
   function removeFromCircle(i: number) {
     setCircle((cs) => cs.filter((_, k) => k !== i));
   }
-  const seatsTotal = 1 + circle.length; // creator + circle — honest people count
+  // On-chain roster = EXACTLY this array: circle bills seat the creator + every friend;
+  // a single-payee bill seats the payee alone. No phantom seats, ever (spec §3).
+  const seatAddrs: Address[] = circle.length
+    ? myWallet ? [myWallet as Address, ...circle.map((c) => c.address as Address)] : []
+    : resolved?.address ? [resolved.address as Address] : [];
+  // DISPLAY count: the circle always conceptually includes the creator, even before a
+  // session wallet lands (dev/preview states). Wire math stays seatAddrs — never this.
+  const seatsView = circle.length ? 1 + circle.length : resolved?.address ? 1 : 0;
 
   const resolveGen = useRef(0);
   useEffect(() => {
@@ -117,13 +133,19 @@ export function CreateBillForm() {
   }, [payee]);
 
   const amountOk = /^\d+(\.\d{1,6})?$/.test(amount) && Number(amount) > 0;
-  const ready = (circle.length > 0 || !!resolved?.address) && amountOk && !inflight;
+  const rosterOk = circle.length > 0 || !!resolved?.address;
+  const ready = rosterOk && seatAddrs.length > 0 && amountOk && !inflight;
 
   // VIRAL SPRINT-1 (owner ruling 2026-12-01): live Split Evenly calculator —
   // Total ÷ People = Per-seat USDC. Pure display math on the raw string input,
   // never mutates state, only shows when both sides are valid (>0).
+  // Legacy name: perSeatUsdc holds the bill TOTAL (what you front). Per-seat share is
+  // derived — payouts are total ÷ seats (L299-306), never a multiplied total.
   const perSeatUsdc = amountOk ? Number(amount) : null;
-  const totalUsdc = perSeatUsdc !== null ? perSeatUsdc * seatsTotal : null;
+  // Circle-only state: the payee input was cleared on add — the label must read the
+  // LAST added member's truth from `resolved` while it survives, never lie when null.
+  const payeeLabel = resolved?.username ? `@${resolved.username}` : resolved?.address ? `${resolved.address.slice(0, 6)}…` : 'your payee';
+  const viewShare = perSeatUsdc !== null && seatsView > 0 ? perSeatUsdc / seatsView : null;
 
   // rank-14/D6: the invite exists ONLY for a deployed bill — the universal
   // World App link, real bill address baked in, /bills/[id] landing route,
@@ -143,10 +165,10 @@ export function CreateBillForm() {
 
 
   async function submit() {
-    if (!ready || !resolved?.address) return;
+    if (!ready) return; // circle-only submits ride seatAddrs, never the cleared payee input
     setWalletUnreachable(false);
     reset();
-    const seats = circle.length ? circle.map((c) => c.address as Address) : [resolved.address as Address];
+    const seats = seatAddrs;
     const tx = createBillData(seats[0], seats);
     const r = await sendOps([tx]);
     if (r.ok && r.hash) lifecycle.track(r.hash); // S29B-3 census: create sign rides the golden lifecycle
@@ -251,7 +273,7 @@ export function CreateBillForm() {
         {perSeatUsdc !== null && (
             <p data-testid="create-escrow-preview" className="rounded-xl border border-neutral-800 bg-neutral-900 px-3 py-2 text-xs text-neutral-300">
               <span data-testid="create-total-line">Total: ${perSeatUsdc.toFixed(2)} USDC</span>
-              {circle.length > 0 ? ` — each of ${seatsTotal} people pays ${(perSeatUsdc / seatsTotal).toFixed(2)} USDC, held by the contract until everyone confirms.` : ' — held by the contract until everyone confirms.'}
+              {circle.length > 0 && viewShare !== null ? ` — you front it; each of ${seatsView} seats is paid ${viewShare.toFixed(2)} USDC when everyone confirms.` : ' — held by the contract until everyone confirms.'}
             </p>
           )}
       </label>
@@ -290,15 +312,15 @@ export function CreateBillForm() {
         </div>
       )}
 
-      {perSeatUsdc !== null && resolved?.address && (
+      {perSeatUsdc !== null && (resolved?.address || circle.length > 0) && (
         <div
           data-testid="create-escrow-receipt"
           className="rounded-2xl border border-neutral-800 bg-neutral-900/70 p-3 text-xs leading-relaxed text-neutral-300"
         >
           <p data-testid="create-receipt-title" className="font-bold text-neutral-100">
             {circle.length > 0
-              ? `Splitting $${totalUsdc!.toFixed(2)} USDC between ${seatsTotal} people`
-              : `$${perSeatUsdc.toFixed(2)} USDC to ${resolved.username ? `@${resolved.username}` : 'your payee'}`}
+              ? `Splitting $${perSeatUsdc.toFixed(2)} USDC between ${seatsView} people`
+              : `$${perSeatUsdc.toFixed(2)} USDC to ${payeeLabel}`}
           </p>
           <p>
             The TandaBill contract holds the escrow — payouts unlock only after
@@ -306,14 +328,14 @@ export function CreateBillForm() {
             the escrow stays refundable. The contract enforces this, not a person.
           </p>
           <p data-testid="create-receipt-share">
-            Each seat’s share: ${circle.length > 0
-              ? (perSeatUsdc / seatsTotal).toFixed(2)
-              : perSeatUsdc.toFixed(2)}{' '}
-            USDC, split evenly — on-chain rounding leaves at most a millionth of a
+            Each seat receives: ${viewShare!.toFixed(2)}{' '}
+            USDC from the escrow you front — on-chain rounding leaves at most a millionth of a
             dollar between seats, favoring the earliest joined.
           </p>
           <p data-testid="create-receipt-roster" className="mt-1 text-neutral-500">
-            Circle: you{circle.length ? `, ${circle.map((c) => `@${c.username ?? `${c.address.slice(0, 6)}…`}`).join(', ')}` : ''} · {seatsTotal} seat{seatsTotal > 1 ? 's' : ''}
+            {circle.length > 0
+              ? `Circle: you, ${circle.map((c) => `@${c.username ?? `${c.address.slice(0, 6)}…`}`).join(', ')} · ${seatsView} seats on-chain · you front the escrow`
+              : `Pays out to ${payeeLabel} · 1 seat on-chain · you front the escrow`}
           </p>
         </div>
       )}
