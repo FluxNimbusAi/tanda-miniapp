@@ -21,12 +21,12 @@ describe("batonB - brand surfaces pinned to receipts", () => {
       "7697cde930869c80d9876524173c64297d737bde31df91b3bf889c2299674b1b",
     );
   });
-  it("pwa tiles match receipts (dark field + cyan frame)", () => {
+  it("pwa tiles match receipts (dark field + cyan frame; re-pinned owner brand-craft 2026-12-02)", () => {
     expect(sha256(readFileSync(BRAND("pwa-192.png")))).toBe(
-      "b9748fc6afd4bf124014ee2d5b87a88a65dd0c72be39509f23fd165c9c419643",
+      "5a01caf1c68eec704eb08fd61e2ec3a87eed96ebffdc7f1608964ce96703226f",
     );
     expect(sha256(readFileSync(BRAND("pwa-512.png")))).toBe(
-      "9babc219a69aa539c3937f4b8c7d9b0e457531ef7dcd382990fe784c7f7a32cf",
+      "a91fb55ae57aac53a67a323fc24f4369e7d60700fa488c8ac34f6a29450e688b",
     );
   });
   it("OG card matches receipt", () => {

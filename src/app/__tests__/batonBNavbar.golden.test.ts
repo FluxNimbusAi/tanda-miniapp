@@ -7,8 +7,8 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
-const MARK_PIN = '21008931c9d8e562354710bd4d6796081b1bf6d41531e15ea6df8e55ef2f85d7';
-const MARK_BYTES = 9480;
+const MARK_PIN = 'b643fa3baab7f150ec25b889909eee5a8a49026c1c500df45132783a28c0d2c8';
+const MARK_BYTES = 8524 // owner brand-craft 2026-12-02: crisp 144px shield;
 
 describe('batonB navbar brand mark', () => {
   it('navbar-mark.png bytes match pinned receipt', () => {

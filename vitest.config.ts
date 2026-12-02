@@ -22,6 +22,7 @@ export default defineConfig({
       'src/app/api/chain-direct/__tests__/route.golden.test.ts',
       'src/lib/__tests__/feedSelector.golden.test.ts',
       'src/app/__tests__/m2UnifiedHome.golden.test.ts',
+      'src/app/__tests__/m3BillProof.golden.test.ts',
     ],
     // ENGINE-97 (t_b9632c0f): cold-start isolate workers pay vite transform
     // inside the first `await import('../route')` of the DB-route golden
