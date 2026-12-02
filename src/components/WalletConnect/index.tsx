@@ -119,7 +119,7 @@ export function WalletConnect(props: { connected?: boolean }) {
     const inWorldApp = typeof window !== "undefined" && ((window as { WorldApp?: unknown }).WorldApp != null || (() => { try { return MiniKit.isInstalled(); } catch { return false; } })());
     return (
       <section data-testid="wallet-connect" className="overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-900 p-4">
-        <div className="flex items-center justify-between">
+        <div className="flex min-w-0 items-center justify-between overflow-hidden">
           <span className="text-sm font-medium text-neutral-200">Connect wallet</span>
           <span data-testid="wallet-chain-chip" className="rounded-full border border-neutral-700 px-2 py-0.5 text-xs text-neutral-400">
             {TARGET_CHAIN.shortName}
@@ -181,7 +181,7 @@ export function WalletConnect(props: { connected?: boolean }) {
 
   return (
     <section data-testid="wallet-connect" className="overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-900 p-4">
-      <div className="flex items-center justify-between">
+      <div className="flex min-w-0 items-center justify-between overflow-hidden">
         <span data-testid="wallet-address" className="font-mono text-sm text-neutral-100">{address ? shortAddress(address) : "—"}</span>
         <button type="button" data-testid="wallet-disconnect" onClick={disconnect} className="text-xs text-neutral-500 underline underline-offset-2">
           Disconnect

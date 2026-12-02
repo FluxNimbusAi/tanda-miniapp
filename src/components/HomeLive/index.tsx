@@ -29,10 +29,15 @@ export const HomeLive = async () => {
         .flatMap(b => b.legs.filter(l => l.who.toLowerCase() === address.toLowerCase() && l.amount_units != null))
         .reduce((s, l) => s + (l.amount_units ?? 0), 0);
       const needsConfirm = open.filter(r => groupOf(r.status) === "pending").length;
+      const hasDollars = yours > 0;
       return (
         <div className="w-full rounded-xl border border-neutral-800 bg-neutral-900/70 p-4" data-testid="home-status">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
-            <span className="font-semibold" data-testid="home-escrow-total">${usdc(yours)} yours in escrow</span>
+            {hasDollars ? (
+              <span className="font-semibold" data-testid="home-escrow-total">${usdc(yours)} yours in escrow</span>
+            ) : (
+              <span className="font-semibold" data-testid="home-open-count">{open.length} open split{open.length === 1 ? "" : "s"}</span>
+            )}
             {needsConfirm > 0 && (
               <span className="rounded-full bg-rose-500/15 px-2.5 py-1 text-xs font-semibold text-rose-400" data-testid="home-needs-confirm">
                 {needsConfirm} need{needsConfirm === 1 ? "s" : ""} your confirm
