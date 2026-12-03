@@ -4,9 +4,25 @@
 // World Chain runs 2-second blocks; a 100-block rung covers ~3.3 minutes only, so we bridge
 // snapshot.as_of_block + 1 -> head in bounded parallel chunks capped for serverless time (max 5 chunks).
 
+// Explicit .ts leaf imports ON PURPOSE: this module is consumed by the
+// node:test golden lane (chain-direct route), which runs
+// --experimental-strip-types with no bundler resolver — "@/..." and
+// extensionless specifiers both ERR_MODULE_NOT_FOUND there (same style as
+// route.golden.test.ts). Leaf configs only: tanda.ts composes further
+// extensionless imports and stays out of this lane's module graph.
+import { CHAIN, CHAIN_SUPPORTED } from "../config/chainProfile.ts";
+import { DEPLOY_STATE, DEPLOY_STATE_480 } from "../config/deployState.ts";
+
 const SNAPSHOT_URL = process.env.TANDA_SNAPSHOT_URL ?? "https://raw.githubusercontent.com/FluxNimbusAi/tanda-miniapp/snapshots/bill_snapshot.json";
-const RPC_URL = process.env.WORLDCHAIN_RPC_URL ?? "https://worldchain-sepolia.g.alchemy.com/public";
-const FACTORY = "0x010872d47bd7bb001037577a15d090556bfd24c3"; // canonical V2 factory, chain 4801 (live-status CHAIN_FACTORY, snapshot-pinned)
+// #241: read plane follows the profile (single-source chainProfile + deployState)
+// — rehearsal values byte-identical by default, LIVE mainnet on 480 builds.
+const RPC_URL = process.env.WORLDCHAIN_RPC_URL ?? CHAIN.rpcUrl;
+// #241: coords stay SSOT in deployState; the profile branch mirrors
+// config/tanda.ts (env override wins, mainnet profile resolves the stamp).
+const MAINNET_LANE = CHAIN_SUPPORTED && CHAIN.isMainnet;
+const FACTORY =
+  process.env.NEXT_PUBLIC_TANDA_FACTORY ??
+  (MAINNET_LANE ? DEPLOY_STATE_480 : DEPLOY_STATE).factory; // canonical factory, profile-derived
 const TOPIC0 = "24dc5ada2b726791fa145e2059c857f0f3aa97c5e7664e54cb7b9e3400e49bb4"; // Keccak-256("BillInitialized(address,address)") — canonical ABI (src/abi/TandaBillV2.json, PR #151); pinned by __tests__/snapshot.golden.test.ts. Old b6216d64 = BillCreated(...) was the FACTORY event and never fired on the bill-scoped scan (issue #152).
 const MAX_CHUNKS = 5; // bounded for serverless time, ~2 RPC calls per chunk
 const CHUNK_SIZE = 100;

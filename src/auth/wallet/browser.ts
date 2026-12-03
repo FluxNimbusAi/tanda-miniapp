@@ -21,7 +21,8 @@ export const browserWalletAuth = async (opts?: { redirectTo?: string }): Promise
   if (!accounts?.length) throw new Error("Wallet permission was declined.");
   const address = accounts[0];
 
-  // Same chain law as the connect-preview lane: 4801-or-prompt, never silent.
+  // Same chain law as the connect-preview lane: target-chain-or-prompt,
+  // never silent (TARGET_CHAIN is profile-derived, #241).
   await ensureTargetChain(eth);
 
   const pair = await fetch("/api/auth/nonce", { cache: "no-store" }).then((r) => {

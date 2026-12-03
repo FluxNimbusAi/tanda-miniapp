@@ -1,19 +1,21 @@
 // PHASE 2A (GURU_MASTER_DIRECTIVE_20261203 §3.3/§3.5) — TandaRouter static
-// entrypoint config + the frozen USDC/$WLD pair. The router lands on World
-// Chain Mainnet (480) via the post-merge deploy (PR #263 follow-up); the
-// deploy flips NEXT_PUBLIC_TANDA_ROUTER_480 and this lane wakes up. Until an
-// address is stamped the lane reads DARK and every write keeps riding the
-// merged factory lane — zero behavior change on 4801 (zero-dead-button law).
+// entrypoint config + the frozen USDC/$WLD pair. #241 DEPLOY STAMP
+// (2026-12-03): the router is LIVE on World Chain Mainnet (480),
+// eth_getCode-verified on the public RPC. Mainnet-profile builds arm the
+// lane from DEPLOY_STATE_480.router with ZERO env; NEXT_PUBLIC_TANDA_ROUTER_480
+// stays the Vercel-side override. Rehearsal builds read DARK and every write
+// keeps riding the merged factory lane (zero-dead-button law).
 //
 // Guru catch #2 (§3.2): a 0x0000… stub is NEVER a router address. Only a
 // real non-zero checksummed address arms the lane; anything else stays null.
 import { getAddress, isAddress, type Address } from 'viem';
 
-import { DEPLOY_STATE } from './deployState';
+import { CHAIN, CHAIN_SUPPORTED } from './chainProfile';
+import { DEPLOY_STATE, DEPLOY_STATE_480 } from './deployState';
 
-/** Canonical Permit2 — same deployment on 480 and 4801, byte-verified
- *  9,152 B (docs.world.org × PR #263 pin). Read-only re-export: the SSOT
- *  stays config/deployState (issue #100 consolidation law). */
+/** Canonical Permit2 — the same singleton deployment on every supported
+ *  chain, byte-verified 9,152 B (docs.world.org × PR #263 pin). Read-only
+ *  re-export: the SSOT stays config/deployState (issue #100 law). */
 export const PERMIT2: Address = DEPLOY_STATE.permit2;
 
 /** SC1: the router rejects any Permit2 slot armed further than 300 s out.
@@ -41,19 +43,19 @@ export type TokenInfo = {
 export const USDC_480: TokenInfo = {
   symbol: 'USDC',
   label: 'USDC',
-  address: getAddress('0x79A02482A880bCE3F13e09Da970dC34db4CD24d1'),
+  address: getAddress(DEPLOY_STATE_480.usdc),
   decimals: 6,
 };
 export const WLD_480: TokenInfo = {
   symbol: 'WLD',
   label: '$WLD',
-  address: getAddress('0x2cFc85d8E48F8EAB294be644d9E25C3030863003'),
+  address: getAddress(DEPLOY_STATE_480.wld),
   decimals: 18,
 };
-// Sepolia 4801 rehearsal lane: the frozen DEPLOY_STATE USDC twin. NO WLD pin
-// exists there (allowlist inventory = eth_getCode, never docs) — the picker
-// must not offer a token that cannot move on the active chain.
-export const USDC_4801: TokenInfo = {
+// Rehearsal-chain lane (DEPLOY_STATE.chainId): the frozen rehearsal USDC
+// twin. NO WLD pin exists there (allowlist inventory = eth_getCode, never
+// docs) — the picker must not offer a token that cannot move on the chain.
+export const USDC_REHEARSAL: TokenInfo = {
   symbol: 'USDC',
   label: 'USDC',
   address: DEPLOY_STATE.usdc,
@@ -61,20 +63,26 @@ export const USDC_4801: TokenInfo = {
 };
 
 export function tokensForChain(chainId: number): readonly TokenInfo[] {
-  if (chainId === 4801) return [USDC_4801];
-  return [USDC_480, WLD_480]; // 480 (and any future mainnet twin) = frozen pair
+  if (chainId === DEPLOY_STATE.chainId) return [USDC_REHEARSAL];
+  return [USDC_480, WLD_480]; // mainnet profile (480) = frozen pair
 }
 
 const ADDR_RE = /^0x[a-fA-F0-9]{40}$/;
 
+const MAINNET_LANE = CHAIN_SUPPORTED && CHAIN.isMainnet;
+
+// #241: env override wins; a mainnet-profile build with NO env resolves the
+// LIVE stamped router from the deployState SSOT; every other build (default
+// rehearsal, garbage chain id) stays dark exactly as pre-stamp.
 const rawRouter = (
   process.env.NEXT_PUBLIC_TANDA_ROUTER_480 ??
   process.env.NEXT_PUBLIC_TANDA_ROUTER ??
-  ''
+  (MAINNET_LANE ? DEPLOY_STATE_480.router : '')
 ).trim();
 
-/** TandaRouter deployment, or null while the deploy stamp is pending.
- *  Zero address is rejected outright (§3.2 anti-placeholder law). */
+/** TandaRouter deployment: the live #241 stamp (or its env override) on
+ *  mainnet builds, null while the rehearsal lane stays dark. Zero address is
+ *  rejected outright (§3.2 anti-placeholder law). */
 export const TANDA_ROUTER: Address | null =
   ADDR_RE.test(rawRouter) && !/^0x0+$/i.test(rawRouter)
     ? getAddress(rawRouter)
@@ -84,10 +92,10 @@ export const TANDA_ROUTER: Address | null =
 export const isRouterLane = (): boolean => TANDA_ROUTER !== null;
 
 const DECIMALS_BY_TOKEN: Record<string, number> = Object.fromEntries(
-  [USDC_480, WLD_480, USDC_4801].map((t) => [t.address.toLowerCase(), t.decimals]),
+  [USDC_480, WLD_480, USDC_REHEARSAL].map((t) => [t.address.toLowerCase(), t.decimals]),
 );
 const SYMBOL_BY_TOKEN: Record<string, TokenSymbol> = Object.fromEntries(
-  [USDC_480, WLD_480, USDC_4801].map((t) => [t.address.toLowerCase(), t.symbol]),
+  [USDC_480, WLD_480, USDC_REHEARSAL].map((t) => [t.address.toLowerCase(), t.symbol]),
 );
 
 /** Frozen-pin decimals for a known token address; null when unknown

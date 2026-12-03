@@ -18,7 +18,7 @@
 // NOT the Fast twin, so /create copy must resolve by the NUMERIC connected
 // chainId already carried in state (chainProfile CHAIN.chainId). This module
 // NEVER reads NEXT_PUBLIC_* env itself; the rehearsal key is sourced from the
-// frozen DEPLOY_STATE.chainId single source (same doctrine as USDC_4801 in
+// frozen DEPLOY_STATE.chainId single source (same doctrine as USDC_REHEARSAL in
 // config/router2a.ts). The legacy module-level exports below stay Fast-valued
 // (60 s / 120 s): that is the correct dark/rehearsal default, and every
 // existing consumer symbol keeps compiling unchanged.

@@ -2,7 +2,10 @@
 // tanda repo docs/DEPLOY_STATE.json (V3 hardening, 2026-11-21) — same
 // single-source doctrine as portalAnchors.ts (ruling 4, ADR-0010).
 // Adjudicated by: Flux assignment 2026-11-24 (DIRECTOR'S AUDIT ruling ①).
-// Chain: World Chain Sepolia 4801. W9 mainnet cutover flips only the env vars.
+// Chain: the rehearsal pair below stays the runtime DEFAULT (dev lane). The
+// #241 mainnet stamp (2026-12-03) adds DEPLOY_STATE_480: builds targeting
+// chain 480 resolve the LIVE mainnet coordinates from this file; the
+// NEXT_PUBLIC_TANDA_* env trio remains a Vercel-side override only.
 //
 // Live-verified 2026-11-24 (Nimbus, alchemy /public):
 //   eth_getCode(impl) = 9817 B, keccak256 == IMPL_RUNTIME_KECCAK below
@@ -23,4 +26,37 @@ export const DEPLOY_STATE = {
   permit2: '0x000000000022D473030F116dDEE9F6B43aC78BA3' as Address,
   provenance:
     'FluxNimbusAi/tanda docs/DEPLOY_STATE.json + proofs/DEPLOY_RECEIPT_V3_HARDENED_20261121.json',
+} as const;
+
+// #241 DEPLOY STAMP (Owner GURU STEP 4 complete, 2026-12-03): the World Chain
+// Mainnet (480) stack is LIVE. Every coordinate below was re-verified by
+// eth_getCode on https://worldchain-mainnet.g.alchemy.com/public on
+// 2026-12-03 (non-empty runtime code at all six addresses); deployment
+// lineage: signer 0x31509269cFD3c227f5a7b2640bc03Bd1dA44084F (nonce 3),
+// cutover-verified @ tanda 998c45c6b. Single-source law (issue #100): the
+// render path and the write plane import THIS block — no per-component
+// literals, no fabricated placeholders (§3.2 anti-stub law unchanged).
+export const DEPLOY_STATE_480 = {
+  chainId: 480,
+  // TandaRouter (PR #263 static router) — CREATE tx
+  // 0x92cb8ba344242198f0783875ef528fee2d7c37cd2818afffecff5c3ff75f2d69
+  router: '0x720febe8D0856AC74f2c191e4a3Ee6130fAea0b6' as Address,
+  // Bill factory (V3-compatible forwarder era) — CREATE tx
+  // 0x7297674fda09da26bdb482b35fb8345a61ebeb3bc7bc75c2af28243668634c16
+  factory: '0x0eb13774aFc2583bb75126a8F7EdbD53B9EB3691' as Address,
+  // TandaBillV2 implementation (1 h / 72 h holds — holdConstants 480 lane) —
+  // CREATE tx 0x8b27e33eb9e0c1c7adb0d5c5e46e30e7c5cc0b3315a2bcabf9bc44f23bf89b10
+  implementation: '0x783661CB862b5044Ad9F0BE8a4AFb4E91041d95a' as Address,
+  usdc: '0x79A02482A880bCE3F13e09Da970dC34db4CD24d1' as Address,
+  wld: '0x2cFc85d8E48F8EAB294be644d9E25C3030863003' as Address,
+  // Canonical Permit2 CREATE2 singleton — same deployment both chains,
+  // eth_getCode-verified on 480 2026-12-03.
+  permit2: '0x000000000022D473030F116dDEE9F6B43aC78BA3' as Address,
+  // SC1: the router rejects any Permit2 slot armed further than 300 s out.
+  maxTtl: 300,
+  deployer: '0x31509269cFD3c227f5a7b2640bc03Bd1dA44084F' as Address,
+  verifiedAt: '2026-12-03',
+  sourceRef: 'tanda 998c45c6b (cutover-verified, eth_getCode on the public 480 RPC)',
+  provenance:
+    'FluxNimbusAi/tanda PR #263 lineage + live 480 eth_getCode census 2026-12-03 (Nimbus)',
 } as const;

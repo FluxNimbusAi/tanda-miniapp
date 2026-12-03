@@ -65,12 +65,22 @@ export default function GuidePage() {
         ))}
       </section>
 
-      <p className="text-sm">
-        See it happen for real:{" "}
-        <a href={CONFIG.chains.explorerTxBase + GATE1_TX} className="text-sky-500 underline underline-offset-4">
-          watch a finished payout on the public explorer →
-        </a>
-      </p>
+      {CHAIN.isMainnet ? (
+        // #241: the rehearsal proof tx renders ONLY on the rehearsal profile —
+        // a chain-480 build never links a tx that lives on another network.
+        // Mainnet falsifiability rides the in-app Live Explorer (same ledger).
+        <p className="text-sm">
+          Every funded bill and payout settles publicly on World Chain — the
+          Live Explorer decodes the same ledger this app writes.
+        </p>
+      ) : (
+        <p className="text-sm">
+          See it happen for real:{" "}
+          <a href={CONFIG.chains.explorerTxBase + GATE1_TX} className="text-sky-500 underline underline-offset-4">
+            watch a finished payout on the public explorer →
+          </a>
+        </p>
+      )}
 
       {/* M6B: brand credit as page content (WA store compliance: no footer strip here). */}
       <CreditLine />

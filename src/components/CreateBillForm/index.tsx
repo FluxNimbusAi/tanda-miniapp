@@ -64,7 +64,8 @@ export function CreateBillForm() {
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
   // PHASE 2A §3.5 token selector: USDC default, $WLD opt-in. The available
-  // pair is chain-frozen (config/router2a): Sepolia has NO WLD pin, so the
+  // pair is chain-frozen (config/router2a): the rehearsal chain carries NO
+  // WLD pin, so the
   // option renders disabled with honest copy — never a dead button.
   const [tokenSym, setTokenSym] = useState<TokenSymbol>('USDC');
   const availableTokens = tokensForChain(CHAIN.chainId);
@@ -214,7 +215,7 @@ export function CreateBillForm() {
       const j = JSON.parse(raw) as { amount?: unknown; seats?: unknown; token?: unknown };
       let applied = false;
       // PHASE 2A §3.5: a draft names its token; WLD only arms the picker when
-      // the chain actually carries the frozen WLD pin (4801 has none). The
+      // the chain actually carries the frozen WLD pin (rehearsal has none). The
       // pin check re-derives from the module constant (mount-once effect —
       // adding render-scoped arrays to deps would churn the exhaustive-deps law).
       const draftWld = j.token === 'WLD' && tokensForChain(CHAIN.chainId).some((t) => t.symbol === 'WLD');
