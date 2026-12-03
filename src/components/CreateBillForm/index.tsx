@@ -23,7 +23,8 @@ import { createBillData, sendOps } from '@/components/TxLane';
 import { normalizeHandle, resolveHandle } from '@/lib/worldUsernames';
 import { useUserOpStatus } from '@/lib/useUserOpStatus';
 import { stageCaption } from '@/lib/userOpStatus';
-import { billInvitePath, buildBillInviteUrl } from '@/lib/inviteLink';
+import { AMOUNT_RE, billInvitePath, buildBillInviteUrl } from '@/lib/inviteLink';
+import { splitEvenly, splitPreviewLine } from '@/lib/splitMath';
 import { PORTAL_APP_ID } from '@/lib/portalAnchors';
 import { deadEndLine } from '@/lib/deadEnds';
 
@@ -52,6 +53,11 @@ export function CreateBillForm() {
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
   const [walletUnreachable, setWalletUnreachable] = useState(false);
+  // M6-REPEAT-GROUP-SPLIT-AGAIN (t_d803f4b6) G4: a `?draft=` hand-off from a
+  // settled receipt pre-fills THIS form only — amount + circle state, never a
+  // submit, never a signature. Draft is untrusted URL input: every field is
+  // validated fail-closed (same gates as the manual lane).
+  const [draftLoaded, setDraftLoaded] = useState(false);
   // S29B-4 (t_64696f38): the failure line is per-reason (cancel / chain /
   // limit / unreachable), never the old single generic collapse.
   const [deadEnd, setDeadEnd] = useState<string | null>(null);
@@ -134,6 +140,59 @@ export function CreateBillForm() {
     return () => { if (timer.current) clearTimeout(timer.current); };
   }, [payee]);
 
+  // M4-8 note (M6): the creator is seat 0 in seatAddrs, so a wallet that
+  // landed AFTER a draft seeded their own address must not leave a duplicate
+  // seat (FastTandaBillV2 DuplicateSeat L155) — prune when the truth arrives.
+  useEffect(() => {
+    if (!myWallet) return;
+    setCircle((cs) => {
+      const kept = cs.filter((c) => c.address.toLowerCase() !== myWallet.toLowerCase());
+      return kept.length === cs.length ? cs : kept;
+    });
+  }, [myWallet]);
+
+  // G4 draft lane (reads window.location directly — NO useSearchParams, so
+  // /create stays static-prerender-safe without an added Suspense boundary).
+  const draftApplied = useRef(false);
+  useEffect(() => {
+    if (draftApplied.current) return;
+    draftApplied.current = true;
+    let raw: string | null = null;
+    try {
+      raw = new URLSearchParams(window.location.search).get('draft');
+    } catch {
+      return; // no URL surface: plain empty form
+    }
+    if (!raw) return;
+    try {
+      const j = JSON.parse(raw) as { amount?: unknown; seats?: unknown };
+      let applied = false;
+      if (typeof j.amount === 'string' && AMOUNT_RE.test(j.amount) && Number(j.amount) > 0) {
+        setAmount(j.amount);
+        applied = true;
+      }
+      if (Array.isArray(j.seats)) {
+        const seen = new Set<string>();
+        const pre: NonNullable<Resolved>[] = [];
+        for (const s of j.seats) {
+          if (pre.length >= MAX_SEATS - 1) break; // creator seat keeps us <= cap
+          if (typeof s !== 'string' || !ADDR_RE.test(s)) continue;
+          const a = getAddress(s);
+          if (seen.has(a.toLowerCase())) continue;
+          seen.add(a.toLowerCase());
+          pre.push({ kind: 'address', address: a });
+        }
+        if (pre.length > 0) {
+          setCircle(pre);
+          applied = true;
+        }
+      }
+      setDraftLoaded(applied);
+    } catch {
+      /* malformed draft -> ignored whole, never half-applied */
+    }
+  }, []);
+
   const amountOk = /^\d+(\.\d{1,6})?$/.test(amount) && Number(amount) > 0;
   const rosterOk = circle.length > 0 || !!resolved?.address;
   const ready = rosterOk && seatAddrs.length > 0 && amountOk && !inflight;
@@ -147,8 +206,15 @@ export function CreateBillForm() {
   // Circle-only state: the payee input was cleared on add — the label must read the
   // LAST added member's truth from `resolved` while it survives, never lie when null.
   const payeeLabel = resolved?.username ? `@${resolved.username}` : resolved?.address ? `${resolved.address.slice(0, 6)}…` : 'your payee';
-  const viewShare = perSeatUsdc !== null && seatsView > 0 && (circle.length === 0 || !!myWallet)
-    ? perSeatUsdc / seatsView : null;
+  // M6-CREATE-QUICK-CHIPS-SPLIT-MATH (t_c7f2e3a5) G3: the split-math
+  // denominator is the ON-CHAIN participant count at confirm time — the exact
+  // seat array the wire sends (seatAddrs), never the local chip display
+  // count. A chip toggled OFF or a not-yet-landed creator seat cannot move
+  // this number. splitEvenly mirrors the frozen TandaBillV2 initiateSettlement
+  // integer law, so the preview agrees with the settled vector cent-exact
+  // (micro-USDC exact), replacing the old float `about` figure.
+  const chainDenom = seatAddrs.length;
+  const preview = splitEvenly(amountOk ? amount : null, chainDenom);
 
   // rank-14/D6: the invite exists ONLY for a deployed bill — the universal
   // World App link, real bill address baked in, /bills/[id] landing route,
@@ -195,6 +261,18 @@ export function CreateBillForm() {
         has not confirmed within 2 minutes the full escrow comes back to you —
         money can never stay locked forever.
       </p>
+      {/* G4/G8 (t_d803f4b6): the draft banner is DRAFT-only truth + the circle
+          privacy line, in plain English, on every prefilled open. */}
+      {draftLoaded && (
+        <p
+          data-testid="create-draft-note"
+          className="rounded-xl border border-sky-700/40 bg-sky-950/30 px-3 py-2 text-xs font-semibold text-sky-200"
+        >
+          Draft from your last receipt — the amount and circle are pre-filled.
+          Nothing is charged until you tap create and fund it yourself. Only
+          people in this circle can see your splits.
+        </p>
+      )}
       <label className="flex flex-col gap-1 text-sm text-neutral-300">
         Counterparty — World username or wallet
         <input
@@ -279,7 +357,7 @@ export function CreateBillForm() {
         {perSeatUsdc !== null && (
             <p data-testid="create-escrow-preview" className="rounded-xl border border-neutral-800 bg-neutral-900 px-3 py-2 text-xs text-neutral-300">
               <span data-testid="create-total-line">Total: ${perSeatUsdc.toFixed(2)} USDC</span>
-              {circle.length > 0 && viewShare !== null ? ` — you fund it next; each of ${seatsView} seats is paid about ${viewShare.toFixed(2)} USDC once everyone confirms plus a 60-second safety window.` : ' — held by the contract until everyone confirms.'}
+              {circle.length > 0 && preview !== null ? ` — you fund it next; across ${preview.seats} on-chain seats, ${splitPreviewLine(preview)}, once everyone confirms plus a 60-second safety window.` : ' — held by the contract until everyone confirms.'}
             </p>
           )}
       </label>
@@ -335,14 +413,14 @@ export function CreateBillForm() {
             after 2 minutes. The contract enforces this, not a person.
           </p>
           <p data-testid="create-receipt-share">
-            {viewShare !== null
-              ? `Each seat receives about ${viewShare.toFixed(2)} USDC — the contract settles in whole micro-USDC, so on an uneven split the earliest seats receive the extra 0.000001.`
+            {preview !== null
+              ? `The contract settles in whole micro-USDC — ${splitPreviewLine(preview)}.`
               : 'Connect your World App wallet — your creator seat locks in when it lands.'}
           </p>
           <p data-testid="create-receipt-roster" className="mt-1 text-neutral-500">
             {circle.length > 0
-              ? `Circle: you, ${circle.map((c) => `@${c.username ?? `${c.address.slice(0, 6)}…`}`).join(', ')} · ${seatsView} seats on-chain · you fund the escrow next`
-              : `Pays out to ${payeeLabel} · 1 seat on-chain · you fund the escrow next`}
+              ? `Circle: you, ${circle.map((c) => `@${c.username ?? `${c.address.slice(0, 6)}…`}`).join(', ')} · ${chainDenom} seats on-chain · you fund the escrow next`
+              : `Pays out to ${payeeLabel} · ${chainDenom} seat${chainDenom === 1 ? '' : 's'} on-chain · you fund the escrow next`}
           </p>
         </div>
       )}

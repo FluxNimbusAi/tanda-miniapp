@@ -21,7 +21,12 @@ test("M4-2 wire: seats array is the whole circle, not just the last chip", () =>
 });
 test("M4-3 people-aware honest math: each/total, never a bare 'Total'", () => {
   assert.match(src, /Total: \$\{perSeatUsdc\.toFixed\(2\)\} USDC/); // #211 honest-total law KEPT
-  assert.match(src, /each of \$\{seatsView\} seats is paid about \$\{viewShare\.toFixed\(2\)\} USDC once everyone confirms plus a 60-second safety window/); // M4 derived share, window-true
+  // M6-G3 (t_c7f2e3a5) RETIREMENT: the old float "about" line —
+  // `each of ${seatsView} seats is paid about ${viewShare.toFixed(2)}` — was
+  // pinned here. The chip-count float could disagree with the settled vector
+  // to the cent, so it is replaced by the exact chain-denominator preview.
+  // The window-truth clause survives verbatim on the new line.
+  assert.match(src, /across \$\{preview\.seats\} on-chain seats, \$\{splitPreviewLine\(preview\)\}, once everyone confirms plus a 60-second safety window/);
   assert.ok(!src.includes("per seat")); // pinned vocabulary ban survives
 });
 test("M4-4b roster survives payee clear (glass-caught prod defect)", () => {
@@ -55,12 +60,20 @@ test("M4-6 escrow receipt: plain English, above submit, contract-truth copy", ()
   assert.match(src, /The contract enforces this, not a person/);
   // initiateSettlement(): base + (idx < remainder) wei — micro-rounding to earliest seats.
   assert.match(src, /whole micro-USDC/);
-  assert.match(src, /earliest seats receive the extra 0\.000001/);
+  // M6-G3 RETIREMENT: the "earliest seats receive the extra 0.000001" sentence
+  // moved into the shared split helper (single source for the remainder law).
+  const math = readFileSync(
+    path.resolve(process.cwd(), "src/lib/splitMath.ts"),
+    "utf8",
+  ).replace(/\r\n/g, "\n");
+  assert.match(math, /leftover micro units go to the earliest seats/);
 });
 test("M4-7 roster line: creator + every circle member, honest seat count", () => {
   assert.match(src, /data-testid="create-receipt-roster"/);
   assert.match(src, /Circle: you/);
-  assert.match(src, /\$\{seatsView\} seats on-chain · you fund the escrow next/);
+  // M6-G3 RETIREMENT: the roster line counts ON-CHAIN seats (chainDenom =
+  // seatAddrs.length), not the display view — honest even before the wallet lands.
+  assert.match(src, /\$\{chainDenom\} seats on-chain · you fund the escrow next/);
   // multi vs single copy branches both exist (never claims a "split" of one)
   assert.match(src, /Splitting \$\$\{perSeatUsdc\.toFixed\(2\)\} USDC between \$\{seatsView\} people/);
   assert.match(src, /USDC to \$\{payeeLabel\}/);
@@ -73,17 +86,22 @@ test("M4-8 creator-seat truth: on-chain roster is EXACTLY seatAddrs, no phantom 
   assert.match(src, /rosterOk && seatAddrs\.length > 0 && amountOk/);
   // self-wallet add is a no-op, not a DuplicateSeat revert (FastTandaBillV2 L155).
   assert.match(src, /resolved\.address\.toLowerCase\(\) === myWallet\.toLowerCase\(\)/);
-  // amount field = bill TOTAL (what the funder fronts); share is derived, never multiplied.
-  assert.match(src, /perSeatUsdc \/ seatsView/);
+  // amount field = bill TOTAL (what the funder fronts); share is derived, never
+  // multiplied. M6-G3 RETIREMENT: the derived share divides by the on-chain
+  // seat array (chainDenom), never by the display count.
+  assert.match(src, /const chainDenom = seatAddrs\.length;/);
+  assert.match(src, /splitEvenly\(amountOk \? amount : null, chainDenom\)/);
   // display copy uses seatsView (creator included even pre-wallet); wire math never does.
   assert.match(src, /const seatsView = circle\.length \? 1 \+ circle\.length/);
-  assert.match(src, /const viewShare = perSeatUsdc !== null && seatsView > 0 && \(circle\.length === 0 \|\| !!myWallet\)/);
+  assert.ok(!src.includes("viewShare"), "M6-G3: float chip-count share is retired");
   assert.ok(!src.includes("totalUsdc"), "multiplied-total math is banned copy-math");
 });
 test("M4-9 audit-call-2/5 negative laws: no early-cancel lie, no create-funds claim, no raw-template leak", () => {
   assert.ok(!src.includes("cancel early"), "refund is post-initiation + 2min only (refundSettlement L396)");
   assert.ok(!src.includes("Create bill & escrow"), "createBill does NOT fund — separate tx (fundEscrow L255)");
   assert.ok(!src.includes("You can cancel"), "no generic cancel right exists pre-settlement");
-  assert.match(src, /\{viewShare !== null\s*\n\s*\? `Each seat receives about \$\{viewShare\.toFixed\(2\)\}/, "share line must render via expression, never raw JSX text");
+  // M6-G3 RETIREMENT: same expression law, new exact-share template (preview,
+  // not float viewShare): still an expression, never raw JSX text.
+  assert.match(src, /\{preview !== null\s*\n\s*\? `The contract settles in whole micro-USDC/, "share line must render via expression, never raw JSX text");
   assert.match(src, /Connect your World App wallet — your creator seat locks in/);
 });

@@ -1,21 +1,36 @@
 "use client";
 
 // W2.5-4 (t_edd4a5e9) — one-tap invite share panel for a live bill.
-// Renders the universal deep link (lib/inviteLink) plus two taps:
-//   Copy   -> clipboard (classic fallback for webviews without it)
-//   Share  -> MiniKit.share native sheet; the injected `fallback` runs
-//             navigator.share, then clipboard, for non-World-App browsers.
-// Pure UI/read lane — no bill writes, fully reversible.
+// M6-QR-AND-1TAP-SHARE (t_b6e1d2f4) rework, card-verbatim gates:
+//   G1: QR and copy-link encode BYTE-IDENTICAL canonical HTTPS URLs —
+//       lib/shareCanonical is the single builder; the old world.org universal
+//       deep link STAYS (World App users), but QR + Copy carry the canonical
+//       https://<host>/bills/<EIP-55>?invite=<token> string.
+//   G2: QR is CLIENT-RENDER ONLY (useEffect + qrcode svg renderer) from that
+//       exact same string; no server route encodes anything (pinned golden).
+//   G7: share order = native sheet -> (AbortError = NO fall-through, the
+//       user's cancel is a decision, not a failure) -> clipboard + toast ->
+//       reveal read-only input with the URL selected. A sheet and a toast are
+//       NEVER both visible: the toast state is only ever set AFTER the native
+//       promise settles.
+// M6-MINIKIT-HAPTICS (t_e914a5c7): one decoration fireHaptic('success') on a
+// completed native share, capability-gated no-op everywhere else.
+// Pure UI/read lane — no bill writes, fully reversible; the invite token is
+// presentation-only (issuance/revocation lives server-side, /api/seat-grants).
 import {
   billInvitePath,
   buildBillInviteUrl,
   buildInviteShareText,
   INVITE_SHARE_TITLE,
 } from "@/lib/inviteLink";
+import { canonicalShareUrl } from "@/lib/shareCanonical";
+import { probeCapability } from "@/lib/capability";
+import { fireHaptic } from "@/lib/haptics";
 import { PORTAL_APP_ID } from "@/lib/portalAnchors";
 import { Button } from "@worldcoin/mini-apps-ui-kit-react";
 import { MiniKit } from "@worldcoin/minikit-js";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import QRCode from "qrcode";
 import type { Address } from "viem";
 
 export type ShareRoute = "minikit" | "web-share" | "clipboard" | "failed";
@@ -27,36 +42,33 @@ const STATUS_NOTE: Record<ShareRoute, string> = {
   failed: "share failed — copy the link instead",
 };
 
-/** Web-path share: native share sheet when present, else clipboard. */
-async function webShare(url: string, text: string): Promise<ShareRoute> {
-  try {
-    if (
-      typeof navigator !== "undefined" &&
-      typeof navigator.share === "function"
-    ) {
-      await navigator.share({ title: INVITE_SHARE_TITLE, text, url });
-      return "web-share";
-    }
-    await navigator.clipboard.writeText(url);
-    return "clipboard";
-  } catch {
-    return "failed";
-  }
-}
+/** G7 discriminator: DOMException AbortError (and any error shaped like it —
+ *  test stubs may not carry the DOMException brand) means the user CANCELLED
+ *  the native sheet. Cancel => no clipboard write, no toast, no reveal. */
+export const isAbortError = (e: unknown): boolean =>
+  (e as { name?: unknown })?.name === "AbortError";
 
 export const InvitePanel = ({
   bill,
   appId = process.env.NEXT_PUBLIC_APP_ID ?? PORTAL_APP_ID,
   ownerUsername,
   usdc,
+  inviteToken = null,
+  shareHost,
 }: {
   bill: Address;
   appId?: string;
   ownerUsername?: string;
   usdc?: string;
+  /** short opaque join token from seat-join data; omitted when absent */
+  inviteToken?: string | null;
+  /** canonical host override (default app.tandabill.world) */
+  shareHost?: string;
 }) => {
   const [copied, setCopied] = useState(false);
   const [shareNote, setShareNote] = useState("");
+  const [qrSvg, setQrSvg] = useState("");
+  const shareInputRef = useRef<HTMLInputElement>(null);
 
   let url: string | null = null;
   let buildError: string | null = null;
@@ -78,18 +90,48 @@ export const InvitePanel = ({
     buildError = (e as Error).message;
   }
 
+  // G1: the ONE canonical string for QR + copy-link (byte-identical by
+  // construction — both lanes read this same value, never a second builder).
+  let canonical: string | null = null;
+  try {
+    canonical = canonicalShareUrl({ host: shareHost, bill, inviteToken });
+  } catch {
+    canonical = null;
+  }
+
+  // G2: client-render only. useEffect never runs on the server; the string
+  // handed to the encoder is `qrSource` — the exact copy-link value. Hook
+  // sits BEFORE the early return (rules-of-hooks).
+  const qrSource = buildError === null && url !== null ? canonical ?? url : null;
+  useEffect(() => {
+    let live = true;
+    setQrSvg("");
+    if (qrSource === null) return;
+    QRCode.toString(qrSource, { type: "svg", errorCorrectionLevel: "M" })
+      .then((svg) => {
+        if (live) setQrSvg(svg);
+      })
+      .catch(() => {
+        if (live) setQrSvg("");
+      });
+    return () => {
+      live = false;
+    };
+  }, [qrSource]);
+
   if (buildError !== null || url === null)
     return (
       <p className="text-xs opacity-60" data-testid="invite-unavailable">
         Invite links unavailable — {buildError ?? "set NEXT_PUBLIC_APP_ID"}.
       </p>
     );
-
+  const link = url;
+  const share = canonical ?? url;
   const text = buildInviteShareText(bill, { ownerUsername, usdc });
 
   const doCopy = async () => {
     try {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(share);
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {
@@ -97,34 +139,73 @@ export const InvitePanel = ({
     }
   };
 
-  const doShare = async () => {
+  /** G7 last two legs: clipboard + toast, else reveal the read-only input
+   *  with the URL selected. Exactly one of these states ever shows. */
+  const copyLane = async () => {
     try {
-      // SDK contract (types-B3FhypWE + types-COxx4rrS, vendored minikit-js):
-      // MiniKit.share({ ...ShareParams, fallback }) resolves to
-      // { executedWith: 'minikit', data: payload } when the World App sheet
-      // ran, or { executedWith: 'fallback', data: <fallback return> }.
-      const res = await MiniKit.share<ShareRoute>({
-        title: INVITE_SHARE_TITLE,
-        text,
-        url,
-        fallback: () => webShare(url, text),
-      });
-      setShareNote(
-        STATUS_NOTE[res.executedWith === "fallback" ? res.data : "minikit"],
-      );
+      await navigator.clipboard.writeText(share);
+      setShareNote(STATUS_NOTE.clipboard);
     } catch {
-      // MiniKit unavailable outside World App throws (CommandUnavailable/
-      // FallbackRequired); run the web path directly instead.
-      setShareNote(STATUS_NOTE[await webShare(url, text)]);
+      setShareNote(STATUS_NOTE.failed);
+      const el = shareInputRef.current;
+      if (el) {
+        el.focus();
+        el.select();
+      }
+    }
+  };
+
+  const doShare = async () => {
+    const cap = probeCapability();
+    try {
+      if (cap === "worldapp" && typeof MiniKit.share === "function") {
+        // World App users keep the universal deep link (rank-14 wire law);
+        // NO `fallback` option: MiniKit's internal fallback would run the
+        // clipboard leg a cancelled sheet already vetoed (G7).
+        await MiniKit.share({ title: INVITE_SHARE_TITLE, text, url: link });
+        setShareNote(STATUS_NOTE.minikit);
+        void fireHaptic("success");
+        return;
+      }
+      if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+        await navigator.share({ title: INVITE_SHARE_TITLE, text, url: share });
+        setShareNote(STATUS_NOTE["web-share"]);
+        void fireHaptic("success");
+        return;
+      }
+      await copyLane();
+    } catch (e) {
+      if (isAbortError(e)) return; // cancelled: sheet stays closed, nothing stacks
+      await copyLane(); // native failed for a non-cancel reason -> clipboard + toast
     }
   };
 
   return (
     <div className="grid gap-1 border-t border-dashed pt-2">
       <p className="text-xs font-semibold opacity-70">Invite your bill</p>
+      {/* G1/G2 canonical lane: this input and the QR below carry byte-identical
+          strings, and the QR renders only from this exact value. */}
+      <input
+        ref={shareInputRef}
+        readOnly
+        value={share}
+        aria-label="canonical bill link"
+        data-testid="share-url"
+        onFocus={(e) => e.currentTarget.select()}
+        className="w-full rounded border p-2 font-mono text-[11px] opacity-80"
+      />
+      {qrSvg && (
+        <div
+          data-testid="invite-qr"
+          role="img"
+          aria-label={`QR code linking to ${share}`}
+          className="flex justify-center py-1 [&_svg]:h-32 [&_svg]:w-32 [&_svg]:rounded-lg [&_svg]:bg-white [&_path]:fill-black"
+          dangerouslySetInnerHTML={{ __html: qrSvg }}
+        />
+      )}
       <input
         readOnly
-        value={url}
+        value={link}
         aria-label="bill invite link"
         data-testid="invite-url"
         onFocus={(e) => e.currentTarget.select()}
