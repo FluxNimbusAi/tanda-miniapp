@@ -26,7 +26,7 @@ export const CommunityCard = () => (
         data-testid="community-x"
         className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-sky-500/40 bg-sky-500/10 px-3.5 font-medium text-sky-300 active:bg-sky-500/20"
       >
-        <span aria-hidden>𝕏</span> X / Twitter
+        <span aria-hidden>𝕏</span> Twitter
       </a>
       <a
         href={CONFIG.social.telegram}
