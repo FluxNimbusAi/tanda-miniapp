@@ -101,7 +101,7 @@ describe('C6 zero-hit (#241) — chain-480 render path is mainnet-clean', () => 
     expect(sep).not.toContain(WLD_480.address.toLowerCase());
   });
 
-  it('deploy stamp is ENV-GATED and DARK while unset (no fabricated router address)', async () => {
+  it('rehearsal deploy stamp is ENV-GATED and DARK while unset (no fabricated router address)', async () => {
     vi.resetModules();
     const saved480 = process.env.NEXT_PUBLIC_TANDA_ROUTER_480;
     const savedAny = process.env.NEXT_PUBLIC_TANDA_ROUTER;
@@ -150,6 +150,76 @@ describe('C6 zero-hit (#241) — chain-480 render path is mainnet-clean', () => 
     }
   });
 
+  it('#241 STAMPED: the mainnet profile arms the LIVE 480 router with zero env', async () => {
+    // Cutover is complete (Owner GURU STEP 4, 2026-12-03): the 480 profile
+    // resolves the LIVE eth_getCode-verified router from the deployState
+    // SSOT — a real deployment, not the dark-posture fixture era above.
+    vi.resetModules();
+    const savedChain = process.env.NEXT_PUBLIC_TANDA_CHAIN_ID;
+    const saved480 = process.env.NEXT_PUBLIC_TANDA_ROUTER_480;
+    const savedAny = process.env.NEXT_PUBLIC_TANDA_ROUTER;
+    delete process.env.NEXT_PUBLIC_TANDA_ROUTER_480;
+    delete process.env.NEXT_PUBLIC_TANDA_ROUTER;
+    process.env.NEXT_PUBLIC_TANDA_CHAIN_ID = '480';
+    try {
+      const m = await import('../router2a');
+      const { DEPLOY_STATE_480 } = await import('../deployState');
+      expect(m.TANDA_ROUTER).toBe(DEPLOY_STATE_480.router);
+      expect(m.TANDA_ROUTER?.toLowerCase()).toBe('0x720febe8d0856ac74f2c191e4a3ee6130faea0b6');
+      expect(m.isRouterLane()).toBe(true);
+      // Env override still wins over the code stamp (Vercel-side lever).
+      vi.resetModules();
+      process.env.NEXT_PUBLIC_TANDA_ROUTER_480 = `0x${'ab'.repeat(20)}`;
+      const over = await import('../router2a');
+      expect(over.TANDA_ROUTER?.toLowerCase()).toBe(`0x${'ab'.repeat(20)}`);
+      // A zero stub on the mainnet profile fails CLOSED to dark — the stamp
+      // is never armed by a placeholder (§3.2 anti-stub law preserved).
+      vi.resetModules();
+      process.env.NEXT_PUBLIC_TANDA_ROUTER_480 = `0x${'00'.repeat(20)}`;
+      const zero = await import('../router2a');
+      expect(zero.TANDA_ROUTER).toBeNull();
+      expect(zero.isRouterLane()).toBe(false);
+    } finally {
+      vi.resetModules();
+      if (savedChain === undefined) delete process.env.NEXT_PUBLIC_TANDA_CHAIN_ID;
+      else process.env.NEXT_PUBLIC_TANDA_CHAIN_ID = savedChain;
+      if (saved480 === undefined) delete process.env.NEXT_PUBLIC_TANDA_ROUTER_480;
+      else process.env.NEXT_PUBLIC_TANDA_ROUTER_480 = saved480;
+      if (savedAny === undefined) delete process.env.NEXT_PUBLIC_TANDA_ROUTER;
+      else process.env.NEXT_PUBLIC_TANDA_ROUTER = savedAny;
+    }
+  });
+
+  it('#241 STAMPED: the mainnet profile carries ONLY live-480 money coordinates', async () => {
+    // The whole render+write plane for a chain-480 build must resolve the
+    // stamped mainnet trio — no rehearsal address may reach the wallet.
+    vi.resetModules();
+    const savedChain = process.env.NEXT_PUBLIC_TANDA_CHAIN_ID;
+    process.env.NEXT_PUBLIC_TANDA_CHAIN_ID = '480';
+    try {
+      const { TANDA } = await import('../tanda');
+      const { DEPLOY_STATE, DEPLOY_STATE_480 } = await import('../deployState');
+      expect(TANDA.factory).toBe(DEPLOY_STATE_480.factory);
+      expect(TANDA.implementation).toBe(DEPLOY_STATE_480.implementation);
+      expect(TANDA.usdc).toBe(DEPLOY_STATE_480.usdc);
+      expect(TANDA.rpcUrl).toContain('worldchain-mainnet');
+      expect(TANDA.knownFactories).toContain(DEPLOY_STATE_480.factory);
+      for (const a of [TANDA.factory, TANDA.implementation, TANDA.usdc]) {
+        expect(a.toLowerCase()).not.toBe(DEPLOY_STATE.factory.toLowerCase());
+        expect(a.toLowerCase()).not.toBe(DEPLOY_STATE.usdc.toLowerCase());
+      }
+      // hooks.ts write plane: same profile resolution + live sendOps chain.
+      const hooks = await import('../../lib/world/hooks');
+      expect(hooks.FACTORY).toBe(DEPLOY_STATE_480.factory);
+      expect(hooks.USDC).toBe(DEPLOY_STATE_480.usdc);
+      expect(hooks.PERMIT2).toBe(DEPLOY_STATE_480.permit2);
+    } finally {
+      vi.resetModules();
+      if (savedChain === undefined) delete process.env.NEXT_PUBLIC_TANDA_CHAIN_ID;
+      else process.env.NEXT_PUBLIC_TANDA_CHAIN_ID = savedChain;
+    }
+  });
+
   it('source law: the hold module is raw-text C6-clean; the create lane is string-literal clean', () => {
     // holdConstants.ts is NOT gate-allowlisted, so even its comments must
     // carry no banned identifiers (single-source rehearsal key via DEPLOY_STATE).
@@ -160,5 +230,19 @@ describe('C6 zero-hit (#241) — chain-480 render path is mainnet-clean', () => 
     const body = stripComments(read('src/components/CreateBillForm/index.tsx'));
     for (const pat of BANNED) expect(body).not.toMatch(pat);
     expect(body).not.toMatch(/within 2 minutes|after 2 minutes|60-second/);
+    // #241: the router stamp module and the browser sign-in lane are NOT
+    // gate-allowlisted — raw text (comments included) must stay C6-clean.
+    for (const f of ['src/config/router2a.ts', 'src/auth/wallet/browser.ts']) {
+      for (const pat of BANNED) expect(read(f)).not.toMatch(pat);
+    }
+    // #241 render-path pins: the Live Explorer header carries the CONNECTED
+    // profile id (never the rehearsal numeric), and the wallet-facing viem
+    // chain object in the app shell is profile-selected.
+    const explorer = read('src/components/Explorer/index.tsx');
+    expect(explorer).not.toMatch(/CONFIG\.chains\.testnetId/);
+    expect(explorer).toMatch(/Live \{CHAIN\.displayName\} \(\{CHAIN\.chainId\}\)/);
+    expect(read('src/components/TandaBill/index.tsx')).toMatch(
+      /CHAIN\.isMainnet \? worldchain : worldchainSepolia/,
+    );
   });
 });

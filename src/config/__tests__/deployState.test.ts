@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { DEPLOY_STATE } from '../deployState';
+import { DEPLOY_STATE, DEPLOY_STATE_480 } from '../deployState';
 import { TANDA } from '../tanda';
 
 // UGLY-3 goldens (Flux ruling 2026-11-24): the app defaults must never drift
@@ -28,6 +28,42 @@ describe('config single-source — DEPLOY_STATE (UGLY-3)', () => {
   it('pins canonical Permit2 for the Router fund path (t_daacbe13 Option A)', () => {
     expect(DEPLOY_STATE.permit2.toLowerCase()).toBe(
       '0x000000000022d473030f116ddee9f6b43ac78ba3',
+    );
+  });
+
+  it('#241 mainnet stamp: the LIVE cutover-verified 480 plane (eth_getCode 2026-12-03)', () => {
+    expect(DEPLOY_STATE_480.chainId).toBe(480);
+    expect(DEPLOY_STATE_480.router.toLowerCase()).toBe(
+      '0x720febe8d0856ac74f2c191e4a3ee6130faea0b6',
+    );
+    expect(DEPLOY_STATE_480.factory.toLowerCase()).toBe(
+      '0x0eb13774afc2583bb75126a8f7edbd53b9eb3691',
+    );
+    expect(DEPLOY_STATE_480.implementation.toLowerCase()).toBe(
+      '0x783661cb862b5044ad9f0be8a4afb4e91041d95a',
+    );
+    expect(DEPLOY_STATE_480.usdc.toLowerCase()).toBe(
+      '0x79a02482a880bce3f13e09da970dc34db4cd24d1',
+    );
+    expect(DEPLOY_STATE_480.wld.toLowerCase()).toBe(
+      '0x2cfc85d8e48f8eab294be644d9e25c3030863003',
+    );
+    // Canonical Permit2 singleton — identical deployment on both planes.
+    expect(DEPLOY_STATE_480.permit2.toLowerCase()).toBe(
+      DEPLOY_STATE.permit2.toLowerCase(),
+    );
+    // SC1 frozen client mirror.
+    expect(DEPLOY_STATE_480.maxTtl).toBe(300);
+  });
+
+  it('#241 stamp is DISJOINT from the rehearsal pair (no cross-plane bleed)', () => {
+    for (const k of ['factory', 'implementation', 'usdc'] as const) {
+      expect(DEPLOY_STATE_480[k].toLowerCase()).not.toBe(
+        DEPLOY_STATE[k].toLowerCase(),
+      );
+    }
+    expect(DEPLOY_STATE_480.router.toLowerCase()).not.toBe(
+      DEPLOY_STATE.factory.toLowerCase(),
     );
   });
 

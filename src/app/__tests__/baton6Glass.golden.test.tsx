@@ -37,7 +37,12 @@ describe("BATON-6 glass law [t_b6000001]", () => {
   it("settlement tx rows anchor through CONFIG.chains.explorerTxBase", () => {
     const explorer = src("components/Explorer/index.tsx");
     expect(explorer).toContain("CONFIG.chains.explorerTxBase");
-    expect(src("lib/config.ts")).toContain('explorerTxBase: "https://sepolia.worldscan.org/tx/"');
+    // #241 cutover (2026-12-03): the base is SINGLE-SOURCED through
+    // chainProfile, never a per-file URL literal — rehearsal URL by default,
+    // mainnet URL on 480-profile builds (config.golden pins the resolved
+    // value; this pin keeps the resolution law).
+    expect(src("lib/config.ts")).toContain("explorerTxBase: CHAIN.explorerTxBase");
+    expect(src("config/chainProfile.ts")).toContain("sepolia.worldscan.org/tx/");
   });
 
   it("Transaction comment resolves through the profile explorer base, never mainnet worldscan", () => {

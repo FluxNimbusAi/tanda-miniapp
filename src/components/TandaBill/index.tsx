@@ -88,7 +88,7 @@ import { Button, LiveFeedback } from "@worldcoin/mini-apps-ui-kit-react";
 import { MiniKit } from "@worldcoin/minikit-js";
 import { useSession } from "next-auth/react";
 import { useEffect, useRef, useState } from "react";
-import { worldchainSepolia } from "viem/chains";
+import { worldchain, worldchainSepolia } from "viem/chains";
 import {
   createPublicClient,
   stringToHex,
@@ -106,7 +106,9 @@ const ZERO: Address = "0x0000000000000000000000000000000000000000";
 
 
 const publicClient = createPublicClient({
-  chain: worldchainSepolia,
+  // #241: the wallet-facing chain object follows the profile — mainnet chain
+  // metadata on 480 builds, rehearsal otherwise. Never silent, never stale.
+  chain: CHAIN.isMainnet ? worldchain : worldchainSepolia,
   transport: http(TANDA.rpcUrl),
 });
 
@@ -975,7 +977,7 @@ export const TandaBill = ({
         // Factory lane (lane dark until the stamp) keeps shipping the
         // byte-identical fundEscrowBatch — PR #236 doctrine intact.
         const billToken =
-          snap && snap.token !== ZERO ? snap.token : (TANDA.usdcSepolia as Address);
+          snap && snap.token !== ZERO ? snap.token : (TANDA.usdc as Address);
         let permit2Allowance: bigint | null = null;
         if (isRouterLane() && myWallet) {
           permit2Allowance = await publicClient

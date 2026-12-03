@@ -7,14 +7,20 @@
 // is the exact implementation that passed full CI on sprint-hook-wiring @ 2e487fa.
 import { toFunctionSelector, type Address } from "viem";
 import { MiniKit } from "@worldcoin/minikit-js";
-import { DEPLOY_STATE } from "@/config/deployState";
+import { CHAIN, CHAIN_SUPPORTED } from "@/config/chainProfile";
+import { DEPLOY_STATE, DEPLOY_STATE_480 } from "@/config/deployState";
 import { classifySendOpsError, type OpsFailReason } from "@/lib/deadEnds";
 
 // Pins consumed from the deployState SSOT (issue #100 consolidation law + t_daacbe13
 // Option A): the web3 surface imports coordinates, never defines them.
-export const FACTORY = DEPLOY_STATE.factory;
-export const USDC = DEPLOY_STATE.usdc;
-export const PERMIT2 = DEPLOY_STATE.permit2;
+// #241 DEPLOY STAMP: the write plane follows the profile — rehearsal pair by
+// default (every merged golden byte-identical), LIVE stamped 480 coordinates
+// on mainnet builds. An unstamped/garbage profile can never reach mainnet
+// values: the guard keeps rehearsal dark.
+const WRITE_LANE = CHAIN_SUPPORTED && CHAIN.isMainnet ? DEPLOY_STATE_480 : DEPLOY_STATE;
+export const FACTORY = WRITE_LANE.factory;
+export const USDC = WRITE_LANE.usdc;
+export const PERMIT2 = WRITE_LANE.permit2;
 
 // Factory selectors (source + live-bytecode verified):
 //   createBill(address,address[]) -> 11d2dc64   callBill(address,bytes) -> 7396c6bd
@@ -175,7 +181,7 @@ export type OpsResult =
 
 export async function sendOps(
   ops: WriteOp[],
-  chainId = DEPLOY_STATE.chainId,
+  chainId = WRITE_LANE.chainId,
 ): Promise<OpsResult> {
   try {
     const res = await MiniKit.sendTransaction({

@@ -18,6 +18,7 @@ export const dynamic = 'force-dynamic';
 import { keccak256, toBytes } from 'viem';
 import { NextResponse } from 'next/server';
 import { CHAIN } from '@/config/chainProfile';
+import { TANDA } from '@/config/tanda';
 import { planeEnvelope, planeDegraded } from '@/lib/plane';
 
 const INDEXER = (process.env.BILL_INDEX_URL ?? 'http://127.0.0.1:8096').replace(
@@ -38,7 +39,10 @@ let lkg: { body: Record<string, unknown>; asOf: number } | null = null;
 // render '—' per the existing degraded contract. 6s abort cap; any RPC failure
 // falls through to the old honest 'offline' shape — degrade, never error.
 const RPC = process.env.WORLDCHAIN_RPC_URL ?? CHAIN.rpcUrl;
-const CHAIN_FACTORY = '0x010872d47bd7bb001037577a15d090556bfd24c3';
+// #241: profile-resolved from the deployState SSOT — rehearsal pair by
+// default (byte-identical), the LIVE mainnet factory on 480 builds. Same
+// source the UI writes against; never a per-route literal.
+const CHAIN_FACTORY = TANDA.factory;
 const BILL_CREATED_TOPIC = keccak256(toBytes('BillCreated(address,address,address,uint256)'));
 const CHAIN_WINDOW_BLOCKS = BigInt(10000); // ~3.5d at 30s blocks — inside public-RPC getLogs caps (string ctor: no bigint literals, ENGINE-97)
 

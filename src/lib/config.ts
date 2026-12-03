@@ -11,6 +11,8 @@
 // multiplier, group-complete bonuses, viral share rewards) — never in the
 // core checkout path.
 
+import { CHAIN } from "@/config/chainProfile";
+
 export const CONFIG = {
   miniApp: {
     // TandaBill's own portal app — powers the worldapp:// / world.org launch
@@ -25,8 +27,10 @@ export const CONFIG = {
     mainnetId: 480,
     /** Explorer tx base for share/dispute receipts (BATON-6, Flux lane key —
      *  golden pinned same commit; worldscan helper consumes via CONFIG, no
-     *  re-hardcoding per the worldAppLaunch rule). */
-    explorerTxBase: "https://sepolia.worldscan.org/tx/",
+     *  re-hardcoding per the worldAppLaunch rule). #241: single-sourced via
+     *  chainProfile — rehearsal URL unchanged by default, mainnet URL on 480
+     *  profile builds (config.golden pin + chainProfile switch law). */
+    explorerTxBase: CHAIN.explorerTxBase,
   },
   worldId: {
     /** Official World ID Router on testnet (Flux #92-S1 catch, 2026-12-01:

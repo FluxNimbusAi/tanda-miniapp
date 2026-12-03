@@ -300,7 +300,7 @@ export const LiveExplorer = () => {
           Funded means funded. Watch it happen.
         </h1>
         <p className="text-sm opacity-85">
-          Live {CHAIN.displayName} ({CONFIG.chains.testnetId}) state, decoded straight from {CHAIN.displayName} —
+          Live {CHAIN.displayName} ({CHAIN.chainId}) state, decoded straight from {CHAIN.displayName} —
           the real on-chain ledger — counts render live from the same selector. No wallet, no login — receipts
           only.
         </p>
