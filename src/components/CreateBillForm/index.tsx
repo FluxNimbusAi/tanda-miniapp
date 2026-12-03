@@ -27,6 +27,8 @@ import { AMOUNT_RE, billInvitePath, buildBillInviteUrl } from '@/lib/inviteLink'
 import { splitEvenly, splitPreviewLine } from '@/lib/splitMath';
 import { PORTAL_APP_ID } from '@/lib/portalAnchors';
 import { deadEndLine } from '@/lib/deadEnds';
+import { InviteCirclePicker } from '@/components/InviteCirclePicker';
+import type { InvitedContact } from '@/lib/worldInvite';
 
 const ADDR_RE = /^0x[0-9a-fA-F]{40}$/;
 type Resolved = { kind: 'address' | 'username'; address: string; username?: string } | null;
@@ -100,6 +102,22 @@ export function CreateBillForm() {
   }
   function removeFromCircle(i: number) {
     setCircle((cs) => cs.filter((_, k) => k !== i));
+  }
+  // M6B (t_9d4e6a12): the World App friend picker writes the SAME circle the
+  // on-chain wire reads. Same gates as the manual lane: MAX_SEATS cap, no
+  // duplicate seat (FastTandaBillV2 DuplicateSeat), never the creator's own
+  // wallet as a friend seat. Returns the count actually added for the toast.
+  function addPickerContacts(cs: InvitedContact[]): number {
+    const next = [...circle];
+    for (const c of cs) {
+      if (next.length >= MAX_SEATS) break;
+      const a = c.walletAddress.toLowerCase();
+      if (myWallet && a === myWallet.toLowerCase()) continue;
+      if (next.some((x) => x.address.toLowerCase() === a)) continue;
+      next.push({ kind: 'username', address: c.walletAddress as Address, username: c.username || undefined });
+    }
+    if (next.length !== circle.length) setCircle(next);
+    return next.length - circle.length;
   }
   // On-chain roster = EXACTLY this array: circle bills seat the creator + every friend;
   // a single-payee bill seats the payee alone. No phantom seats, ever (spec §3).
@@ -325,6 +343,10 @@ export function CreateBillForm() {
           <span data-testid="create-payee-error" className="text-xs text-red-400">{RESOLVE_ERR_COPY[resolveErr]}</span>
         )}
       </label>
+
+      {/* M6B: 1-tap shareContacts circle + chat() invite — renders ONLY in
+          World App (zero-dead-button law), invisible everywhere else. */}
+      <InviteCirclePicker onAdd={addPickerContacts} />
 
       <label className="flex flex-col gap-1 text-sm text-neutral-300">
         Amount (USDC)

@@ -9,6 +9,7 @@ import { UserInfo } from "@/components/UserInfo";
 import { NotificationConsent } from "@/components/NotificationConsent";
 import { AuthButton } from "@/components/AuthButton";
 import { OpenInWorldApp } from "@/components/OpenInWorldApp";
+import { CreditLine } from "@/components/CreditLine";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 
@@ -88,6 +89,8 @@ export default function ProfilePage() {
           className="mx-auto w-auto rounded-full border border-neutral-700 bg-transparent px-5 py-2 text-sm font-medium text-neutral-400 hover:text-neutral-200 min-h-[44px]"
         />
         <CommunityCard />
+        {/* M6B: WA strip tagline self-suppresses — the credit lives here. */}
+        <CreditLine />
       </Page.Main>
     </Page>
   );
