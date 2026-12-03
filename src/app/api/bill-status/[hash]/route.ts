@@ -19,6 +19,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { CHAIN } from "@/config/chainProfile";
 import { DEPLOY_STATE } from '@/config/deployState';
 import { billCreatedFromReceipt, fetchTransactionReceipt } from '@/lib/chainBillCreated';
+import { planeEnvelope } from '@/lib/plane';
 
 const INDEXER = (
   process.env.BILL_INDEX_URL ?? 'http://127.0.0.1:8096'
@@ -62,6 +63,37 @@ export async function GET(
   const tx = (sp.get('tx') ?? '').toLowerCase();
   const bill = (sp.get('bill') ?? '').toLowerCase();
   const haveEventsLane = HEX64.test(tx) && ADDR_RE.test(bill);
+
+  // PHASE 1C INVERSION (thread 52402): when the relayer handed us a tx hash,
+  // the CHAIN RECEIPT is the indexed proof — answered BEFORE any :8096 lane so
+  // the app never waits on the residential PC. A found receipt is terminal
+  // (success/failed, same vocabulary); an unfound one falls through to the
+  // warm indexer lanes, which keep their pending-no-fabrication semantics.
+  if (HEX64.test(tx)) {
+    try {
+      const receipt = await fetchTransactionReceipt(RPC, tx);
+      if (receipt) {
+        const ok = String(receipt.status ?? '').toLowerCase() === '0x1';
+        const created = billCreatedFromReceipt(receipt, DEPLOY_STATE.factory);
+        const blk = (receipt as { blockNumber?: string }).blockNumber;
+        return NextResponse.json({
+          user_op_hash: h,
+          tx_hash: tx,
+          status: ok ? 'success' : 'failed',
+          ...(created.status === 'success'
+            ? { bill_address: created.bill_address }
+            : {}),
+          via: 'chain_receipt',
+          ...planeEnvelope({
+            chainId: CHAIN.chainId,
+            blockNumber: blk ? Number(BigInt(blk)) : null,
+          }),
+        });
+      }
+    } catch {
+      /* rpc unreachable -> honest fall-through to the warm lanes */
+    }
+  }
 
   // Lane 2 EXCLUSIVELY when we know tx+bill (bill-scoped ops: confirm /
   // initiate / execute / refund / rotate): settlement_events membership is

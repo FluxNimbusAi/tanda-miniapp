@@ -5,7 +5,7 @@
 // with the block clock to answer the exact questions the action gates ask:
 //   state | settlement_id | initiated | executable | refundable | claimable.
 // Contract-is-truth doctrine (house posture, /api/settlements): on an
-// unreachable RPC the route answers 502 with the narratable error — the UI
+// unreachable RPC the route answers 503 with the narratable error — the UI
 // degrades to the honest missing state, never a fabricated one.
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -13,6 +13,8 @@ export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from 'next/server';
 import { isAddress, type Address } from 'viem';
 import { chainClient, readChainBill } from '@/lib/chainBill';
+import { CHAIN } from '@/config/chainProfile';
+import { planeEnvelope } from '@/lib/plane';
 
 const ADDR_RE = /^0x[a-fA-F0-9]{40}$/;
 
@@ -41,7 +43,7 @@ export async function GET(req: NextRequest) {
   }
   const addr = bill.toLowerCase() as Address;
   try {
-    const [chain, block, window] = await Promise.all([
+    const [chain, block, window, maxHold] = await Promise.all([
       readChainBill(addr),
       chainClient().getBlock(),
       // Window is era-dependent on legacy bills; a failed read stays 0 and
@@ -51,6 +53,15 @@ export async function GET(req: NextRequest) {
           type: 'function', name: 'SETTLEMENT_WINDOW', stateMutability: 'view',
           inputs: [], outputs: [{ type: 'uint256' }],
         }] as const, functionName: 'SETTLEMENT_WINDOW' })
+        .catch(() => BigInt(0)),
+      // PHASE 1C: MAX_HOLD for the /bills/[id] refund-door countdown. Legacy
+      // W5 has no getter -> 0 -> holdCountdown renders nothing (never a
+      // fabricated deadline, billPhase era law).
+      chainClient()
+        .readContract({ address: addr, abi: [{
+          type: 'function', name: 'MAX_HOLD', stateMutability: 'view',
+          inputs: [], outputs: [{ type: 'uint256' }],
+        }] as const, functionName: 'MAX_HOLD' })
         .catch(() => BigInt(0)),
     ]);
     const last = chain.settlements[chain.settlements.length - 1] ?? null;
@@ -88,11 +99,25 @@ export async function GET(req: NextRequest) {
       // masks live per wallet — the action itself stays user-initiated.
       claimable: settled,
       as_of_block: chain.as_of_block,
+      // PHASE 1C TRUST ENVELOPE + countdown inputs: every payload carries
+      // {chainId, blockNumber, indexedAt}; the bill page derives the MAX_HOLD
+      // door from initiated_at/max_hold and the terminal flags.
+      initiated_at: last?.initiated_at ?? null,
+      max_hold: Number(maxHold),
+      settled,
+      refunded: !!last?.refunded,
+      ...planeEnvelope({
+        chainId: CHAIN.chainId,
+        blockNumber: Number(block.number),
+        blockTimeSec: Number(block.timestamp),
+      }),
     });
   } catch (err) {
+    // PHASE 1C fail-closed: 503 (plane degraded) — the UI banners honestly
+    // instead of gating actions on a stale read.
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : String(err) },
-      { status: 502 },
+      { error: err instanceof Error ? err.message : String(err), plane: 'degraded' },
+      { status: 503 },
     );
   }
 }

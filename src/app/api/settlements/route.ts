@@ -15,6 +15,8 @@ export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
 import { readChainBill } from "@/lib/chainBill";
+import { CHAIN } from "@/config/chainProfile";
+import { planeEnvelope, planeDegraded } from "@/lib/plane";
 import type { Address } from "viem";
 
 async function chainBody(bill: string, page: number, why: string) {
@@ -34,6 +36,8 @@ async function chainBody(bill: string, page: number, why: string) {
         indexed: false,
         source: "chain" as const,
         as_of_block: c.as_of_block,
+        // PHASE 1C envelope: chain-primary reads carry blockNumber + indexedAt.
+        ...planeEnvelope({ chainId: CHAIN.chainId, blockNumber: c.as_of_block }),
         note: why,
       },
       { status: 200 },
@@ -49,6 +53,7 @@ async function chainBody(bill: string, page: number, why: string) {
         settlements: [],
         events: [],
         indexed: false,
+        ...planeDegraded(CHAIN.chainId),
         note: `indexer unavailable (${why}); chain read failed: ${(e as Error).message.slice(0, 60)}`,
       },
       { status: 200 },
@@ -81,9 +86,11 @@ export async function GET(req: NextRequest) {
     );
   }
   const page = parseInt(pageRaw, 10);
-  // UGLY-1 feature flag: source=chain bypasses the indexer entirely.
-  if (sp.get("source") === "chain") {
-    return chainBody(bill, page, "chain read forced via source=chain");
+  // PHASE 1C INVERSION: chain is the primary read authority (contract is
+  // truth); the :8096 indexer demotes to the warm fallback and is reached
+  // only via ?source=indexer (self-hosted deep-history lane, UGLY-1 flag).
+  if (sp.get("source") !== "indexer") {
+    return chainBody(bill, page, "chain primary (Phase 1C)");
   }
   const url = `${INDEXER}/api/settlements?bill=${encodeURIComponent(bill)}&page=${pageRaw}`;
   try {

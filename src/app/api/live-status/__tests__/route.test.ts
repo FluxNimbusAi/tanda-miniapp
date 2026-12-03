@@ -27,6 +27,7 @@ afterEach(() => vi.unstubAllGlobals());
 // a recycled worker cannot leak the fake proxy URL into the next test file.
 afterAll(() => {
   delete process.env.BILL_INDEX_URL;
+  delete process.env.WORLDCHAIN_RPC_URL;
 });
 
 describe('GET /api/live-status', () => {
@@ -51,8 +52,42 @@ describe('GET /api/live-status', () => {
       indexed: true,
       source: 'live',
       as_of: expect.any(Number),
+      // PHASE 1C: :8096 answers only as the WARM FALLBACK after the chain
+      // probe fails — the envelope is honestly stamped degraded.
+      chainId: expect.any(Number),
+      blockNumber: null,
+      indexedAt: expect.any(String),
+      note: 'chain plane unreachable; :8096 warm fallback',
     });
-    expect(seen).toEqual(['http://idx.test/health']);
+    expect(seen[0]).not.toBe('http://idx.test/health'); // chain probed FIRST
+    expect(seen).toContain('http://idx.test/health');
+  });
+
+  // PHASE 1C: the direct chain read is the PRIMARY rung — tip + getLogs answer
+  // before any :8096 call; a healthy indexer merely ENRICHES (indexer_live).
+  it('chain primary: RPC tip lands envelope blockNumber, indexer only enriches', async () => {
+    process.env.WORLDCHAIN_RPC_URL = 'http://rpc.test';
+    process.env.BILL_INDEX_URL = 'http://idx.test';
+    vi.resetModules();
+    const { GET } = await import('../route');
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: { body?: string }) => {
+      if (url === 'http://rpc.test') {
+        const m = (JSON.parse(String(init?.body)) as { method: string }).method;
+        return new Response(
+          JSON.stringify(m === 'eth_blockNumber' ? { result: '0x2710' } : { result: [] }),
+          { status: 200 },
+        );
+      }
+      return new Response(JSON.stringify({ status: 'ok', chain_id: 4801, bills_indexed: 18 }), { status: 200 });
+    }));
+    const res = (await GET()) as unknown as Response;
+    const body = (await res.json()) as Body;
+    expect(res.status).toBe(200);
+    expect(body.source).toBe('chain');
+    expect(body.indexed).toBe(true);
+    expect(body.blockNumber).toBe(10000); // envelope = chain tip, not server clock
+    expect(typeof body.indexedAt).toBe('string');
+    expect(((body as { indexer_live?: { status?: string } }).indexer_live || {}).status).toBe('ok');
   });
 
   it('upstream non-200 degrades to indexed:false at 200', async () => {
@@ -76,7 +111,7 @@ describe('GET /api/live-status', () => {
     const { status, body } = await getRoute();
     expect(status).toBe(200);
     expect(body.indexed).toBe(false);
-    expect(String(body.note)).toContain('indexer unavailable');
+    expect(String(body.note)).toContain('both planes unavailable');
   });
 
   it('warm instance replays last-known-good tagged + timestamped when the indexer dies', async () => {
@@ -113,6 +148,9 @@ describe('GET /api/live-status', () => {
       source: 'cache',
       stale: true,
       as_of: live.as_of,
+      chainId: expect.any(Number),
+      blockNumber: null,
+      indexedAt: expect.any(String),
       note: 'indexer unreachable; showing last-known-good',
     });
   });
