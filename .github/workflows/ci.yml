@@ -56,7 +56,12 @@ jobs:
         # fail the build. Single-source law: only src/config/chainProfile.ts +
         # deploy anchors may contain per-chain strings.
         - name: C6 testnet-string gate
-          run: python3 scripts/c6_testnet_string_gate.py ${{ vars.MAINNET_BUILD == '1' && '--mainnet' || '' }}
+          run: |
+            if [ "${{ vars.MAINNET_BUILD }}" = "1" ]; then
+              python3 scripts/c6_testnet_string_gate.py --mainnet
+            else
+              python3 scripts/c6_testnet_string_gate.py
+            fi
 
   # Hosting Plan B (ADR-0009): the PC host has no docker daemon, so CI is the
   # production image's proving ground. The image must build from
