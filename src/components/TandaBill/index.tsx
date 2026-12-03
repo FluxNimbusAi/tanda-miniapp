@@ -15,6 +15,7 @@
 // P0.3 badge UI slice (t_d1c1cf68): per-seat <SeatBadge> with three visually
 // distinct states resolved purely from the exposed feed via lib/seatVerification.
 import FactoryABI from "@/abi/TandaBillFactory.json";
+import { CHAIN } from "@/config/chainProfile";
 import BillABI from "@/abi/TandaBillV2.json";
 import BillV1ABI from "@/abi/TandaBillV1.json";
 import { PostConfirmRotationFlag, SeatBadge } from "@/components/SeatBadge";
@@ -946,18 +947,20 @@ export const TandaBill = ({
   // BS-4.1 / UX3-#9: empty state never shows once a bill exists or is in
   // flight (spec §5 state-gate); it collapses the dev-grade control block.
   if (state === "idle" && !billAddr && !snap && !createRevealed) {
+    // owner phone catch 12-03: dropped Tailwind default `border` on the hero wrapper —
+    // it painted a near-white outline redundant with the shield-rim gradient edge.
     return (
-      <div className="grid w-full gap-4 rounded-xl border p-4">
+      <div className="grid w-full gap-4 rounded-xl p-4">
         <EmptyState onCreate={() => setCreateRevealed(true)} />
       </div>
     );
   }
 
   return (
-    <div className="grid w-full gap-4 rounded-xl border p-4">
+    <div className="grid w-full gap-4 rounded-xl p-4">
       {!hidePromo && (
         <>
-          <p className="text-lg font-semibold">Tanda Bill · World Chain Sepolia</p>
+          <p className="text-lg font-semibold">Tanda Bill · {CHAIN.displayName}</p>
           <p className="text-xs opacity-70">
             Funded means funded. USDC sits in escrow from day one. When
             everyone confirms, money moves — nobody can ghost your

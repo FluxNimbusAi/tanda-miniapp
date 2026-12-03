@@ -26,11 +26,11 @@ test("M55-2 balanced 2-column row under the primary CTA, both tiles 44px", () =>
 });
 
 test("M55-3 Home state-aware: status bar for open bills, live proof bar otherwise, zero fixtures", () => {
-  const hl = src("components/HomeLive/index.tsx");
+  const hl = src("components/HomeLive/index.tsx") + src("components/HomeLive/client.tsx") + src("components/HomeLive/proofBar.tsx");
   assert.ok(hl.includes("home-status") && hl.includes("home-escrow-total") && hl.includes("home-needs-confirm"));
   assert.ok(hl.includes("home-new-split") && hl.includes("home-bill-card"));
   assert.ok(hl.includes("home-proof-bar"), "zero-state live proof bar present");
-  assert.ok(hl.includes("loadSnapshot") && hl.includes("billsForPayee"), "reads the app snapshot lane");
+  assert.ok(hl.includes("loadSnapshot") && (hl.includes("billsForPayee") || hl.includes("/api/bills-for")), "reads the live per-user route (authed) + snapshot lane (logged-out)");
   assert.ok(!/["`]?\s*0\.02\s*(USDC)?["`]?\s*["`]/.test(hl.replace(/Latest settled · \$\{usdc\(amt\)\} USDC/, "")), "no hardcoded dollar fixture");
   assert.ok(hl.includes("newestFirst"), "proof bar = newest REAL settlement");
 });
@@ -43,8 +43,25 @@ test("M55-4 safe zone: nothing interactive in the World App upper-right corner; 
   assert.ok(home.includes("<HomeLive />"), "state-aware lane mounted on Home");
 });
 
+test("M55-6 owner phone catch (12-03): no giant user card on Home; sleek one-line greeting; Sign out lives on /profile only", () => {
+  const home = src("app/(protected)/home/page.tsx");
+  assert.ok(!home.includes("UserInfo"), "giant UserInfo card (Marble ghost pill + sign-out) removed from Home");
+  assert.ok(!home.includes("Sign out"), "sign-out strictly off Home");
+  assert.match(home, /data-testid="home-greeting"/, "single-line @username greeting on Home");
+  const prof = src("app/(protected)/profile/page.tsx");
+  assert.ok(prof.includes("UserInfo"), "Sign out lane preserved on /profile");
+});
+
+test("M55-7 proof bar sits BELOW the hero on signed-out + zero-bill Home (no dead voids up top)", () => {
+  const home = src("app/(protected)/home/page.tsx");
+  assert.ok(home.indexOf("<TandaBill />") < home.indexOf("<HomeProofBar />"), "proof bar mounted after hero");
+  assert.ok(home.includes("(!greeting || openBills === 0) && <HomeProofBar />"), "bar only on signed-out/zero-bill");
+  const mg = src("components/ModeGate/index.tsx");
+  assert.ok(mg.indexOf("<EmptyState") < mg.indexOf("<HomeProofBar />"), "browser branch mounts bar under hero");
+});
+
 test("M55-5 proof-bar omission branch: no rows means no bar — behavior, not luck", () => {
-  const hl = src("components/HomeLive/index.tsx");
+  const hl = src("components/HomeLive/index.tsx") + src("components/HomeLive/client.tsx") + src("components/HomeLive/proofBar.tsx");
   assert.match(hl, /if \(top && amt\)/, "bar renders ONLY when a real settlement row with an amount exists");
   assert.match(hl, /return null;/, "explicit null render when snapshot absent or settlements empty");
   const barIdx = hl.indexOf("home-proof-bar");
