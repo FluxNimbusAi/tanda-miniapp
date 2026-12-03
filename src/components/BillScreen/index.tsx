@@ -18,7 +18,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CHAIN } from "@/config/chainProfile";
 import { useSession } from 'next-auth/react';
-import { parseUnits } from 'viem';
+import { useRouter } from 'next/navigation';
+import { getAddress, isAddress, parseUnits } from 'viem';
 import {
   billActionData,
   fundEscrowBatch,
@@ -35,6 +36,10 @@ import { narrateTxError } from '@/lib/txErrorNarrator';
 import { Verify } from '@/components/Verify';
 import { StaleBanner } from '@/components/StaleBanner';
 import { holdCountdown, formatHoldClock } from '@/lib/plane';
+
+import { InvitePanel } from '@/components/InvitePanel';
+import { fireHaptic } from '@/lib/haptics';
+
 import { SEAT_JOIN_ACTION } from '@/lib/seatJoin';
 import Link from 'next/link';
 
@@ -59,6 +64,12 @@ type Status = {
   max_hold?: number | null;
   settled?: boolean;
   refunded?: boolean;
+
+  /** M6 (t_c7f2e3a5/t_d803f4b6): on-chain participant truth from the oracle —
+   *  the split-math denominator and the split-again draft roster. */
+  active_seats?: number;
+  seat_wallets?: string[];
+
 } | null;
 
 type ActionSpec = {
@@ -130,6 +141,7 @@ export function BillScreen({ billId }: { billId: string }) {
   const lifecycle = useUserOpStatus();
   const handledSeq = useRef(0);
   const lastAction = useRef<string | null>(null);
+  const router = useRouter();
   const session = useSession();
   const myWallet = (session.data?.user as { walletAddress?: string } | undefined)?.walletAddress;
   // W3-T9: only an EXPLICIT unauthenticated session locks money buttons —
@@ -201,6 +213,10 @@ export function BillScreen({ billId }: { billId: string }) {
     }
     const hash = r.hash ?? '';
     setTxState(`${i.spec.label} sent — waiting for the relayer…`);
+    // M6-MINIKIT-HAPTICS (t_e914a5c7) G5: one decoration beat when a settle
+    // leg actually went out. fireHaptic is capability-gated (lib/capability)
+    // and a strict no-op in plain browsers — it can never throw here.
+    void fireHaptic('success');
     lifecycle.track(hash, { bill: billId });
   }
 
@@ -340,6 +356,55 @@ export function BillScreen({ billId }: { billId: string }) {
       </section>
 
       <SettlementTimeline bill={billId} />
+
+      {/* M6-QR-AND-1TAP-SHARE (t_b6e1d2f4): the /bills/<id> receipt owns the
+          canonical link + client QR + G7 share lane. No invite token is
+          plumbed client-side — issuance/revocation is server-side law
+          (lib/shareCanonical), so the param stays omitted until handed one. */}
+      {!dead && isAddress(billId) && (
+        <InvitePanel
+          bill={getAddress(billId)}
+          usdc={au > 0 || su > 0 ? (Number(au > 0 ? au : su) / 1e6).toFixed(6) : undefined}
+        />
+      )}
+
+      {/* M6-REPEAT-GROUP-SPLIT-AGAIN (t_d803f4b6) G4/G8: settled receipts offer
+          a DRAFT-ONLY restart. This click touches no signer, no TxLane import,
+          no intent state — it only navigates to /create with prefilled form
+          state. The roster comes from the on-chain seat truth on the oracle. */}
+      {STAGES[3].done && !dead && status && isAddress(billId) && (
+        <section
+          className="flex flex-col gap-2 rounded-2xl border border-neutral-800 bg-neutral-900 p-4"
+          data-testid="split-again-panel"
+        >
+          <p className="text-sm font-medium text-neutral-100">
+            Settled with this circle? Run the next one in seconds.
+          </p>
+          <button
+            type="button"
+            data-testid="split-again"
+            onClick={() => {
+              const units = au > 0 ? au : su;
+              const draft = {
+                from: getAddress(billId),
+                amount: (units / 1e6).toFixed(6),
+                seats: (status.seat_wallets ?? [])
+                  .filter((w) => isAddress(w))
+                  .slice(0, 5),
+              };
+              router.push(
+                `/create?draft=${encodeURIComponent(JSON.stringify(draft))}`,
+              );
+            }}
+            className="self-start rounded-xl border border-sky-500/60 px-4 py-2 text-xs font-bold text-sky-300"
+          >
+            Split again
+          </button>
+          <p data-testid="split-again-privacy" className="text-xs text-neutral-500">
+            Only people in this circle can see your splits.
+          </p>
+        </section>
+      )}
 
       {/* M3 specialist catch #3: a settled bill shows no open identity CTA — verification is history here, not a task. */}
       {!STAGES[3].done && (

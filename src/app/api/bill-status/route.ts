@@ -98,6 +98,11 @@ export async function GET(req: NextRequest) {
       // Pull claim is only meaningful once payouts exist; seat-level claim
       // masks live per wallet — the action itself stays user-initiated.
       claimable: settled,
+      // M6-G3/G4 (t_c7f2e3a5/t_d803f4b6): on-chain participant truth on the
+      // same oracle response — split-math denominators and split-again drafts
+      // count SEATS, never local chips. readChainBill already decodes both.
+      active_seats: chain.core.active_seats,
+      seat_wallets: chain.seats.filter((s) => s.active).map((s) => s.wallet),
       as_of_block: chain.as_of_block,
       // PHASE 1C TRUST ENVELOPE + countdown inputs: every payload carries
       // {chainId, blockNumber, indexedAt}; the bill page derives the MAX_HOLD
