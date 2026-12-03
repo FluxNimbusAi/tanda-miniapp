@@ -34,7 +34,10 @@ test("M4-3 people-aware honest math: each/total, never a bare 'Total'", () => {
   // to the cent, so it is replaced by the exact chain-denominator preview.
   // The window-truth clause survives verbatim on the new line (PHASE 2A:
   // rendered via the token-aware shareLine — USDC bytes unchanged).
-  assert.match(src, /across \$\{preview!\.seats\} on-chain seats, \$\{shareLine\}, once everyone confirms plus a 60-second safety window/);
+  // P2A-DEVICE-4 (owner phone catch 12-15) — LAW CHANGE: the window phrase is
+  // derived from config/holdConstants (SETTLEMENT_WINDOW mirror), no longer a
+  // typed literal in the form source. Same sentence truth, single source.
+  assert.match(src, /across \$\{preview!\.seats\} on-chain seats, \$\{shareLine\}, once everyone confirms plus a \$\{SAFETY_WINDOW_COPY\}/);
   assert.ok(!src.includes("per seat")); // pinned vocabulary ban survives
 });
 test("M4-4b roster survives payee clear (glass-caught prod defect)", () => {
@@ -62,10 +65,15 @@ test("M4-6 escrow receipt: plain English, above submit, contract-truth copy", ()
   assert.ok(receipt > -1 && receipt < submit, "receipt block must render above the submit button");
   // S3 machine truth: release requires every-seat confirmation; else refundable.
   assert.match(src, /payouts unlock only after/);
-  assert.match(src, /every seat confirms and a 60-second safety window passes/);
-  assert.match(src, /the escrow refunds back to you/);
-  assert.match(src, /after 2 minutes/);
+  // P2A-DEVICE-4 — LAW CHANGE: window/hold wording derives from the
+  // contract-mirror constants (config/holdConstants), never literals.
+  assert.match(src, /every seat confirms and a \{SAFETY_WINDOW_COPY\} passes/);
+  assert.match(src, /the escrow refunds back to/);
+  assert.match(src, /you \{REFUND_AFTER_COPY\}/);
   assert.match(src, /The contract enforces this, not a person/);
+  // no hardcoded hold durations may reappear in the form copy (single source).
+  assert.ok(!src.includes("60-second") && !src.includes("2 minutes"), "duration literals are banned in CreateBillForm");
+  assert.match(src, /from '@\/config\/holdConstants'/);
   // initiateSettlement(): base + (idx < remainder) wei — micro-rounding to earliest seats.
   assert.match(src, /whole micro-USDC/);
   // M6-G3 RETIREMENT: the "earliest seats receive the extra 0.000001" sentence

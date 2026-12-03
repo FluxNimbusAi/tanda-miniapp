@@ -73,10 +73,15 @@ const panel = () =>
   );
 
 describe("InvitePanel", () => {
-  it("renders the golden universal deep link (bytes unchanged) + canonical row", () => {
+  // P2A-DEVICE-1 (owner phone catch 12-15): the panel shows exactly ONE
+  // canonical link. The world.org deep link survives as the MiniKit share
+  // PAYLOAD (pinned below), never as a second on-screen URL.
+  it("renders exactly ONE canonical link; the deep link survives only as the share payload", () => {
     panel();
-    expect(screen.getByTestId("invite-url")).toHaveValue(GOLDEN_URL);
     expect(screen.getByTestId("share-url")).toHaveValue(CANONICAL);
+    expect(screen.queryByTestId("invite-url")).toBeNull();
+    // The deep-link bytes are still computed for MiniKit.share (rank-14 law):
+    expect(GOLDEN_URL).toContain("world.org/mini-app");
   });
 
   it("degrades cleanly when app_id is unconfigured", () => {

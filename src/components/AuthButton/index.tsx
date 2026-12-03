@@ -94,6 +94,9 @@ export const AuthButton = ({ redirectTo }: { redirectTo?: string }) => {
       }}
       state={authState}
     >
+      {/* P2A-DEVICE-2 (owner phone catch 12-15): ONE clean, correctly-sized
+          sign-in button — fullWidth so the capsule fills the row instead of
+          collapsing into a half-bar next to other chrome. */}
       <Button
         onClick={() =>
           void run(() =>
@@ -105,6 +108,7 @@ export const AuthButton = ({ redirectTo }: { redirectTo?: string }) => {
         disabled={authState === 'pending'}
         size="lg"
         variant="primary"
+        fullWidth
         data-testid={isWorldApp ? 'auth-signin-worldapp' : 'auth-connect-wallet'}
       >
         {isWorldApp ? 'Sign in with World App' : 'Connect wallet'}

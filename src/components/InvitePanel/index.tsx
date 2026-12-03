@@ -17,6 +17,15 @@
 // completed native share, capability-gated no-op everywhere else.
 // Pure UI/read lane — no bill writes, fully reversible; the invite token is
 // presentation-only (issuance/revocation lives server-side, /api/seat-grants).
+// P2A-DEVICE-1 (owner phone catch 12-15): the live World App webview showed an
+// UNSCANNABLE solid-black square — the wrapper's `[&_path]:fill-black` CSS
+// overrode the encoder's white background <path fill="#ffffff"> (CSS beats
+// presentation attributes), painting the whole svg black. Now: explicit
+// dark/light colors at the encoder + a SOLID WHITE quiet-zone wrapper
+// (bg-white p-3 rounded-xl), zero path-level fill overrides. And the panel
+// displays exactly ONE canonical link — the second (universal deep-link)
+// input was a competing URL on screen; the deep link stays as the MiniKit
+// share payload, never as visible text.
 import {
   billInvitePath,
   buildBillInviteUrl,
@@ -107,7 +116,13 @@ export const InvitePanel = ({
     let live = true;
     setQrSvg("");
     if (qrSource === null) return;
-    QRCode.toString(qrSource, { type: "svg", errorCorrectionLevel: "M" })
+    QRCode.toString(qrSource, {
+      type: "svg",
+      errorCorrectionLevel: "M",
+      // P2A-DEVICE-1: dark-on-white is a contract, not a default — pin it at
+      // the encoder so no theme/CSS layer can invert the quiet zone.
+      color: { dark: "#000000", light: "#FFFFFF" },
+    })
       .then((svg) => {
         if (live) setQrSvg(svg);
       })
@@ -199,18 +214,17 @@ export const InvitePanel = ({
           data-testid="invite-qr"
           role="img"
           aria-label={`QR code linking to ${share}`}
-          className="flex justify-center py-1 [&_svg]:h-32 [&_svg]:w-32 [&_svg]:rounded-lg [&_svg]:bg-white [&_path]:fill-black"
-          dangerouslySetInnerHTML={{ __html: qrSvg }}
-        />
+          // P2A-DEVICE-1: solid white quiet zone, dark modules only. The old
+          // [&_path]:fill-black painted the white background path black (CSS
+          // fill beats the svg's presentation attribute) -> unreadable square.
+          className="flex justify-center py-1 [&_svg]:h-32 [&_svg]:w-32 [&_svg]:rounded-lg"
+        >
+          <div className="w-fit rounded-xl bg-white p-3" dangerouslySetInnerHTML={{ __html: qrSvg }} />
+        </div>
       )}
-      <input
-        readOnly
-        value={link}
-        aria-label="bill invite link"
-        data-testid="invite-url"
-        onFocus={(e) => e.currentTarget.select()}
-        className="w-full rounded border p-2 font-mono text-[11px] opacity-80"
-      />
+      {/* P2A-DEVICE-1: the duplicate `invite-url` input (world.org deep link)
+          is GONE — one canonical link on screen. `link` stays the MiniKit
+          share payload above (rank-14 wire law, untouched). */}
       <div className="flex gap-1">
         <Button onClick={() => void doCopy()} variant="tertiary" size="sm">
           {copied ? "Copied ✓" : "Copy link"}

@@ -92,7 +92,7 @@ describe("t_d803f4b6 G4/G8 — settled receipt, draft-only continuation", () => 
     for (const fn of Object.values(txlane)) fn.mockReset();
   });
 
-  it("settled bill renders Split again + the G8 privacy line + the canonical share/QR lane", async () => {
+  it("settled bill renders Split again + the G8 privacy line and HIDES the invite block", async () => {
     mockOracle({
       exists: true,
       state: "executed",
@@ -115,12 +115,12 @@ describe("t_d803f4b6 G4/G8 — settled receipt, draft-only continuation", () => 
     expect(screen.getByTestId("split-again-privacy").textContent).toContain(
       "Only people in this circle can see your splits.",
     );
-    // t_b6e1d2f4 surface proof: the /bills/<id> receipt itself carries the
-    // byte-identical canonical pair (copy input + client QR).
-    expect(screen.getByTestId("share-url")).toHaveValue(
-      `https://app.tandabill.world/bills/${BILL}`,
-    );
-    await screen.findByTestId("invite-qr");
+    // P2A-DEVICE-1 (owner phone catch 12-15) — LAW CHANGE: once settled the
+    // receipt HIDES 'Invite your bill' (QR + link + share buttons) so the
+    // Split again control fits the phone screen. The canonical share/QR lane
+    // is pinned live-only by m6QrShare.golden + the unsettled case below.
+    expect(screen.queryByTestId("share-url")).toBeNull();
+    expect(screen.queryByTestId("invite-qr")).toBeNull();
     expect(btn).toBeTruthy();
   });
 
