@@ -57,7 +57,8 @@ test("M55-7 proof bar sits BELOW the hero on signed-out + zero-bill Home (no dea
   assert.ok(home.indexOf("<TandaBill />") < home.indexOf("<HomeProofBar />"), "proof bar mounted after hero");
   assert.ok(home.includes("(!greeting || openBills === 0) && <HomeProofBar />"), "bar only on signed-out/zero-bill");
   const mg = src("components/ModeGate/index.tsx");
-  assert.ok(mg.indexOf("<EmptyState") < mg.indexOf("<HomeProofBar />"), "browser branch mounts bar under hero");
+  assert.ok(mg.indexOf("<EmptyState") < mg.indexOf("<ProofBarClient />"), "browser branch mounts bar under hero");
+  assert.ok(!mg.includes("HomeProofBar"), "P0 2026-12-03: client boundary must never import the async server bar (prod loading-shell lock)");
 });
 
 test("M55-5 proof-bar omission branch: no rows means no bar — behavior, not luck", () => {
