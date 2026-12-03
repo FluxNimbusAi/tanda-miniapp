@@ -15,6 +15,7 @@
 // cache replay, then a 24h-ttl browser snapshot) -> offline. Public visitors
 // no longer see indexer:offline merely because the edge cannot dial loopback.
 import Link from "next/link";
+import { CHAIN } from "@/config/chainProfile";
 import { feedView, newestFirst } from "@/lib/feedSelector";
 import { formatUnits6 } from "@/lib/settlementVector";
 import { CONFIG } from "@/lib/config";
@@ -131,7 +132,7 @@ const deriveStatus = (r: Record<string, unknown>): string => {
 // the rows actually rendered). Kept only as last-resort fallback when no
 // snapshot arrays exist; the render path prefers derived lengths.
 const SEED_STATS: Record<string, number> = {
-  chain_id: 4801, bills_indexed: 7, bills_resolved: 5, settlements: 3,
+  chain_id: CHAIN.chainId, bills_indexed: 7, bills_resolved: 5, settlements: 3,
   seat_grants: 2, verifications: 4,
 };
 
@@ -286,7 +287,7 @@ export const LiveExplorer = () => {
           Funded means funded. Watch it happen.
         </h1>
         <p className="text-sm opacity-85">
-          Live Sepolia TESTNET ({CONFIG.chains.testnetId}) state, decoded straight from World Chain —
+          Live {CHAIN.displayName} ({CONFIG.chains.testnetId}) state, decoded straight from {CHAIN.displayName} —
           the real on-chain ledger — counts render live from the same selector. No wallet, no login — receipts
           only.
         </p>
@@ -456,7 +457,7 @@ export const LiveExplorer = () => {
             Recent ledger · showing {seedRows.length} of {status?.bills_indexed ?? seedRows.length} indexed bills · {newestFirst(seedSettlements ?? []).length} settlements
           </h2>
           <p className="text-xs opacity-60">
-            The real testnet ledger, decoded straight from World Chain Sepolia (4801) —
+            The real ledger, decoded straight from {CHAIN.shortLabel} —
             statuses normalized to lifecycle states; every label is bounded by
             its ≤ cached tag — never read a snapshot as now.
           </p>

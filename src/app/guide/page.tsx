@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CHAIN } from "@/config/chainProfile";
 import { CONFIG } from "@/lib/config";
 
 // t_1s0ulaw1/2 + owner live-glass mirror 2026-12-01: /guide was a World App
@@ -19,7 +20,7 @@ const STEPS = [
 const QA: { q: string; a: string }[] = [
   {
     q: "Where is my money while the bill is open?",
-    a: "Held by the TandaBill contract on World Chain Sepolia - not in anyone's personal wallet and not in ours. It can only move the way the bill says, and you can watch every step on the public explorer below.",
+    a: `Held by the TandaBill contract on ${CHAIN.displayName} - not in anyone's personal wallet and not in ours. It can only move the way the bill says, and you can watch every step on the public explorer below.`,
   },
   {
     q: "What if someone never taps confirm?",
@@ -31,7 +32,7 @@ const QA: { q: string; a: string }[] = [
   },
   {
     q: "Is this real money right now?",
-    a: "No - it runs on the Sepolia test network with test USDC while every path is proven on real phones. Real-money mainnet comes only after that, and this page will change the day it does.",
+    a: CHAIN.guideMoneyAnswer,
   },
 ];
 

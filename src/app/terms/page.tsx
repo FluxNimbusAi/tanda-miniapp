@@ -1,3 +1,4 @@
+import { CHAIN } from "@/config/chainProfile";
 import Link from "next/link";
 
 // COMPLIANCE surface #2 (World review §User Support + §Legal). Terms kept
@@ -13,9 +14,7 @@ export default function Terms() {
     <main className="mx-auto flex max-w-2xl flex-col gap-5 px-6 py-10 text-sm leading-relaxed">
       <h1 className="text-xl font-semibold">Terms</h1>
       <p className="text-xs font-bold uppercase tracking-[0.2em] text-sky-500">
-        TandaBill is a production app deployed on World Chain testnet (chain
-        4801) with mainnet GA planned; testnet transactions carry no real
-        funds.
+        {CHAIN.termsLine}
       </p>
       <section>
         <h2 className="mb-1 font-semibold">What Tanda does</h2>
@@ -34,8 +33,7 @@ export default function Terms() {
             execution follow the bill&apos;s confirm window.
           </li>
           <li>
-            Testnet balances are not money. Mainnet GA terms will be
-            published before any real-funds launch.
+            {CHAIN.balanceBullet}
           </li>
           <li>
             You are responsible for the accuracy of bills you create.

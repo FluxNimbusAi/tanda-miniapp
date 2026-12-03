@@ -63,7 +63,7 @@ describe.skip("/bill/[address] shell (C4)", () => {
   it("valid address: chip + address + trail region", async () => {
     const ui = await BillProfile({ params: Promise.resolve({ address: A }) });
     render(ui as never);
-    expect(screen.getByTestId("testnet-chip").textContent).toContain(
+    expect(screen.getByTestId("chain-chip").textContent).toContain(
       "not real funds",
     );
     expect(screen.getByTestId("bill-profile").textContent).toContain(A);
@@ -92,7 +92,7 @@ describe("/bill/[address] invite shell (ENGINE-52 fold of W2.5-4)", () => {
     expect(
       screen.getByTestId("settlement-timeline").getAttribute("data-bill"),
     ).toBe(A);
-    expect(screen.getByTestId("testnet-chip").textContent).toContain(
+    expect(screen.getByTestId("chain-chip").textContent).toContain(
       "not real funds",
     );
   });
@@ -105,7 +105,7 @@ describe("/bill/[address] invite shell (ENGINE-52 fold of W2.5-4)", () => {
       "malformed",
     );
     expect(screen.queryByTestId("tandabill-shell")).toBeNull();
-    expect(screen.getByTestId("testnet-chip").textContent).toContain(
+    expect(screen.getByTestId("chain-chip").textContent).toContain(
       "not real funds",
     );
   });
@@ -147,7 +147,7 @@ describe("/bill/[address] KAIZEN-1 invite context (amount/who/redirect)", () => 
     expect(banner.textContent).toContain("@walters invited you");
     expect(banner.textContent).toContain("12.5 USDC in escrow");
     // chip law survives every render path
-    expect(screen.getByTestId("testnet-chip").textContent).toContain(
+    expect(screen.getByTestId("chain-chip").textContent).toContain(
       "not real funds",
     );
     expect(screen.getByTestId("open-tandabill").getAttribute("href")).toBe(

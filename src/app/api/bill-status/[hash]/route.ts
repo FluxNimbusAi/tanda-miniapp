@@ -16,6 +16,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 import { NextRequest, NextResponse } from 'next/server';
+import { CHAIN } from "@/config/chainProfile";
 import { DEPLOY_STATE } from '@/config/deployState';
 import { billCreatedFromReceipt, fetchTransactionReceipt } from '@/lib/chainBillCreated';
 
@@ -28,9 +29,7 @@ const INDEXER = (
 // bill address. When the relayer already handed us the tx (?tx=), read the
 // BillCreated event straight from the receipt — same vocabulary the client
 // normalizer speaks, never an invented success.
-const RPC =
-  process.env.WORLDCHAIN_RPC_URL ??
-  'https://worldchain-sepolia.g.alchemy.com/public';
+const RPC = process.env.WORLDCHAIN_RPC_URL ?? CHAIN.rpcUrl;
 
 async function chainRung(tx: string) {
   try {

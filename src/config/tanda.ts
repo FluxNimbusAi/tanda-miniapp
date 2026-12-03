@@ -9,15 +9,14 @@
 import type { Address } from 'viem';
 
 import { DEPLOY_STATE } from './deployState';
+import { CHAIN, CHAIN_SUPPORTED } from './chainProfile';
 
 const addr = (v: string | undefined, d: Address): Address =>
   (v as Address) ?? d;
 
 export const TANDA = {
   chainId: Number(process.env.NEXT_PUBLIC_TANDA_CHAIN_ID ?? DEPLOY_STATE.chainId),
-  rpcUrl:
-    process.env.NEXT_PUBLIC_TANDA_RPC_URL ??
-    'https://worldchain-sepolia.g.alchemy.com/public',
+  rpcUrl: process.env.NEXT_PUBLIC_TANDA_RPC_URL ?? (CHAIN_SUPPORTED ? CHAIN.rpcUrl : ''),
   // V3 canonical pair (DEPLOY_STATE single source): forwarder factory
   // (callBill) + pull-claim + rotate-capable impl. ALL new bill writes
   // target this factory — clones are never client targets (MiniKit

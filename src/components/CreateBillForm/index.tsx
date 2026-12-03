@@ -16,6 +16,7 @@
 //     /bills/[id] deep link survives a signed-out open (rank 14) — never the
 //     old hand-rolled /bill/<payee>?intent=seat shell.
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { CHAIN } from "@/config/chainProfile";
 import { useSession } from 'next-auth/react';
 import { getAddress, isAddress, type Address } from 'viem';
 import { createBillData, sendOps } from '@/components/TxLane';
@@ -271,7 +272,7 @@ export function CreateBillForm() {
           className="resize-none rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-3 text-sm text-neutral-100"
         />
         <span data-testid="create-amount-note" className="text-xs text-neutral-500">
-          USDC on World Chain Sepolia — up to 6 decimals. The bill is created
+          USDC on {CHAIN.displayName} — up to 6 decimals. The bill is created
           empty; you fund this amount in the next step.
         </span>
         {amount && !amountOk && <span data-testid="create-amount-error" className="text-xs text-red-400">Numbers only, up to 6 decimals, greater than zero.</span>}

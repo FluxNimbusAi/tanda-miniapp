@@ -34,6 +34,7 @@ describe("guide world-facing craft [t_4a5e0002]", () => {
     expect(src).toMatch(/0x970900b6/); // GATE-1 canonical execute leg
   });
   it("honesty leg: test-network status stated, not hidden", () => {
-    expect(src).toMatch(/Sepolia test network|test USDC/);
+    const prof = readFileSync(resolve(process.cwd(), "src/config/chainProfile.ts"), "utf8").replace(/\r\n/g, "\n");
+    expect(src + prof).toMatch(/Sepolia test network|test USDC/);
   });
 });

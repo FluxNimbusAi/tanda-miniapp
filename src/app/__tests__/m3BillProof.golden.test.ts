@@ -36,7 +36,7 @@ test("M3-2 action hierarchy: one next action on the face, wall behind a drawer",
 test("M3-3 CABS: source+age badge ships; infinite spinner alone is banned", () => {
   assert.match(bs, /data-testid="bill-source-badge"/);
   assert.match(bs, /Reading chain — first answer can take a few seconds/);
-  assert.match(bs, /Live readback · World Chain Sepolia \(4801\) · just now/);
+  assert.match(bs, /Live readback · \$\{CHAIN\.shortLabel\} · just now/); // W3 LP-1: profile-driven (12-03)
 });
 
 test("M3-4 what-happens-next callout present and stage-keyed", () => {

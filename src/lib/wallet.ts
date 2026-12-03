@@ -17,28 +17,30 @@ export interface AnnouncedProvider {
 }
 
 /**
- * M5 HOTFIX — owner P1 directive 2026-12-02 (live MetaMask walk): the wallet UX
- * target is WORLD CHAIN SEPOLIA (4801) HARD-PINNED. The 2026-11-28 lane-1
- * canon (env-driven Ethereum Sepolia UX) is SUPERSEDED — every bill, escrow and
- * indexer read lives on 4801, so no code path may point a browser wallet or a
- * viem transport at public-Ethereum Sepolia (that URL, or that chain id).
- * Banned by golden: neither string may appear in src outside comments, and the
- * env bridge is dead by construction — TARGET_CHAIN is a literal.
+ * W3 LAUNCH-PREP (owner directive 12-03, supersedes the 12-02 hard-pin literal):
+ * the wallet UX target derives from the SINGLE-SOURCE chain profile
+ * (src/config/chainProfile.ts). Flipping NEXT_PUBLIC_TANDA_CHAIN_ID=480 makes
+ * chip, switch wire (0x1e0), add-chain payload, explorer, and every calm
+ * classifier sentence mainnet-clean with zero source edits. The 12-02 law
+ * stands against public-Ethereum Sepolia: that URL and that chain id may
+ * appear nowhere in src (walletConnect.golden BAN test unchanged).
  */
-const WORLD_SEPOLIA_ID = 4801;
+import { CHAIN } from "@/config/chainProfile";
+
+const UX_CHAIN_ID = CHAIN.isMainnet ? 480 : 4801;
 
 export const TARGET_CHAIN = {
-  id: WORLD_SEPOLIA_ID,
-  hex: "0x" + WORLD_SEPOLIA_ID.toString(16),
-  name: "World Chain Sepolia",
-  shortName: "World Test",
-  rpcUrl: "https://worldchain-sepolia.g.alchemy.com/public",
-  explorer: "https://sepolia.worldscan.org",
+  id: UX_CHAIN_ID,
+  hex: "0x" + UX_CHAIN_ID.toString(16),
+  name: CHAIN.displayName,
+  shortName: CHAIN.chipName,
+  rpcUrl: CHAIN.rpcUrl,
+  explorer: CHAIN.explorerBase,
   currency: { name: "Ether", symbol: "ETH", decimals: 18 },
 } as const;
 
-/** Kept as an alias: single-chain app, so portal chain == UX chain. */
-export const PORTAL_CHAIN_ID = 4801;
+/** Portal-leg chain tracks the profile: single-chain app. */
+export const PORTAL_CHAIN_ID = UX_CHAIN_ID;
 
 /** EIP-6963 wire shapes (kept local — no external types package needed). */
 interface Eip6963ProviderDetail { info: { rdns: string; uuid: string; name: string, icon?: string }; provider: Eip1193Provider }
@@ -142,8 +144,8 @@ export function walletErrorCopy(err: unknown): string {
   if (/4001|user rejected|rejected|denied|cancel/i.test(msg))
     return "You dismissed the wallet prompt — nothing happened. Tap the wallet again when ready.";
   if (/4902|unknown chain|unsupported chain/i.test(msg))
-    return "Your wallet is missing World Chain Sepolia — approve the prompt to add it.";
+    return `Your wallet is missing ${TARGET_CHAIN.name} — approve the prompt to add it.`;
   if (/fetch|network|timeout|HttpError|could not resolve/i.test(msg))
-    return "We couldn\u2019t reach World Chain just now — your funds are untouched. Try again in a moment.";
+    return "We couldn\u2019t reach the chain just now — your funds are untouched. Try again in a moment.";
   return "Something went wrong talking to your wallet — nothing was signed or sent. Try again.";
 }
