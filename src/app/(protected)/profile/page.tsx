@@ -52,7 +52,9 @@ export default function ProfilePage() {
                   No wallet yet? Install the World App and open TandaBill
                   inside it — World ID connects you automatically.
                 </p>
-                <AuthButton />
+                <div className="w-full [&_button]:w-full">
+                  <AuthButton />
+                </div>
                 <Link
                   href="/proofs"
                   className="text-sm text-sky-500 underline-offset-4"

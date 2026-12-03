@@ -17,6 +17,7 @@ export default defineConfig({
     // TS types natively); vitest reports them as empty suites. Run directly:
     //   node --test src/lib/__tests__/settlementVector.test.ts src/components/SettlementVector/__tests__/render.golden.test.ts
     exclude: [
+      '**/*.golden.test.ts',
       'src/app/__tests__/m4MultiSeat.golden.test.ts',
       'src/app/__tests__/m45Polish.golden.test.ts',
       'src/app/__tests__/m5ThreeDirectives.golden.test.ts',

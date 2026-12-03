@@ -1,32 +1,41 @@
 'use client';
 import { walletAuth } from '@/auth/wallet';
+import { browserWalletAuth } from '@/auth/wallet/browser';
 import { Button, LiveFeedback } from '@worldcoin/mini-apps-ui-kit-react';
-import { useMiniKit } from '@worldcoin/minikit-js/minikit-provider';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { probeCapability, type AuthCapability } from '@/lib/capability';
+import { OpenInWorldApp } from '@/components/OpenInWorldApp';
 
 type AuthState = 'pending' | 'success' | 'failed' | undefined;
 
 /**
- * Wallet-auth login lane for World App.
- * S29B-1 (t_b3549dda): LiveFeedback now reflects the REAL outcome — pre-fix the
- * state was only ever 'pending' then undefined, so a rejected auto-auth (the
- * installed-app bar re-fires walletAuth on mount) was a silent no-op.
- * walletAuth() throws on decline/rejection -> 'failed'; signIn success -> 'success'.
+ * M6 P1 capability matrix (owner phone catch 12-03) — replaces the pre-fix
+ * AuthButton whose onClick early-returned outside World App (dead tap, zero
+ * effect) and whose browser users had NO sign-in lane at all:
+ *   worldapp -> MiniKit walletAuth (native no-friction; auto-attempt once)
+ *   eip1193  -> browser SIWE lane (/api/auth/nonce + personal_sign + the same
+ *               credentials contract authorizeWallet already verifies)
+ *   plain    -> "Open in World App ↗" deep link as the PRIMARY action plus one
+ *               line of truth. A tap on anything rendered here does something.
+ * S29B-1 law preserved: LiveFeedback reflects the real outcome; walletAuth/
+ * browserWalletAuth throw on decline -> 'failed', never a silent no-op.
+ * The probe resolves in ONE effect after mount (SSR renders the inert probing
+ * button — no hydration race, no wrong-button promise).
  */
-export const AuthButton = () => {
-  console.log('AuthButton render');
+export const AuthButton = ({ redirectTo }: { redirectTo?: string }) => {
+  const [cap, setCap] = useState<AuthCapability | null>(null);
   const [authState, setAuthState] = useState<AuthState>(undefined);
-  const { isInstalled } = useMiniKit();
   const hasAttemptedAuth = useRef(false);
 
-  console.log('AuthButton state:', { authState, isInstalled });
+  useEffect(() => {
+    setCap(probeCapability());
+  }, []);
 
-  const runAuth = useCallback(async () => {
+  const run = useCallback(async (leg: () => Promise<unknown>) => {
     setAuthState('pending');
     try {
-      await walletAuth();
-      // signIn({redirectTo:'/home'}) navigates on success; the label simply
-      // needs to be truthful in the window before the route changes.
+      await leg();
+      // success legs navigate on their own; label is truthful pre-navigation
       setAuthState('success');
     } catch (error) {
       console.error('Wallet authentication error', error);
@@ -34,27 +43,48 @@ export const AuthButton = () => {
     }
   }, []);
 
-  const onClick = useCallback(async () => {
-    if (!isInstalled || authState === 'pending') {
-      return;
-    }
-    await runAuth();
-  }, [isInstalled, authState, runAuth]);
-
-  // Auto-authenticate on load when MiniKit is ready. After a sign-out lands on
-  // '/', this fresh mount re-fires walletAuth = the clean re-auth tap.
+  // Auto-authenticate on load inside World App only (native launch feel; after
+  // a sign-out lands here, this fresh mount is the clean re-auth attempt).
   useEffect(() => {
-    console.log('AuthButton effect:', {
-      isInstalled,
-      hasAttemptedAuth: hasAttemptedAuth.current,
-    });
-    if (isInstalled === true && !hasAttemptedAuth.current) {
-      console.log('Firing walletAuth automatically');
+    if (cap === 'worldapp' && !hasAttemptedAuth.current) {
       hasAttemptedAuth.current = true;
-      void runAuth();
+      void run(() => walletAuth(redirectTo ? { redirectTo } : undefined));
     }
-  }, [isInstalled, runAuth]);
+  }, [cap, run, redirectTo]);
 
+  if (cap === null) {
+    return (
+      <button
+        type="button"
+        disabled
+        data-testid="auth-probing"
+        className="min-h-[44px] w-full cursor-default rounded-xl bg-neutral-800/60 px-4 text-sm text-neutral-500"
+      >
+        …
+      </button>
+    );
+  }
+
+  if (cap === 'plain') {
+    return (
+      <div className="w-full" data-testid="auth-plain">
+        <OpenInWorldApp
+          path={redirectTo ?? '/home'}
+          testId="auth-open-in-worldapp"
+          className="w-full rounded-xl"
+        />
+        <p
+          className="mt-2 text-center text-xs text-neutral-400"
+          data-testid="auth-plain-note"
+        >
+          TandaBill signs you in with your World ID wallet — one tap to continue
+          in the World App.
+        </p>
+      </div>
+    );
+  }
+
+  const isWorldApp = cap === 'worldapp';
   return (
     <LiveFeedback
       label={{
@@ -65,12 +95,19 @@ export const AuthButton = () => {
       state={authState}
     >
       <Button
-        onClick={onClick}
+        onClick={() =>
+          void run(() =>
+            isWorldApp
+              ? walletAuth(redirectTo ? { redirectTo } : undefined)
+              : browserWalletAuth(redirectTo ? { redirectTo } : undefined),
+          )
+        }
         disabled={authState === 'pending'}
         size="lg"
         variant="primary"
+        data-testid={isWorldApp ? 'auth-signin-worldapp' : 'auth-connect-wallet'}
       >
-        Login with Wallet
+        {isWorldApp ? 'Sign in with World App' : 'Connect wallet'}
       </Button>
     </LiveFeedback>
   );
