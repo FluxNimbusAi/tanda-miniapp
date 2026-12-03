@@ -314,6 +314,16 @@ export function BillScreen({ billId }: { billId: string }) {
           : STAGES[1].done
             ? "What happens next: start the settlement to freeze the split and open confirmations."
             : "What happens next: the payer funds escrow — money sits with the contract, not a person.";
+  // P2A-DEVICE-1 (owner phone catch 12-15): once a bill is SETTLED or EXPIRED
+  // (refund door open past MAX_HOLD, or refunded), inviting more seats into
+  // this receipt is dead affordance — the whole 'Invite your bill' block hides
+  // so the 'Split again' control fits the phone screen.
+  const inviteSuppressed =
+    !!status &&
+    (STAGES[3].done ||
+      status.settled === true ||
+      status.refunded === true ||
+      hold?.kind === 'open');
   // ONE next action on the face of the receipt; the contract wall goes in a drawer.
   const primaryId = dead ? null
     : STAGES[3].done ? null
@@ -404,8 +414,9 @@ export function BillScreen({ billId }: { billId: string }) {
       {/* M6-QR-AND-1TAP-SHARE (t_b6e1d2f4): the /bills/<id> receipt owns the
           canonical link + client QR + G7 share lane. No invite token is
           plumbed client-side — issuance/revocation is server-side law
-          (lib/shareCanonical), so the param stays omitted until handed one. */}
-      {!dead && isAddress(billId) && (
+          (lib/shareCanonical), so the param stays omitted until handed one.
+          P2A-DEVICE-1: hidden once the bill is settled or expired. */}
+      {!dead && isAddress(billId) && !inviteSuppressed && (
         <InvitePanel
           bill={getAddress(billId)}
           usdc={au > 0 || su > 0 ? fixedAmount(au > 0 ? au : su, dec, 6, undefined) : undefined}

@@ -119,9 +119,12 @@ export function WalletConnect(props: { connected?: boolean }) {
     const inWorldApp = typeof window !== "undefined" && ((window as { WorldApp?: unknown }).WorldApp != null || (() => { try { return MiniKit.isInstalled(); } catch { return false; } })());
     return (
       <section data-testid="wallet-connect" className="overflow-hidden rounded-2xl border border-card-edge bg-neutral-900 p-4">
-        <div className="flex min-w-0 items-center justify-between overflow-hidden">
-          <span className="text-sm font-medium text-neutral-200">Connect wallet</span>
-          <span data-testid="wallet-chain-chip" className="rounded-full border border-neutral-700 px-2 py-0.5 text-xs text-neutral-400">
+        {/* P2A-DEVICE-2 (owner phone catch 12-15): at 360-390px the header row
+            mashed the "Connect wallet" label into the chain chip — allow the
+            row to wrap and truncate the label instead of overlapping. */}
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 overflow-hidden">
+          <span className="min-w-0 truncate text-sm font-medium text-neutral-200">Connect wallet</span>
+          <span data-testid="wallet-chain-chip" className="shrink-0 whitespace-nowrap rounded-full border border-neutral-700 px-2 py-0.5 text-xs text-neutral-400">
             {TARGET_CHAIN.shortName}
           </span>
           {error ? <span data-testid="wallet-error" className="max-w-full break-words text-xs text-amber-400">{error}</span> : null}
@@ -178,6 +181,14 @@ export function WalletConnect(props: { connected?: boolean }) {
       </section>
     );
   }
+
+  // P2A-DEVICE-2 (owner phone catch 12-15): a session-connected user with no
+  // live wallet read must NOT get the ghost card — the old render painted an
+  // empty dark bar with a "—" address and a "reading balance…" line that
+  // never fills (no local connect happened; the session lives server-side).
+  // BATON-D law extended: session users see no placeholder bar at all; the
+  // panel reappears only once it has REAL wallet truth to show.
+  if (effectivePhase === "connected" && !address) return null;
 
   return (
     <section data-testid="wallet-connect" className="overflow-hidden rounded-2xl border border-card-edge bg-neutral-900 p-4">

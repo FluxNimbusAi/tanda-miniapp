@@ -31,6 +31,9 @@ import { useUserOpStatus } from '@/lib/useUserOpStatus';
 import { stageCaption } from '@/lib/userOpStatus';
 import { billInvitePath, buildBillInviteUrl } from '@/lib/inviteLink';
 import { splitEvenly, splitPreviewLine } from '@/lib/splitMath';
+// P2A-DEVICE-4: hold/window copy derives from the contract-mirror constants
+// (config/holdConstants), never from a hand-written duration literal.
+import { REFUND_AFTER_COPY, SAFETY_WINDOW_COPY } from '@/config/holdConstants';
 import { PORTAL_APP_ID } from '@/lib/portalAnchors';
 import { deadEndLine } from '@/lib/deadEnds';
 import { InviteCirclePicker } from '@/components/InviteCirclePicker';
@@ -135,9 +138,14 @@ export function CreateBillForm() {
   }
   // On-chain roster = EXACTLY this array: circle bills seat the creator + every friend;
   // a single-payee bill seats the payee alone. No phantom seats, ever (spec §3).
+  // P2A-DEVICE-4 (owner phone catch 12-15): a resolved payee that IS the
+  // signer's own wallet never reaches the wire — self-split is a no-op seat
+  // list (and FastTandaBillV2 would DuplicateSeat-revert anyway).
+  const isSelfPayee =
+    !!myWallet && !!resolved?.address && resolved.address.toLowerCase() === myWallet.toLowerCase();
   const seatAddrs: Address[] = circle.length
     ? myWallet ? [myWallet as Address, ...circle.map((c) => c.address as Address)] : []
-    : resolved?.address ? [resolved.address as Address] : [];
+    : resolved?.address && !isSelfPayee ? [resolved.address as Address] : [];
   // DISPLAY count: the circle always conceptually includes the creator, even before a
   // session wallet lands (dev/preview states). Wire math stays seatAddrs — never this.
   const seatsView = circle.length ? 1 + circle.length : resolved?.address ? 1 : 0;
@@ -312,11 +320,12 @@ export function CreateBillForm() {
 
   return (
     <div className="flex flex-col gap-4" data-testid="create-form">
+      {/* P2A-DEVICE-4 (owner phone catch 12-15): the two-paragraph intro is ONE
+          crisp line so Amount + the USDC/$WLD picker sit above the fold; the
+          hold duration is derived from the contract constant, never typed in. */}
       <p data-testid="create-explainer" className="text-sm text-neutral-400">
-        A bill holds money safely in the contract — not in a person — until
-        everyone confirms the deal was kept. Once settlement starts, if every seat
-        has not confirmed within 2 minutes the full escrow comes back to you —
-        money can never stay locked forever.
+        The contract holds the escrow — a settlement nobody confirms refunds
+        you in full {REFUND_AFTER_COPY}.
       </p>
       {/* G4/G8 (t_d803f4b6): the draft banner is DRAFT-only truth + the circle
           privacy line, in plain English, on every prefilled open. */}
@@ -357,7 +366,14 @@ export function CreateBillForm() {
           >
             {resolved.kind === 'username' ? `@${resolved.username} → ${resolved.address.slice(0, 8)}…${resolved.address.slice(-4)}` : 'Wallet address ✓'}
           </button>
-          {resolved?.address && circle.length < MAX_SEATS && !alreadyIn(resolved) && (
+          {/* P2A-DEVICE-4: naming yourself is a fact, not a seat — say so and
+              keep the button honestly asleep (seatAddrs drops a self payee). */}
+          {isSelfPayee && (
+            <span data-testid="create-self-blocked" className="text-xs text-red-400">
+              That is your own wallet — add a friend to split with.
+            </span>
+          )}
+          {resolved?.address && !isSelfPayee && circle.length < MAX_SEATS && !alreadyIn(resolved) && (
             <button type="button" data-testid="create-circle-add" onClick={addToCircle}
               className="min-h-[44px] rounded-full border border-sky-500/60 px-4 text-sm font-semibold text-sky-300">
               + Add {resolved.username ? `@${resolved.username}` : 'wallet'} to the circle
@@ -462,7 +478,7 @@ export function CreateBillForm() {
         {perSeatUsdc !== null && (
             <p data-testid="create-escrow-preview" className="rounded-xl border border-neutral-800 bg-neutral-900 px-3 py-2 text-xs text-neutral-300">
               <span data-testid="create-total-line">Total: ${perSeatUsdc.toFixed(2)} {tokenInfo.label}</span>
-              {circle.length > 0 && shareLine !== null ? ` — you fund it next; across ${preview!.seats} on-chain seats, ${shareLine}, once everyone confirms plus a 60-second safety window.` : ' — held by the contract until everyone confirms.'}
+              {circle.length > 0 && shareLine !== null ? ` — you fund it next; across ${preview!.seats} on-chain seats, ${shareLine}, once everyone confirms plus a ${SAFETY_WINDOW_COPY}.` : ' — held by the contract until everyone confirms.'}
             </p>
           )}
       </label>
@@ -501,7 +517,7 @@ export function CreateBillForm() {
         </div>
       )}
 
-      {perSeatUsdc !== null && (resolved?.address || circle.length > 0) && (
+      {perSeatUsdc !== null && (circle.length > 0 || (resolved?.address && !isSelfPayee)) && (
         <div
           data-testid="create-escrow-receipt"
           className="rounded-2xl border border-neutral-800 bg-neutral-900/70 p-3 text-xs leading-relaxed text-neutral-300"
@@ -513,9 +529,9 @@ export function CreateBillForm() {
           </p>
           <p>
             The TandaBill contract holds the escrow — payouts unlock only after
-            every seat confirms and a 60-second safety window passes. If a started
-            settlement never gets full confirmation, the escrow refunds back to you
-            after 2 minutes. The contract enforces this, not a person.
+            every seat confirms and a {SAFETY_WINDOW_COPY} passes. If a started
+            settlement never gets full confirmation, the escrow refunds back to
+            you {REFUND_AFTER_COPY}. The contract enforces this, not a person.
           </p>
           <p data-testid="create-receipt-share">
             {preview !== null

@@ -25,10 +25,10 @@ export default function CreatePage() {
             {CHAIN.chipName}
           </span>
         </div>
-        <p className="text-sm text-slate-400" data-testid="create-explainer">
-          Creates the escrow contract; you fund it in the next step —
-          nobody can ghost the payout.
-        </p>
+        {/* P2A-DEVICE-4 (owner phone catch 12-15): this second explainer made
+            the intro TWO paragraphs stacked above the form — removed. The ONE
+            crisp line lives in CreateBillForm (create-explainer) so Amount +
+            the USDC/$WLD picker sit above the fold. */}
         <CreateBillForm />
       </Page.Main>
     </Page>

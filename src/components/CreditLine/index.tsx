@@ -12,7 +12,10 @@ export const CreditLine = ({ className = "" }: { className?: string }) => (
     className={`py-1 text-center text-[11px] tracking-wide ${className}`}
     style={{ color: "rgba(0, 174, 239, 0.48)" }}
   >
-    TandaBill \u2014 brought to life by{" "}
+    {/* P2A-DEVICE-3 (owner phone catch 12-15): this JSX text child carried a
+        literal backslash-u escape, so the phone rendered "\u2014" as text —
+        JSX children are not JS strings, no escape processing. Real em-dash now. */}
+    TandaBill — brought to life by{" "}
     <a
       href="https://fluxnimbusai.com"
       target="_blank"
