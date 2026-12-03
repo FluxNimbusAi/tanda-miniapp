@@ -9,8 +9,8 @@
 //   - public page, NO auth wall: session chrome is OPTIONAL (null-safe like
 //     the #52 root-layout session-budget discipline — signed-out users get
 //     the same trail + shell, minus the name/marble adornment);
-//   - testnet chip on EVERY render (UX-3 #7: this page NEVER implies real
-//     funds);
+//   - chain chip on EVERY render (UX-3 #7: this page NEVER implies real
+//     funds unless the profile says so);
 //   - generateMetadata + ADDRESS_RE validation + honest empty state.
 // W2.5-4 parse pattern preserved: World App may hand the path through pre- or
 // post-decoding — accept both; malformed escapes fall back to the raw value.
@@ -23,6 +23,7 @@
 // can at worst paint sanitized display text; the redirect is never
 // auto-followed — it only retargets the same-origin "Open TandaBill" link.
 import Image from "next/image";
+import { CHAIN } from "@/config/chainProfile";
 import { FooterTagline } from "@/components/FooterTagline";
 import { auth } from "@/auth";
 import Link from "next/link";
@@ -44,7 +45,7 @@ export function generateMetadata(): Metadata {
   return {
     title: "Tanda — bill invite & public settlement trail",
     description:
-      "Open an invited bill in the Tanda shell or read one wallet's on-chain settlement history. Testnet data; not real funds.",
+      "Open an invited bill in the Tanda shell or read one wallet's on-chain settlement history. " + CHAIN.fundsNote + ".",
   };
 }
 
@@ -115,9 +116,9 @@ export default async function BillProfile({
             </h1>
             <span
               className="w-fit rounded-full border border-amber-400/60 px-3 py-0.5 text-xs font-semibold text-amber-300"
-              data-testid="testnet-chip"
+              data-testid="chain-chip"
             >
-              World Chain Sepolia (4801) — testnet, not real funds
+              {CHAIN.chipName} — {CHAIN.fundsNote}
             </span>
           </header>
           {!valid ? (

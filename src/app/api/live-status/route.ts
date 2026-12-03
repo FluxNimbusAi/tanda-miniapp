@@ -17,6 +17,7 @@ export const dynamic = 'force-dynamic';
 
 import { keccak256, toBytes } from 'viem';
 import { NextResponse } from 'next/server';
+import { CHAIN } from '@/config/chainProfile';
 
 const INDEXER = (process.env.BILL_INDEX_URL ?? 'http://127.0.0.1:8096').replace(
   /\/+$/,
@@ -30,12 +31,12 @@ let lkg: { body: Record<string, unknown>; asOf: number } | null = null;
 
 // AUDIENCE-1 RUNG (t_3db7e863 / card P0): indexer unreachable AND warm cache
 // cold — the state every fresh Vercel instance serves to public visitors —
-// read the chain DIRECTLY from the public 4801 RPC. The chain IS the public
+// read the chain DIRECTLY from the public chain RPC (profile-derived). The chain IS the public
 // read layer: no tunnel, no hosted index required. Only fields this lane can
 // prove honestly are filled (chain_id + bills in the queried window); the rest
 // render '—' per the existing degraded contract. 6s abort cap; any RPC failure
 // falls through to the old honest 'offline' shape — degrade, never error.
-const RPC = process.env.WORLDCHAIN_RPC_URL ?? 'https://worldchain-sepolia.g.alchemy.com/public';
+const RPC = process.env.WORLDCHAIN_RPC_URL ?? CHAIN.rpcUrl;
 const CHAIN_FACTORY = '0x010872d47bd7bb001037577a15d090556bfd24c3';
 const BILL_CREATED_TOPIC = keccak256(toBytes('BillCreated(address,address,address,uint256)'));
 const CHAIN_WINDOW_BLOCKS = BigInt(10000); // ~3.5d at 30s blocks — inside public-RPC getLogs caps (string ctor: no bigint literals, ENGINE-97)
@@ -73,7 +74,7 @@ async function chainResponse(deadNote: Record<string, unknown>): Promise<Respons
       {
         indexed: true,
         source: 'chain' as const,
-        chain_id: 4801,
+        chain_id: CHAIN.chainId,
         bills_indexed: count,
         as_of: Math.floor(Date.now() / 1000),
         note: 'indexer unreachable; direct public-RPC chain read (last ~10k blocks)',

@@ -1,3 +1,4 @@
+import { CHAIN } from "@/config/chainProfile";
 import Link from "next/link";
 
 // COMPLIANCE (docs.world.org/mini-apps/guidelines/policy §Legal, fetched
@@ -15,8 +16,7 @@ export default function Privacy() {
     <main className="mx-auto flex max-w-2xl flex-col gap-5 px-6 py-10 text-sm leading-relaxed">
       <h1 className="text-xl font-semibold">Privacy</h1>
       <p className="text-xs font-bold uppercase tracking-[0.2em] text-sky-500">
-        TandaBill runs on World Chain testnet (4801); mainnet GA is planned.
-        Testnet transactions carry no real funds.
+        {CHAIN.privacyLine}
       </p>
       <section>
         <h2 className="mb-1 font-semibold">What we store</h2>

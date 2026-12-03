@@ -58,10 +58,29 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "address must be 0x + 40 hex" }, { status: 400 });
   }
   const want = address.toLowerCase();
+  // W3 task 1 (owner 12-03): authenticated Home passes live=1 — the indexer
+  // rung answers FIRST for that caller; snapshot keeps its C4 priority for
+  // everyone else and as the explicit fallback when the indexer is unreachable.
+  const live = req.nextUrl.searchParams.get("live") === "1";
 
   // T-003 rung mount (Flux directive 2026-11-29): snapshot-view chain rung,
   // wired as the LAST lane — proxy-first and local sqlite keep their order and
   // shapes; a pure snapshot hit returns via:"chain" instead of via:"none".
+  if (live && INDEX_URL) {
+    try {
+      const up = await fetch(`${INDEX_URL}/api/bills-for?address=${encodeURIComponent(want)}`,
+        { signal: AbortSignal.timeout(PROXY_TIMEOUT_MS), cache: "no-store" });
+      if (up.ok) {
+        const j = (await up.json()) as { bills?: unknown[] };
+        if (Array.isArray(j.bills) && j.bills.length > 0) {
+          return NextResponse.json({ address: want, bills: j.bills, count: j.bills.length, via: "indexer-http" });
+        }
+      }
+    } catch {
+      // indexer unreachable: fall through to the snapshot chain lane (logged-out fallback law)
+    }
+  }
+
   const snap = await loadSnapshot();
   if (snap) {
     const bills = billsForPayee(snap, want);

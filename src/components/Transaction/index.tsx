@@ -29,9 +29,8 @@ import { encodeFunctionData } from 'viem';
  */
 export const Transaction = () => {
   // BATON-6 (t_b6000001): the tx anchor resolves through CONFIG.chains.explorerTxBase
-  // (Sepolia Worldscan, golden-pinned) — the old hardcoded mainnet worldscan.org
-  // comment pointed users at the wrong explorer for deployed bills.
-  // See the code for this contract here: https://sepolia.worldscan.org/address/0xF0882554ee924278806d708396F1a7975b732522#code
+  // (profile-pinned chain explorer, golden-checked) — never a hardcoded explorer host.
+  // See the code for this contract on the explorer at the deployed bill factory address.
   const myContractToken = '0xF0882554ee924278806d708396F1a7975b732522';
   const [buttonState, setButtonState] = useState<
     'pending' | 'success' | 'failed' | undefined

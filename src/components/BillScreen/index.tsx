@@ -16,6 +16,7 @@
 // Every leg targets the SINGLE allowlisted factory (clones are never called
 // directly — World App fixed-address allowlist law).
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { CHAIN } from "@/config/chainProfile";
 import { useSession } from 'next-auth/react';
 import { parseUnits } from 'viem';
 import {
@@ -267,7 +268,7 @@ export function BillScreen({ billId }: { billId: string }) {
           </p>
         )}
         <p data-testid="bill-source-badge" className="mt-2 inline-flex items-center gap-1 rounded-full border border-neutral-700 bg-neutral-950 px-2.5 py-1 text-[0.65rem] text-neutral-400">
-          {!status ? "Reading chain — first answer can take a few seconds" : dead ? "No bill found at this address" : "Live readback · World Chain Sepolia (4801) · just now"}
+          {!status ? "Reading chain — first answer can take a few seconds" : dead ? "No bill found at this address" : `Live readback · ${CHAIN.shortLabel} · just now`}
         </p>
         <div data-testid="bill-stepper" className="mt-3 flex items-stretch gap-1" role="list" aria-label="Bill lifecycle">
           {STAGES.map((s) => (

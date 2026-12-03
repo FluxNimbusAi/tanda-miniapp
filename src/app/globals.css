@@ -27,6 +27,15 @@
      below 420px — the whole 360–414 defect band — and >=420 fits the untouched
      vendor geometry (~20px slack at 414+). Enables phone: / max-phone: variants. */
   --breakpoint-phone: 420px;
+
+  /* W3 launch-prep task 3 (owner 12-03 + Flux WCAG compute, adopted 12-03):
+     border-neutral-800 measured 1.28:1 vs #0a0e14 — invisible outdoors.
+     Flux tokens verified on own recomputation: card-edge #5aa2ff = 7.41:1,
+     action-edge #f472b6 = 7.30:1 (floor 3:1 met with margin; brand blue/pink
+     preserved). Base #3b82f6 5.26:1 / #ec4899 5.48:1 already passed — the
+     failing surfaces were the dimmed alpha variants, now solid tokens. */
+  --color-card-edge: #5aa2ff;
+  --color-action-edge: #f472b6;
   --text-micro: 0.7rem;
   --text-micro--line-height: 1rem;
   --text-label: 0.78rem;

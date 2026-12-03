@@ -1,13 +1,15 @@
 import Image from 'next/image';
 import { auth } from '@/auth';
+import { loadSnapshot } from '@/lib/snapshot';
+import { billsForPayee } from '@/lib/snapshot-view';
 import { Page } from '@/components/PageLayout';
 import Link from "next/link";
-import { UserInfo } from '@/components/UserInfo';
 import { WalletConnect } from '@/components/WalletConnect';
 import { TandaBill } from '@/components/TandaBill';
 import { ClaimSweep } from '@/components/ClaimSweep';
 import { NotificationConsent } from '@/components/NotificationConsent';
 import { HomeLive } from '@/components/HomeLive';
+import { HomeProofBar } from '@/components/HomeLive/proofBar';
 import { TopBar } from '@worldcoin/mini-apps-ui-kit-react';
 
 // W2.5-3 (t_14b21fee, review-critical per Harley OPP-001): template residue
@@ -22,6 +24,12 @@ import { TopBar } from '@worldcoin/mini-apps-ui-kit-react';
 // SEAT_JOIN_ACTION Verify). Gate: src/app/__tests__/templateResidue.golden.test.ts.
 export default async function Home() {
   const session = await auth();
+  const user = session?.user as { username?: string; walletAddress?: string } | undefined;
+  const greeting = user?.username ?? null;
+  // zero-bill decision rides the snapshot lane (fallback truth); live lane owns the
+  // status slot via HomeLiveClient. Proof bar lands BELOW the hero (owner 12-03).
+  const snap = await loadSnapshot().catch(() => null);
+  const openBills = greeting && snap ? billsForPayee(snap, (user?.walletAddress ?? "").toLowerCase()).length : 0;
 
   return (
     <>
@@ -55,6 +63,9 @@ export default async function Home() {
         />
       </Page.Header>
       <Page.Main className="flex w-full max-w-md flex-col items-center justify-start gap-4 mb-16 px-4">
+        {greeting && (
+          <p data-testid="home-greeting" className="w-full text-sm font-medium text-slate-300">@{greeting} ✓</p>
+        )}
         <HomeLive />
         {!session?.user && (
           <Link
@@ -65,10 +76,10 @@ export default async function Home() {
             Sign in to see your bills
           </Link>
         )}
-        <UserInfo />
         <WalletConnect connected={!!session?.user} />
         <NotificationConsent />
         <TandaBill />
+        {(!greeting || openBills === 0) && <HomeProofBar />}
         <ClaimSweep />
       </Page.Main>
     </>

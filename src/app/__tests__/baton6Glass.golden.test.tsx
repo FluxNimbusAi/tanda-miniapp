@@ -39,9 +39,9 @@ describe("BATON-6 glass law [t_b6000001]", () => {
     expect(src("lib/config.ts")).toContain('explorerTxBase: "https://sepolia.worldscan.org/tx/"');
   });
 
-  it("Transaction comment points at Sepolia, not mainnet worldscan", () => {
+  it("Transaction comment resolves through the profile explorer base, never mainnet worldscan", () => {
     const tx = src("components/Transaction/index.tsx");
-    expect(tx).toContain("sepolia.worldscan.org");
+    expect(tx).toContain("explorerTxBase");
     expect(tx).not.toMatch(/https:\/\/worldscan\.org\/address/);
   });
 

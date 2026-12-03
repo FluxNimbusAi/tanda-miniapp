@@ -1,3 +1,5 @@
+import { CHAIN } from "@/config/chainProfile";
+
 // S29B-4 (t_64696f38) ZERO DEAD-END STATES — pure, isomorphic, zero React.
 // Every terminal failure of MiniKit.sendTransaction (and of the raw EIP-1193
 // provider on the browser-fallback lane) maps to ONE honest line the UI can
@@ -71,12 +73,12 @@ export const DEAD_END_COPY: Record<OpsFailReason, DeadEndCopy> = {
   insufficient_balance: {
     headline: "Not enough USDC in the connected wallet.",
     nextAction:
-      "Add USDC on World Chain Sepolia to this wallet, then tap again — nothing was sent.",
+      `Add USDC on ${CHAIN.displayName} to this wallet, then tap again — nothing was sent.`,
   },
   wrong_network: {
     headline: "Your wallet is on a different network.",
     nextAction:
-      "Switch it to World Chain Sepolia (4801) and retry — nothing was sent.",
+      `Switch it to ${CHAIN.shortLabel} and retry — nothing was sent.`,
   },
   daily_limit: {
     headline: "World App allows 100 transactions per day — today's are used up.",

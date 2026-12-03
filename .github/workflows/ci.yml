@@ -51,6 +51,18 @@ jobs:
       - name: Production build
         run: npm run build
 
+      # C6-D1 (owner 12-03): testnet-string gate wired. Inventory mode always runs
+      # (exit 0, counts hits); repo var MAINNET_BUILD=1 (Gate-4 flip) makes any hit
+      # fail the build. Single-source law: only src/config/chainProfile.ts +
+      # deploy anchors may contain per-chain strings.
+      - name: C6 testnet-string gate
+        run: |
+          if [ "${{ vars.MAINNET_BUILD }}" = "1" ]; then
+            python3 scripts/c6_testnet_string_gate.py --mainnet
+          else
+            python3 scripts/c6_testnet_string_gate.py
+          fi
+
   # Hosting Plan B (ADR-0009): the PC host has no docker daemon, so CI is the
   # production image's proving ground. The image must build from
   # hosting/Dockerfile and the standalone container must serve the landing

@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { CHAIN } from "@/config/chainProfile";
 import { Page } from '@/components/PageLayout';
 import { TopBar } from '@worldcoin/mini-apps-ui-kit-react';
 import { CreateBillForm } from '@/components/CreateBillForm';
@@ -21,7 +22,7 @@ export default function CreatePage() {
             data-testid="create-chain-badge"
             className="shrink-0 rounded-full border border-sky-500/50 px-2 py-0.5 text-[11px] font-medium text-sky-500"
           >
-            USDC · Sepolia
+            {CHAIN.chipName}
           </span>
         </div>
         <p className="text-sm text-slate-400" data-testid="create-explainer">
