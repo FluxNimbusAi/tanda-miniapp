@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CHAIN } from "@/config/chainProfile";
 import { CONFIG } from "@/lib/config";
+import { CreditLine } from "@/components/CreditLine";
 
 // t_1s0ulaw1/2 + owner live-glass mirror 2026-12-01: /guide was a World App
 // dead-end written in Solidity. Fixed: escape chrome at top AND bottom (the
@@ -71,6 +72,8 @@ export default function GuidePage() {
         </a>
       </p>
 
+      {/* M6B: brand credit as page content (WA store compliance: no footer strip here). */}
+      <CreditLine />
       <nav aria-label="Back to app" className="mt-auto flex items-center justify-between text-sm">
         <Link href="/home" className="text-sky-500">← Back to TandaBill</Link>
         <Link href="/create" className="rounded-full border border-[var(--color-surface-2)] px-4 py-2 text-slate-300">Make your first bill</Link>

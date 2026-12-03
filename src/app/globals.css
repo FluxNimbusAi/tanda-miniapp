@@ -158,6 +158,8 @@ main {
 html,
 body {
   overscroll-behavior-y: none;
+  /* M6B (t_9d4e6a12): iOS spec catch — kill BOTH axes, not just Y. */
+  overscroll-behavior-x: none;
 }
 @supports (height: 100dvh) {
   body {
@@ -270,11 +272,11 @@ button:not([data-tap-tight]):not([data-cta]) {
    must live on the scroller; margin-bottom inside a fixed element adds zero
    scroll space. Unlayered => beats the p-6 utility (BATON-C-5 cascade law). */
 main {
-  padding-bottom: calc(7rem + env(safe-area-inset-bottom));
+  padding-bottom: calc(7rem + env(safe-area-inset-bottom) + var(--kb-inset, 0px));
 }
 
 main[data-b6-scroller][class*="overflow-y-auto"] {
-  padding-bottom: calc(7rem + env(safe-area-inset-bottom));
+  padding-bottom: calc(7rem + env(safe-area-inset-bottom) + var(--kb-inset, 0px));
 }
 /* Generous input/button horizontal padding + focus ring. */
 input,
@@ -363,4 +365,18 @@ main::-webkit-scrollbar {
 }
 main {
   scrollbar-width: none;
+}
+
+/* M6B-WORLD-NATIVE-POLISH (t_9d4e6a12): iOS webview laws.
+   (1) rubber-band kill on the REAL scroller — html/body are pinned above, but
+       inside World App the element that actually scrolls is
+       main[data-b6-scroller], so the overscroll-behavior:none law lands here
+       too (both axes via the shorthand);
+   (2) keyboard clearance — KeyboardInsetWatcher publishes --kb-inset on
+       <html>; the clearance calc() rules above absorb it (nav lift + scroller
+       padding) and scroll-padding-bottom: 24px keeps a focused input's caret
+       row clear of the fixed strip during programmatic reveal. */
+main[data-b6-scroller] {
+  overscroll-behavior: none;
+  scroll-padding-bottom: 24px;
 }

@@ -21,10 +21,11 @@ describe("BATON-6 glass law [t_b6000001]", () => {
     expect(block).toContain("resize: none");
   });
 
-  it("shell clearance: unlayered main scroller rule with calc(7rem + safe-area)", () => {
+  it("shell clearance: unlayered main scroller rule with calc(7rem + safe-area + kb-inset)", () => {
+    // M6B (t_9d4e6a12): clearance calc now absorbs the iOS keyboard inset var.
     // glass-physics law (2nd owner mirror): fixed-nav descendants cannot add
     // scroll space; the ONLY legitimate clearance target is main (measured scroller).
-    const m = css.match(/main\s*\{[^}]*padding-bottom:\s*calc\(7rem \+ env\(safe-area-inset-bottom\)\)/);
+    const m = css.match(/main\s*\{[^}]*padding-bottom:\s*calc\(7rem \+ env\(safe-area-inset-bottom\) \+ var\(--kb-inset, 0px\)\)/);
     expect(m, "7rem + inset clearance rule must exist").not.toBeNull();
   });
 
