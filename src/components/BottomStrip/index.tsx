@@ -10,7 +10,7 @@ export const BottomStrip = () => (
   /* M6B (t_9d4e6a12): bottom: var(--kb-inset) => the strip lifts clear of the
    iOS keyboard (KeyboardInsetWatcher publishes the inset; 0px otherwise).
    Static Tailwind arbitrary value — no client JS here, m5 pins untouched. */
-  <nav className="fixed bottom-[var(--kb-inset,0px)] inset-x-0 z-30 border-t border-white/5 bg-background pb-[env(safe-area-inset-bottom)]">
+  <nav className="fixed bottom-0 inset-x-0 z-30 border-t border-white/5 bg-background pb-[max(var(--kb-inset,0px),env(safe-area-inset-bottom))]">
     <div className="mx-auto w-full max-w-md">
       <FooterTagline />
       <Navigation />
