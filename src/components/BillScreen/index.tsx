@@ -5,8 +5,9 @@
 // expense-by-string, zero-arg confirm/execute, and a payout-claim name that
 // exists in NO contract version — reverted on-chain, the fund batch shipped
 // zero, the hash was dropped, and "sent" was a lie. Now:
-//  - encoders ONLY via LIVE_SIGS/billActionData + fundEscrowBatch (TxLane),
-//    byte-pinned against src/abi by tab3Encoders.golden;
+//  - encoders ONLY via the write-lane facade (laneAction/laneDeposit over the
+//    TxLane LIVE_SIGS family + PHASE 2A router bundles), byte-pinned against
+//    src/abi by tab3Encoders.golden + routerBundle.test;
 //  - every sign passes ConfirmPreview first (preview -> pending -> receipt);
 //  - every userOpHash runs the useUserOpStatus golden path (relayer poll ->
 //    mined -> indexed, stuck stage named, retry offered);
@@ -19,10 +20,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { CHAIN } from "@/config/chainProfile";
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
-import { getAddress, isAddress, parseUnits } from 'viem';
+import { getAddress, isAddress } from 'viem';
 import {
-  billActionData,
-  fundEscrowBatch,
   sendOps,
   type LiveFn,
   type WriteOp,
@@ -42,6 +41,16 @@ import { fireHaptic } from '@/lib/haptics';
 
 import { SEAT_JOIN_ACTION } from '@/lib/seatJoin';
 import Link from 'next/link';
+// PHASE 2A §3.5: single canonical formatter (formatUnits at bill.decimals) +
+// the write-lane facade (router bundles vs the merged factory encoders).
+import {
+  billDecimals,
+  billTokenLabel,
+  fixedAmount,
+  parseTokenAmount,
+} from '@/lib/tokenFormat';
+import { laneAction, laneDeposit } from '@/lib/routerWrite';
+import { DEPLOY_STATE } from '@/config/deployState';
 
 type Status = {
   state?: string;
@@ -64,6 +73,14 @@ type Status = {
   max_hold?: number | null;
   settled?: boolean;
   refunded?: boolean;
+
+  /** PHASE 2A §3.5: bill token identity + decimals truth from the chain oracle.
+   *  All money lines format via formatUnits(amount, bill.decimals). */
+  token?: string | null;
+  decimals?: number | null;
+  /** §3.1 leg-1 pre-check: ERC-20 allowance(owner -> PERMIT2), decimal string
+   *  when an owner was passed; null/absent = unknown = bundle includes leg 1. */
+  permit2Allowance?: string | null;
 
   /** M6 (t_c7f2e3a5/t_d803f4b6): on-chain participant truth from the oracle —
    *  the split-math denominator and the split-again draft roster. */
@@ -148,14 +165,21 @@ export function BillScreen({ billId }: { billId: string }) {
   // loading/unknown stays optimistic (same law as `available`: unknown = enabled).
   const signedOut = session.status === 'unauthenticated' && !myWallet;
 
+  // PHASE 2A §3.5: one decimals truth per bill (bill.decimals -> token pin ->
+  // USDC default), feeding every money line and the input gate below.
+  const dec = billDecimals(status);
+  const sym = billTokenLabel(status);
   const fetchStatus = useCallback(() => {
     let cancelled = false;
-    fetch(`/api/bill-status?bill=${encodeURIComponent(billId)}`, { cache: 'no-store' })
+    // PHASE 2A §3.1: pass the session wallet so the oracle can read the
+    // PERMIT2 standing allowance that decides the CONDITIONAL leg 1.
+    const ownerQ = myWallet ? `&owner=${encodeURIComponent(myWallet)}` : '';
+    fetch(`/api/bill-status?bill=${encodeURIComponent(billId)}${ownerQ}`, { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : r.status === 503 ? { degraded: true } : { missing: true }))
       .then((d) => { if (!cancelled) setStatus(d?.state ? d : d?.degraded ? d : { missing: true }); })
       .catch(() => { if (!cancelled) setStatus({ missing: true }); });
     return () => { cancelled = true; };
-  }, [billId]);
+  }, [billId, myWallet]);
 
   useEffect(() => fetchStatus(), [fetchStatus]);
 
@@ -174,23 +198,43 @@ export function BillScreen({ billId }: { billId: string }) {
     const bill = billId as Address;
     if (spec.amountField) {
       const raw = (spec.amountField === 'expense' ? expenseAmt : fundAmt).trim();
-      let amt: bigint;
-      try {
-        amt = parseUnits(raw || '0', 6);
-      } catch {
-        return `${spec.label}: numbers only, up to 6 decimals`;
-      }
+      const amt = parseTokenAmount(raw || '0', dec);
+      if (amt === null) return `${spec.label}: numbers only, up to ${dec} decimals`;
       if (amt <= BigInt(0)) return `${spec.label}: enter an amount above zero`;
       if (spec.amountField === 'fund') {
-        return { ops: fundEscrowBatch(bill, amt), amount: raw };
+        // PHASE 2A §3.1: router lane ships the conditional Permit2 bundle
+        // (arm + fundFrom + SC2 clear leg, token-approve leg iff the oracle
+        // pre-check says the wallet is virgin); the dark lane ships the
+        // byte-identical factory fundEscrowBatch the merged goldens pin.
+        const allowance =
+          status?.permit2Allowance != null && /^\d+$/.test(String(status.permit2Allowance))
+            ? BigInt(String(status.permit2Allowance))
+            : null;
+        const res = (() => {
+          try {
+            return laneDeposit({
+              bill,
+              token: (status?.token as Address | undefined | null) ?? DEPLOY_STATE.usdc,
+              amount: amt,
+              permit2Allowance: allowance,
+              nowSec: Math.floor(Date.now() / 1000),
+            });
+          } catch (e) {
+            return { ops: null, error: `${spec.label}: ${(e as Error).message}` } as const;
+          }
+        })();
+        if (!res.ops) return res.error;
+        return { ops: res.ops, amount: raw };
       }
-      return { ops: [billActionData(bill, 'addExpense', amt)], amount: raw };
+      const add = laneAction(bill, 'addExpense', amt);
+      if (!add.ops) return add.error;
+      return { ops: add.ops, amount: raw };
     }
     if (!spec.fn) return `${spec.label}: not wired`;
     const sid = BigInt(status?.settlement_id ?? 0);
-    return {
-      ops: [billActionData(bill, spec.fn, spec.fn === 'initiateSettlement' ? undefined : sid)],
-    };
+    const act = laneAction(bill, spec.fn, spec.fn === 'initiateSettlement' ? undefined : sid);
+    if (!act.ops) return act.error;
+    return { ops: act.ops };
   }
 
   function click(spec: ActionSpec) {
@@ -282,7 +326,7 @@ export function BillScreen({ billId }: { billId: string }) {
   return (
     <div className="flex flex-col gap-4" data-testid="bill-screen">
       <section className="rounded-2xl border border-neutral-800 bg-neutral-900 p-4" data-testid="bill-header">
-        <p data-testid="bill-title" className="text-lg font-bold tracking-tight text-neutral-50">USDC bill receipt</p>
+        <p data-testid="bill-title" className="text-lg font-bold tracking-tight text-neutral-50">{sym} bill receipt</p>
         <details className="mt-0.5" data-testid="bill-address-details">
           <summary className="cursor-pointer text-[0.65rem] font-mono text-neutral-500">{billId.slice(0, 10)}…{billId.slice(-6)}</summary>
           <p className="break-all pt-1 font-mono text-[0.65rem] text-neutral-400" data-testid="bill-address-full">{billId}</p>
@@ -304,10 +348,10 @@ export function BillScreen({ billId }: { billId: string }) {
         {status?.amount_units != null && (
           <p data-testid="bill-money" className="mt-0.5 text-xs text-neutral-400">
             {Number(status.amount_units) > 0
-              ? `${(Number(status.amount_units) / 1e6).toFixed(2)} USDC escrowed`
+              ? `${fixedAmount(status.amount_units, dec, 2, "0.00")} ${sym} escrowed`
               : Number(status.settled_units ?? 0) > 0
-                ? `${(Number(status.settled_units) / 1e6).toFixed(2)} USDC settled — paid out in full`
-                : '0.00 USDC escrowed'}
+                ? `${fixedAmount(status.settled_units, dec, 2, "0.00")} ${sym} settled — paid out in full`
+                : `0.00 ${sym} escrowed`}
           </p>
         )}
         <p data-testid="bill-source-badge" className="mt-2 inline-flex items-center gap-1 rounded-full border border-neutral-700 bg-neutral-950 px-2.5 py-1 text-[0.65rem] text-neutral-400">
@@ -364,7 +408,7 @@ export function BillScreen({ billId }: { billId: string }) {
       {!dead && isAddress(billId) && (
         <InvitePanel
           bill={getAddress(billId)}
-          usdc={au > 0 || su > 0 ? (Number(au > 0 ? au : su) / 1e6).toFixed(6) : undefined}
+          usdc={au > 0 || su > 0 ? fixedAmount(au > 0 ? au : su, dec, 6, undefined) : undefined}
         />
       )}
 
@@ -387,7 +431,7 @@ export function BillScreen({ billId }: { billId: string }) {
               const units = au > 0 ? au : su;
               const draft = {
                 from: getAddress(billId),
-                amount: (units / 1e6).toFixed(6),
+                amount: fixedAmount(units, dec, 6, "0.000000"),
                 seats: (status.seat_wallets ?? [])
                   .filter((w) => isAddress(w))
                   .slice(0, 5),

@@ -15,6 +15,8 @@ import Link from "next/link";
 import { BillCardSkeleton } from "./BillCardSkeleton";
 import { StatChips } from "./StatChips";
 import { groupOf, short, type BillRow } from "./model";
+// PHASE 2A §3.5: canonical formatter at bill.decimals — no /1e6 left on the lane.
+import { billDecimals, billTokenLabel, fixedAmount } from "@/lib/tokenFormat";
 
 const GROUPS: Array<{ key: string; label: string; testid: string }> = [
   { key: "active", label: "Active", testid: "bills-group-active" },
@@ -169,7 +171,7 @@ export function BillsDashboard({ address }: { address: string | null }) {
                   </div>
                   {b.amount_units && (
                     <p className="mt-1 text-title font-semibold text-sky-500 tabular-nums">
-                      {`${(Number(b.amount_units) / 1e6).toFixed(2)} USDC`}
+                      {`${fixedAmount(b.amount_units, billDecimals(b), 2, "0.00")} ${billTokenLabel(b)}`}
                     </p>
                   )}
                 </a>

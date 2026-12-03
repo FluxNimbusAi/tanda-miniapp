@@ -6,16 +6,20 @@
    from /api/latest-settled after mount. */
 import Link from "next/link";
 import { useEffect, useState } from "react";
-
-const usdc = (units: number) => (units / 1_000_000).toFixed(2);
+// PHASE 2A §3.5: canonical formatter — formatUnits(amt, bill.decimals), no /1e6.
+import { billDecimals, billTokenLabel, fixedAmount } from "@/lib/tokenFormat";
 
 export const ProofBarClient = () => {
   const [amt, setAmt] = useState<number | null>(null);
+  const [token, setToken] = useState<string | null>(null);
   const [probed, setProbed] = useState(false);
   useEffect(() => {
     fetch("/api/latest-settled", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => setAmt(typeof d?.top?.amount_units === "number" ? d.top.amount_units : null))
+      .then((d) => {
+        setAmt(typeof d?.top?.amount_units === "number" ? d.top.amount_units : null);
+        setToken(typeof d?.top?.token === "string" ? d.top.token : null);
+      })
       .catch(() => setAmt(null))
       .finally(() => setProbed(true));
   }, []);
@@ -26,7 +30,7 @@ export const ProofBarClient = () => {
       data-testid="home-proof-bar"
       className="flex w-full min-h-[44px] items-center justify-between rounded-xl border border-emerald-500/60 bg-emerald-500/5 px-4 text-sm text-emerald-400/90 active:bg-emerald-500/10"
     >
-      <span className="font-medium">Latest settled · ${usdc(amt)} USDC · Paid out ✓</span>
+      <span className="font-medium">Latest settled · ${fixedAmount(amt, billDecimals({ token }), 2, "0.00")} {billTokenLabel({ token })} · Paid out ✓</span>
       <span aria-hidden>→</span>
     </Link>
   );

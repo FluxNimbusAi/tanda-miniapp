@@ -19,11 +19,17 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { CHAIN } from "@/config/chainProfile";
 import { useSession } from 'next-auth/react';
 import { getAddress, isAddress, type Address } from 'viem';
-import { createBillData, sendOps } from '@/components/TxLane';
+import { sendOps } from '@/components/TxLane';
+// PHASE 2A §3.5: USDC/$WLD picker on /create + the single-switch write-lane
+// facade (factory lane today = byte-identical createBillData; router lane =
+// TandaRouter.createBill on the static Portal entrypoint).
+import { laneCreateBill } from '@/lib/routerWrite';
+import { tokensForChain, type TokenSymbol } from '@/config/router2a';
+import { amountPattern } from '@/lib/tokenFormat';
 import { normalizeHandle, resolveHandle } from '@/lib/worldUsernames';
 import { useUserOpStatus } from '@/lib/useUserOpStatus';
 import { stageCaption } from '@/lib/userOpStatus';
-import { AMOUNT_RE, billInvitePath, buildBillInviteUrl } from '@/lib/inviteLink';
+import { billInvitePath, buildBillInviteUrl } from '@/lib/inviteLink';
 import { splitEvenly, splitPreviewLine } from '@/lib/splitMath';
 import { PORTAL_APP_ID } from '@/lib/portalAnchors';
 import { deadEndLine } from '@/lib/deadEnds';
@@ -54,6 +60,14 @@ export function CreateBillForm() {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
+  // PHASE 2A §3.5 token selector: USDC default, $WLD opt-in. The available
+  // pair is chain-frozen (config/router2a): Sepolia has NO WLD pin, so the
+  // option renders disabled with honest copy — never a dead button.
+  const [tokenSym, setTokenSym] = useState<TokenSymbol>('USDC');
+  const availableTokens = tokensForChain(CHAIN.chainId);
+  const tokenInfo = availableTokens.find((t) => t.symbol === tokenSym) ?? availableTokens[0];
+  const tDec = tokenInfo.decimals;
+  const wldAvailable = availableTokens.some((t) => t.symbol === 'WLD');
   const [walletUnreachable, setWalletUnreachable] = useState(false);
   // M6-REPEAT-GROUP-SPLIT-AGAIN (t_d803f4b6) G4: a `?draft=` hand-off from a
   // settled receipt pre-fills THIS form only — amount + circle state, never a
@@ -183,9 +197,20 @@ export function CreateBillForm() {
     }
     if (!raw) return;
     try {
-      const j = JSON.parse(raw) as { amount?: unknown; seats?: unknown };
+      const j = JSON.parse(raw) as { amount?: unknown; seats?: unknown; token?: unknown };
       let applied = false;
-      if (typeof j.amount === 'string' && AMOUNT_RE.test(j.amount) && Number(j.amount) > 0) {
+      // PHASE 2A §3.5: a draft names its token; WLD only arms the picker when
+      // the chain actually carries the frozen WLD pin (4801 has none). The
+      // pin check re-derives from the module constant (mount-once effect —
+      // adding render-scoped arrays to deps would churn the exhaustive-deps law).
+      const draftWld = j.token === 'WLD' && tokensForChain(CHAIN.chainId).some((t) => t.symbol === 'WLD');
+      const draftDec = draftWld ? 18 : 6;
+      if (draftWld) setTokenSym('WLD');
+      if (
+        typeof j.amount === 'string' &&
+        amountPattern(draftDec).test(j.amount) &&
+        Number(j.amount) > 0
+      ) {
         setAmount(j.amount);
         applied = true;
       }
@@ -211,7 +236,7 @@ export function CreateBillForm() {
     }
   }, []);
 
-  const amountOk = /^\d+(\.\d{1,6})?$/.test(amount) && Number(amount) > 0;
+  const amountOk = amountPattern(tDec).test(amount) && Number(amount) > 0;
   const rosterOk = circle.length > 0 || !!resolved?.address;
   const ready = rosterOk && seatAddrs.length > 0 && amountOk && !inflight;
 
@@ -232,7 +257,14 @@ export function CreateBillForm() {
   // integer law, so the preview agrees with the settled vector cent-exact
   // (micro-USDC exact), replacing the old float `about` figure.
   const chainDenom = seatAddrs.length;
-  const preview = splitEvenly(amountOk ? amount : null, chainDenom);
+  const preview = splitEvenly(amountOk ? amount : null, chainDenom, tDec);
+  // PHASE 2A §3.5: the USDC lane keeps the frozen micro-USDC sentence bytes;
+  // $WLD names its own unit so the preview can never lie about the scale.
+  const shareLine = preview === null
+    ? null
+    : tDec === 6
+      ? splitPreviewLine(preview)
+      : splitPreviewLine(preview, { decimals: tDec, label: tokenInfo.label });
 
   // rank-14/D6: the invite exists ONLY for a deployed bill — the universal
   // World App link, real bill address baked in, /bills/[id] landing route,
@@ -256,8 +288,15 @@ export function CreateBillForm() {
     setWalletUnreachable(false);
     reset();
     const seats = seatAddrs;
-    const tx = createBillData(seats[0], seats);
-    const r = await sendOps([tx]);
+    // PHASE 2A §3.5: create rides the lane facade — factory lane encodes the
+    // byte-identical USDC createBillData(seats[0], seats); router lane targets
+    // the static TandaRouter with the PICKED token (USDC/$WLD).
+    const built = laneCreateBill(tokenInfo.address, seats);
+    if (!built.ops) {
+      setDeadEnd(built.error);
+      return;
+    }
+    const r = await sendOps(built.ops);
     if (r.ok && r.hash) lifecycle.track(r.hash); // S29B-3 census: create sign rides the golden lifecycle
     if (r.ok && r.hash) { track(r.hash); return; }
     // S29B-4 rank 11: a user cancel, a wrong chain, a daily cap or a dry
@@ -349,7 +388,51 @@ export function CreateBillForm() {
       <InviteCirclePicker onAdd={addPickerContacts} />
 
       <label className="flex flex-col gap-1 text-sm text-neutral-300">
-        Amount (USDC)
+        {/* PHASE 2A §3.5 token selector: USDC default, $WLD opt-in with a calm
+            one-line volatility note. Zero fiat-oracle UI in V1 (directive). */}
+        <span className="flex flex-wrap items-center gap-2">
+          <span>Pay with</span>
+          <button
+            type="button"
+            data-testid="create-token-usdc"
+            aria-pressed={tokenSym === 'USDC'}
+            onClick={() => setTokenSym('USDC')}
+            className={`min-h-[36px] rounded-full border px-3 text-xs font-semibold ${
+              tokenSym === 'USDC'
+                ? 'border-emerald-500 bg-emerald-500/15 text-emerald-300'
+                : 'border-neutral-700 bg-neutral-900 text-neutral-300'
+            }`}
+          >
+            USDC
+          </button>
+          <button
+            type="button"
+            data-testid="create-token-wld"
+            aria-pressed={tokenSym === 'WLD'}
+            disabled={!wldAvailable}
+            title={wldAvailable ? undefined : 'Opens with the TandaRouter mainnet deploy'}
+            onClick={() => wldAvailable && setTokenSym('WLD')}
+            className={`min-h-[36px] rounded-full border px-3 text-xs font-semibold disabled:opacity-50 ${
+              tokenSym === 'WLD'
+                ? 'border-sky-500 bg-sky-500/15 text-sky-300'
+                : 'border-neutral-700 bg-neutral-900 text-neutral-300'
+            }`}
+          >
+            $WLD
+          </button>
+        </span>
+        {tokenSym === 'WLD' && wldAvailable && (
+          <p data-testid="create-wld-note" className="text-xs text-amber-300/90">
+            $WLD is volatile — its value can move between funding and payout.
+            USDC is the stablecoin rail.
+          </p>
+        )}
+        {!wldAvailable && (
+          <p data-testid="create-wld-off" className="text-xs text-neutral-500">
+            $WLD bills open with the TandaRouter mainnet lane.
+          </p>
+        )}
+        Amount ({tokenInfo.label})
         <div data-testid="create-quick-chips" className="flex flex-wrap gap-2">
           {[10, 25, 50, 100].map((q) => (
             <button
@@ -359,7 +442,7 @@ export function CreateBillForm() {
               className="rounded-lg border border-neutral-700 px-3 py-1.5 text-sm text-neutral-200 hover:border-rose-500"
               onClick={() => setAmount(String(q))}
             >
-              ${q}
+              {tokenInfo.symbol === 'USDC' ? `$${q}` : `${q} WLD`}
             </button>
           ))}
         </div>
@@ -372,14 +455,14 @@ export function CreateBillForm() {
           className="resize-none rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-3 text-sm text-neutral-100"
         />
         <span data-testid="create-amount-note" className="text-xs text-neutral-500">
-          USDC on {CHAIN.displayName} — up to 6 decimals. The bill is created
-          empty; you fund this amount in the next step.
+          {tokenInfo.label} on {CHAIN.displayName} — up to {tDec} decimals. The bill
+          is created empty; you fund this amount in the next step.
         </span>
-        {amount && !amountOk && <span data-testid="create-amount-error" className="text-xs text-red-400">Numbers only, up to 6 decimals, greater than zero.</span>}
+        {amount && !amountOk && <span data-testid="create-amount-error" className="text-xs text-red-400">Numbers only, up to {tDec} decimals, greater than zero.</span>}
         {perSeatUsdc !== null && (
             <p data-testid="create-escrow-preview" className="rounded-xl border border-neutral-800 bg-neutral-900 px-3 py-2 text-xs text-neutral-300">
-              <span data-testid="create-total-line">Total: ${perSeatUsdc.toFixed(2)} USDC</span>
-              {circle.length > 0 && preview !== null ? ` — you fund it next; across ${preview.seats} on-chain seats, ${splitPreviewLine(preview)}, once everyone confirms plus a 60-second safety window.` : ' — held by the contract until everyone confirms.'}
+              <span data-testid="create-total-line">Total: ${perSeatUsdc.toFixed(2)} {tokenInfo.label}</span>
+              {circle.length > 0 && shareLine !== null ? ` — you fund it next; across ${preview!.seats} on-chain seats, ${shareLine}, once everyone confirms plus a 60-second safety window.` : ' — held by the contract until everyone confirms.'}
             </p>
           )}
       </label>
@@ -425,8 +508,8 @@ export function CreateBillForm() {
         >
           <p data-testid="create-receipt-title" className="font-bold text-neutral-100">
             {circle.length > 0
-              ? `Splitting $${perSeatUsdc.toFixed(2)} USDC between ${seatsView} people`
-              : `$${perSeatUsdc.toFixed(2)} USDC to ${payeeLabel}`}
+              ? `Splitting $${perSeatUsdc.toFixed(2)} ${tokenInfo.label} between ${seatsView} people`
+              : `$${perSeatUsdc.toFixed(2)} ${tokenInfo.label} to ${payeeLabel}`}
           </p>
           <p>
             The TandaBill contract holds the escrow — payouts unlock only after
@@ -436,7 +519,9 @@ export function CreateBillForm() {
           </p>
           <p data-testid="create-receipt-share">
             {preview !== null
-              ? `The contract settles in whole micro-USDC — ${splitPreviewLine(preview)}.`
+              ? (tDec === 6
+                  ? `The contract settles in whole micro-USDC — ${splitPreviewLine(preview)}.`
+                  : `The contract settles in whole ${tokenInfo.label} base units — ${shareLine}.`)
               : 'Connect your World App wallet — your creator seat locks in when it lands.'}
           </p>
           <p data-testid="create-receipt-roster" className="mt-1 text-neutral-500">

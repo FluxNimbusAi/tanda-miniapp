@@ -13,7 +13,7 @@
 // was toggled off / a circle that hasn't locked the creator seat yet does
 // NOT feed this number; m6SplitMathDraft.golden pins the source.
 // bigint-only, zero deps beyond viem parse, no locale/clock: deterministic.
-import { parseUnits } from "viem";
+import { formatUnits, parseUnits } from "viem";
 import { formatUnits6 } from "./settlementVector";
 import { AMOUNT_RE } from "./inviteLink";
 
@@ -30,12 +30,18 @@ export type SplitPreview = {
   exact: boolean;
 };
 
-/** USDC decimal string -> micro units, fail-closed on any shape AMOUNT_RE
- *  rejects (same wire gate as inviteLink). Returns null, never throws. */
-export function usdcToUnits(usdc: string): bigint | null {
-  if (typeof usdc !== "string" || !AMOUNT_RE.test(usdc.trim())) return null;
+/** Decimal-string -> token base units, fail-closed on any shape the token's
+ *  gate rejects. PHASE 2A §3.5: decimals default 6 (micro-USDC, the frozen
+ *  legacy lane); the dual-token rail passes the BILL's decimals. Returns
+ *  null, never throws. */
+export function usdcToUnits(usdc: string, decimals = 6): bigint | null {
+  if (typeof usdc !== "string") return null;
+  // Same wire gate as inviteLink for the 6-dec default; a built pattern for
+  // other tokens (18-dec $WLD needs 1-18 fraction digits, not 1-6).
+  const gate = decimals === 6 ? AMOUNT_RE : new RegExp(`^\\d+(\\.\\d{1,${decimals}})?$`);
+  if (!gate.test(usdc.trim())) return null;
   try {
-    const units = parseUnits(usdc.trim(), 6);
+    const units = parseUnits(usdc.trim(), decimals);
     return units > BigInt(0) ? units : null;
   } catch {
     return null;
@@ -48,10 +54,11 @@ export function usdcToUnits(usdc: string): bigint | null {
 export function splitEvenly(
   usdc: string | null | undefined,
   seats: number | null | undefined,
+  decimals = 6,
 ): SplitPreview | null {
   if (usdc == null || !Number.isInteger(seats) || (seats as number) < 1)
     return null;
-  const totalUnits = usdcToUnits(usdc);
+  const totalUnits = usdcToUnits(usdc, decimals);
   const n = seats as number;
   if (totalUnits === null) return null;
   const base = totalUnits / BigInt(n);
@@ -72,16 +79,39 @@ export function splitEvenly(
 
 /** Deterministic display sentence fragment for the preview. Same inputs ->
  *  same bytes (no toLocaleString). Odd splits name BOTH exact figures so the
- *  preview can never disagree with the settled vector to the cent. */
-export function splitPreviewLine(p: SplitPreview): string {
-  const first = formatUnits6(p.payouts[0]);
+ *  preview can never disagree with the settled vector to the cent.
+ *  PHASE 2A §3.5: the 6-dec USDC lane keeps its frozen micro-USDC wording
+ *  byte-for-byte (merged goldens pin it); a non-6 token names its own unit. */
+export function splitPreviewLine(
+  p: SplitPreview,
+  opts: { decimals?: number; label?: string } = {},
+): string {
+  const dec = opts.decimals ?? 6;
+  if (dec === 6) {
+    const first = formatUnits6(p.payouts[0]);
+    if (p.exact)
+      return `each of the ${p.seats} seats is paid ${first} USDC — exact split, nothing left over`;
+    const last = formatUnits6(p.payouts[p.payouts.length - 1]);
+    const r = Number(p.remainder);
+    return (
+      `the first ${r} seat${r === 1 ? "" : "s"} ${r === 1 ? "is" : "are"} paid ` +
+      `${first} USDC and the other ${p.seats - r} are paid ${last} USDC — ` +
+      `leftover micro units go to the earliest seats`
+    );
+  }
+  const label = opts.label ?? 'WLD';
+  const at = (v: bigint) => {
+    const s = formatUnits(v, dec);
+    return s.includes('.') ? s.replace(/0+$/, '').replace(/\.$/, '') : s;
+  };
+  const first = at(p.payouts[0]);
   if (p.exact)
-    return `each of the ${p.seats} seats is paid ${first} USDC — exact split, nothing left over`;
-  const last = formatUnits6(p.payouts[p.payouts.length - 1]);
+    return `each of the ${p.seats} seats is paid ${first} ${label} — exact split, nothing left over`;
+  const last = at(p.payouts[p.payouts.length - 1]);
   const r = Number(p.remainder);
   return (
     `the first ${r} seat${r === 1 ? "" : "s"} ${r === 1 ? "is" : "are"} paid ` +
-    `${first} USDC and the other ${p.seats - r} are paid ${last} USDC — ` +
-    `leftover micro units go to the earliest seats`
+    `${first} ${label} and the other ${p.seats - r} are paid ${last} ${label} — ` +
+    `leftover base units go to the earliest seats`
   );
 }

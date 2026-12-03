@@ -10,8 +10,9 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { groupOf, short, type BillRow } from "@/components/BillsDashboard/model";
-
-const usdc = (units: number) => (units / 1_000_000).toFixed(2);
+// PHASE 2A §3.5: display via the canonical formatUnits formatter at bill.decimals
+// (fleet shares one decimal space; mixed-token sums are the deferred lane).
+import { billDecimals, fixedAmount } from "@/lib/tokenFormat";
 
 export const HomeLiveClient = ({ address }: { address: string }) => {
   const [bills, setBills] = useState<BillRow[] | null>(null);
@@ -43,7 +44,7 @@ export const HomeLiveClient = ({ address }: { address: string }) => {
     <div className="w-full rounded-xl border border-card-edge bg-neutral-900/70 p-4" data-testid="home-status">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
         {yours > 0 ? (
-          <span className="font-semibold" data-testid="home-escrow-total">${usdc(yours)} yours in escrow</span>
+          <span className="font-semibold" data-testid="home-escrow-total">${fixedAmount(yours, billDecimals(open[0]), 2, "0.00")} yours in escrow</span>
         ) : (
           <span className="font-semibold" data-testid="home-open-count">{open.length} open split{open.length === 1 ? "" : "s"}</span>
         )}

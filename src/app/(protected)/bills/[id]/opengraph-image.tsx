@@ -10,6 +10,9 @@ import { ImageResponse } from 'next/og';
 // error state (house posture, route.ts precedent).
 
 import { loadSnapshot, type Snapshot } from '@/lib/snapshot';
+// PHASE 2A §3.5: ONE canonical formatter — formatUnits at bill.decimals, no
+// hardcoded /1e6 anywhere (USDC 6 stays byte-identical, $WLD 18 now exact).
+import { billDecimals, billTokenLabel, tokenValue } from '@/lib/tokenFormat';
 
 type BillRow = Snapshot['bills'][number];
 
@@ -22,9 +25,9 @@ export const runtime = 'nodejs';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
-function fmtUsdc(units: number | null): string {
-  if (units === null || units === undefined) return '—';
-  const v = units / 1_000_000;
+function fmtAmount(units: number | null, decimals: number): string {
+  const v = tokenValue(units, decimals);
+  if (v === null) return '—';
   return Number.isInteger(v) ? `$${v}` : `$${v.toFixed(2)}`;
 }
 
@@ -54,8 +57,10 @@ export default async function OgImage({ params }: { params: Promise<{ id: string
   const title = bill ? dealTitle(bill) : 'TandaBill split';
   const totalUnits = bill ? totalUnitsOf(bill) : null;
   const seats = bill?.seat_count ?? null;
+  const dec = billDecimals(bill);
+  const sym = billTokenLabel(bill);
   const perSeat = seats && seats > 0 && totalUnits != null
-    ? fmtUsdc(Math.round(totalUnits / seats))
+    ? fmtAmount(Math.round(totalUnits / seats), dec)
     : null;
 
   return new ImageResponse(
@@ -74,7 +79,7 @@ export default async function OgImage({ params }: { params: Promise<{ id: string
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div style={{ fontSize: 52, fontWeight: 800, lineHeight: 1.15, maxWidth: '90%' }}>{title}</div>
           <div style={{ display: 'flex', gap: 32, fontSize: 34, color: MUTED }}>
-            <div style={{ color: PINK, fontWeight: 700 }}>{fmtUsdc(totalUnits)} USDC total</div>
+            <div style={{ color: PINK, fontWeight: 700 }}>{fmtAmount(totalUnits, dec)} {sym} total</div>
             {seats ? <div>{seats} seat{seats > 1 ? 's' : ''}</div> : null}
             {perSeat ? <div style={{ color: BLUE }}>{perSeat} per seat</div> : null}
           </div>

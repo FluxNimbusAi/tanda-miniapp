@@ -175,7 +175,7 @@ describe('APP-2 source scan — no shipped write site bypasses the entrypoint ga
     }
   });
 
-  it('every sendAction carries an ops array (or the batch builder) — never a clone', () => {
+  it('every sendAction carries an ops array (or the lane bundle) — never a clone', () => {
     const sites = callBlocks(TANDABILL, 'sendAction(')
       // the definition itself has no string-literal first arg — drop it
       .filter((c) => !c.startsWith('sendAction = '));
@@ -184,11 +184,17 @@ describe('APP-2 source scan — no shipped write site bypasses the entrypoint ga
       const args = argList(c);
       const target = args[1];
       // S29B-3-FIX (P1): sendAction ships Ops — a [spec] array (single leg) or
-      // fundEscrowBatch(...) (3-leg batch). Every op .to is factory/USDC/
-      // PERMIT2 by encoder construction (tab3Encoders.golden pins the bytes).
+      // the fund batch builder. PHASE 2A §3.5 law-change note: the fund batch
+      // is now built by the lane facade — `ops` (await-lane result) and
+      // laneDeposit( are sanctioned because the facade DELEGATES byte-identical
+      // factory encoders while the router lane is dark, and router bundles can
+      // only ever name router/PERMIT2/token targets (routerBundle.test pins the
+      // leg shape). Every op .to is factory/USDC/PERMIT2/router by encoder law.
       expect(
         /^\[.+\]$/.test(target) ||
           /^fundEscrowBatch\(/.test(target) ||
+          /^ops$/.test(target) ||
+          /^laneDeposit\(/.test(target) ||
           target === 'TANDA.factory',
         `sendAction ops arg: ${target}`,
       ).toBe(true);
@@ -221,13 +227,16 @@ describe('APP-2 source scan — no shipped write site bypasses the entrypoint ga
     for (const c of calls) expect(c).toContain('TANDA.factory');
   });
 
-  it('the fund lane ships the 3-leg Permit2 batch in ONE sheet (PR #236 doctrine)', () => {
-    // S29B-3-FIX (P1): legacy two-op approve chain RETIRED. doFund builds
-    // fundEscrowBatch(billAddr, amt) and ships all three legs through the
-    // same sendAction -> ConfirmPreview -> MiniKit choke point.
-    expect(TANDABILL).toMatch(
-      /sendAction\(\s*"fundEscrow",\s*fundEscrowBatch\(\s*billAddr,\s*amt\s*\)/,
-    );
+  it('the fund lane ships the Permit2 batch in ONE sheet (PR #236 doctrine)', () => {
+    // S29B-3-FIX (P1): legacy two-op approve chain RETIRED. doFund builds the
+    // batch through the PHASE 2A lane facade (factory lane = fundEscrowBatch
+    // byte-identical; router lane = §3.1 conditional bundle ending in the SC2
+    // clear leg — legs pinned by src/lib/__tests__/routerBundle.test.ts) and
+    // ships ALL legs through the same sendAction -> ConfirmPreview -> MiniKit
+    // choke point. The law this pin guards is UNCHANGED: one sheet, never a
+    // two-op chain, never a clone target.
+    expect(TANDABILL).toMatch(/laneDeposit\(\{/);
+    expect(TANDABILL).toMatch(/sendAction\(\s*"fundEscrow",\s*ops,\s*amt\s*\)/);
     expect(TANDABILL).not.toMatch(/pendingFund/);
     expect(TANDABILL).not.toMatch(/usdcApprove\(/);
   });

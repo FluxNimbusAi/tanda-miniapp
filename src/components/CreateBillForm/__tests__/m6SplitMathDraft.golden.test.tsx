@@ -174,7 +174,10 @@ describe("t_c7f2e3a5 G3 — preview === settled, cent-exact, odd split", () => {
       "utf8",
     ).replace(/\r\n/g, "\n");
     expect(text).toMatch(/const chainDenom = seatAddrs\.length;/);
-    expect(text).toMatch(/const preview = splitEvenly\(amountOk \? amount : null, chainDenom\);/);
+    // PHASE 2A §3.5 law-change note: the preview carries the picked token's
+    // decimals (tDec) — same chain denominator, same integer law, USDC bytes
+    // unchanged (tDec === 6 renders the frozen micro-USDC sentence).
+    expect(text).toMatch(/const preview = splitEvenly\(amountOk \? amount : null, chainDenom, tDec\);/);
     expect(text).not.toContain("viewShare");
   });
 });

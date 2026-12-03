@@ -15,8 +15,24 @@ import { isAddress, type Address } from 'viem';
 import { chainClient, readChainBill } from '@/lib/chainBill';
 import { CHAIN } from '@/config/chainProfile';
 import { planeEnvelope } from '@/lib/plane';
+import { PERMIT2, tokenDecimals } from '@/config/router2a';
 
 const ADDR_RE = /^0x[a-fA-F0-9]{40}$/;
+
+// ERC-20 allowance fragment for the §3.1 leg-1 pre-check (server-side so the
+// client never needs a raw RPC surface; any read failure = null = include leg 1).
+const ERC20_ALLOWANCE_ABI = [
+  {
+    type: 'function',
+    name: 'allowance',
+    stateMutability: 'view',
+    inputs: [
+      { name: 'owner', type: 'address' },
+      { name: 'spender', type: 'address' },
+    ],
+    outputs: [{ type: 'uint256' }],
+  },
+] as const;
 
 /** Latest settlement wins: ids are monotonic on V2 (settlements array push). */
 function stateOf(b: {
@@ -65,6 +81,25 @@ export async function GET(req: NextRequest) {
         .catch(() => BigInt(0)),
     ]);
     const last = chain.settlements[chain.settlements.length - 1] ?? null;
+    // PHASE 2A §3.1/§3.5: token identity + decimals ride the oracle payload
+    // (bill.decimals is the display truth: USDC 6 / $WLD 18). When an owner
+    // is supplied, also read the ERC-20 -> PERMIT2 standing allowance so the
+    // client can decide the CONDITIONAL leg 1 of the deposit bundle.
+    const owner = req.nextUrl.searchParams.get('owner') ?? '';
+    let permit2Allowance: string | null = null;
+    if (ADDR_RE.test(owner) && chain.core.token) {
+      try {
+        const a = await chainClient().readContract({
+          address: chain.core.token,
+          abi: ERC20_ALLOWANCE_ABI,
+          functionName: 'allowance',
+          args: [owner as Address, PERMIT2],
+        });
+        permit2Allowance = a.toString();
+      } catch {
+        permit2Allowance = null; // unknown -> client fails closed toward leg 1
+      }
+    }
     const initiated = last !== null && last.initiated_at > 0;
     const settled = last !== null && last.settled_at > 0;
     const expected = last ? BigInt(last.expected_mask) : BigInt(0);
@@ -85,6 +120,10 @@ export async function GET(req: NextRequest) {
       // settled_units = sum of settled settlement totals; amount_units stays
       // the raw live escrow so nothing downstream silently changes meaning.
       amount_units: chain.core.escrow_balance,
+      // PHASE 2A §3.5: formatting truth for every money line on the bill page.
+      token: chain.core.token,
+      decimals: chain.core.token ? tokenDecimals(chain.core.token) : null,
+      permit2Allowance,
       settled_units: chain.settlements
         .filter((s) => s.settled_at > 0)
         .reduce((a, s) => a + (Number(s.total_amount) || 0), 0),
