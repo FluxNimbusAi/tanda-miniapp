@@ -8,7 +8,7 @@ import Image from "next/image";
 import { Page } from "@/components/PageLayout";
 import { AuthButton } from "@/components/AuthButton";
 import { EmptyState } from "@/components/EmptyState";
-import { HomeProofBar } from "@/components/HomeLive/proofBar";
+import { ProofBarClient } from "@/components/HomeLive/proofBarClient";
 import { BottomStrip } from "@/components/BottomStrip";
 import { useMiniKit } from "@worldcoin/minikit-js/minikit-provider";
 import { useRouter } from "next/navigation";
@@ -95,7 +95,7 @@ export const ModeGate = () => {
         </Page.Header>
         <Page.Main className="flex flex-col gap-4 px-6 pt-6 justify-center">
           <EmptyState onCreate={() => router.push("/create")} />
-          <HomeProofBar />
+          <ProofBarClient />
         </Page.Main>
       </Page>
       <BottomStrip />
