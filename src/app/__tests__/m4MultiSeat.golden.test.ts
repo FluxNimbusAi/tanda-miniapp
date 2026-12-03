@@ -17,23 +17,31 @@ test("M4-1 roster: add/remove up to 5, deduped, input clears on add", () => {
 });
 test("M4-2 wire: seats array is the whole circle, not just the last chip", () => {
   assert.match(src, /circle\.map\(\(c\) => c\.address as Address\)/);
-  assert.match(src, /createBillData\(seats\[0\], seats\)/);
+  // PHASE 2A §3.5 law-change note: the create wire moved to the single-switch
+  // write-lane facade — factory lane delegates createBillData(seats[0], seats)
+  // byte-identically (createBillEncoding.test.ts pins it); router lane rides
+  // the static TandaRouter with the PICKED token.
+  assert.match(src, /laneCreateBill\(tokenInfo\.address, seats\)/);
 });
 test("M4-3 people-aware honest math: each/total, never a bare 'Total'", () => {
-  assert.match(src, /Total: \$\{perSeatUsdc\.toFixed\(2\)\} USDC/); // #211 honest-total law KEPT
+  // #211 honest-total law KEPT; PHASE 2A §3.5 law-change note: the unit is now
+  // the PICKED token label (USDC default / $WLD opt-in) — still people-aware,
+  // never a bare 'Total'.
+  assert.match(src, /Total: \$\{perSeatUsdc\.toFixed\(2\)\} \{tokenInfo\.label\}/); // #211 honest-total law KEPT
   // M6-G3 (t_c7f2e3a5) RETIREMENT: the old float "about" line —
   // `each of ${seatsView} seats is paid about ${viewShare.toFixed(2)}` — was
   // pinned here. The chip-count float could disagree with the settled vector
   // to the cent, so it is replaced by the exact chain-denominator preview.
-  // The window-truth clause survives verbatim on the new line.
-  assert.match(src, /across \$\{preview\.seats\} on-chain seats, \$\{splitPreviewLine\(preview\)\}, once everyone confirms plus a 60-second safety window/);
+  // The window-truth clause survives verbatim on the new line (PHASE 2A:
+  // rendered via the token-aware shareLine — USDC bytes unchanged).
+  assert.match(src, /across \$\{preview!\.seats\} on-chain seats, \$\{shareLine\}, once everyone confirms plus a 60-second safety window/);
   assert.ok(!src.includes("per seat")); // pinned vocabulary ban survives
 });
 test("M4-4b roster survives payee clear (glass-caught prod defect)", () => {
   // The roster div must sit AFTER the payee-conditional fragment closes.
   const chipOpen = src.indexOf('data-testid="create-payee-chip"');
   const rosterOpen = src.indexOf('data-testid="create-circle-roster"');
-  const amountLabel = src.indexOf('Amount (USDC)');
+  const amountLabel = src.indexOf('Amount ({tokenInfo.label})'); // PHASE 2A §3.5: picker label is token-dynamic
   assert.ok(chipOpen > -1 && rosterOpen > chipOpen && rosterOpen < amountLabel,
     "roster must render outside the payee block but above Amount");
   // structural law: roster guarded by circle.length only, never by payee truthiness
@@ -74,9 +82,10 @@ test("M4-7 roster line: creator + every circle member, honest seat count", () =>
   // M6-G3 RETIREMENT: the roster line counts ON-CHAIN seats (chainDenom =
   // seatAddrs.length), not the display view — honest even before the wallet lands.
   assert.match(src, /\$\{chainDenom\} seats on-chain · you fund the escrow next/);
-  // multi vs single copy branches both exist (never claims a "split" of one)
-  assert.match(src, /Splitting \$\$\{perSeatUsdc\.toFixed\(2\)\} USDC between \$\{seatsView\} people/);
-  assert.match(src, /USDC to \$\{payeeLabel\}/);
+  // multi vs single copy branches both exist (never claims a "split" of one).
+  // PHASE 2A §3.5 law-change note: the unit is the picked token label.
+  assert.match(src, /Splitting \$\$\{perSeatUsdc\.toFixed\(2\)\} \$\{tokenInfo\.label\} between \$\{seatsView\} people/);
+  assert.match(src, /\$\{tokenInfo\.label\} to \$\{payeeLabel\}/);
 });
 test("M4-8 creator-seat truth: on-chain roster is EXACTLY seatAddrs, no phantom seats", () => {
   // FastTandaBillV2.initialize seats[] = the whole circle INCLUDING the creator.
@@ -90,7 +99,9 @@ test("M4-8 creator-seat truth: on-chain roster is EXACTLY seatAddrs, no phantom 
   // multiplied. M6-G3 RETIREMENT: the derived share divides by the on-chain
   // seat array (chainDenom), never by the display count.
   assert.match(src, /const chainDenom = seatAddrs\.length;/);
-  assert.match(src, /splitEvenly\(amountOk \? amount : null, chainDenom\)/);
+  // PHASE 2A §3.5 law-change note: the preview parses at the picked token's
+  // decimals (tDec) — same chain denominator, same integer law.
+  assert.match(src, /splitEvenly\(amountOk \? amount : null, chainDenom, tDec\)/);
   // display copy uses seatsView (creator included even pre-wallet); wire math never does.
   assert.match(src, /const seatsView = circle\.length \? 1 \+ circle\.length/);
   assert.ok(!src.includes("viewShare"), "M6-G3: float chip-count share is retired");
@@ -101,7 +112,9 @@ test("M4-9 audit-call-2/5 negative laws: no early-cancel lie, no create-funds cl
   assert.ok(!src.includes("Create bill & escrow"), "createBill does NOT fund — separate tx (fundEscrow L255)");
   assert.ok(!src.includes("You can cancel"), "no generic cancel right exists pre-settlement");
   // M6-G3 RETIREMENT: same expression law, new exact-share template (preview,
-  // not float viewShare): still an expression, never raw JSX text.
-  assert.match(src, /\{preview !== null\s*\n\s*\? `The contract settles in whole micro-USDC/, "share line must render via expression, never raw JSX text");
+  // not float viewShare): still an expression, never raw JSX text. PHASE 2A
+  // §3.5 law-change note: a token branch wraps it — the USDC (6-dec) bytes
+  // still lead with `The contract settles in whole micro-USDC`.
+  assert.match(src, /\{preview !== null\s*\n\s*\? \(tDec === 6\s*\n\s*\? `The contract settles in whole micro-USDC/, "share line must render via expression, never raw JSX text");
   assert.match(src, /Connect your World App wallet — your creator seat locks in/);
 });

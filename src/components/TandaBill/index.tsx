@@ -15,6 +15,7 @@
 // P0.3 badge UI slice (t_d1c1cf68): per-seat <SeatBadge> with three visually
 // distinct states resolved purely from the exposed feed via lib/seatVerification.
 import FactoryABI from "@/abi/TandaBillFactory.json";
+import RouterABI from "@/abi/TandaRouter.json";
 import { CHAIN } from "@/config/chainProfile";
 import BillABI from "@/abi/TandaBillV2.json";
 import BillV1ABI from "@/abi/TandaBillV1.json";
@@ -46,11 +47,23 @@ import {
   type SettlementVector,
 } from "@/lib/settlementVector";
 import { TANDA } from "@/config/tanda";
+// PHASE 2A §3.1/§3.5: canonical formatter (formatUnits at bill.decimals) +
+// the write-lane facade. Router lane = static TandaRouter + conditional
+// Permit2 bundle with the SC2 clear leg; lane-dark = byte-identical factory
+// encoders the merged goldens pin (deploy stamp flips NEXT_PUBLIC_TANDA_ROUTER_480).
+import {
+  billDecimals,
+  billTokenLabel,
+  fixedAmount,
+  parseTokenAmount,
+} from "@/lib/tokenFormat";
+import { laneCreateBill, laneDeposit } from "@/lib/routerWrite";
+import { PERMIT2, TANDA_ROUTER, isRouterLane, tokensForChain } from "@/config/router2a";
 import { stageCaption, stuckMessage } from "@/lib/userOpStatus";
 import { DEAD_END_COPY, classifySendOpsError } from "@/lib/deadEnds";
 import { useUserOpStatus } from "@/lib/useUserOpStatus";
 import { narrateTxError } from "@/lib/txErrorNarrator";
-import { fundEscrowBatch, type WriteOp } from "@/lib/world/hooks";
+import { type WriteOp } from "@/lib/world/hooks";
 import { registerSeatSurface } from "@/lib/implSurface";
 import {
   billAction,
@@ -78,12 +91,10 @@ import { useEffect, useRef, useState } from "react";
 import { worldchainSepolia } from "viem/chains";
 import {
   createPublicClient,
-  encodeFunctionData,
   stringToHex,
   formatUnits,
   http,
   isAddress,
-  parseUnits,
   type Address,
   decodeFunctionData,
   type Abi,
@@ -476,7 +487,8 @@ export const TandaBill = ({
   }): IntentSummary => {
     let amount: string | undefined;
     if (i.amount !== undefined && i.amount > BigInt(0)) {
-      amount = formatUnits(i.amount, 6);
+      // PHASE 2A §3.5: the preview figures at the bill's own decimals.
+      amount = formatUnits(i.amount, billDecimals(snap));
     } else {
       try {
         const last = i.ops[i.ops.length - 1];
@@ -496,14 +508,40 @@ export const TandaBill = ({
           ) {
             const big = (inn.args as readonly unknown[])[0];
             if (typeof big === "bigint" && big > BigInt(0))
-              amount = formatUnits(big, 6);
+              amount = formatUnits(big, billDecimals(snap));
           }
         }
       } catch {
         /* best-effort decode; the verb line still describes the intent */
       }
+      if (amount === undefined) {
+        // PHASE 2A router lane: a fund intent ships as a Permit2 bundle —
+        // find the router.fundFrom leg and name its exact amount.
+        for (const o of i.ops) {
+          try {
+            const d = decodeFunctionData({
+              abi: RouterABI as unknown as Abi,
+              data: o.data as `0x${string}`,
+            });
+            if (d.functionName === "fundFrom") {
+              const big = (d.args as readonly unknown[])[2];
+              if (typeof big === "bigint" && big > BigInt(0)) {
+                amount = formatUnits(big, billDecimals(snap));
+                break;
+              }
+            }
+          } catch {
+            /* not a router verb — next leg */
+          }
+        }
+      }
     }
-    return { fn: i.label, amount, target: i.ops[i.ops.length - 1].to };
+    // PHASE 2A: for a Permit2 bundle the named contract is the ROUTER leg
+    // (the action), not the trailing clear leg's PERMIT2 singleton.
+    const actionTarget =
+      i.ops.find((o) => TANDA_ROUTER !== null && o.to === TANDA_ROUTER)?.to ??
+      i.ops[i.ops.length - 1].to;
+    return { fn: i.label, amount, target: actionTarget };
   };
   const onConfirmSign = () => {
     if (!intent) return;
@@ -730,21 +768,27 @@ export const TandaBill = ({
       setStatus((err as Error).message.slice(0, 160));
       return;
     }
+    // PHASE 2A §3.5: the create write rides the single-switch lane facade.
+    // Factory lane (today): the USDC-only singleton, same bytes as before.
+    // Router lane (after the deploy stamp): TandaRouter.createBill(token, seats)
+    // on the static entrypoint. The chain env (NEXT_PUBLIC_TANDA_CHAIN_ID) and
+    // the router stamp flip together — W9 cutover law.
+    const built = laneCreateBill(
+      tokensForChain(TANDA.chainId)[0].address,
+      seatsList,
+    );
+    if (!built.ops) {
+      setState("idle");
+      setStatus(built.error);
+      return;
+    }
     try {
       const result = await MiniKit.sendTransaction({
         chainId: TANDA.chainId,
-        transactions: [
-          {
-            to: TANDA.factory,
-            data: encodeFunctionData({
-              abi: FactoryABI,
-              functionName: "createBill",
-              // W6-V2 canonical token = USDC on this chain; seats = initial roster
-              // (factory passes it into initialize atomically — child onlyOwner trap).
-              args: [TANDA.usdcSepolia as Address, seatsList],
-            }),
-          },
-        ],
+        transactions: built.ops.map((o) => ({
+          to: o.to as Address,
+          data: o.data as `0x${string}`,
+        })),
       });
       if (!result.data?.userOpHash) throw new Error("No userOpHash returned");
       // No `bill` yet BY DESIGN: the createBill address ARRIVES via the
@@ -767,10 +811,12 @@ export const TandaBill = ({
     try {
       const p = await refresh(billInput as Address);
       setBillAddr(billInput as Address);
-      const esc = Number(p.escrow) / 1_000_000;
+      // PHASE 2A §3.5: escrow line formats at the bill's own decimals —
+      // probeBill already names the token, no more blind /1e6 (WLD 18).
+      const pDec = billDecimals({ token: p.token });
       setStatus(
         `Bill is live on World Chain — ${Number(p.seatCount)} seat${Number(p.seatCount) === 1 ? "" : "s"} · ` +
-          `${Number.isFinite(esc) ? esc.toFixed(2) : "—"} USDC in escrow · ` +
+          `${fixedAmount(p.escrow, pDec, 2, "—")} ${billTokenLabel({ token: p.token })} in escrow · ` +
           `confirmations close ${Math.round(Number(p.window) / 3600)}h after the last one.`,
       );
       setRawDebug(
@@ -816,7 +862,7 @@ export const TandaBill = ({
     snap.era !== "unknown" &&
     snap.era !== "legacy" &&
     snap.escrow > BigInt(0)
-      ? formatUnits(snap.escrow, 6)
+      ? formatUnits(snap.escrow, billDecimals(snap))
           .replace(/(\.\d*?)0+$/, "$1")
           .replace(/\.$/, "")
       : undefined;
@@ -895,14 +941,11 @@ export const TandaBill = ({
     myWallet !== undefined &&
     snap.owner.toLowerCase() === myWallet.toLowerCase();
   const parseAmt = (s: string): bigint | null => {
-    try {
-      // Canonical token is 6-decimal USDC on this chain (frozen; no dynamic
-      // decimals probe on the write path — amount intent is owner-typed).
-      const v = parseUnits(s.trim(), 6);
-      return v > BigInt(0) ? v : null;
-    } catch {
-      return null;
-    }
+    // PHASE 2A §3.5: parse at the BILL's decimals — bill.decimals is the
+    // truth (USDC 6 / $WLD 18 on the dual-token rail). The retired comment
+    // "canonical token is 6-decimal USDC (frozen)" died with the picker.
+    const v = parseTokenAmount(s, billDecimals(snap));
+    return v !== null && v > BigInt(0) ? v : null;
   };
   const doAddExpense = () => {
     if (!billAddr) return;
@@ -918,13 +961,56 @@ export const TandaBill = ({
     if (!billAddr) return;
     const amt = parseAmt(fundAmt);
     if (amt === null) {
-      setStatus("fund: positive USDC amount required");
+      setStatus("fund: positive amount required");
       return;
     }
-    // S29B-3-FIX (P1, PR #236 doctrine): legacy two-op chain RETIRED —
-    // USDC.approve(permit2) -> permit2.approve(USDC, bill, amt) ->
-    // factory.callBill(fundEscrowFromPermit2(amt)) ships as ONE userOp.
-    void sendAction("fundEscrow", fundEscrowBatch(billAddr, amt), amt);
+    void (async () => {
+      let ops: WriteOp[];
+      try {
+        // PHASE 2A §3.1: the router lane ships the CONDITIONAL Permit2
+        // bundle in ONE userOp: [token.approve(PERMIT2) iff virgin] ->
+        // [permit2 arm, ttl<=300] -> [router.fundFrom] -> [SC2 clear leg].
+        // The pre-check reads ERC-20 allowance(wallet -> PERMIT2) on-chain;
+        // an unreadable allowance fails closed toward including leg 1.
+        // Factory lane (lane dark until the stamp) keeps shipping the
+        // byte-identical fundEscrowBatch — PR #236 doctrine intact.
+        const billToken =
+          snap && snap.token !== ZERO ? snap.token : (TANDA.usdcSepolia as Address);
+        let permit2Allowance: bigint | null = null;
+        if (isRouterLane() && myWallet) {
+          permit2Allowance = await publicClient
+            .readContract({
+              address: billToken,
+              abi: [
+                {
+                  type: "function",
+                  name: "allowance",
+                  stateMutability: "view",
+                  inputs: [
+                    { name: "owner", type: "address" },
+                    { name: "spender", type: "address" },
+                  ],
+                  outputs: [{ type: "uint256" }],
+                },
+              ],
+              functionName: "allowance",
+              args: [myWallet as Address, PERMIT2],
+            })
+            .catch(() => null);
+        }
+        ops = laneDeposit({
+          bill: billAddr,
+          token: billToken,
+          amount: amt,
+          permit2Allowance,
+          nowSec: Math.floor(Date.now() / 1000),
+        }).ops;
+      } catch (e) {
+        setStatus(`fund: ${(e as Error).message.slice(0, 160)}`);
+        return;
+      }
+      sendAction("fundEscrow", ops, amt);
+    })();
   };
   const doInitiate = () => {
     if (!billAddr) return;

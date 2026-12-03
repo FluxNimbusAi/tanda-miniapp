@@ -17,7 +17,15 @@
 import Link from "next/link";
 import { CHAIN } from "@/config/chainProfile";
 import { feedView, newestFirst } from "@/lib/feedSelector";
-import { formatUnits6 } from "@/lib/settlementVector";
+// PHASE 2A §3.5: the retired formatUnits6 delegate is replaced by the single
+// canonical formatter (formatUnits at bill.decimals) — settlementVector keeps
+// formatUnits6 for its own pinned micro-USDC vector lane only.
+import {
+  DEFAULT_DECIMALS,
+  billDecimals,
+  billTokenLabel,
+  tokenAmount,
+} from "@/lib/tokenFormat";
 import { CONFIG } from "@/lib/config";
 import { useCallback, useEffect, useState } from "react";
 import { loadSnapshot } from "@/lib/snapshot";
@@ -83,16 +91,15 @@ const writeSnapshot = (body: LiveStatus): number => {
 // UX-CRAFT (t_7exp0001) + L1b LAW (M1): the FIFO window sorts by the shared
 // chronological key BEFORE slicing. Single selector module feeds rows AND the
 // census — one source, so the screen cannot argue with itself. @/lib/feedSelector.
-const fmtUSDC = (units: unknown): string => {
-  const n = Number(units);
-// QUALITY WAVE 1 (I4): was (n/1e6).toFixed(6) => "12.500000 USDC" false
-    // precision, diverging from SettlementVector's canonical formatUnits6.
-    // Same law, one implementation: delegate, then trim decorative zeros for
-    // display only (chain value untouched).
-    if (!Number.isFinite(n)) return "—";
-    const raw = formatUnits6(BigInt(Math.round(n)));
-    const trimmed = raw.includes(".") ? raw.replace(/0+$/, "").replace(/\.$/, "") : raw; // 12.500000 -> 12.5 ; 100.000000 -> 100 ; 100 -> 100 (no-dot path never trims)
-    return `${trimmed} USDC`;
+// PHASE 2A §3.5 + QUALITY WAVE 1 (I4): VERIFIED FIXED — no /1e6 float remains.
+// The decorative-zero bug died by delegating to the canonical formatter, now
+// generalized: formatUnits(units, bill.decimals) with the dot-guard trim, so a
+// 18-dec $WLD row prints exact and "100" never trims to "1".
+const fmtUSDC = (units: unknown, decimals = DEFAULT_DECIMALS, symbol = "USDC"): string => {
+  const raw = tokenAmount(units, decimals);
+  if (raw === null) return "—";
+  const trimmed = raw.includes(".") ? raw.replace(/0+$/, "").replace(/\.$/, "") : raw; // 12.500000 -> 12.5 ; 100.000000 -> 100 ; 100 -> 100 (no-dot path never trims)
+  return `${trimmed} ${symbol}`;
 };
 const short = (v: unknown): string => {
   const s = String(v ?? "");
@@ -237,6 +244,12 @@ export const LiveExplorer = () => {
   // L1b single-selector: rows and the census below come from the SAME
   // feedView() result — total is the full sorted length, shown is the window.
   const settlementView = feedView(feed?.settlements);
+  // PHASE 2A §3.5: the feed's own core.token (chain rung payload) sets the
+  // bill decimals + label for every amount rendered from this feed.
+  const feedBill = (feed as { core?: { token?: string | null } } | null)?.core ?? null;
+  const feedDec = billDecimals(feedBill);
+  const feedSym = billTokenLabel(feedBill);
+  const money = (u: unknown) => fmtUSDC(u, feedDec, feedSym);
   const eventView = feedView(feed?.events);
   const rows = settlementView.shown;
   const events = eventView.shown;
@@ -415,13 +428,13 @@ export const LiveExplorer = () => {
                 </span>
               </div>
               <p className="tabular-nums">
-                Total escrowed: {fmtUSDC(r.total_amount)}
+                Total escrowed: {money(r.total_amount)}
               </p>
               {r.tx_hash ? <p className="font-mono">Execute tx: <a href={`${CONFIG.chains.explorerTxBase}${String(r.tx_hash)}`} target="_blank" rel="noreferrer" className="inline-flex min-h-[44px] items-center gap-1 !underline decoration-sky-500/50 underline-offset-2 text-sky-500 hover:underline">{short(r.tx_hash)}</a></p> : null}
               {r.claimed_count !== undefined && (
                 <p className="tabular-nums">
                   Claimed: {String(r.claimed_count)} seat(s) ·{" "}
-                  {fmtUSDC(r.claimed_amount)}
+                  {money(r.claimed_amount)}
                 </p>
               )}
             </article>
@@ -440,7 +453,7 @@ export const LiveExplorer = () => {
                 <span className="tabular-nums opacity-70">
                   block {String(ev.block)}
                   {ev.seat_id != null ? ` · seat ${String(ev.seat_id)}` : ""}
-                  {ev.amount != null ? ` · ${fmtUSDC(ev.amount)}` : ""} · tx{" "}
+                  {ev.amount != null ? ` · ${money(ev.amount)}` : ""} · tx{" "}
                   {short(ev.tx_hash)}
                 </span>
               </li>
@@ -477,7 +490,7 @@ export const LiveExplorer = () => {
                 <li key={row.bill_id} data-bill-row className="rounded-xl border border-[var(--color-surface-2)] bg-[var(--color-surface-2)]/40">
                   <Link href={`/bills/${row.bill_id}`} className="flex min-h-[44px] flex-wrap items-center gap-2 px-3 py-2">
                     <span data-bill-amount className="text-sm font-semibold text-neutral-100">
-                      {settled > 0 ? fmtUSDC(settled) : "Awaiting settlement"}
+                      {settled > 0 ? money(settled) : "Awaiting settlement"}
                     </span>
                     <span data-status-pill className={`rounded-full px-2 py-0.5 text-xs font-semibold ${row.status === "executed" ? "bg-[var(--color-emerald-500)]/15 text-[var(--color-emerald-500)]" : "bg-[var(--color-sky-500)]/15 text-[var(--color-sky-500)]"}`}>{row.status}</span>
                     {seedAgeTag && (
@@ -489,7 +502,7 @@ export const LiveExplorer = () => {
                     <ol className="grid gap-1 border-t border-[var(--color-surface-2)] px-3 py-2">
                       {kids.slice(0, 3).map((k) => (
                         <li key={k.tx_hash} data-settlement-row className="flex min-h-[44px] flex-wrap items-center gap-2 tabular-nums">
-                          <span className="font-semibold">{fmtUSDC(k.amount_units)} settled</span>
+                          <span className="font-semibold">{money(k.amount_units)} settled</span>
                           <a href={CONFIG.chains.explorerTxBase + k.tx_hash} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-mono !underline decoration-sky-500/50 underline-offset-2">{short(k.tx_hash)} on Worldscan →</a>
                         </li>
                       ))}

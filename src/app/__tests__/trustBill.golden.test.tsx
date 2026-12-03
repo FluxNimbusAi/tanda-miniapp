@@ -32,7 +32,12 @@ describe("trust: bill page receipts [t_5ee70001]", () => {
     expect(steps.find((s) => s.key === "executed")?.detail).toBe("block 37785999");
   });
   it("drained bill headlines its settled total, not 0.00", () => {
-    expect(screen).toMatch(/USDC settled — paid out in full/);
+    // PHASE 2A §3.5 law-change note: the headline token label is dynamic
+    // ({sym}: USDC/$WLD) and the math runs through the canonical formatter at
+    // bill.decimals — the pinned spirit is UNCHANGED: a drained bill still
+    // headlines its settled total, never 0.00.
+    expect(screen).toMatch(/settled — paid out in full/);
+    expect(screen).toMatch(/fixedAmount\(status\.settled_units/);
     expect(screen).toMatch(/settled_units/);
   });
   it("blocked or logged-out-money actions render slate, never the rose invitation", () => {

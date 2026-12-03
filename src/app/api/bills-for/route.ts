@@ -43,6 +43,8 @@ type Row = {
   settled_at: number | null;
   fully_confirmed_at: number | null;
   refunded: number;
+  // PHASE 2A §3.5: bill token identity joins from bill_index (USDC 6 / $WLD 18).
+  token?: string | null;
 };
 
 function statusOf(r: Row): string {
@@ -120,6 +122,7 @@ export async function GET(req: NextRequest) {
       status: string;
       amount_units: string | number | null;
       tx_hash: string | null;
+      token?: string | null;
     }> = [];
     const seen = new Set<string>();
     try {
@@ -128,7 +131,9 @@ export async function GET(req: NextRequest) {
       const rows = db
         .prepare(
           `SELECT s.bill_id, s.total_amount AS amount_units, s.tx_hash,
-                  s.settled_at, s.fully_confirmed_at, s.refunded
+                  s.settled_at, s.fully_confirmed_at, s.refunded,
+                  (SELECT b.token FROM bill_index b
+                    WHERE lower(b.bill_address) = lower(s.bill_id) LIMIT 1) AS token
            FROM settlements s
            WHERE EXISTS (
              SELECT 1 FROM seat_grants g
@@ -146,6 +151,7 @@ export async function GET(req: NextRequest) {
           status: statusOf(r),
           amount_units: r.amount_units,
           tx_hash: r.tx_hash,
+          token: r.token ?? null,
         });
       }
     } catch {

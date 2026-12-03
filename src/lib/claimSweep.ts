@@ -15,7 +15,7 @@
 //
 // ES2017 target discipline (tsconfig): BigInt(x) calls, never 1n literals.
 import { billAction, type ActionSpec } from './billActions';
-import type { Address } from 'viem';
+import { formatUnits, type Address } from 'viem';
 
 /** One claimable (bill, settlement) pair for the current wallet. */
 export type ClaimRow = {
@@ -112,13 +112,12 @@ export function selectedRows(
   return rows.filter((r) => sel.has(billKey(r.bill))).sort(compareRows);
 }
 
-/** Raw 6-decimal USDC units -> human figure string. Pure bigint, no float. */
-export function formatUSDC(units: bigint): string {
-  const neg = units < BigInt(0);
-  const abs = neg ? -units : units;
-  const whole = abs / BigInt(1000000);
-  const frac = (abs % BigInt(1000000)).toString().padStart(6, '0').replace(/0+$/, '');
-  return `${neg ? '-' : ''}${whole}${frac ? `.${frac}` : ''}`;
+/** Base-unit amount -> human figure string, pure BigInt (no float), trailing
+ *  zeros trimmed by the dot-guard law. PHASE 2A §3.5: decimals default 6
+ *  (USDC micro), the dual-token rail passes the bill's own decimals. */
+export function formatUSDC(units: bigint, decimals = 6): string {
+  const s = formatUnits(units, decimals);
+  return s.includes('.') ? s.replace(/0+$/, '').replace(/\.$/, '') : s;
 }
 
 /**

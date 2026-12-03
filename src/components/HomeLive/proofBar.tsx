@@ -6,20 +6,26 @@ import Link from "next/link";
 import { loadSnapshot } from "@/lib/snapshot";
 import { settlementRows } from "@/lib/snapshot-view";
 import { newestFirst } from "@/lib/feedSelector";
-
-const usdc = (units: number) => (units / 1_000_000).toFixed(2);
+// PHASE 2A §3.5: canonical formatter — formatUnits(amt, bill.decimals), no /1e6.
+import { billDecimals, billTokenLabel, fixedAmount } from "@/lib/tokenFormat";
 
 export const HomeProofBar = async () => {
   const snap = await loadSnapshot().catch(() => null);
   if (!snap) return null;
   const settled = newestFirst(settlementRows(snap));
-  const top = settled[0] as { total_amount?: number; amount_units?: number } | undefined;
+  const top = settled[0] as { total_amount?: number; amount_units?: number; bill_id?: string } | undefined;
   const amt = top?.total_amount ?? top?.amount_units;
   if (top && amt) {
+    // Token identity rides the parent bill row of the snapshot lane.
+    const bill = top.bill_id
+      ? snap.bills.find((b) => b.bill_address.toLowerCase() === String(top.bill_id).toLowerCase()) ?? null
+      : null;
+    const dec = billDecimals(bill);
+    const sym = billTokenLabel(bill);
     return (
       <Link href="/proofs" data-testid="home-proof-bar"
         className="flex w-full min-h-[44px] items-center justify-between rounded-xl border border-emerald-500/60 bg-emerald-500/5 px-4 text-sm text-emerald-400/90 active:bg-emerald-500/10">
-        <span className="font-medium">Latest settled · ${usdc(amt)} USDC · Paid out ✓</span>
+        <span className="font-medium">Latest settled · ${fixedAmount(amt, dec, 2, "0.00")} {sym} · Paid out ✓</span>
         <span aria-hidden>→</span>
       </Link>
     );
