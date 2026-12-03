@@ -2,8 +2,8 @@
 
 // ENGINE-81a (t_7399f9ce): wallet-connect panel — connect, wrong-network
 // guard, read-only address/balance. NO signing legs (Flux ruling: write path
-// first proves on testnet; golden pins the no-sign posture). viem publicClient
-// reads come straight from World Chain Test 4801 — the Direct-Truth posture
+// first proves on the pre-launch chain; golden pins the no-sign posture). viem
+// publicClient reads come straight from the profile RPC (CHAIN.rpcUrl) — Direct-Truth posture
 // of chainBill.ts applied to the connected account.
 import { MiniKit } from "@worldcoin/minikit-js";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -118,7 +118,7 @@ export function WalletConnect(props: { connected?: boolean }) {
   if (effectivePhase === "idle" || effectivePhase === "error") {
     const inWorldApp = typeof window !== "undefined" && ((window as { WorldApp?: unknown }).WorldApp != null || (() => { try { return MiniKit.isInstalled(); } catch { return false; } })());
     return (
-      <section data-testid="wallet-connect" className="overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-900 p-4">
+      <section data-testid="wallet-connect" className="overflow-hidden rounded-2xl border border-card-edge bg-neutral-900 p-4">
         <div className="flex min-w-0 items-center justify-between overflow-hidden">
           <span className="text-sm font-medium text-neutral-200">Connect wallet</span>
           <span data-testid="wallet-chain-chip" className="rounded-full border border-neutral-700 px-2 py-0.5 text-xs text-neutral-400">
@@ -173,14 +173,14 @@ export function WalletConnect(props: { connected?: boolean }) {
 
   if (phase === "connecting") {
     return (
-      <section data-testid="wallet-connect" role="status" aria-live="polite" className="rounded-2xl border border-neutral-800 bg-neutral-900 p-4 text-sm text-neutral-300">
+      <section data-testid="wallet-connect" role="status" aria-live="polite" className="rounded-2xl border border-card-edge bg-neutral-900 p-4 text-sm text-neutral-300">
         Connecting… approve the request in your wallet.
       </section>
     );
   }
 
   return (
-    <section data-testid="wallet-connect" className="overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-900 p-4">
+    <section data-testid="wallet-connect" className="overflow-hidden rounded-2xl border border-card-edge bg-neutral-900 p-4">
       <div className="flex min-w-0 items-center justify-between overflow-hidden">
         <span data-testid="wallet-address" className="font-mono text-sm text-neutral-100">{address ? shortAddress(address) : "—"}</span>
         <button type="button" data-testid="wallet-disconnect" onClick={disconnect} className="text-xs text-neutral-500 underline underline-offset-2">
