@@ -37,7 +37,13 @@ test("M4-3 people-aware honest math: each/total, never a bare 'Total'", () => {
   // P2A-DEVICE-4 (owner phone catch 12-15) — LAW CHANGE: the window phrase is
   // derived from config/holdConstants (SETTLEMENT_WINDOW mirror), no longer a
   // typed literal in the form source. Same sentence truth, single source.
-  assert.match(src, /across \$\{preview!\.seats\} on-chain seats, \$\{shareLine\}, once everyone confirms plus a \$\{SAFETY_WINDOW_COPY\}/);
+  // #241 STAMP FIX (Owner GURU STEP 4 ruling + Flux tightening 2026-12-03) —
+  // LAW CHANGE AGAIN: the derivation became CHAIN-AWARE (safetyWindowCopyFor
+  // keyed on the numeric connected chainId: 480 -> "1-hour safety window" per
+  // deployed TandaBillV2; rehearsal twin -> "60-second"). The old pin on the
+  // global SAFETY_WINDOW_COPY re-locked the Fast-for-480 bug this slice
+  // removes, so it moves to the chain-aware local + its wiring below.
+  assert.match(src, /across \$\{preview!\.seats\} on-chain seats, \$\{shareLine\}, once everyone confirms plus a \$\{safetyWindow\}/);
   assert.ok(!src.includes("per seat")); // pinned vocabulary ban survives
 });
 test("M4-4b roster survives payee clear (glass-caught prod defect)", () => {
@@ -67,12 +73,22 @@ test("M4-6 escrow receipt: plain English, above submit, contract-truth copy", ()
   assert.match(src, /payouts unlock only after/);
   // P2A-DEVICE-4 — LAW CHANGE: window/hold wording derives from the
   // contract-mirror constants (config/holdConstants), never literals.
-  assert.match(src, /every seat confirms and a \{SAFETY_WINDOW_COPY\} passes/);
+  // #241 STAMP FIX (Flux tightening 2026-12-03): the wording now resolves by
+  // the NUMERIC connected chainId — pins move from the old global copies to
+  // the chain-aware locals, and the wiring itself is pinned so a regression
+  // to the unconditional Fast mirror (wrong 1h/72h story on 480) fails here.
+  assert.match(src, /every seat confirms and a \{safetyWindow\} passes/);
   assert.match(src, /the escrow refunds back to/);
-  assert.match(src, /you \{REFUND_AFTER_COPY\}/);
+  assert.match(src, /you \{refundAfter\}/);
+  assert.match(src, /const safetyWindow = safetyWindowCopyFor\(CHAIN\.chainId\);/);
+  assert.match(src, /const refundAfter = refundAfterCopyFor\(CHAIN\.chainId\);/);
   assert.match(src, /The contract enforces this, not a person/);
   // no hardcoded hold durations may reappear in the form copy (single source).
   assert.ok(!src.includes("60-second") && !src.includes("2 minutes"), "duration literals are banned in CreateBillForm");
+  // #241: the /create lane must consume the chain-aware helpers, never the
+  // deprecated global Fast copies (that import is how the bug shipped).
+  assert.ok(!src.includes("SAFETY_WINDOW_COPY") && !src.includes("REFUND_AFTER_COPY"),
+    "global Fast copy symbols are retired from the create render path");
   assert.match(src, /from '@\/config\/holdConstants'/);
   // initiateSettlement(): base + (idx < remainder) wei — micro-rounding to earliest seats.
   assert.match(src, /whole micro-USDC/);

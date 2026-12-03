@@ -33,7 +33,7 @@ import { billInvitePath, buildBillInviteUrl } from '@/lib/inviteLink';
 import { splitEvenly, splitPreviewLine } from '@/lib/splitMath';
 // P2A-DEVICE-4: hold/window copy derives from the contract-mirror constants
 // (config/holdConstants), never from a hand-written duration literal.
-import { REFUND_AFTER_COPY, SAFETY_WINDOW_COPY } from '@/config/holdConstants';
+import { refundAfterCopyFor, safetyWindowCopyFor } from '@/config/holdConstants';
 import { PORTAL_APP_ID } from '@/lib/portalAnchors';
 import { deadEndLine } from '@/lib/deadEnds';
 import { InviteCirclePicker } from '@/components/InviteCirclePicker';
@@ -71,6 +71,12 @@ export function CreateBillForm() {
   const tokenInfo = availableTokens.find((t) => t.symbol === tokenSym) ?? availableTokens[0];
   const tDec = tokenInfo.decimals;
   const wldAvailable = availableTokens.some((t) => t.symbol === 'WLD');
+  // #241 CHAIN-AWARE STAMP (Flux tightening 12-03): the hold/refund wording
+  // resolves by the NUMERIC connected chainId carried in state — 480 renders
+  // the TandaBillV2 truth ("1-hour safety window", "after 72 hours"), the
+  // rehearsal twin keeps 60 s / 120 s. Never a hand-written duration literal.
+  const safetyWindow = safetyWindowCopyFor(CHAIN.chainId);
+  const refundAfter = refundAfterCopyFor(CHAIN.chainId);
   const [walletUnreachable, setWalletUnreachable] = useState(false);
   // M6-REPEAT-GROUP-SPLIT-AGAIN (t_d803f4b6) G4: a `?draft=` hand-off from a
   // settled receipt pre-fills THIS form only — amount + circle state, never a
@@ -325,7 +331,7 @@ export function CreateBillForm() {
           hold duration is derived from the contract constant, never typed in. */}
       <p data-testid="create-explainer" className="text-sm text-neutral-400">
         The contract holds the escrow — a settlement nobody confirms refunds
-        you in full {REFUND_AFTER_COPY}.
+        you in full {refundAfter}.
       </p>
       {/* G4/G8 (t_d803f4b6): the draft banner is DRAFT-only truth + the circle
           privacy line, in plain English, on every prefilled open. */}
@@ -478,7 +484,7 @@ export function CreateBillForm() {
         {perSeatUsdc !== null && (
             <p data-testid="create-escrow-preview" className="rounded-xl border border-neutral-800 bg-neutral-900 px-3 py-2 text-xs text-neutral-300">
               <span data-testid="create-total-line">Total: ${perSeatUsdc.toFixed(2)} {tokenInfo.label}</span>
-              {circle.length > 0 && shareLine !== null ? ` — you fund it next; across ${preview!.seats} on-chain seats, ${shareLine}, once everyone confirms plus a ${SAFETY_WINDOW_COPY}.` : ' — held by the contract until everyone confirms.'}
+              {circle.length > 0 && shareLine !== null ? ` — you fund it next; across ${preview!.seats} on-chain seats, ${shareLine}, once everyone confirms plus a ${safetyWindow}.` : ' — held by the contract until everyone confirms.'}
             </p>
           )}
       </label>
@@ -529,9 +535,9 @@ export function CreateBillForm() {
           </p>
           <p>
             The TandaBill contract holds the escrow — payouts unlock only after
-            every seat confirms and a {SAFETY_WINDOW_COPY} passes. If a started
+            every seat confirms and a {safetyWindow} passes. If a started
             settlement never gets full confirmation, the escrow refunds back to
-            you {REFUND_AFTER_COPY}. The contract enforces this, not a person.
+            you {refundAfter}. The contract enforces this, not a person.
           </p>
           <p data-testid="create-receipt-share">
             {preview !== null
