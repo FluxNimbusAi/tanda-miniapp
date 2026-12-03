@@ -18,6 +18,7 @@ export const dynamic = 'force-dynamic';
 import { keccak256, toBytes } from 'viem';
 import { NextResponse } from 'next/server';
 import { CHAIN } from '@/config/chainProfile';
+import { planeEnvelope, planeDegraded } from '@/lib/plane';
 
 const INDEXER = (process.env.BILL_INDEX_URL ?? 'http://127.0.0.1:8096').replace(
   /\/+$/,
@@ -41,7 +42,10 @@ const CHAIN_FACTORY = '0x010872d47bd7bb001037577a15d090556bfd24c3';
 const BILL_CREATED_TOPIC = keccak256(toBytes('BillCreated(address,address,address,uint256)'));
 const CHAIN_WINDOW_BLOCKS = BigInt(10000); // ~3.5d at 30s blocks — inside public-RPC getLogs caps (string ctor: no bigint literals, ENGINE-97)
 
-async function chainResponse(deadNote: Record<string, unknown>): Promise<Response | null> {
+// PHASE 1C INVERSION (thread 52402): the direct chain read is the PRIMARY
+// live authority; the :8096 indexer is demoted to a warm enrichment/fallback,
+// never the Mainnet oracle. chainProbe returns {tip, count} or null.
+async function chainProbe(): Promise<{ tip: number; count: number | undefined } | null> {
   try {
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), 6000);
@@ -70,19 +74,8 @@ async function chainResponse(deadNote: Record<string, unknown>): Promise<Respons
     ]);
     clearTimeout(timer);
     const count = Array.isArray(logsRes) ? logsRes.length : undefined;
-    return NextResponse.json(
-      {
-        indexed: true,
-        source: 'chain' as const,
-        chain_id: CHAIN.chainId,
-        bills_indexed: count,
-        as_of: Math.floor(Date.now() / 1000),
-        note: 'indexer unreachable; direct public-RPC chain read (last ~10k blocks)',
-      },
-      { status: 200 },
-    );
+    return { tip: Number(tip), count };
   } catch {
-    void deadNote;
     return null;
   }
 }
@@ -95,6 +88,12 @@ function cachedResponse(good: { body: Record<string, unknown>; asOf: number }) {
       source: 'cache' as const,
       stale: true,
       as_of: good.asOf,
+      ...planeEnvelope({
+        chainId: CHAIN.chainId,
+        blockNumber:
+          typeof good.body.as_of_block === 'number' ? good.body.as_of_block : null,
+        atSec: good.asOf,
+      }),
       note: 'indexer unreachable; showing last-known-good',
     },
     { status: 200 },
@@ -103,33 +102,64 @@ function cachedResponse(good: { body: Record<string, unknown>; asOf: number }) {
 
 export async function GET() {
   const nowSec = Math.floor(Date.now() / 1000);
+  // PRIMARY rung: direct chain read, envelope-stamped. The PC indexer only
+  // enriches (attached as indexer_live) — its absence changes nothing.
+  const chain = await chainProbe();
+  if (chain !== null) {
+    const base = {
+      indexed: true,
+      source: 'chain' as const,
+      ...planeEnvelope({ chainId: CHAIN.chainId, blockNumber: chain.tip, atSec: nowSec }),
+      chain_id: CHAIN.chainId,
+      bills_indexed: chain.count,
+      as_of: nowSec,
+      note: 'direct public-RPC chain read (last ~10k blocks)',
+    };
+    try {
+      const res = await fetch(`${INDEXER}/health`, { cache: 'no-store' });
+      if (res.ok) {
+        const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+        if (body && body.status === 'ok') {
+          lkg = { body, asOf: nowSec };
+          return NextResponse.json(
+            { ...base, indexer_live: body },
+            { status: 200 },
+          );
+        }
+      }
+    } catch {
+      /* loopback-only in production — the expected shape */
+    }
+    return NextResponse.json(base, { status: 200 });
+  }
+  // Chain plane degraded -> warm fallbacks, each honestly envelope-stamped
+  // with blockNumber:null (the fail-closed signal).
   try {
     const res = await fetch(`${INDEXER}/health`, { cache: 'no-store' });
     if (!res.ok) {
-      const dead = { indexed: false, note: `indexer http ${res.status}` };
       if (lkg) return cachedResponse(lkg);
-      const chain = await chainResponse(dead);
-      return chain ?? NextResponse.json(dead, { status: 200 });
+      return NextResponse.json(
+        { indexed: false, ...planeDegraded(CHAIN.chainId), note: `indexer http ${res.status}; chain plane unreachable` },
+        { status: 200 },
+      );
     }
     const body = (await res.json()) as Record<string, unknown>;
     const indexed = body.status === 'ok';
     if (indexed) {
       lkg = { body, asOf: nowSec };
       return NextResponse.json(
-        { ...body, indexed: true, source: 'live' as const, as_of: nowSec },
+        { ...body, indexed: true, source: 'live' as const, as_of: nowSec, ...planeDegraded(CHAIN.chainId), note: 'chain plane unreachable; :8096 warm fallback' },
         { status: 200 },
       );
     }
-    // Reachable but degraded: the indexer IS answering, so its state is the
-    // truth — passthrough, no cache replay (see header contract note).
-    return NextResponse.json({ ...body, indexed: false }, { status: 200 });
+    return NextResponse.json({ ...body, indexed: false, ...planeDegraded(CHAIN.chainId) }, { status: 200 });
   } catch (e) {
     const dead = {
       indexed: false,
-      note: 'indexer unavailable: ' + (e as Error).message.slice(0, 80),
+      ...planeDegraded(CHAIN.chainId),
+      note: 'both planes unavailable: ' + (e as Error).message.slice(0, 80),
     };
     if (lkg) return cachedResponse(lkg);
-    const chain = await chainResponse(dead);
-    return chain ?? NextResponse.json(dead, { status: 200 });
+    return NextResponse.json(dead, { status: 200 });
   }
 }

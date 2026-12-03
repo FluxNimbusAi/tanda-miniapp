@@ -39,6 +39,6 @@ describe("trust: bill page receipts [t_5ee70001]", () => {
     // [t_9c0a71ee] pin follows the W3 source shape: locked === signedOut && money.
     // Spirit unchanged: a button that cannot honestly be tapped never glows rose.
     expect(screen).toMatch(/blocked \|\| locked\s*\n?\s*\?\s*'bg-neutral-800/);
-    expect(screen).toMatch(/data-cta=\{blocked \|\| locked \? undefined : true\}/);
+    expect(screen).toMatch(/data-cta=\{blocked \|\| locked \|\| degraded \? undefined : true\}/);
   });
 });

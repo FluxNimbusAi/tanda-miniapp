@@ -17,10 +17,10 @@ describe("logged-out stranger: affordance truth [t_9c0a71ee]", () => {
   it("locking needs an EXPLICIT unauthenticated session (unknown stays optimistic)", () => {
     expect(screen).toMatch(/session\.status === 'unauthenticated' && !myWallet/);
     expect(screen).toMatch(/signedOut && !!a\.money/);
-    expect(screen).toMatch(/disabled=\{pending !== null \|\| dead \|\| blocked \|\| intent !== null \|\| locked\}/);
+    expect(screen).toMatch(/disabled=\{pending !== null \|\| dead \|\| blocked \|\| intent !== null \|\| locked \|\| degraded\}/);
   });
   it("locked buttons drop data-cta so the neon-pink law [c10] cannot light them", () => {
-    expect(screen).toMatch(/data-cta=\{blocked \|\| locked \? undefined : true\}/);
+    expect(screen).toMatch(/data-cta=\{blocked \|\| locked \|\| degraded \? undefined : true\}/);
   });
   it("the locked hint names reality: nothing sent, nothing chargeable", () => {
     expect(screen).toMatch(/nothing was sent, nothing can be charged/i);

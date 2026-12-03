@@ -33,6 +33,8 @@ import { useUserOpStatus } from '@/lib/useUserOpStatus';
 import { stageCaption, stuckMessage } from '@/lib/userOpStatus';
 import { narrateTxError } from '@/lib/txErrorNarrator';
 import { Verify } from '@/components/Verify';
+import { StaleBanner } from '@/components/StaleBanner';
+import { holdCountdown, formatHoldClock } from '@/lib/plane';
 import { SEAT_JOIN_ACTION } from '@/lib/seatJoin';
 import Link from 'next/link';
 
@@ -45,7 +47,18 @@ type Status = {
   refundable?: boolean;
   claimable?: boolean;
   missing?: boolean;
+  /** PHASE 1C: 503 from the chain oracle — fail closed, banner + disable writes. */
+  degraded?: boolean;
   settled_units?: number | string;
+  /** PHASE 1C trust envelope (every payload carries it). */
+  chainId?: number;
+  blockNumber?: number | null;
+  indexedAt?: string | null;
+  /** PHASE 1C countdown inputs from the bill-status oracle. */
+  initiated_at?: number | null;
+  max_hold?: number | null;
+  settled?: boolean;
+  refunded?: boolean;
 } | null;
 
 type ActionSpec = {
@@ -111,6 +124,9 @@ export function BillScreen({ billId }: { billId: string }) {
   const [expenseAmt, setExpenseAmt] = useState('');
   const [fundAmt, setFundAmt] = useState('');
   const [intent, setIntent] = useState<{ spec: ActionSpec; ops: WriteOp[]; amount?: string } | null>(null);
+  // PHASE 1C: 1s ticker powering the MAX_HOLD expiry countdown; the timer only
+  // runs while a settlement is in flight (no phantom ticks on terminal bills).
+  const [holdNow, setHoldNow] = useState(0);
   const lifecycle = useUserOpStatus();
   const handledSeq = useRef(0);
   const lastAction = useRef<string | null>(null);
@@ -123,13 +139,20 @@ export function BillScreen({ billId }: { billId: string }) {
   const fetchStatus = useCallback(() => {
     let cancelled = false;
     fetch(`/api/bill-status?bill=${encodeURIComponent(billId)}`, { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : { missing: true }))
-      .then((d) => { if (!cancelled) setStatus(d?.state ? d : { missing: true }); })
+      .then((r) => (r.ok ? r.json() : r.status === 503 ? { degraded: true } : { missing: true }))
+      .then((d) => { if (!cancelled) setStatus(d?.state ? d : d?.degraded ? d : { missing: true }); })
       .catch(() => { if (!cancelled) setStatus({ missing: true }); });
     return () => { cancelled = true; };
   }, [billId]);
 
   useEffect(() => fetchStatus(), [fetchStatus]);
+
+  useEffect(() => {
+    if (!status?.initiated_at || !status.max_hold || status.settled || status.refunded) return;
+    setHoldNow(Math.floor(Date.now() / 1000));
+    const t = setInterval(() => setHoldNow(Math.floor(Date.now() / 1000)), 1000);
+    return () => clearInterval(t);
+  }, [status?.initiated_at, status?.max_hold, status?.settled, status?.refunded]);
 
   // Build the ops for one action AFTER input validation. Returns an ops list
   // or a human error line — never a half-encoded send. fundEscrowBatch throws
@@ -206,6 +229,9 @@ export function BillScreen({ billId }: { billId: string }) {
   });
 
   const dead = !!status?.missing;
+  // PHASE 1C fail-closed: a degraded oracle means NOTHING may be signed.
+  const degraded = !!status?.degraded;
+  const hold = status && !dead ? holdCountdown(status, holdNow) : null;
 
   // M3 CONSUMER RECEIPT (owner 2026-12-02): calm lifecycle story, not an ABI wall.
   // Pure function of the chain oracle — stages never paint ahead of truth.
@@ -250,6 +276,7 @@ export function BillScreen({ billId }: { billId: string }) {
             : STAGES[1].done ? 'Funded — escrow holds the money' : 'Created — waiting on funding')
             : 'Reading the chain…'}
         </p>
+        {degraded && <StaleBanner kind="degraded" />}
         {status?.missing && (
           <div data-testid="bill-missing-note" className="mt-2 flex flex-col gap-2 rounded-xl border border-amber-700/50 bg-amber-950/30 p-3">
             <p className="text-xs text-amber-300">
@@ -268,7 +295,7 @@ export function BillScreen({ billId }: { billId: string }) {
           </p>
         )}
         <p data-testid="bill-source-badge" className="mt-2 inline-flex items-center gap-1 rounded-full border border-neutral-700 bg-neutral-950 px-2.5 py-1 text-[0.65rem] text-neutral-400">
-          {!status ? "Reading chain — first answer can take a few seconds" : dead ? "No bill found at this address" : `Live readback · ${CHAIN.shortLabel} · just now`}
+          {!status ? "Reading chain — first answer can take a few seconds" : degraded ? "Chain read degraded — retry on refresh" : dead ? "No bill found at this address" : `Live readback · ${CHAIN.shortLabel} · just now`}
         </p>
         <div data-testid="bill-stepper" className="mt-3 flex items-stretch gap-1" role="list" aria-label="Bill lifecycle">
           {STAGES.map((s) => (
@@ -281,6 +308,35 @@ export function BillScreen({ billId }: { billId: string }) {
         <p data-testid="bill-what-next" className="mt-2 rounded-xl border border-sky-700/40 bg-sky-950/30 px-3 py-2 text-xs font-semibold text-sky-200">
           {NEXT_LINE}
         </p>
+        {/* PHASE 1C: MAX_HOLD expiry countdown + 1-tap refund once the door opens. */}
+        {hold !== null && (
+          <div
+            data-testid="hold-countdown"
+            className={`mt-2 flex items-center justify-between gap-3 rounded-xl border px-3 py-2 ${
+              hold.kind === 'open' ? 'border-rose-700/60 bg-rose-950/40' : 'border-amber-700/50 bg-amber-950/30'
+            }`}
+          >
+            <p role="status" className="text-xs font-semibold text-amber-200 tabular-nums">
+              {hold.kind === 'countdown'
+                ? `Refund door opens in ${formatHoldClock(hold.remainingSec)} — until then, cancel-early returns the escrow in full.`
+                : 'Refund door is open — the escrow is refundable now.'}
+            </p>
+            {hold.kind === 'open' && (
+              <button
+                type="button"
+                data-testid="refund-1tap"
+                disabled={pending !== null || signedOut}
+                onClick={() => {
+                  const spec = ACTIONS.find((a) => a.id === 'refund');
+                  if (spec) click(spec);
+                }}
+                className="rounded-xl bg-rose-500 px-3 py-1.5 text-xs font-bold text-[#0a0b10] disabled:opacity-40"
+              >
+                {pending === 'refund' ? 'Confirming…' : 'Refund now'}
+              </button>
+            )}
+          </div>
+        )}
       </section>
 
       <SettlementTimeline bill={billId} />
@@ -315,8 +371,8 @@ export function BillScreen({ billId }: { billId: string }) {
                 <button
                   type="button"
                   data-testid={`action-${a.id}`}
-                  data-cta={blocked || locked ? undefined : true}
-                  disabled={pending !== null || dead || blocked || intent !== null || locked}
+                  data-cta={blocked || locked || degraded ? undefined : true}
+                  disabled={pending !== null || dead || blocked || intent !== null || locked || degraded}
                   onClick={() => click(a)}
                   className={`rounded-xl px-4 py-2 text-xs font-bold disabled:opacity-40 ${
                     blocked || locked
@@ -362,8 +418,8 @@ export function BillScreen({ billId }: { billId: string }) {
                 <button
                   type="button"
                   data-testid={`action-${a.id}`}
-                  data-cta={blocked || locked ? undefined : true}
-                  disabled={pending !== null || dead || blocked || intent !== null || locked}
+                  data-cta={blocked || locked || degraded ? undefined : true}
+                  disabled={pending !== null || dead || blocked || intent !== null || locked || degraded}
                   onClick={() => click(a)}
                   className={`rounded-xl px-4 py-2 text-xs font-bold disabled:opacity-40 ${
                     blocked || locked

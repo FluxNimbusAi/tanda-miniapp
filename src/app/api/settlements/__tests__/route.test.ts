@@ -16,6 +16,8 @@ type FeedBody = {
   settlements?: unknown[];
   events?: unknown[];
   indexed?: boolean;
+  blockNumber?: number | null;
+  indexedAt?: string | null;
   source?: string;
   integrity?: { status?: string; mismatches?: string[] };
   ok?: boolean;
@@ -108,12 +110,25 @@ describe("GET /api/settlements validation (no upstream touch)", () => {
 });
 
 describe("GET /api/settlements proxy", () => {
+  // PHASE 1C: the DEFAULT lane is chain — no indexer call is even attempted.
+  it('chain primary (Phase 1C): default read serves chainBody, indexer untouched', async () => {
+    const { readChainBill } = await import('@/lib/chainBill');
+    vi.mocked(readChainBill).mockResolvedValueOnce(FAKE_CHAIN as never);
+    const r = await getRoute(`?bill=${BILL}`);
+    expect(r.status).toBe(200);
+    expect(r.body.source).toBe('chain');
+    expect(String(r.body.note)).toContain('chain primary (Phase 1C)');
+    expect(r.body.blockNumber).toBe(FAKE_CHAIN.as_of_block); // trust envelope
+    expect(typeof r.body.indexedAt).toBe('string');
+    expect(vi.mocked(fetch).mock.calls.filter((c) => String(c[0]).startsWith(IDX))).toHaveLength(0);
+  });
+
   it("builds canonical indexer URL (default page=1, passthrough otherwise)", async () => {
-    const r = await getRoute(`?bill=${BILL.toUpperCase()}`);
+    const r = await getRoute(`?bill=${BILL.toUpperCase()}&source=indexer`);
     expect(r.status).toBe(200);
     let u = vi.mocked(fetch).mock.calls.at(-1)![0] as string;
     expect(u).toBe(`${IDX}/api/settlements?bill=${BILL}&page=1`);
-    await getRoute(`?bill=${BILL}&page=7`);
+    await getRoute(`?bill=${BILL}&page=7&source=indexer`);
     u = vi.mocked(fetch).mock.calls.at(-1)![0] as string;
     expect(u).toBe(`${IDX}/api/settlements?bill=${BILL}&page=7`);
   });
@@ -133,7 +148,7 @@ describe("GET /api/settlements proxy", () => {
           { status: 200 },
         ),
     );
-    const r = await getRoute(`?bill=${BILL}&page=2`);
+    const r = await getRoute(`?bill=${BILL}&page=2&source=indexer`);
     expect([
       r.status,
       r.body.settlements,
@@ -143,7 +158,7 @@ describe("GET /api/settlements proxy", () => {
     vi.mocked(fetch).mockImplementationOnce(
       async () => new Response(JSON.stringify({ ok: true }), { status: 200 }),
     );
-    const f = await getRoute(`?bill=${BILL}`);
+    const f = await getRoute(`?bill=${BILL}&source=indexer`);
     expect(f.body.ok).toBe(true); // shape preserved, not re-wrapped
     vi.mocked(fetch).mockImplementationOnce(
       async () =>
@@ -153,7 +168,7 @@ describe("GET /api/settlements proxy", () => {
     // Direct-Truth chain read instead of forwarding upstream status.
     const { readChainBill } = await import("@/lib/chainBill");
     vi.mocked(readChainBill).mockResolvedValueOnce(FAKE_CHAIN as never);
-    const e = await getRoute(`?bill=${BILL}`);
+    const e = await getRoute(`?bill=${BILL}&source=indexer`);
     expect(e.status).toBe(200);
     expect(e.body.source).toBe("chain");
     expect(e.body.total_events).toBe(1);
@@ -178,7 +193,7 @@ describe("GET /api/settlements proxy", () => {
       'settlement 0 total_amount index=999 chain=20000',
     ] as never);
     vi.mocked(chainBill.readChainBill).mockResolvedValueOnce(FAKE_CHAIN as never);
-    const r = await getRoute(`?bill=${BILL}`);
+    const r = await getRoute(`?bill=${BILL}&source=indexer`);
     expect(r.status).toBe(200);
     expect(r.body.source).toBe('chain');
     expect((r.body as Record<string, unknown>).integrity).toEqual({
@@ -190,7 +205,7 @@ describe("GET /api/settlements proxy", () => {
     vi.mocked(fetch).mockImplementationOnce(async () =>
       new Response(JSON.stringify({ bill: BILL, settlements: [], events: [], total_settlements: 0 }), { status: 200 }),
     );
-    const r = await getRoute(`?bill=${BILL}`);
+    const r = await getRoute(`?bill=${BILL}&source=indexer`);
     expect(r.body.integrity).toEqual({ status: 'OK' });
   });
   it('degrades to [] rows (200) when indexer AND chain are both unreachable', async () => {
@@ -198,7 +213,7 @@ describe("GET /api/settlements proxy", () => {
       throw new TypeError("fetch failed: ECONNREFUSED");
     });
     // chain mock stays rejecting (default impl) -> full degradation path
-    const r = await getRoute(`?bill=${BILL}`);
+    const r = await getRoute(`?bill=${BILL}&source=indexer`);
     expect(r.status).toBe(200);
     expect(r.body.settlements).toEqual([]);
     expect(r.body.events).toEqual([]);
