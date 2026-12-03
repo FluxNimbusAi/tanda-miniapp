@@ -198,15 +198,19 @@ describe('C6 zero-hit (#241) — chain-480 render path is mainnet-clean', () => 
     process.env.NEXT_PUBLIC_TANDA_CHAIN_ID = '480';
     try {
       const { TANDA } = await import('../tanda');
-      const { DEPLOY_STATE, DEPLOY_STATE_480 } = await import('../deployState');
+      const { DEPLOY_STATE_480 } = await import('../deployState');
       expect(TANDA.factory).toBe(DEPLOY_STATE_480.factory);
       expect(TANDA.implementation).toBe(DEPLOY_STATE_480.implementation);
       expect(TANDA.usdc).toBe(DEPLOY_STATE_480.usdc);
       expect(TANDA.rpcUrl).toContain('worldchain-mainnet');
       expect(TANDA.knownFactories).toContain(DEPLOY_STATE_480.factory);
       for (const a of [TANDA.factory, TANDA.implementation, TANDA.usdc]) {
-        expect(a.toLowerCase()).not.toBe(DEPLOY_STATE.factory.toLowerCase());
-        expect(a.toLowerCase()).not.toBe(DEPLOY_STATE.usdc.toLowerCase());
+        // #247: DEPLOY_STATE is env-resolved (under this env=480 import it IS
+        // the live plane), so the rehearsal pair is named by literal here —
+        // test zone may name banned strings (C6 v2 law D2).
+        expect(a.toLowerCase()).not.toBe('0x010872d47bd7bb001037577a15d090556bfd24c3');
+        expect(a.toLowerCase()).not.toBe('0xd0cc3595679a36b64c860568217b623605980e6a');
+        expect(a.toLowerCase()).not.toBe('0x66145f38cbac35ca6f1dfb4914df98f1614aea88');
       }
       // hooks.ts write plane: same profile resolution + live sendOps chain.
       const hooks = await import('../../lib/world/hooks');
@@ -237,12 +241,66 @@ describe('C6 zero-hit (#241) — chain-480 render path is mainnet-clean', () => 
     }
     // #241 render-path pins: the Live Explorer header carries the CONNECTED
     // profile id (never the rehearsal numeric), and the wallet-facing viem
-    // chain object in the app shell is profile-selected.
+    // chain object in the app shell resolves through the folded VIEM_CHAIN
+    // export (#247: the old `CHAIN.isMainnet ? worldchain : worldchainSepolia`
+    // ternary was a runtime property read — no dead-code elimination — so
+    // viem's entire Sepolia chain record shipped in every env=480 chunk).
     const explorer = read('src/components/Explorer/index.tsx');
     expect(explorer).not.toMatch(/CONFIG\.chains\.testnetId/);
     expect(explorer).toMatch(/Live \{CHAIN\.displayName\} \(\{CHAIN\.chainId\}\)/);
-    expect(read('src/components/TandaBill/index.tsx')).toMatch(
-      /CHAIN\.isMainnet \? worldchain : worldchainSepolia/,
+    const shell = stripComments(read('src/components/TandaBill/index.tsx'));
+    expect(shell).toMatch(/chain: VIEM_CHAIN/);
+    expect(shell).not.toMatch(/worldchainSepolia/);
+  });
+
+  it('#247 BUNDLE-CLEAN: lane selection is compile-foldable at every site', () => {
+    // The 480 production chunk graph may only exclude testnet strings if each
+    // lane branch is a DIRECT string comparison Next.js inlines at build time
+    // (webpack parser + Terser then drop the dead branch). Pin the exact
+    // foldable form in the three SSOT modules — a refactor back to
+    // Number()/map-lookup or CHAIN-property ternaries must fail CI, not prod.
+    for (const f of [
+      'src/config/chainProfile.ts',
+      'src/config/deployState.ts',
+      'src/config/worldChainAnchors.ts',
+    ]) {
+      expect(read(f), f).toMatch(/process\.env\.NEXT_PUBLIC_TANDA_CHAIN_ID === "(480|4801)"/);
+    }
+    const cp = read('src/config/chainProfile.ts');
+    expect(cp).toMatch(/export const VIEM_CHAIN/);
+    // viem's Sepolia record may be named ONLY inside the allowlisted profile
+    // module (behind its folded branch) — nowhere else in src.
+    const shell = stripComments(read('src/components/TandaBill/index.tsx'));
+    expect(shell).not.toMatch(/worldchainSepolia/);
+    // Render-path modules that used to ship rehearsal literals as source code
+    // (surviving any minifier) are literal-free now: wallet UX chain id, the
+    // config SSOT block, the direct-read RPC fallback, the write-lane copy.
+    for (const f of [
+      'src/lib/wallet.ts',
+      'src/lib/config.ts',
+      'src/lib/chainBill.ts',
+      'src/lib/routerWrite.ts',
+      'src/components/CreateBillForm/index.tsx',
+      'src/components/BillScreen/index.tsx',
+    ]) {
+      const body = stripComments(read(f));
+      for (const pat of BANNED) expect(body, `${f} carries ${pat}`).not.toMatch(pat);
+      for (const s of ['0x010872d4', '0x66145f38', '0x703a6316']) {
+        expect(body, `${f} carries ${s}`).not.toContain(s);
+      }
+      expect(body, `${f} names the router component`).not.toMatch(/TandaRouter/);
+    }
+    // DEFECT-1 posture: the closed-receipt gate is single-named and drives
+    // both action surfaces (owner ruling: zero active write buttons on
+    // settled/paid-out/refunded bills).
+    const bs = read('src/components/BillScreen/index.tsx');
+    expect(bs).toMatch(/const closed =/);
+    expect(bs).toMatch(/STAGES\[3\]\.done \|\|\s*status\?\.settled === true/);
+    expect(bs).toMatch(/disabled=\{pending !== null \|\| closed \|\| blocked/);
+    // DEFECT-6 posture: the in-page credit self-suppresses for non-WebView
+    // browsers through the existing capability probe (FooterTagline mirror).
+    expect(read('src/components/CreditLine/index.tsx')).toMatch(
+      /setSuppressed\(probeCapability\(\) !== "worldapp"\)/,
     );
   });
 });

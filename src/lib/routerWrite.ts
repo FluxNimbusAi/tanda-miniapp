@@ -52,7 +52,12 @@ export function laneCreateBill(
     return {
       lane: 'factory',
       ops: null,
-      error: '$WLD bills open when the TandaRouter mainnet lane goes live.',
+      // #247 DEFECT-3 (owner phone catch 12-03): plain user-facing sentence.
+      // The old copy named the internal router component ("TandaRouter") —
+      // dev jargon in a shipped string (L2 forbidden-string gate). A
+      // mainnet-480 build never reaches this branch: the router lane is live
+      // there and $WLD rides it immediately.
+      error: '$WLD bills settle on World Chain mainnet — USDC works here.',
     };
   }
   return { lane: 'factory', ops: [createBillData(seats[0], seats)] };
@@ -117,7 +122,9 @@ export function laneAction(
     return {
       lane: 'router',
       ops: null,
-      error: `${fn} is not routed by TandaRouter yet — the contract lane opens it next.`,
+      // #247 (L2 gate): no internal component names in user copy — the old
+      // sentence shipped the word "TandaRouter" into served chunks.
+      error: `${fn} is not available on this network yet.`,
     };
   }
   return { lane: 'factory', ops: [billActionData(bill, fn, arg)] };

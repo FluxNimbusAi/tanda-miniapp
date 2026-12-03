@@ -7,12 +7,22 @@
 // chain 480 resolve the LIVE mainnet coordinates from this file; the
 // NEXT_PUBLIC_TANDA_* env trio remains a Vercel-side override only.
 //
+// #247 BUNDLE-CLEAN LAW: DEPLOY_STATE now RESOLVES BY THE FOLDED ENV LANE —
+// the same direct string-comparison form as chainProfile.ts (do not refactor
+// to Number()/map indirection: non-foldable env reads put every rehearsal
+// string back into the shipped chunk). An env=480 production build folds the
+// rehearsal branch away: chainId 4801 and the rehearsal factory/impl/usdc
+// addresses never reach a served chunk. The 4801 dev lane (env unset or 4801)
+// stays byte-identical to every pre-stamp golden.
+//
 // Live-verified 2026-11-24 (Nimbus, alchemy /public):
 //   eth_getCode(impl) = 9817 B, keccak256 == IMPL_RUNTIME_KECCAK below
 //   == tanda proofs/_v3_impl_runtime.hex byte-exact == DEPLOY_STATE lineage.
 import type { Address } from 'viem';
 
-export const DEPLOY_STATE = {
+// The 4801 rehearsal pair (V3 hardened lineage) — lane-gated literal per the
+// header law, so a 480 build treats the whole object as dead code.
+const REHEARSAL = {
   chainId: 4801,
   factory: '0x010872d47bd7bb001037577a15d090556bfd24c3' as Address,
   implementation: '0xd0cc3595679a36b64c860568217b623605980e6a' as Address,
@@ -60,3 +70,25 @@ export const DEPLOY_STATE_480 = {
   provenance:
     'FluxNimbusAi/tanda PR #263 lineage + live 480 eth_getCode census 2026-12-03 (Nimbus)',
 } as const;
+
+/** The fields every consumer lane shares (issue #100 surface). */
+export type ActiveDeployState = {
+  chainId: number;
+  factory: Address;
+  implementation: Address;
+  usdc: Address;
+  permit2: Address;
+  provenance: string;
+};
+
+/**
+ * #247: DEPLOY_STATE is the ACTIVE-CHAIN coordinate block — the lane the
+ * build env selected, resolved by the folded comparison above (mainnet stamp
+ * on env=480, rehearsal otherwise, exactly matching the old runtime default
+ * for every dev lane). Consumers that need the mainnet-only extras (router /
+ * wld / maxTtl / deployer) keep importing DEPLOY_STATE_480 directly.
+ */
+export const DEPLOY_STATE_REHEARSAL = REHEARSAL;
+
+export const DEPLOY_STATE: ActiveDeployState =
+  process.env.NEXT_PUBLIC_TANDA_CHAIN_ID === "480" ? DEPLOY_STATE_480 : REHEARSAL;

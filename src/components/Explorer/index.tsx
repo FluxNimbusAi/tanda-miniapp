@@ -122,10 +122,9 @@ const fmtAge = (sec: number): string => {
   const hrs = Math.round(mins / 60);
   return hrs < 24 ? `${hrs}h ago` : `${Math.round(hrs / 24)}d ago`;
 };
-// t_0d3f52aa (Law 1, time axis): snapshot-sourced row labels state their age
-// bound — a stranger never reads yesterday's snapshot as now. Minute precision.
-const fmtHHMM = (sec: number): string =>
-  new Date(sec * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+// t_0d3f52aa: snapshot-sourced row labels state their age bound — a stranger
+// never reads yesterday's snapshot as now. #247 DEFECT-2: the old bounded-clock
+// developer tag was replaced by fmtAge's human relative age.
 // SR-003 precedence (golden contract in src/app/settlements):
 // refunded > executed > fully_confirmed > initiated.
 const deriveStatus = (r: Record<string, unknown>): string => {
@@ -135,13 +134,12 @@ const deriveStatus = (r: Record<string, unknown>): string => {
   return "initiated";
 };
 
-// L1b: the literal census was a SECOND SOURCE (7/5/3 hardcoded, drifting from
-// the rows actually rendered). Kept only as last-resort fallback when no
-// snapshot arrays exist; the render path prefers derived lengths.
-const SEED_STATS: Record<string, number> = {
-  chain_id: CHAIN.chainId, bills_indexed: 7, bills_resolved: 5, settlements: 3,
-  seat_grants: 2, verifications: 4,
-};
+// L1b: the literal census WAS a second source (7/5/3 hardcoded, drifting from
+// the rows actually rendered). #247 DEFECT-2 (owner phone walkthrough 12-03):
+// the literal seed stats are GONE — every header fallback now derives from
+// the SAME arrays the list below renders (feedView law extended to the
+// chips): when no live read answers, the header cannot disagree with the
+// list because there is no second number left to disagree with.
 
 const Chip = ({ label, value }: { label: string; value: string }) => (
   <span className="rounded-full border px-3 py-1">
@@ -278,14 +276,32 @@ export const LiveExplorer = () => {
             ? "reconnecting…"
             : "offline";
   const data = cached && !status?.indexed ? cached.body : status;
+  // #247 DEFECT-2 (owner 12-03): header numbers resolve live first, then the
+  // SAME seed arrays the list below renders — never an invented constant, and
+  // never a number the rendered rows cannot reproduce. Unknown renders as an
+  // honest em-dash instead of a stale literal.
+  const seedBillsTotal = seedRows?.length ?? null;
+  const seedSettlementsTotal = seedSettlements?.length ?? null;
+  const seedResolvedTotal = seedRows
+    ? seedRows.filter((r) => r.status === "executed" || r.status === "refunded").length
+    : null;
+  const billsTotal = data?.bills_indexed ?? seedBillsTotal;
+  const resolvedTotal = data?.bills_resolved ?? seedResolvedTotal;
+  const settlementsTotal = data?.settlements ?? seedSettlementsTotal;
+  const chip = (v: number | null | undefined): string =>
+    v === null || v === undefined || Number.isNaN(v) ? "—" : String(v);
+  // The 'Recent ledger' window the visitor actually counts — the heading below
+  // reports THIS length (shown), not the full array (total lives in billsTotal).
+  const recentBills = seedRows ? newestFirst(seedRows).slice(0, 5) : null;
   // t_0d3f52aa: bound tag for every snapshot-sourced row label (#193 law on the
-  // time axis). Seed rows are cache-sourced BY CONSTRUCTION (cron-walker build).
+  // time axis). #247 DEFECT-2: the old developer clock tag is gone — human
+  // relative age, same bounded truth.
   const seedAgeTag =
     seedStamp === null
       ? ""
       : seedStamp === 0
-        ? "≤ cached —"
-        : `≤ cached ${fmtHHMM(seedStamp)}`;
+        ? "from the ledger build"
+        : `updated ${fmtAge(seedStamp)}`;
 
   return (
     <main className="mx-auto flex w-full flex-col gap-6 px-6 py-10">
@@ -301,7 +317,7 @@ export const LiveExplorer = () => {
         </h1>
         <p className="text-sm opacity-85">
           Live {CHAIN.displayName} ({CHAIN.chainId}) state, decoded straight from {CHAIN.displayName} —
-          the real on-chain ledger — counts render live from the same selector. No wallet, no login — receipts
+          the real on-chain ledger, refreshed as reads land. No wallet, no login — receipts
           only.
         </p>
       </header>
@@ -319,44 +335,13 @@ export const LiveExplorer = () => {
         )}
         <Chip
           label="chain"
-          value={data?.chain_id === undefined ? String(SEED_STATS["chain_id"]) : String(data.chain_id)}
+          value={chip(data?.chain_id ?? CHAIN.chainId)}
         />
-        <Chip
-          label="bills on ledger"
-          value={
-            data?.bills_indexed === undefined
-              ? String(SEED_STATS["bills_indexed"])
-              : String(data.bills_indexed)
-          }
-        />
-        <Chip
-          label="bills resolved"
-          value={
-            data?.bills_resolved === undefined
-              ? String(SEED_STATS["bills_resolved"])
-              : String(data.bills_resolved)
-          }
-        />
-        <Chip
-          label="settlements"
-          value={
-            data?.settlements === undefined ? String(SEED_STATS["settlements"]) : String(data.settlements)
-          }
-        />
-        <Chip
-          label="seats added"
-          value={
-            data?.seat_grants === undefined ? String(SEED_STATS["seat_grants"]) : String(data.seat_grants)
-          }
-        />
-        <Chip
-          label="verifications"
-          value={
-            data?.verifications === undefined
-              ? String(SEED_STATS["verifications"])
-              : String(data.verifications)
-          }
-        />
+        <Chip label="bills on ledger" value={chip(billsTotal)} />
+        <Chip label="bills resolved" value={chip(resolvedTotal)} />
+        <Chip label="settlements" value={chip(settlementsTotal)} />
+        <Chip label="seats added" value={chip(data?.seat_grants)} />
+        <Chip label="verifications" value={chip(data?.verifications)} />
       </section>
 
       {cached && (
@@ -464,35 +449,44 @@ export const LiveExplorer = () => {
 
       {/* DEF-4 [t_1d9b5038]: World mini-app rule — no footer element; the
           read-only disclaimer lives inline at the end of the page flow. */}
-      {seedRows && (
+      {recentBills && (
         <section className="grid gap-3">
           <h2 className="text-lg font-semibold">
-            Recent ledger · showing {seedRows.length} of {status?.bills_indexed ?? seedRows.length} indexed bills · {newestFirst(seedSettlements ?? []).length} settlements
+            Recent ledger · showing {recentBills.length} of {billsTotal ?? recentBills.length} indexed bills · {settlementsTotal ?? seedSettlements?.length ?? 0} settlements
           </h2>
           <p className="text-xs opacity-60">
             The real ledger, decoded straight from {CHAIN.shortLabel} —
-            statuses normalized to lifecycle states; every label is bounded by
-            its ≤ cached tag — never read a snapshot as now.
+            statuses normalized to lifecycle states; the age tag on each card
+            says how far behind the chain this list may run.
           </p>
           {/* M4.5 (owner 12-02): cards lead with HUMAN context — what settled,
               how many seats, which state — hex is the receipt ref, never the
               headline. Settlements group under their parent bill; a bill with
               no settlement rows says so honestly (no invented amounts). */}
           <ol className="grid gap-2 text-xs">
-            {newestFirst(seedRows).slice(0, 5).map((row) => {
+            {recentBills.map((row) => {
               const kids = newestFirst(
                 (seedSettlements ?? []).filter(
                   (s) => String(s.bill_id ?? "").toLowerCase() === row.bill_id,
                 ),
               );
               const settled = kids.reduce((a, k) => a + Number(k.amount_units || 0), 0);
+              // #247 DEFECT-2 (owner phone walkthrough 12-03): an
+              // 'Awaiting settlement' card may NEVER wear the green executed
+              // badge — the pill paints only from visible settlement evidence.
+              const executedHere = row.status === "executed" && settled > 0;
+              const pillText = executedHere
+                ? "executed"
+                : row.status === "executed"
+                  ? "awaiting settlement"
+                  : row.status;
               return (
                 <li key={row.bill_id} data-bill-row className="rounded-xl border border-[var(--color-surface-2)] bg-[var(--color-surface-2)]/40">
                   <Link href={`/bills/${row.bill_id}`} className="flex min-h-[44px] flex-wrap items-center gap-2 px-3 py-2">
                     <span data-bill-amount className="text-sm font-semibold text-neutral-100">
                       {settled > 0 ? money(settled) : "Awaiting settlement"}
                     </span>
-                    <span data-status-pill className={`rounded-full px-2 py-0.5 text-xs font-semibold ${row.status === "executed" ? "bg-[var(--color-emerald-500)]/15 text-[var(--color-emerald-500)]" : "bg-[var(--color-sky-500)]/15 text-[var(--color-sky-500)]"}`}>{row.status}</span>
+                    <span data-status-pill className={`rounded-full px-2 py-0.5 text-xs font-semibold ${executedHere ? "bg-[var(--color-emerald-500)]/15 text-[var(--color-emerald-500)]" : "bg-[var(--color-sky-500)]/15 text-[var(--color-sky-500)]"}`}>{pillText}</span>
                     {seedAgeTag && (
                       <span data-cache-age className="text-[10px] tabular-nums opacity-60">{seedAgeTag}</span>
                     )}

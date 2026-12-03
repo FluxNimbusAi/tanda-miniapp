@@ -81,7 +81,7 @@ test("M3-9 specialist catches: consumer copy owns the fold, jargon demoted, no o
   assert.match(bs, /data-testid="bill-title"[^>]*>\{sym\} bill receipt/);
   assert.match(bs, /bill-address-details/); // hex demoted to a disclosure, not the headline
   assert.match(bs, /Paid out ✓/);
-  assert.match(bs, /\{!STAGES\[3\]\.done && \(/); // verify CTA hidden post-settlement
+  assert.match(bs, /\{!closed && \(/); // verify CTA — #247 DEFECT-1: one CLOSED gate (paid-out OR settled OR refunded OR dead) hidden post-settlement
   assert.ok(!bs.includes("allowlisted TandaBill factory — never to a raw contract address"));
   assert.match(bs, /Funds are held in escrow until everyone is paid\./);
 });
