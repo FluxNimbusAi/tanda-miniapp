@@ -10,10 +10,13 @@ import {
   type Address,
   type Abi,
 } from "viem";
+import { CHAIN } from "@/config/chainProfile";
 
+// #247 BUNDLE-CLEAN: the direct-read fallback was a hardcoded 4801 RPC literal
+// (and a "4801" comment) that shipped in env=480 chunks. CHAIN.rpcUrl IS the
+// env profile's RPC — single-source law, same value both lanes.
 export const CHAIN_RPC_URL =
-  process.env.CHAIN_READ_RPC_URL ??
-  "https://worldchain-sepolia.g.alchemy.com/public"; // 4801
+  process.env.CHAIN_READ_RPC_URL ?? CHAIN.rpcUrl;
 const LOG_WINDOW = BigInt(process.env.CHAIN_READ_LOG_WINDOW ?? "40000");
 const CALL_TIMEOUT_MS = 6000;
 

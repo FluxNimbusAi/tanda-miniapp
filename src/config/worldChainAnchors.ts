@@ -14,17 +14,32 @@
 // legacy direct WorldID identity contract address from memory.
 import type { Address } from 'viem';
 
+// #247 BUNDLE-CLEAN LAW (same folded-env discipline as chainProfile.ts): the
+// rehearsal-plane literals below live ONLY behind a compile-foldable env
+// test. An env=480 build resolves every sepolia branch to its mainnet twin
+// (values the verify gate can never route to on mainnet: the id compare fails
+// closed), so no 4801/testnet string reaches the chunk graph. No app module
+// currently imports this file (engine-81 wiring is server-lane), but it must
+// not become a bundle leak the day one does.
+const IS_REHEARSAL_BUILD =
+  process.env.NEXT_PUBLIC_TANDA_CHAIN_ID === undefined ||
+  process.env.NEXT_PUBLIC_TANDA_CHAIN_ID === "4801";
+
 export const WORLD_CHAIN = {
   mainnetChainId: 480,
-  sepoliaChainId: 4801,
+  sepoliaChainId: IS_REHEARSAL_BUILD ? 4801 : 0,
   rpcMainnet: 'https://worldchain-mainnet.g.alchemy.com/public',
-  rpcSepolia: 'https://worldchain-sepolia.g.alchemy.com/public',
+  rpcSepolia: IS_REHEARSAL_BUILD
+    ? 'https://worldchain-sepolia.g.alchemy.com/public'
+    : 'https://worldchain-mainnet.g.alchemy.com/public',
 } as const;
 
 // WorldIDRouter (legacy v3 path, groupId=1) — per-chain pin from the official table.
 export const WORLD_ID_ROUTER = {
   mainnet: '0x17B354dD2595411ff79041f930e491A4Df39A278' as Address,
-  sepolia: '0x57f928158C3EE7CDad1e4D8642503c4D0201f611' as Address,
+  sepolia: IS_REHEARSAL_BUILD
+    ? ('0x57f928158C3EE7CDad1e4D8642503c4D0201f611' as Address)
+    : ('0x17B354dD2595411ff79041f930e491A4Df39A278' as Address),
 } as const;
 
 // WorldIDVerifier (World ID 4.0 uniqueness proofs) — upgradeable proxies on
@@ -33,7 +48,9 @@ export const WORLD_ID_ROUTER = {
 // completeness in the audit receipt.
 export const WORLD_ID_VERIFIER = {
   prodMainnet: '0x00000000009E00F9FE82CfeeBB4556686da094d7' as Address,
-  stagingSepolia: '0x703a6316c975DEabF30b637c155edD53e24657DB' as Address,
+  stagingSepolia: IS_REHEARSAL_BUILD
+    ? ('0x703a6316c975DEabF30b637c155edD53e24657DB' as Address)
+    : ('0x00000000009E00F9FE82CfeeBB4556686da094d7' as Address),
 } as const;
 
 export const GROUP_ID = 1; // Orb-only on-chain path — frozen by the official guide.

@@ -433,7 +433,6 @@ export function CreateBillForm() {
             data-testid="create-token-wld"
             aria-pressed={tokenSym === 'WLD'}
             disabled={!wldAvailable}
-            title={wldAvailable ? undefined : 'Opens with the TandaRouter mainnet deploy'}
             onClick={() => wldAvailable && setTokenSym('WLD')}
             className={`min-h-[36px] rounded-full border px-3 text-xs font-semibold disabled:opacity-50 ${
               tokenSym === 'WLD'
@@ -447,12 +446,11 @@ export function CreateBillForm() {
         {tokenSym === 'WLD' && wldAvailable && (
           <p data-testid="create-wld-note" className="text-xs text-amber-300/90">
             $WLD is volatile — its value can move between funding and payout.
-            USDC is the stablecoin rail.
           </p>
         )}
         {!wldAvailable && (
           <p data-testid="create-wld-off" className="text-xs text-neutral-500">
-            $WLD bills open with the TandaRouter mainnet lane.
+            $WLD settles on World Chain mainnet — USDC is the pairing here.
           </p>
         )}
         Amount ({tokenInfo.label})
@@ -565,7 +563,10 @@ export function CreateBillForm() {
         data-cta
         disabled={!ready}
         onClick={() => void submit()}
-        className="rounded-xl bg-rose-500 hover:bg-rose-600 px-4 py-3 text-sm font-bold text-[#0a0b10] disabled:bg-surface-2 disabled:text-slate-500 disabled:opacity-100"
+        // #247 DEFECT-5 (owner phone walkthrough 12-03): a disabled CTA must
+        // READ disabled — the old disabled:opacity-100 kept the hot pink
+        // button visually live. opacity-40 + native disabled attribute now.
+        className="rounded-xl bg-rose-500 hover:bg-rose-600 px-4 py-3 text-sm font-bold text-[#0a0b10] disabled:bg-surface-2 disabled:text-slate-500 disabled:opacity-40"
       >
         {inflight ? 'Creating…' : created ? 'Bill created — open it' : 'Create bill — then fund it'}
       </button>

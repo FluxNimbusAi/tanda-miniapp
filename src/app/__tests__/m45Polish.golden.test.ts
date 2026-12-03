@@ -56,7 +56,7 @@ test("M45-6 Call 3/5 vision catches folded: testnet truth, census scope, shell i
   assert.match(ex, /Live \{CHAIN\.displayName\} \(/); // W3 LP-1: network truth now profile-driven (12-03)
   assert.match(src("config/chainProfile.ts"), /Sepolia/, "the truth string itself lives in the gate-allowlisted profile");
   assert.match(ex, /decoded straight from \{CHAIN\.shortLabel\}/); // W3 LP-1: profile-driven (12-03)
-  assert.match(ex, /showing \{seedRows\.length\} of \{status\?\.bills_indexed \?\? seedRows\.length\} indexed bills/);
+  assert.match(ex, /showing \{recentBills\.length\} of \{billsTotal \?\? recentBills\.length\} indexed bills/);
   assert.ok(!ex.includes("min-h-dvh w-full max-w-2xl"), "explorer must live INSIDE the max-w-md shell");
   const prof = src("app/(protected)/profile/page.tsx");
   assert.match(prof, /mx-auto w-auto rounded-full border border-neutral-700/, "WA CTA is a quiet centered affordance");

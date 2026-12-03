@@ -18,10 +18,13 @@
 // NOT the Fast twin, so /create copy must resolve by the NUMERIC connected
 // chainId already carried in state (chainProfile CHAIN.chainId). This module
 // NEVER reads NEXT_PUBLIC_* env itself; the rehearsal key is sourced from the
-// frozen DEPLOY_STATE.chainId single source (same doctrine as USDC_REHEARSAL in
-// config/router2a.ts). The legacy module-level exports below stay Fast-valued
-// (60 s / 120 s): that is the correct dark/rehearsal default, and every
-// existing consumer symbol keeps compiling unchanged.
+// active DEPLOY_STATE.chainId single source (same doctrine as USDC_REHEARSAL
+// in config/router2a.ts), and the 480 overlay is written AFTER the rehearsal
+// key so the mainnet lane can never be overwritten by Fast values (#247
+// bundle-clean refactor guard: DEPLOY_STATE is env-resolved now).
+// The legacy module-level exports below stay Fast-valued (60 s / 120 s):
+// that is the correct dark/rehearsal default, and every existing consumer
+// symbol keeps compiling unchanged.
 import { DEPLOY_STATE } from './deployState';
 
 /** One chain's brand-new-bill hold behavior, mirroring the deployed uint64s. */
@@ -41,20 +44,23 @@ export const SETTLEMENT_WINDOW_SEC = 60 as const;
 export const MAX_HOLD_SEC = 120 as const;
 
 // Canonical numeric chainId -> constants map (Flux tightening 12-03 rule 1,
-// ONE module, numeric keys only): chain 480 -> TandaBillV2 (3600 / 259200 per
-// the 2026-12-03 GURU STEP 4 ruling); rehearsal chain -> FastTandaBillV2
-// (60 / 120, verified on contract repo commit ae7bee67, unchanged).
+// ONE module, numeric keys only): rehearsal lane key resolves from the ACTIVE
+// DEPLOY_STATE first, then the 480 overlay is written LAST so an env=480 build
+// (where DEPLOY_STATE.chainId === 480) can never let Fast values shadow the
+// mainnet truth (#247 refactor guard — see header). Unknown chains fall back
+// to the conservative Fast constants directly: copy must never promise
+// mainnet-length patience that an unstamped chain cannot prove.
+const FAST: HoldConstants = { SETTLEMENT_WINDOW_SEC: 60, MAX_HOLD_SEC: 120 };
 const HOLD_BY_CHAIN: Record<number, Readonly<HoldConstants>> = {
+  [DEPLOY_STATE.chainId]: FAST,
   480: { SETTLEMENT_WINDOW_SEC: 3600, MAX_HOLD_SEC: 259200 },
-  [DEPLOY_STATE.chainId]: { SETTLEMENT_WINDOW_SEC: 60, MAX_HOLD_SEC: 120 },
 };
 
 /** Chain-aware hold constants for a NUMERIC connected chainId (never an env
  *  string — callers pass chain.id / CHAIN.chainId from state). Unknown chains
- *  fall back to the conservative Fast rehearsal pair: copy must never promise
- *  mainnet-length patience that an unstamped chain cannot prove. */
+ *  fall back to the conservative Fast pair. */
 export function holdConstantsFor(chainId: number): Readonly<HoldConstants> {
-  return HOLD_BY_CHAIN[chainId] ?? HOLD_BY_CHAIN[DEPLOY_STATE.chainId];
+  return HOLD_BY_CHAIN[chainId] ?? FAST;
 }
 
 /** "7200" -> "2 hours", "3600" -> "1 hour", "120" -> "2 minutes",

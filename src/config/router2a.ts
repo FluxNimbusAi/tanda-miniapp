@@ -63,6 +63,11 @@ export const USDC_REHEARSAL: TokenInfo = {
 };
 
 export function tokensForChain(chainId: number): readonly TokenInfo[] {
+  // #247 DEFECT-3 (owner phone catch 12-03): $WLD is selectable IMMEDIATELY on
+  // mainnet-480 builds — the mainnet check runs FIRST and never depends on
+  // DEPLOY_STATE (which is env-resolved and equals the 480 stamp on mainnet
+  // builds); the rehearsal branch below can only ever answer the rehearsal id.
+  if (chainId === DEPLOY_STATE_480.chainId || CHAIN.isMainnet) return [USDC_480, WLD_480];
   if (chainId === DEPLOY_STATE.chainId) return [USDC_REHEARSAL];
   return [USDC_480, WLD_480]; // mainnet profile (480) = frozen pair
 }

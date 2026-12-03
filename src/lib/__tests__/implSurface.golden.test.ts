@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { keccak256 } from 'viem';
-import { DEPLOY_STATE } from '@/config/deployState';
+import { DEPLOY_STATE_REHEARSAL as DEPLOY_STATE } from '@/config/deployState'; // #247: active DEPLOY_STATE is env-resolved; this suite pins the rehearsal lineage
 import {
   REGISTER_SEAT_READY_IMPLS,
   isRegisterSeatReady,

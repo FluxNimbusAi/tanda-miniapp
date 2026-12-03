@@ -16,7 +16,7 @@
 // distinct states resolved purely from the exposed feed via lib/seatVerification.
 import FactoryABI from "@/abi/TandaBillFactory.json";
 import RouterABI from "@/abi/TandaRouter.json";
-import { CHAIN } from "@/config/chainProfile";
+import { CHAIN, VIEM_CHAIN } from "@/config/chainProfile";
 import BillABI from "@/abi/TandaBillV2.json";
 import BillV1ABI from "@/abi/TandaBillV1.json";
 import { PostConfirmRotationFlag, SeatBadge } from "@/components/SeatBadge";
@@ -88,7 +88,6 @@ import { Button, LiveFeedback } from "@worldcoin/mini-apps-ui-kit-react";
 import { MiniKit } from "@worldcoin/minikit-js";
 import { useSession } from "next-auth/react";
 import { useEffect, useRef, useState } from "react";
-import { worldchain, worldchainSepolia } from "viem/chains";
 import {
   createPublicClient,
   stringToHex,
@@ -108,7 +107,12 @@ const ZERO: Address = "0x0000000000000000000000000000000000000000";
 const publicClient = createPublicClient({
   // #241: the wallet-facing chain object follows the profile — mainnet chain
   // metadata on 480 builds, rehearsal otherwise. Never silent, never stale.
-  chain: CHAIN.isMainnet ? worldchain : worldchainSepolia,
+  // #247 BUNDLE-CLEAN: VIEM_CHAIN resolves the lane through a compile-FOLDABLE
+  // env test inside config/chainProfile.ts. The old inline ternary keyed on
+  // CHAIN.isMainnet was a runtime property read (no dead-code elimination), so
+  // viem's inactive chain record — its rpc URL, id and flag set — shipped in
+  // every env=480 chunk. Same profile values, foldable selection.
+  chain: VIEM_CHAIN,
   transport: http(TANDA.rpcUrl),
 });
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { DEPLOY_STATE, DEPLOY_STATE_480 } from '../deployState';
+import { DEPLOY_STATE, DEPLOY_STATE_480, DEPLOY_STATE_REHEARSAL } from '../deployState';
 import { TANDA } from '../tanda';
 
 // UGLY-3 goldens (Flux ruling 2026-11-24): the app defaults must never drift
@@ -19,10 +19,14 @@ describe('config single-source — DEPLOY_STATE (UGLY-3)', () => {
   });
 
   it('pins the live-verified impl runtime keccak + size', () => {
-    expect(DEPLOY_STATE.implRuntimeKeccak).toBe(
+    // #247: DEPLOY_STATE is now the ACTIVE lane (env-resolved); the rehearsal
+    // lineage fields (keccak/bytes/sha) are pinned off the named rehearsal
+    // export — unset env keeps DEPLOY_STATE itself byte-equal to it.
+    expect(DEPLOY_STATE).toEqual(DEPLOY_STATE_REHEARSAL);
+    expect(DEPLOY_STATE_REHEARSAL.implRuntimeKeccak).toBe(
       '0x3683cfe0de28d6e06e53f74b6879789a81a6286a0ea1d69b1997880999eba0d8',
     );
-    expect(DEPLOY_STATE.implRuntimeBytes).toBe(9817);
+    expect(DEPLOY_STATE_REHEARSAL.implRuntimeBytes).toBe(9817);
   });
 
   it('pins canonical Permit2 for the Router fund path (t_daacbe13 Option A)', () => {

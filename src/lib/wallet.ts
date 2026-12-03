@@ -27,7 +27,11 @@ export interface AnnouncedProvider {
  */
 import { CHAIN } from "@/config/chainProfile";
 
-const UX_CHAIN_ID = CHAIN.isMainnet ? 480 : 4801;
+// #247 BUNDLE-CLEAN: the profile IS the env lane — `CHAIN.isMainnet ? 480 :
+// 4801` referenced the rehearsal id literal directly and shipped "4801" in
+// every env=480 chunk. CHAIN.chainId is byte-equal on both lanes and carries
+// no dead-lane literal (garbage lanes already throw at the old isMainnet read).
+const UX_CHAIN_ID = CHAIN.chainId;
 
 export const TARGET_CHAIN = {
   id: UX_CHAIN_ID,

@@ -309,7 +309,9 @@ export function BillScreen({ billId }: { billId: string }) {
       ? "This address has no bill on the watched network."
       : STAGES[3].done
         ? "Settled — every seat was paid from escrow. No further action."
-        : STAGES[2].done
+        : status.refunded || status.settled
+          ? "Closed — nothing more can be signed on this receipt."
+          : STAGES[2].done
           ? "What happens next: once the last seat confirms, funds release automatically — nobody can ghost a payout."
           : STAGES[1].done
             ? "What happens next: start the settlement to freeze the split and open confirmations."
@@ -324,9 +326,19 @@ export function BillScreen({ billId }: { billId: string }) {
       status.settled === true ||
       status.refunded === true ||
       hold?.kind === 'open');
+  // #247 DEFECT-1 (owner phone walkthrough 12-03): a settled / paid-out /
+  // refunded receipt is CLOSED — zero active write buttons may survive inside
+  // Details & advanced actions (fund, confirm, execute, claim, refund) or the
+  // next-action face. The oracle flags settled/refunded even when the painted
+  // stage lags; any one of them closes the whole contract surface (dead ⊆).
+  const closed =
+    dead ||
+    STAGES[3].done ||
+    status?.settled === true ||
+    status?.refunded === true;
   // ONE next action on the face of the receipt; the contract wall goes in a drawer.
   const primaryId = dead ? null
-    : STAGES[3].done ? null
+    : closed ? null
       : STAGES[2].done ? "execute"
         : STAGES[1].done ? "initiate"
           : "fund";
@@ -378,8 +390,9 @@ export function BillScreen({ billId }: { billId: string }) {
         <p data-testid="bill-what-next" className="mt-2 rounded-xl border border-sky-700/40 bg-sky-950/30 px-3 py-2 text-xs font-semibold text-sky-200">
           {NEXT_LINE}
         </p>
-        {/* PHASE 1C: MAX_HOLD expiry countdown + 1-tap refund once the door opens. */}
-        {hold !== null && (
+        {/* PHASE 1C: MAX_HOLD expiry countdown + 1-tap refund once the door opens.
+            #247 DEFECT-1: a closed receipt shows no refund door and no 1-tap. */}
+        {hold !== null && !closed && (
           <div
             data-testid="hold-countdown"
             className={`mt-2 flex items-center justify-between gap-3 rounded-xl border px-3 py-2 ${
@@ -461,8 +474,9 @@ export function BillScreen({ billId }: { billId: string }) {
         </section>
       )}
 
-      {/* M3 specialist catch #3: a settled bill shows no open identity CTA — verification is history here, not a task. */}
-      {!STAGES[3].done && (
+      {/* M3 specialist catch #3: a settled bill shows no open identity CTA — verification is history here, not a task.
+          #247 DEFECT-1: extended to closed (settled/refunded-flagged) receipts, not just painted-paid-out. */}
+      {!closed && (
       <section data-testid="action-verify" className="rounded-2xl border border-neutral-800 bg-neutral-900 p-4">
         <p className="mb-2 text-sm font-medium text-neutral-100">Verify with World ID</p>
         {myWallet ? (
@@ -482,7 +496,9 @@ export function BillScreen({ billId }: { billId: string }) {
       {primary && (
         <section className="flex flex-col gap-2" data-testid="bill-next-action" aria-label="Next action">
         {[primary].map((a) => {
-          const blocked = status && !dead && a.available ? !a.available(status) : false;
+          // #247 DEFECT-1: a closed receipt blocks every write, whatever the
+          // per-action availability says.
+          const blocked = (status && !dead && a.available ? !a.available(status) : false) || closed;
           const locked = signedOut && !!a.money;
           return (
             <div key={a.id} className="flex flex-col gap-2 rounded-2xl border border-neutral-800 bg-neutral-900 p-4">
@@ -492,7 +508,7 @@ export function BillScreen({ billId }: { billId: string }) {
                   type="button"
                   data-testid={`action-${a.id}`}
                   data-cta={blocked || locked || degraded ? undefined : true}
-                  disabled={pending !== null || dead || blocked || intent !== null || locked || degraded}
+                  disabled={pending !== null || closed || blocked || intent !== null || locked || degraded}
                   onClick={() => click(a)}
                   className={`rounded-xl px-4 py-2 text-xs font-bold disabled:opacity-40 ${
                     blocked || locked
@@ -527,9 +543,11 @@ export function BillScreen({ billId }: { billId: string }) {
         })}
       </section>
         )}
-<details className="rounded-2xl border border-neutral-800 bg-neutral-900/60 p-4" data-testid="bill-advanced-drawer"><summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide text-neutral-400">Details & advanced actions</summary><section className={`flex flex-col gap-2 ${dead ? 'pointer-events-none opacity-40' : ''}`} data-testid="bill-actions" aria-label="Advanced settlement actions" aria-hidden={dead}>
+<details className="rounded-2xl border border-neutral-800 bg-neutral-900/60 p-4" data-testid="bill-advanced-drawer"><summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide text-neutral-400">Details & advanced actions</summary><section className={`flex flex-col gap-2 ${closed ? 'pointer-events-none opacity-40' : ''}`} data-testid="bill-actions" aria-label="Advanced settlement actions" aria-hidden={closed} data-closed={closed ? "yes" : "no"}>
         {advanced.map((a) => {
-          const blocked = status && !dead && a.available ? !a.available(status) : false;
+          // #247 DEFECT-1: a closed receipt blocks every write, whatever the
+          // per-action availability says.
+          const blocked = (status && !dead && a.available ? !a.available(status) : false) || closed;
           const locked = signedOut && !!a.money;
           return (
             <div key={a.id} className="flex flex-col gap-2 rounded-2xl border border-neutral-800 bg-neutral-900 p-4">
@@ -539,7 +557,7 @@ export function BillScreen({ billId }: { billId: string }) {
                   type="button"
                   data-testid={`action-${a.id}`}
                   data-cta={blocked || locked || degraded ? undefined : true}
-                  disabled={pending !== null || dead || blocked || intent !== null || locked || degraded}
+                  disabled={pending !== null || closed || blocked || intent !== null || locked || degraded}
                   onClick={() => click(a)}
                   className={`rounded-xl px-4 py-2 text-xs font-bold disabled:opacity-40 ${
                     blocked || locked

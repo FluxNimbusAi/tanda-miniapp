@@ -20,10 +20,7 @@ export const CONFIG = {
     appId: "app_d3f03e8bce15b7c4580069bf4ea882c2",
   },
   chains: {
-    /** USDC bill settlement target — World Chain Sepolia testnet. */
-    testnetId: 4801,
-    /** Production chain id; ZERO mainnet deploys until Sepolia is
-     *  promotion-ready (owner ruling 2026-11-29). */
+    /** Production chain id; the mainnet era is LIVE (cutover #241, 12-03). */
     mainnetId: 480,
     /** Explorer tx base for share/dispute receipts (BATON-6, Flux lane key —
      *  golden pinned same commit; worldscan helper consumes via CONFIG, no
@@ -32,18 +29,12 @@ export const CONFIG = {
      *  profile builds (config.golden pin + chainProfile switch law). */
     explorerTxBase: CHAIN.explorerTxBase,
   },
-  worldId: {
-    /** Official World ID Router on testnet (Flux #92-S1 catch, 2026-12-01:
-     *  repo previously had no router pin at all). */
-    routerTestnet: "0x57f928158C3EE7CDad1e4D8642503c4D0201f611",
-    /** World ID verifier proxy contracts recorded in issue #92 findings
-     *  (roles NOT yet independently confirmed — annotate at Engine-81 wiring
-     *  time; pinned here so the next lane does not re-crawl for them). */
-    verifierProxies: [
-      "0x00000000009E00F9FE82CfeeBB4556686da094d7",
-      "0x703a6316c975DEabF30b637c155edD53e24657DB",
-    ],
-  },
+  // #247 BUNDLE-CLEAN (Flux audit): the worldId router/verifier-proxy block is
+  // DELETED — no app module consumed it (Engine-81 wiring imports nothing from
+  // CONFIG for proofs), and its verbatim 4801 staging-proxy literal + the
+  // routerTestnet key shipped those testnet strings in every env=480 chunk.
+  // The canonical per-chain anchors live in src/config/worldChainAnchors.ts
+  // (lane-folded, #247), not in this render-path SSOT.
   tanda: {
     /** $TANDA on World Chain Fusion Launchpad — engagement/loyalty ONLY.
      *  Never a settlement asset (product law above). */
