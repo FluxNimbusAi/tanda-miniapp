@@ -106,3 +106,23 @@ C-assert: Explorer bill row shows `$WLD` chip; Worldscan token-transfer matches 
 - After merge+deploy of PRs C+D: run A→B→C→D, poll `/api/live-status` + Explorer DOM until
   non-zero, then unfreeze Track C captures.
 - Failure law: 2 attempts max per script, then [ESCALATE TO FLUX] with traceback + ruled-out list.
+
+
+## §1 Census refresh — LOCKED ROSTER (owner ruling 2026-12-04, matched to on-chain reality @ head 385,29,5xx)
+
+| Handle | Address | Live role (proven by mined txs) |
+|---|---|---|
+| SW-A | `0x2cF606F6cA5a5159816AC3C55eed64c672e54a1b` (seed acct1) | Organizer + seat0 on bills A/B/C/D1; holder of sweep remainder (0.0149 USDC / 0.145 WLD / 0.00119 ETH) |
+| SW-B | `0xdb96ca9fbCcD91dEFc27f3b3FD998c9d56Ae22aC` (seed acct2) | Seat1 on bills B/C; 0.05 USDC idle (0.0004 ETH) |
+| Treasury | `0xF76b2c6eA85C30ef3562b471A1E33C8d57786D5F` (seed acct0) | Funding hub (top-ups 983637ea/27868e31); NOT a bill seat on any mined bill |
+| Deployer | `0x31509269cFD3c227f5a7b2640bc03Bd1dA44084F` | EXITED token lane — swept clean by txs c0836c1b / 539978b2 (14:3xZ) |
+
+Note: owner's message mapped SW-A=acct0/SW-B=acct1; on-chain seats were created as [acct1, acct2]. This table records what the CHAIN says; rename would require new bills.
+
+Live bills: A `0xcdcf3689…d733` (0.05 USDC partial, parked) · B `0xabe5154c…4208e` (0.10 USDC, initiated+double-confirmed, execute unlocks at fullyConfirmedAt+3600 ≈ 15:26Z) · C `0xb9004d09…6283f` (0.20 WLD, same state) · D1 `0xfc584eb1…e7fe` (funded+expensed, unconfirmed — refund lane).
+
+### STANDING SCRIPT LAW (post w()/fork-leak incidents, owner 12-04)
+1. No hand-rolled hex calldata. Encode via `eth_abi.encode([...], [...])` or `cast calldata` only; selectors from `keccak(text=sig)`.
+2. Every script prints `RPC_URL=... chain_id=...` before any read/sign; a single named provider variable, no silent defaults.
+3. eth_call simulations count as authority ONLY if the endpoint passes the getPool(WETH,USDC,3000)==0x6787de74…dc6a control in the same run.
+4. Broadcast-bearing scripts append receipts to proofs/ (hash + readback), never chat-prose.
