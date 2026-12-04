@@ -61,5 +61,8 @@ test("M45-6 Call 3/5 vision catches folded: testnet truth, census scope, shell i
   assert.match(ex, /showing \{recentBills\.length\} of \{billsTotal \?\? recentBills\.length\} bills/); // header counts == rendered window (no 'indexed' jargon)
   assert.ok(!ex.includes("min-h-dvh w-full max-w-2xl"), "explorer must live INSIDE the max-w-md shell");
   const prof = src("app/(protected)/profile/page.tsx");
-  assert.match(prof, /mx-auto w-auto rounded-full border border-neutral-700/, "WA CTA is a quiet centered affordance");
+  // OG-POLISH (owner phone ruling 2026-12-04): the quiet outlined WA CTA is
+  // RETIRED on /profile — it duplicated UserInfo's pink CTA. Absence law now
+  // supersedes the quiet-affordance pin (fix4Cta + baton6Glass re-pinned).
+  assert.ok(!/OpenInWorldApp|worldapp-cta/.test(prof), "no page-level WA CTA survives on /profile");
 });
