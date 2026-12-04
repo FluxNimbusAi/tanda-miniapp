@@ -50,6 +50,10 @@ export const CONFIG = {
     email: "TandaBill@agentmail.to",
   },
   faqUrl: "https://fluxnimbusai.com/tandabill/faq",
+  // Track C item 2 follow-up (Flux decision rule): once /tandabill/rewards
+  // shipped (fluxnimbusai-web #5, live 2026-12-04), the CommunityCard guide
+  // points at the dedicated Rewards Guide; faqUrl stays the Security FAQ.
+  rewardsGuideUrl: "https://fluxnimbusai.com/tandabill/rewards",
   ledger: {
     /** Snapshot ages past this are labeled "stale" on /proofs — the
      *  bad-tick incident proved silent walker failure is a real failure mode. */
