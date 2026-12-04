@@ -176,7 +176,9 @@ export const LiveExplorer = () => {
   // parseable generated_at — the bounded tag still renders, just unpinned).
   const [seedStamp, setSeedStamp] = useState<number | null>(null);
 
-  const [retries, setRetries] = useState(0);
+  // OWNER CHROME AUDIT: `retries` drives the probe backoff; its old consumer
+  // (the 'reconnecting…' chip) is gone, so only the setter remains in use.
+  const [, setRetries] = useState(0);
   useEffect(() => {
     let alive = true;
     let timer: ReturnType<typeof setTimeout> | null = null;
@@ -282,20 +284,9 @@ export const LiveExplorer = () => {
           ? { body: snapshot.body, stamp: snapshot.savedAt }
           : null
       : null;
-  const indexerState =
-    status === null
-      ? retries > 0
-        ? "reconnecting…"
-        : "…"
-      : status.source === "chain"
-        ? "direct chain"
-        : status.indexed
-        ? "live"
-        : cached
-          ? "cached"
-          : retries > 0 && retries < 3
-            ? "reconnecting…"
-            : "offline";
+  // OWNER CHROME AUDIT (thread 52402): the 7-chip dev strip is gone — degraded
+  // state still surfaces via `data` (em-dash chips) and the stale caption below,
+  // so the old indexerState/resolvedTotal locals are dead weight. Lint-clean.
   const data = cached && !status?.indexed ? cached.body : status;
   // #247 DEFECT-2 (owner 12-03): header numbers resolve live first, then the
   // SAME seed arrays the list below renders — never an invented constant, and
@@ -303,16 +294,13 @@ export const LiveExplorer = () => {
   // honest em-dash instead of a stale literal.
   const seedBillsTotal = seedRows?.length ?? null;
   const seedSettlementsTotal = seedSettlements?.length ?? null;
-  const seedResolvedTotal = seedRows
-    ? seedRows.filter((r) => r.status === "executed" || r.status === "refunded").length
-    : null;
-  // CUMULATIVE-MAX law (owner 12-04 addendum): the chain probe scans a rolling
-  // window; bills older than it must never erase the snapshot's known total.
-  // Explorer can now show 5-of-5 even when the window reads 0 fresh clones.
+  // CUMULATIVE-MAX law (owner 12-04 addendum, double-implemented server-side in
+  // live-status + here): the chain probe scans a rolling window; bills older than
+  // it must never erase the snapshot's known total. 5-of-5 even when the window
+  // reads 0 fresh clones. resolvedTotal chip retired with the 7-chip strip.
   const billsTotal = data?.bills_indexed != null || seedBillsTotal != null
     ? Math.max(data?.bills_indexed ?? 0, seedBillsTotal ?? 0)
     : undefined;
-  const resolvedTotal = data?.bills_resolved ?? seedResolvedTotal;
   const settlementsTotal = data?.settlements ?? seedSettlementsTotal;
   const chip = (v: number | null | undefined): string =>
     v === null || v === undefined || Number.isNaN(v) ? "—" : String(v);
