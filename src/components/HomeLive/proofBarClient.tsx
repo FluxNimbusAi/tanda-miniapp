@@ -30,7 +30,7 @@ export const ProofBarClient = () => {
       data-testid="home-proof-bar"
       className="flex w-full min-h-[44px] items-center justify-between rounded-xl border border-emerald-500/60 bg-emerald-500/5 px-4 text-sm text-emerald-400/90 active:bg-emerald-500/10"
     >
-      <span className="font-medium">Latest settled · ${fixedAmount(amt, billDecimals({ token }), 2, "0.00")} {billTokenLabel({ token })} · Paid out ✓</span>
+      <span className="font-medium">Latest settled · {billTokenLabel({ token }).startsWith("$") ? "" : "$"}{fixedAmount(amt, billDecimals({ token }), 2, "0.00")} {billTokenLabel({ token })} · Paid out ✓</span>
       <span aria-hidden>→</span>
     </Link>
   );

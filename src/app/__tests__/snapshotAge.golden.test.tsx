@@ -36,9 +36,21 @@ describe("snapshot age tag [t_0d3f52aa + #247]", () => {
     // share ONE derived source (billsTotal/settlementsTotal), and the heading
     // reports the window actually rendered (recentBills.length), never the
     // full array length as if it were shown.
-    expect(ex).toMatch(/const billsTotal = data\?\.bills_indexed \?\? seedBillsTotal/);
+    expect(ex).toMatch(/const billsTotal = data\?\.bills_indexed != null \|\| seedBillsTotal != null/);
+    // REGRESSION 12-04 addendum: cumulative-max — window aging out can never erase
+    // a known total ("showing 5 of 0 bills" class).
+    expect(ex).toMatch(/Math\.max\(data\?\.bills_indexed \?\? 0, seedBillsTotal \?\? 0\)/);
     expect(ex).toMatch(/const settlementsTotal = data\?\.settlements \?\? seedSettlementsTotal/);
     expect(ex).toMatch(/showing \{recentBills\.length\} of \{billsTotal \?\? recentBills\.length\}/);
+    // REGRESSION 12-04 addendum: no literal "settlement(s)" sloppiness.
+    expect(ex).not.toMatch(/settlement\(s\)/);
+  });
+
+  it("settled pill never double-$s a $WLD label (12-04 addendum)", () => {
+    const pb = readFileSync(resolve(process.cwd(), "src/components/HomeLive/proofBar.tsx"), "utf8");
+    const pbc = readFileSync(resolve(process.cwd(), "src/components/HomeLive/proofBarClient.tsx"), "utf8");
+    expect(pb).toMatch(/sym\.startsWith\("\$"\) \? "" : "\$"/);
+    expect(pbc).toMatch(/billTokenLabel\(\{ token \}\)\.startsWith\("\$"\) \? "" : "\$"/);
   });
   it("no green executed badge without visible settlement evidence (#247)", () => {
     expect(ex).toMatch(/const executedHere = row\.status === "executed" && settled > 0/);

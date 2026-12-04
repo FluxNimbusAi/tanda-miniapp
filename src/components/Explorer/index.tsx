@@ -294,7 +294,12 @@ export const LiveExplorer = () => {
   const seedResolvedTotal = seedRows
     ? seedRows.filter((r) => r.status === "executed" || r.status === "refunded").length
     : null;
-  const billsTotal = data?.bills_indexed ?? seedBillsTotal;
+  // CUMULATIVE-MAX law (owner 12-04 addendum): the chain probe scans a rolling
+  // window; bills older than it must never erase the snapshot's known total.
+  // Explorer can now show 5-of-5 even when the window reads 0 fresh clones.
+  const billsTotal = data?.bills_indexed != null || seedBillsTotal != null
+    ? Math.max(data?.bills_indexed ?? 0, seedBillsTotal ?? 0)
+    : undefined;
   const resolvedTotal = data?.bills_resolved ?? seedResolvedTotal;
   const settlementsTotal = data?.settlements ?? seedSettlementsTotal;
   const chip = (v: number | null | undefined): string =>
@@ -405,7 +410,7 @@ export const LiveExplorer = () => {
             Settlements for {short(feed.bill)}
           </h2>
           <p className="text-xs opacity-60">
-            {settlementView.total} settlement(s){settlementView.capped ? ` — showing newest ${rows.length}` : ""} ·{" "}
+            {settlementView.total} settlement{settlementView.total === 1 ? "" : "s"}{settlementView.capped ? ` — showing newest ${rows.length}` : ""} ·{" "}
             {eventView.total} lifecycle event(s){eventView.capped ? ` — showing newest ${events.length}` : ""}
             {seatCount !== null && ` · ${seatCount} verified seat(s)`}
           </p>
