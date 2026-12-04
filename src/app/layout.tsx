@@ -33,7 +33,7 @@ const geistMono = localFont({
 const MANIFEST_URL = '/manifest.webmanifest';
 
 export const metadata: Metadata = {
-  title: 'Tanda — proof-escrow settlement between provably-unique humans',
+  title: 'TandaBill — Split Bills in Escrow on World Chain',
   description:
     'Settled by contract, not trust: every seat is a World ID, every payout a pull-claim on-chain receipt. Group bills run the same escrow law — USDC from day one, zero fees, no custody.',
   // QUALITY WAVE 1 (I2): link previews + canonical identity. OG image reuses

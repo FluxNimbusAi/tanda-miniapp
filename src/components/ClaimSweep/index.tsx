@@ -167,7 +167,7 @@ export const ClaimSweep = () => {
                 {formatUSDC(g.poolUnits)} USDC
               </span>
               <span className="text-xs opacity-60">
-                {g.rows.length} settlement{g.rows.length === 1 ? "" : "s"}
+                {g.rows.length === 1 ? "1 settlement" : `${g.rows.length} settlements`}
               </span>
             </label>
           </li>

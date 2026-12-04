@@ -71,6 +71,10 @@ export type SnapshotSettlementRow = {
   amount_units: number;
   tx_hash: string;
   settled_at: number | null;
+  // OWNER CHROME AUDIT (2026-12-04): 'Paid out' pill needs the claim progress
+  // the snapshot already carries — optional so older seeds still typecheck.
+  claimed_amount?: number;
+  total_amount?: number;
   // P0-480-FIX (Flux 2026-12-04): the settlement's token, joined from its parent
   // bill row (the snapshot settlements array carries no token field). Without it
   // the Explorer card formats every child with the feed token and prints raw
@@ -94,6 +98,8 @@ export function settlementRows(snapshot: Snapshot): Array<SnapshotSettlementRow>
     amount_units: s.amount_units ?? s.total_amount,
     tx_hash: s.tx_hash,
     settled_at: s.settled_at ?? null,
+    claimed_amount: s.claimed_amount,
+    total_amount: s.total_amount,
     token: billTokens.get(s.bill_id.toLowerCase()) ?? null,
   }));
 }

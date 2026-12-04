@@ -101,6 +101,18 @@ const fmtUSDC = (units: unknown, decimals = DEFAULT_DECIMALS, symbol = "USDC"): 
   const trimmed = raw.includes(".") ? raw.replace(/0+$/, "").replace(/\.$/, "") : raw; // 12.500000 -> 12.5 ; 100.000000 -> 100 ; 100 -> 100 (no-dot path never trims)
   return `${trimmed} ${symbol}`;
 };
+// OWNER CHROME AUDIT (thread 52402, 2026-12-04): money prints with at least two
+// decimals — "0.1 USDC" reads like a typo next to "0.20 $WLD". Same canonical
+// value, padded display only; fail-closed em-dash path untouched.
+const fmtMoney = (units: unknown, decimals = DEFAULT_DECIMALS, symbol = "USDC"): string => {
+  const s = fmtUSDC(units, decimals, symbol);
+  if (s === "—") return s;
+  const i = s.lastIndexOf(" ");
+  const num = s.slice(0, i);
+  const sym = s.slice(i); // keeps the leading space incl. '$WLD' symbols
+  const [int, frac = ""] = num.split(".");
+  return `${int}.${frac.padEnd(2, "0")}${sym}`;
+};
 const short = (v: unknown): string => {
   const s = String(v ?? "");
   return s.length > 16 ? `${s.slice(0, 10)}…${s.slice(-6)}` : s || "—";
@@ -247,7 +259,7 @@ export const LiveExplorer = () => {
   const feedBill = (feed as { core?: { token?: string | null } } | null)?.core ?? null;
   const feedDec = billDecimals(feedBill);
   const feedSym = billTokenLabel(feedBill);
-  const money = (u: unknown) => fmtUSDC(u, feedDec, feedSym);
+  const money = (u: unknown) => fmtMoney(u, feedDec, feedSym);
   // P0-480-FIX (Flux 2026-12-04): settlement rows carry their OWN token from the
   // snapshot. The card-level `money` formats every child with the feed token — a
   // $WLD settlement under a USDC-context feed printed raw base units
@@ -255,7 +267,7 @@ export const LiveExplorer = () => {
   // same canonical formatter; unknown tokens fail closed exactly like before.
   const moneyOf = (u: unknown, token?: string | null) => {
     const src = token ? { token } : null;
-    return fmtUSDC(u, billDecimals(src), billTokenLabel(src));
+    return fmtMoney(u, billDecimals(src), billTokenLabel(src));
   };
   const eventView = feedView(feed?.events);
   const rows = settlementView.shown;
@@ -318,7 +330,7 @@ export const LiveExplorer = () => {
         : `updated ${fmtAge(seedStamp)}`;
 
   return (
-    <main className="mx-auto flex w-full flex-col gap-6 px-6 py-10">
+    <main className="mx-auto flex w-full flex-col gap-6 px-6 py-10 pb-28">
       <header className="grid gap-1">
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-sky-500">
           TandaBill · read-only live explorer
@@ -347,22 +359,12 @@ export const LiveExplorer = () => {
         aria-label="Ledger status"
         className="flex flex-wrap gap-2 text-xs"
       >
-        <Chip label="ledger" value={indexerState} />
-        {cached && (
-          <Chip
-            label={(status?.stale ? "stale · " : "") + "as of"}
-            value={`${fmtAsOf(cached.stamp)} · ${fmtAge(cached.stamp)}`}
-          />
-        )}
-        <Chip
-          label="chain"
-          value={chip(data?.chain_id ?? CHAIN.chainId)}
-        />
-        <Chip label="bills on ledger" value={chip(billsTotal)} />
-        <Chip label="bills resolved" value={chip(resolvedTotal)} />
-        <Chip label="settlements" value={chip(settlementsTotal)} />
-        <Chip label="seats added" value={chip(data?.seat_grants)} />
-        <Chip label="verifications" value={chip(data?.verifications)} />
+        {/* OWNER CHROME AUDIT (thread 52402): seven dev chips read like a status
+            page; the visitor needs three facts. Degraded state still surfaces as
+            an honest em-dash, and the stale/as-of caption below is untouched. */}
+        <Chip label="World Chain" value={chip(data?.chain_id ?? CHAIN.chainId)} />
+        <Chip label="bills" value={chip(billsTotal)} />
+        <Chip label="settled" value={chip(settlementsTotal)} />
       </section>
 
       {cached && (
@@ -495,12 +497,20 @@ export const LiveExplorer = () => {
               // formats through its own token via moneyOf.
               const settled = kids.reduce((a, k) => a + Number(k.amount_units || 0), 0);
               const cardToken = kids[0]?.token ?? null;
-              // #247 DEFECT-2 (owner phone walkthrough 12-03): an
-              // 'Awaiting settlement' card may NEVER wear the green executed
-              // badge — the pill paints only from visible settlement evidence.
+              // OWNER CHROME AUDIT: fully-claimed executed cards say 'Paid out'
+              // (settled >= total when both are known), else the honest 'executed'.
+              const fullyClaimed = kids.some(
+                (k) =>
+                  typeof k.claimed_amount === "number" &&
+                  typeof k.total_amount === "number" &&
+                  k.total_amount > 0 &&
+                  Number(k.claimed_amount) >= Number(k.total_amount),
+              );
               const executedHere = row.status === "executed" && settled > 0;
               const pillText = executedHere
-                ? "executed"
+                ? fullyClaimed
+                  ? "Paid out"
+                  : "executed"
                 : row.status === "executed"
                   ? "awaiting settlement"
                   : row.status;
@@ -514,7 +524,7 @@ export const LiveExplorer = () => {
                     {seedAgeTag && (
                       <span data-cache-age className="text-[10px] tabular-nums opacity-60">{seedAgeTag}</span>
                     )}
-                    <span className="w-full font-mono text-[10px] opacity-50">{short(row.bill_id)} · {kids.length} settlement{kids.length === 1 ? "" : "s"} ↴</span>
+                    <span className="w-full font-mono text-[10px] opacity-50">{short(row.bill_id)} · {kids.length === 1 ? "1 settlement" : `${kids.length} settlements`} ↴</span>
                   </Link>
                   {kids.length > 0 && (
                     <ol className="grid gap-1 border-t border-[var(--color-surface-2)] px-3 py-2">
