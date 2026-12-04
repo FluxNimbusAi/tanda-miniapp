@@ -1,9 +1,9 @@
 {
- "as_of_block": 38507780,
+ "as_of_block": 38515806,
  "bills": [],
- "census_note": "walker: window 38487781-38507780, new_clones=0, bills=0",
+ "census_note": "walker: window 38507781-38515806, new_clones=0, bills=0",
  "chain_id": 480,
- "generated_at": "2026-12-04T02:26:47Z",
+ "generated_at": "2026-12-04T06:54:14Z",
  "schema": "tanda-bill-snapshot/v1",
  "seat_grants": [],
  "settlements": [],
