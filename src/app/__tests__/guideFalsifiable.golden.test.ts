@@ -48,7 +48,7 @@ describe("/guide fold into the Home scroll [UX-TRUST B]", () => {
   it("bottom action pair: first bill + hosted Security & Technical FAQ", () => {
     expect(hiw).toMatch(/href="\/create"/);
     expect(hiw).toMatch(/Create your first bill/);
-    expect(hiw).toMatch(/https:\/\/fluxnimbusai\.com\/tandabill\/faq/);
+    expect(hiw).toContain("CONFIG.faqUrl");
     expect(hiw).toMatch(/Security &amp; Technical FAQ/);
   });
   it("plain words only [owner mirror]", () => {

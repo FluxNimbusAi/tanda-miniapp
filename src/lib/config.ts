@@ -49,6 +49,7 @@ export const CONFIG = {
     telegram: "https://t.me/TandaBill",
     email: "TandaBill@agentmail.to",
   },
+  faqUrl: "https://fluxnimbusai.com/tandabill/faq",
   ledger: {
     /** Snapshot ages past this are labeled "stale" on /proofs — the
      *  bad-tick incident proved silent walker failure is a real failure mode. */
