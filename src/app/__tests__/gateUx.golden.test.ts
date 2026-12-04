@@ -23,7 +23,7 @@ describe("GATE-UX [t_e2e1f9a1]", () => {
   });
   it("REWARDS-UX [owner brief 12-04 item 2]: in-app guide link, Fusion swap stays out of WebView", () => {
     // the guide link renders unconditionally (both environments), sourced from CONFIG
-    expect(card).toContain("CONFIG.faqUrl");
+    expect(card).toContain("CONFIG.rewardsGuideUrl");
     expect(card).toContain("community-rewards-guide");
     // inside World App the card still explains rewards + settlement law
     expect(card).toMatch(/streaks/);

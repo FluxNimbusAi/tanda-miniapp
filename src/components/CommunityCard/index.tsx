@@ -80,7 +80,7 @@ export const CommunityCard = () => {
             outside World App it is the primary rewards action and the Fusion
             row drops to secondary below. */}
         <a
-          href={CONFIG.faqUrl}
+          href={CONFIG.rewardsGuideUrl}
           target="_blank"
           rel="noreferrer"
           data-testid="community-rewards-guide"
