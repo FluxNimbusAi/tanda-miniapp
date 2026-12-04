@@ -25,7 +25,7 @@ export const HomeProofBar = async () => {
     return (
       <Link href="/proofs" data-testid="home-proof-bar"
         className="flex w-full min-h-[44px] items-center justify-between rounded-xl border border-emerald-500/60 bg-emerald-500/5 px-4 text-sm text-emerald-400/90 active:bg-emerald-500/10">
-        <span className="font-medium">Latest settled · ${fixedAmount(amt, dec, 2, "0.00")} {sym} · Paid out ✓</span>
+        <span className="font-medium">Latest settled · {sym.startsWith("$") ? "" : "$"}{fixedAmount(amt, dec, 2, "0.00")} {sym} · Paid out ✓</span>
         <span aria-hidden>→</span>
       </Link>
     );
