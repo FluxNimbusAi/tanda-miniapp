@@ -1,4 +1,5 @@
 import React from "react";
+import { CONFIG } from "@/lib/config";
 // UX-TRUST §3 viewport 2 (owner brief 2026-12-03) — the #how-it-works scroll
 // section that REPLACES the D-grade /guide page: relatable use-case cards, a
 // visual 3-step escrow timeline, four trust badges, and the bottom action
@@ -129,6 +130,69 @@ const BADGES: Array<{ title: string; line: string; icon: IconName; tint: string 
   },
 ];
 
+// REWARDS-UX (owner brief 12-04, item 3): feature-by-feature escrow &
+// rewards FAQ as native <details> accordions — zero client JS, server
+// component stays pure HTML, mobile-native disclosure chevrons. §5 voice
+// law: no contract code words (no Permit2/selector/router), one calm helper
+// sentence per card, em-dash budget respected across the section.
+const ACCORDIONS: { q: string; a: React.ReactNode }[] = [
+  {
+    q: "Bill creation & seats",
+    a: (
+      <>
+        Pick your people by @username, choose USDC or $WLD, set each share.
+        Every seat belongs to a verified World ID human, so nobody spoofs a
+        friend into the bill. Creating a bill moves no money. Funds only move
+        when each person funds their own seat.
+      </>
+    ),
+  },
+  {
+    q: "How escrow locks and releases",
+    a: (
+      <>
+        When someone funds a seat, their exact share moves straight from
+        their wallet into that bill&apos;s own escrow contract on World Chain.
+        Not our wallet, not a stranger&apos;s. When everyone confirms the
+        deal, the contract pays out automatically in one click for every
+        participant.
+      </>
+    ),
+  },
+  {
+    q: "Unpaid seat, cancel & refund protection",
+    a: (
+      <>
+        If a seat never funds, the bill simply never goes live. If anything
+        stalls, an unconfirmed bill is fully refundable after the hold window
+        ends. The refund path works even if our website vanished tomorrow.
+      </>
+    ),
+  },
+  {
+    q: "Public receipts on the Explorer",
+    a: (
+      <>
+        Every funding, confirmation, and payout is a public World Chain
+        receipt. Open the Explorer tab or check any bill on Worldscan to see
+        the same truth our servers see. No private ledger, no &ldquo;trust
+        us.&rdquo;
+      </>
+    ),
+  },
+  {
+    q: "$TANDA loyalty rewards",
+    a: (
+      <>
+        Settled bills and active groups earn $TANDA, the World ID-gated
+        loyalty token: weekly streaks, share rewards, and perks for regular
+        circles. Bills themselves always settle in USDC or $WLD. $TANDA never
+        touches checkout.
+      </>
+    ),
+  },
+];
+
 export const HowItWorks = () => (
   <section
     id="how-it-works"
@@ -191,6 +255,30 @@ export const HowItWorks = () => (
       </div>
     </div>
 
+    <div className="grid gap-3" data-testid="hiw-faq-accordions">
+      <h2 className="text-lg font-bold tracking-tight">The details, answered</h2>
+      <div className="grid gap-2">
+        {ACCORDIONS.map((f) => (
+          <details
+            key={f.q}
+            data-testid={`hiw-faq-${f.q.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/-+$/, "")}`}
+            className="group rounded-xl border border-card-edge bg-neutral-900/70 px-4 py-3 open:border-sky-500/30"
+          >
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-neutral-100 [&::-webkit-details-marker]:hidden">
+              {f.q}
+              <span
+                aria-hidden
+                className="text-sky-400 transition-transform duration-200 group-open:rotate-180"
+              >
+                &#9662;
+              </span>
+            </summary>
+            <p className="mt-2 text-xs leading-relaxed text-slate-400">{f.a}</p>
+          </details>
+        ))}
+      </div>
+    </div>
+
     {/* §3 bottom action pair: primary into the app, secondary to the hosted
         Security & Technical FAQ (allowlisted domain, external sheet). */}
     <div className="grid gap-3 pb-2" data-testid="hiw-actions">
@@ -203,7 +291,7 @@ export const HowItWorks = () => (
         Create your first bill
       </a>
       <a
-        href="https://fluxnimbusai.com/tandabill/faq"
+        href={CONFIG.faqUrl}
         target="_blank"
         rel="noreferrer"
         data-testid="hiw-cta-faq"

@@ -14,6 +14,13 @@ import { useEffect, useState } from "react";
  * pattern as FooterTagline, SSR stays visible, no hydration race), the
  * $TANDA blurb sentence and the $TANDA-on-Fusion row hide; social links
  * stay, unfrozen lanes untouched. Outside World App the card renders fully.
+ * REWARDS-UX (owner brief 12-04, item 2): inside World App the card now
+ * carries calm in-app copy about what $TANDA adds to the TandaBill
+ * experience (streaks, share rewards, loyalty perks; settlement stays
+ * strictly USDC & $WLD) plus ONE clickable "$TANDA Rewards Guide" link to
+ * fluxnimbusai.com (allowlisted domain). The external Fusion SWAP CTA stays
+ * out of the WebView for review safety — the guide is an article, not a
+ * exchange. Logged-out web: guide primary, "$TANDA on Fusion" secondary.
  */
 export const CommunityCard = () => {
   const [inWorldApp, setInWorldApp] = useState(false);
@@ -26,7 +33,15 @@ export const CommunityCard = () => {
       className="shield-rim rounded-2xl bg-neutral-900/60 p-4"
     >
       <p className="text-sm font-medium text-neutral-200">Community &amp; rewards</p>
-      {!inWorldApp && (
+      {inWorldApp ? (
+        /* REWARDS-UX in-app branch: $TANDA explained (never swapped), one
+           allowlisted guide link, settlement law restated in the same breath. */
+        <p className="mt-1 text-xs leading-relaxed text-neutral-500">
+          $TANDA rewards make TandaBill better to use: weekly streaks, share
+          rewards, and loyalty perks for active groups. Bill settlement stays
+          strictly USDC &amp; $WLD. See how rewards add value in the guide.
+        </p>
+      ) : (
         <p className="mt-1 text-xs leading-relaxed text-neutral-500">
           Follow the ledger, join the group chat, or peek at $TANDA — the
           World ID-gated loyalty token for streaks and share rewards.
@@ -59,7 +74,21 @@ export const CommunityCard = () => {
         >
           <span aria-hidden>✉</span> Email
         </a>
-        {/* P2A-DEVICE-3: the $TANDA loyalty row is the store-review surface —
+        {/* REWARDS-UX (item 2): the guide link renders in BOTH environments —
+            inside World App it is the ONLY $TANDA action (the review-safe
+            posture: an article on the allowlisted domain, never a swap);
+            outside World App it is the primary rewards action and the Fusion
+            row drops to secondary below. */}
+        <a
+          href={CONFIG.faqUrl}
+          target="_blank"
+          rel="noreferrer"
+          data-testid="community-rewards-guide"
+          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-sky-500/40 bg-sky-500/10 px-3.5 font-medium text-sky-300 active:bg-sky-500/20"
+        >
+          <span aria-hidden>★</span> $TANDA Rewards Guide
+        </a>
+        {/* P2A-DEVICE-3: the $TANDA loyalty SWAP row is the store-review surface —
             renders ONLY outside World App (frozen lane, never promoted in-app). */}
         {!inWorldApp && (
           <a
