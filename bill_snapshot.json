@@ -1,11 +1,203 @@
 {
- "as_of_block": 38515806,
- "bills": [],
- "census_note": "walker: window 38507781-38515806, new_clones=0, bills=0",
+ "as_of_block": 38529379,
+ "bills": [
+  {
+   "bill_address": "0x409553ad09660a2b500be7bef563158e0d714f7f",
+   "created_at": null,
+   "creator": "0x2cf606f6ca5a5159816ac3c55eed64c672e54a1b",
+   "legs": [
+    {
+     "amount_units": null,
+     "what": "created",
+     "who": "0x2cf606f6ca5a5159816ac3c55eed64c672e54a1b"
+    },
+    {
+     "amount_units": null,
+     "what": "seat 1",
+     "who": "0xdb96ca9fbccd91defc27f3b3fd998c9d56ae22ac"
+    }
+   ],
+   "seat_count": 2,
+   "settled_at": null,
+   "settlement_id": null,
+   "status": "open",
+   "token": "0x79a02482a880bce3f13e09da970dc34db4cd24d1",
+   "tx_hash": "0xbbc092a9bf378f2ce5dd622be76516332ad2741c6171e3a37de75d098c15f4cc",
+   "user_op_hash": null
+  },
+  {
+   "bill_address": "0xabe5154c7dab3ef075abf656f4becabbd554208e",
+   "created_at": null,
+   "creator": "0x2cf606f6ca5a5159816ac3c55eed64c672e54a1b",
+   "legs": [
+    {
+     "amount_units": null,
+     "what": "created",
+     "who": "0x2cf606f6ca5a5159816ac3c55eed64c672e54a1b"
+    },
+    {
+     "amount_units": null,
+     "what": "seat 1",
+     "who": "0xdb96ca9fbccd91defc27f3b3fd998c9d56ae22ac"
+    }
+   ],
+   "seat_count": 2,
+   "settled_at": null,
+   "settlement_id": null,
+   "status": "open",
+   "token": "0x79a02482a880bce3f13e09da970dc34db4cd24d1",
+   "tx_hash": "0x99d22267d264d6323977d60ac50dfb347c4728e48224d9a65f57710d67a48384",
+   "user_op_hash": null
+  },
+  {
+   "bill_address": "0xb9004d09003b1be5ee6d0d6d5a9f2781a956283f",
+   "created_at": null,
+   "creator": "0x2cf606f6ca5a5159816ac3c55eed64c672e54a1b",
+   "legs": [
+    {
+     "amount_units": null,
+     "what": "created",
+     "who": "0x2cf606f6ca5a5159816ac3c55eed64c672e54a1b"
+    },
+    {
+     "amount_units": null,
+     "what": "seat 1",
+     "who": "0xdb96ca9fbccd91defc27f3b3fd998c9d56ae22ac"
+    }
+   ],
+   "seat_count": 2,
+   "settled_at": null,
+   "settlement_id": null,
+   "status": "open",
+   "token": "0x2cfc85d8e48f8eab294be644d9e25c3030863003",
+   "tx_hash": "0x3aeda84d7d499c95fd78c51907878555bd32ffdae8fd64ac1926547401b7cec3",
+   "user_op_hash": null
+  },
+  {
+   "bill_address": "0xcdcf3689dcd5ec478967a757e48945f38ae2d733",
+   "created_at": null,
+   "creator": "0x2cf606f6ca5a5159816ac3c55eed64c672e54a1b",
+   "legs": [
+    {
+     "amount_units": null,
+     "what": "created",
+     "who": "0x2cf606f6ca5a5159816ac3c55eed64c672e54a1b"
+    },
+    {
+     "amount_units": null,
+     "what": "seat 1",
+     "who": "0xdb96ca9fbccd91defc27f3b3fd998c9d56ae22ac"
+    }
+   ],
+   "seat_count": 2,
+   "settled_at": null,
+   "settlement_id": null,
+   "status": "open",
+   "token": "0x79a02482a880bce3f13e09da970dc34db4cd24d1",
+   "tx_hash": "0x1656932a520dff7697d6e75ea4809299e5c8c2263a198260f82f797f36ff6ecf",
+   "user_op_hash": null
+  },
+  {
+   "bill_address": "0xfc584eb1e11f32bd9794ff5cac67486d6e33e7fe",
+   "created_at": null,
+   "creator": "0x2cf606f6ca5a5159816ac3c55eed64c672e54a1b",
+   "legs": [
+    {
+     "amount_units": null,
+     "what": "created",
+     "who": "0x2cf606f6ca5a5159816ac3c55eed64c672e54a1b"
+    },
+    {
+     "amount_units": null,
+     "what": "seat 1",
+     "who": "0xdb96ca9fbccd91defc27f3b3fd998c9d56ae22ac"
+    }
+   ],
+   "seat_count": 2,
+   "settled_at": null,
+   "settlement_id": null,
+   "status": "open",
+   "token": "0x79a02482a880bce3f13e09da970dc34db4cd24d1",
+   "tx_hash": "0xe562b43fe061ff66fda688e30e0a8d960c2c3df9cd40d1e293e7478c8a76e6b5",
+   "user_op_hash": null
+  }
+ ],
+ "census_note": "walker: window 38515807-38529379, new_clones=5, bills=5",
  "chain_id": 480,
- "generated_at": "2026-12-04T06:54:14Z",
+ "generated_at": "2026-12-04T14:26:44Z",
  "schema": "tanda-bill-snapshot/v1",
- "seat_grants": [],
+ "seat_grants": [
+  {
+   "bill_address": "0x409553ad09660a2b500be7bef563158e0d714f7f",
+   "nullifier": "0xbbc092a9bf378f2ce5dd622be76516332ad2741c6171e3a37de75d098c15f4cc:0x0000000000000000000000000000000000000000000000000000000000000000",
+   "signal": null,
+   "verified_at": null,
+   "wallet_address": "0x2cf606f6ca5a5159816ac3c55eed64c672e54a1b"
+  },
+  {
+   "bill_address": "0x409553ad09660a2b500be7bef563158e0d714f7f",
+   "nullifier": "0xbbc092a9bf378f2ce5dd622be76516332ad2741c6171e3a37de75d098c15f4cc:0x0000000000000000000000000000000000000000000000000000000000000001",
+   "signal": null,
+   "verified_at": null,
+   "wallet_address": "0xdb96ca9fbccd91defc27f3b3fd998c9d56ae22ac"
+  },
+  {
+   "bill_address": "0xcdcf3689dcd5ec478967a757e48945f38ae2d733",
+   "nullifier": "0x1656932a520dff7697d6e75ea4809299e5c8c2263a198260f82f797f36ff6ecf:0x0000000000000000000000000000000000000000000000000000000000000000",
+   "signal": null,
+   "verified_at": null,
+   "wallet_address": "0x2cf606f6ca5a5159816ac3c55eed64c672e54a1b"
+  },
+  {
+   "bill_address": "0xcdcf3689dcd5ec478967a757e48945f38ae2d733",
+   "nullifier": "0x1656932a520dff7697d6e75ea4809299e5c8c2263a198260f82f797f36ff6ecf:0x0000000000000000000000000000000000000000000000000000000000000001",
+   "signal": null,
+   "verified_at": null,
+   "wallet_address": "0xdb96ca9fbccd91defc27f3b3fd998c9d56ae22ac"
+  },
+  {
+   "bill_address": "0xabe5154c7dab3ef075abf656f4becabbd554208e",
+   "nullifier": "0x99d22267d264d6323977d60ac50dfb347c4728e48224d9a65f57710d67a48384:0x0000000000000000000000000000000000000000000000000000000000000000",
+   "signal": null,
+   "verified_at": null,
+   "wallet_address": "0x2cf606f6ca5a5159816ac3c55eed64c672e54a1b"
+  },
+  {
+   "bill_address": "0xabe5154c7dab3ef075abf656f4becabbd554208e",
+   "nullifier": "0x99d22267d264d6323977d60ac50dfb347c4728e48224d9a65f57710d67a48384:0x0000000000000000000000000000000000000000000000000000000000000001",
+   "signal": null,
+   "verified_at": null,
+   "wallet_address": "0xdb96ca9fbccd91defc27f3b3fd998c9d56ae22ac"
+  },
+  {
+   "bill_address": "0xb9004d09003b1be5ee6d0d6d5a9f2781a956283f",
+   "nullifier": "0x3aeda84d7d499c95fd78c51907878555bd32ffdae8fd64ac1926547401b7cec3:0x0000000000000000000000000000000000000000000000000000000000000000",
+   "signal": null,
+   "verified_at": null,
+   "wallet_address": "0x2cf606f6ca5a5159816ac3c55eed64c672e54a1b"
+  },
+  {
+   "bill_address": "0xb9004d09003b1be5ee6d0d6d5a9f2781a956283f",
+   "nullifier": "0x3aeda84d7d499c95fd78c51907878555bd32ffdae8fd64ac1926547401b7cec3:0x0000000000000000000000000000000000000000000000000000000000000001",
+   "signal": null,
+   "verified_at": null,
+   "wallet_address": "0xdb96ca9fbccd91defc27f3b3fd998c9d56ae22ac"
+  },
+  {
+   "bill_address": "0xfc584eb1e11f32bd9794ff5cac67486d6e33e7fe",
+   "nullifier": "0xe562b43fe061ff66fda688e30e0a8d960c2c3df9cd40d1e293e7478c8a76e6b5:0x0000000000000000000000000000000000000000000000000000000000000000",
+   "signal": null,
+   "verified_at": null,
+   "wallet_address": "0x2cf606f6ca5a5159816ac3c55eed64c672e54a1b"
+  },
+  {
+   "bill_address": "0xfc584eb1e11f32bd9794ff5cac67486d6e33e7fe",
+   "nullifier": "0xe562b43fe061ff66fda688e30e0a8d960c2c3df9cd40d1e293e7478c8a76e6b5:0x0000000000000000000000000000000000000000000000000000000000000001",
+   "signal": null,
+   "verified_at": null,
+   "wallet_address": "0xdb96ca9fbccd91defc27f3b3fd998c9d56ae22ac"
+  }
+ ],
  "settlements": [],
  "source": "on-chain-walker v2 (stdlib, pinned topic0s, no factory-event assumption)"
 }
