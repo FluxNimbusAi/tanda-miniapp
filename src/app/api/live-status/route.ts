@@ -18,7 +18,6 @@ export const dynamic = 'force-dynamic';
 import { keccak256, toBytes } from 'viem';
 import { NextResponse } from 'next/server';
 import { CHAIN } from '@/config/chainProfile';
-import { TANDA } from '@/config/tanda';
 import { planeEnvelope, planeDegraded } from '@/lib/plane';
 
 const INDEXER = (process.env.BILL_INDEX_URL ?? 'http://127.0.0.1:8096').replace(
@@ -42,9 +41,15 @@ const RPC = process.env.WORLDCHAIN_RPC_URL ?? CHAIN.rpcUrl;
 // #241: profile-resolved from the deployState SSOT — rehearsal pair by
 // default (byte-identical), the LIVE mainnet factory on 480 builds. Same
 // source the UI writes against; never a per-route literal.
-const CHAIN_FACTORY = TANDA.factory;
-const BILL_CREATED_TOPIC = keccak256(toBytes('BillCreated(address,address,address,uint256)'));
-const CHAIN_WINDOW_BLOCKS = BigInt(10000); // ~3.5d at 30s blocks — inside public-RPC getLogs caps (string ctor: no bigint literals, ENGINE-97)
+// (CHAIN_FACTORY removed with the hotfix: bills are found chain-wide by BillInitialized, never factory-addressed.)
+// LIVE-480 HOTFIX (2026-12-04, walker-audit thread): the 480 stack is TandaBillV2 —
+// the factory emits NO event per bill; each clone fires BillInitialized(address,address)
+// from its OWN address (live census @480: 5/5 clones chain-wide, 0 at the factory
+// address, and factory-addressed scans read 0). Pinned keccak of the clone ABI sig
+// (src/abi/TandaBillV2.json, same literal as src/lib/snapshot.ts TOPIC0).
+const BILL_INITIALIZED_TOPIC = keccak256(toBytes('BillInitialized(address,address)'));
+const CHAIN_WINDOW_BLOCKS = BigInt(10000); // read window (~3.5d at 30s blocks)
+const GETLOGS_CHUNK_BLOCKS = 100; // public-RPC getLogs width cap: a single 10k-wide unaddressed call is HTTP 400-rejected (live-verified 2026-12-04)
 
 // PHASE 1C INVERSION (thread 52402): the direct chain read is the PRIMARY
 // live authority; the :8096 indexer is demoted to a warm enrichment/fallback,
@@ -68,17 +73,32 @@ async function chainProbe(): Promise<{ tip: number; count: number | undefined } 
     if (typeof tipHex !== 'string') { clearTimeout(timer); return null; }
     const tip = BigInt(tipHex);
     const from = tip > CHAIN_WINDOW_BLOCKS ? tip - CHAIN_WINDOW_BLOCKS : BigInt(0);
-    const logsRes = await rpc('eth_getLogs', [
-      {
-        address: CHAIN_FACTORY,
-        fromBlock: '0x' + from.toString(16),
-        toBlock: '0x' + tip.toString(16),
-        topics: [BILL_CREATED_TOPIC],
-      },
-    ]);
+    // LIVE-480 HOTFIX: chain-wide clone-scoped scan in 100-block chunks (public-RPC
+    // width cap; a single 10k-wide call is HTTP 400-rejected). Bills dedupe by
+    // emitting address — one BillInitialized per clone, factory never emits it.
+    const seen = new Set<string>();
+    let errored = false;
+    for (let cur = from; cur <= tip; cur += BigInt(GETLOGS_CHUNK_BLOCKS)) {
+      const hi = cur + BigInt(GETLOGS_CHUNK_BLOCKS) - BigInt(1) < tip
+        ? cur + BigInt(GETLOGS_CHUNK_BLOCKS) - BigInt(1) : tip;
+      try {
+        const logsRes = await rpc('eth_getLogs', [
+          {
+            fromBlock: '0x' + cur.toString(16),
+            toBlock: '0x' + hi.toString(16),
+            topics: [BILL_INITIALIZED_TOPIC],
+          },
+        ]);
+        if (Array.isArray(logsRes)) {
+          for (const lg of logsRes as Array<{ address?: string }>) {
+            if (typeof lg?.address === 'string') seen.add(lg.address.toLowerCase());
+          }
+        } else { errored = true; break; }
+      } catch { errored = true; break; }
+    }
     clearTimeout(timer);
-    const count = Array.isArray(logsRes) ? logsRes.length : undefined;
-    return { tip: Number(tip), count };
+    if (errored) return null; // degrade honestly, never under-count into the UI
+    return { tip: Number(tip), count: seen.size };
   } catch {
     return null;
   }
