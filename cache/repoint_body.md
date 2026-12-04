@@ -1,0 +1,1 @@
+Follow-up to #254 per Flux decision rule: /tandabill/rewards now live (fluxnimbusai-web #5 MERGED 13:13:38Z), so CommunityCard's guide pill re-points from FAQ to the dedicated Rewards Guide. faqUrl unchanged for the Security FAQ surfaces. Gates: tsc 0, goldens 103/103, C6 untouched (no testnet strings added).

@@ -1,0 +1,19 @@
+{
+ "card": "TRACK-C-480-MICRORUN-20261204",
+ "swaps": {
+  "eth_usdc": "0x38f83ceaa1c644feb8a95162caed2d361576bb930602edbb1613990ed0e1622b",
+  "eth_wld": "0x2573a766c0a356f3d48a967598f2aef83b6b7d19b49eeaf3069526f13e4ed253"
+ },
+ "bills": {
+  "A_partial_parked": "0xcdcf3689dcd5ec478967a757e48945f38ae2d733",
+  "B_usdc_confirmed_awaiting_window": "0xabe5154c7dab3ef075abf656f4becabbd554208e",
+  "C_wld_confirmed_awaiting_window": "0xb9004d09003b1be5ee6d0d6d5a9f2781a956283f",
+  "D1_funded_unconfirmed": "0xfc584eb1e11f32bd9794ff5cac67486d6e33e7fe"
+ },
+ "initiate_txs": {
+  "B": "0x0a5c9e0f94a64d14c80a25ed38671e5f74e5b03e4cf5b5ca8b32d98c32fd0faa",
+  "C": "0xb4f0401020b371a27baff6ac14b7f54795562292ee422fa1c02160d5f8f3d602"
+ },
+ "window_end_utc": "2026-12-04T15:36Z approx (initiate + 1h)",
+ "next": "execute+claim B/C -> walker dispatch -> explorer non-zero -> captures+Portal"
+}
