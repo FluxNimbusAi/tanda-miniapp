@@ -71,9 +71,21 @@ export type SnapshotSettlementRow = {
   amount_units: number;
   tx_hash: string;
   settled_at: number | null;
+  // P0-480-FIX (Flux 2026-12-04): the settlement's token, joined from its parent
+  // bill row (the snapshot settlements array carries no token field). Without it
+  // the Explorer card formats every child with the feed token and prints raw
+  // base units for 18-dec $WLD under a USDC-context feed.
+  token: string | null;
 };
 
 export function settlementRows(snapshot: Snapshot): Array<SnapshotSettlementRow> {
+  // P0-480-FIX (Flux 2026-12-04): join each settlement to its parent bill's token
+  // (the snapshot settlements array carries no token field). Consumers format per
+  // row through the canonical formatter; without this a 18-dec $WLD settlement
+  // under a USDC-context feed printed raw base units.
+  const billTokens = new Map<string, string>(
+    snapshot.bills.map((b) => [b.bill_address.toLowerCase(), b.token]),
+  );
   return snapshot.settlements.map((s) => ({
     bill_id: s.bill_id.toLowerCase(),
     settlement_id: s.settlement_id ?? null,
@@ -82,6 +94,7 @@ export function settlementRows(snapshot: Snapshot): Array<SnapshotSettlementRow>
     amount_units: s.amount_units ?? s.total_amount,
     tx_hash: s.tx_hash,
     settled_at: s.settled_at ?? null,
+    token: billTokens.get(s.bill_id.toLowerCase()) ?? null,
   }));
 }
 // S29E chain-fallback rung for /api/claims (Flux directive 2026-11-30): when the

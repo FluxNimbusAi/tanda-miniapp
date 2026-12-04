@@ -248,6 +248,15 @@ export const LiveExplorer = () => {
   const feedDec = billDecimals(feedBill);
   const feedSym = billTokenLabel(feedBill);
   const money = (u: unknown) => fmtUSDC(u, feedDec, feedSym);
+  // P0-480-FIX (Flux 2026-12-04): settlement rows carry their OWN token from the
+  // snapshot. The card-level `money` formats every child with the feed token — a
+  // $WLD settlement under a USDC-context feed printed raw base units
+  // ("200000000000 USDC settled" for 0.2 WLD). Per-row resolution through the
+  // same canonical formatter; unknown tokens fail closed exactly like before.
+  const moneyOf = (u: unknown, token?: string | null) => {
+    const src = token ? { token } : null;
+    return fmtUSDC(u, billDecimals(src), billTokenLabel(src));
+  };
   const eventView = feedView(feed?.events);
   const rows = settlementView.shown;
   const events = eventView.shown;
@@ -476,7 +485,11 @@ export const LiveExplorer = () => {
                   (s) => String(s.bill_id ?? "").toLowerCase() === row.bill_id,
                 ),
               );
+              // P0-480-FIX: card headline aggregates in the PARENT BILL's token —
+              // summing base units across tokens was never honest; each row now
+              // formats through its own token via moneyOf.
               const settled = kids.reduce((a, k) => a + Number(k.amount_units || 0), 0);
+              const cardToken = kids[0]?.token ?? null;
               // #247 DEFECT-2 (owner phone walkthrough 12-03): an
               // 'Awaiting settlement' card may NEVER wear the green executed
               // badge — the pill paints only from visible settlement evidence.
@@ -490,7 +503,7 @@ export const LiveExplorer = () => {
                 <li key={row.bill_id} data-bill-row className="rounded-xl border border-[var(--color-surface-2)] bg-[var(--color-surface-2)]/40">
                   <Link href={`/bills/${row.bill_id}`} className="flex min-h-[44px] flex-wrap items-center gap-2 px-3 py-2">
                     <span data-bill-amount className="text-sm font-semibold text-neutral-100">
-                      {settled > 0 ? money(settled) : "Awaiting settlement"}
+                      {settled > 0 ? moneyOf(settled, cardToken) : "Awaiting settlement"}
                     </span>
                     <span data-status-pill className={`rounded-full px-2 py-0.5 text-xs font-semibold ${executedHere ? "bg-[var(--color-emerald-500)]/15 text-[var(--color-emerald-500)]" : "bg-[var(--color-sky-500)]/15 text-[var(--color-sky-500)]"}`}>{pillText}</span>
                     {seedAgeTag && (
@@ -502,7 +515,7 @@ export const LiveExplorer = () => {
                     <ol className="grid gap-1 border-t border-[var(--color-surface-2)] px-3 py-2">
                       {kids.slice(0, 3).map((k) => (
                         <li key={k.tx_hash} data-settlement-row className="flex min-h-[44px] flex-wrap items-center gap-2 tabular-nums">
-                          <span className="font-semibold">{money(k.amount_units)} settled</span>
+                          <span className="font-semibold">{moneyOf(k.amount_units, k.token)} settled</span>
                           <a href={CONFIG.chains.explorerTxBase + k.tx_hash} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-mono !underline decoration-sky-500/50 underline-offset-2">{short(k.tx_hash)} on Worldscan →</a>
                         </li>
                       ))}

@@ -1,0 +1,45 @@
+{
+ "as_of": "2026-12-04T14:20:45Z",
+ "chain": 480,
+ "A": {
+  "bill": "0xcdcf3689dcd5ec478967a757e48945f38ae2d733",
+  "create": "0x1656932a520dff7697d6e75ea4809299e5c8c2263a198260f82f797f36ff6ecf",
+  "fund_legs": [
+   "0x828ef57daa9dcfc1bdc945ae7b630c74b576e4ede91ba013259f8666b25bec79",
+   "0x3c2eaeda3c2f89898b7260fa5240d6517d9273cbb920f833ef755fa8519f5138",
+   "0xa4b8ea8492366e7e6cd64deb40cf05e979510caa141a1aea628203d291c57b20",
+   "0xab2827fa53cb6c564ad857c61dd863f6b720e702be022ee591385be371981b2d"
+  ],
+  "state": "partial-funded parked"
+ },
+ "ladder_1335z": {
+  "B": {
+   "addExpense": "0x758e199ce30e931b1329560843bd8787ea6c378f3fc5a0956c374d93b137e020",
+   "initiate": "0x0a5c9e0f94a64d14c80a25ed38671e5f74e5b03e4cf5b5ca8b32d98c32fd0faa",
+   "confirmA": "0x57cca5e1bad75fed04b78569000e12d24d73c6b8a12c8a3bd2174f4e5bf1418e",
+   "confirmB": "0x8b0ef66192414f54d9d33c32fbecc2cfca72a39f2caeb59e9e5f5c49e18bd4b5",
+   "totalExpenses": 100000,
+   "escrow": 0
+  },
+  "C": {
+   "addExpense": "0xcf85ad85bf848fa90841b2ef58127597215b9dfa613bf59627bea0d6fc0dc3dd",
+   "initiate": "0xb4f0401020b371a27baff6ac14b7f54795562292ee422fa1c02160d5f8f3d602",
+   "confirmA": "0x3ab2bd5819d1eb7b6402adfada551b0cf3d26ddc09f4c234f2ac05e2706e8000",
+   "confirmB": "0x1808a693780fe1606c38e1f0aa934f3764150bb56da51af56c14e42abccb9924",
+   "totalExpenses": 200000000000000000,
+   "escrow": 0
+  },
+  "D1": {
+   "bill": "0xfc584eb1e11f32bd9794ff5cac67486d6e33e7fe",
+   "create": "0xe562b43fe061ff66fda688e30e0a8d960c2c3df9cd40d1e293e7478c8a76e6b5",
+   "legs": [
+    "0xefe4154e2c3a15ddf8806dfbc2449a43a7aa6bce48c9d14241074a470d40a0a3",
+    "0xc08578ef55607e44f9f2d74644aec32266e645b27f84e082c98df81b75b692b2",
+    "0x28807b04f8e7c0c4eb49cf86f1f623712bb945b9fb4d3ddc6a911d537e67192e",
+    "0x1bfc797ceda3cbd6cc4952bd6e9dee158bfaf553de78635e13414b58e71c8eaf"
+   ],
+   "expense": "0x0c24fed4af4cc202c3ebd26ccc1b59ed0756babbc697e13cb548310c53f7d591",
+   "state": "funded+expensed, unconfirmed \u2014 refund window armed"
+  }
+ }
+}
