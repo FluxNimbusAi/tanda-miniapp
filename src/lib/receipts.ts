@@ -101,7 +101,7 @@ export function buildReceipt(
   return {
     wallet_addresses: [ctx.wallet.toLowerCase()],
     localisations: [{ language: "en", title, message }],
-    mini_app_path: ctx.bill ? `/bill/${ctx.bill.toLowerCase()}` : "/home",
+    mini_app_path: ctx.bill ? `/bill/${ctx.bill.toLowerCase()}` : "/",
     idempotency_key: `rcpt:${event}:${ctx.userOpHash}`,
   };
 }

@@ -29,7 +29,7 @@ describe("snapshot age tag [t_0d3f52aa + #247]", () => {
     expect(ex).not.toMatch(/SEED_STATS/);
   });
   it("caption states the stranger law in human terms (#247)", () => {
-    expect(ex).toMatch(/how far behind the chain this list may run/);
+    expect(ex).toMatch(/how fresh this read is/);
   });
   it("header numbers derive from the rendered arrays — no literal census", () => {
     // #247 DEFECT-2: bills/settlements chips and the 'Recent ledger' heading

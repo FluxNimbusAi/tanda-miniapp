@@ -37,6 +37,7 @@ import { refundAfterCopyFor, safetyWindowCopyFor } from '@/config/holdConstants'
 import { PORTAL_APP_ID } from '@/lib/portalAnchors';
 import { deadEndLine } from '@/lib/deadEnds';
 import { InviteCirclePicker } from '@/components/InviteCirclePicker';
+import { signInAtIntent } from '@/lib/signInIntent';
 import type { InvitedContact } from '@/lib/worldInvite';
 
 const ADDR_RE = /^0x[0-9a-fA-F]{40}$/;
@@ -79,6 +80,10 @@ export function CreateBillForm() {
   const safetyWindow = safetyWindowCopyFor(CHAIN.chainId);
   const refundAfter = refundAfterCopyFor(CHAIN.chainId);
   const [walletUnreachable, setWalletUnreachable] = useState(false);
+  // UX-TRUST §5: one sign-in truth for the CTA — an established session OR a
+  // landed session wallet. Signed-out taps run the intent prompt, never a dead
+  // submit, and the muted label says exactly what the tap will do.
+  const signedIn = session.status === "authenticated" || !!myWallet;
   // M6-REPEAT-GROUP-SPLIT-AGAIN (t_d803f4b6) G4: a `?draft=` hand-off from a
   // settled receipt pre-fills THIS form only — amount + circle state, never a
   // submit, never a signature. Draft is untrusted URL input: every field is
@@ -251,6 +256,11 @@ export function CreateBillForm() {
     }
   }, []);
 
+  const createErrLine =
+    deadEnd ??
+    (walletUnreachable
+      ? "We could not reach your wallet. Open TandaBill inside the World App, or connect a wallet, then tap again. Your invite link still works."
+      : null);
   const amountOk = amountPattern(tDec).test(amount) && Number(amount) > 0;
   const rosterOk = circle.length > 0 || !!resolved?.address;
   const ready = rosterOk && seatAddrs.length > 0 && amountOk && !inflight;
@@ -263,7 +273,7 @@ export function CreateBillForm() {
   const perSeatUsdc = amountOk ? Number(amount) : null;
   // Circle-only state: the payee input was cleared on add — the label must read the
   // LAST added member's truth from `resolved` while it survives, never lie when null.
-  const payeeLabel = resolved?.username ? `@${resolved.username}` : resolved?.address ? `${resolved.address.slice(0, 6)}…` : 'your payee';
+  const payeeLabel = resolved?.username ? `@${resolved.username}` : resolved?.address ? `${resolved.address.slice(0, 6)}…` : 'a friend';
   // M6-CREATE-QUICK-CHIPS-SPLIT-MATH (t_c7f2e3a5) G3: the split-math
   // denominator is the ON-CHAIN participant count at confirm time — the exact
   // seat array the wire sends (seatAddrs), never the local chip display
@@ -331,8 +341,8 @@ export function CreateBillForm() {
           crisp line so Amount + the USDC/$WLD picker sit above the fold; the
           hold duration is derived from the contract constant, never typed in. */}
       <p data-testid="create-explainer" className="text-sm text-neutral-400">
-        The contract holds the escrow — a settlement nobody confirms refunds
-        you in full {refundAfter}.
+        Funds stay locked in a neutral contract until everyone confirms, or
+        refund in full {refundAfter}.
       </p>
       {/* G4/G8 (t_d803f4b6): the draft banner is DRAFT-only truth + the circle
           privacy line, in plain English, on every prefilled open. */}
@@ -341,13 +351,13 @@ export function CreateBillForm() {
           data-testid="create-draft-note"
           className="rounded-xl border border-sky-700/40 bg-sky-950/30 px-3 py-2 text-xs font-semibold text-sky-200"
         >
-          Draft from your last receipt — the amount and circle are pre-filled.
-          Nothing is charged until you tap create and fund it yourself. Only
+          Draft from your last receipt. The amount and circle are pre-filled;
+          nothing is charged until you tap create and fund it yourself. Only
           people in this circle can see your splits.
         </p>
       )}
       <label className="flex flex-col gap-1 text-sm text-neutral-300">
-        Counterparty — World username or wallet
+        Who are you splitting with?
         <input
           data-testid="create-payee"
           inputMode="text"
@@ -377,7 +387,7 @@ export function CreateBillForm() {
               keep the button honestly asleep (seatAddrs drops a self payee). */}
           {isSelfPayee && (
             <span data-testid="create-self-blocked" className="text-xs text-red-400">
-              That is your own wallet — add a friend to split with.
+              That is your own wallet. Add a friend to split with.
             </span>
           )}
           {resolved?.address && !isSelfPayee && circle.length < MAX_SEATS && !alreadyIn(resolved) && (
@@ -445,12 +455,12 @@ export function CreateBillForm() {
         </span>
         {tokenSym === 'WLD' && wldAvailable && (
           <p data-testid="create-wld-note" className="text-xs text-amber-300/90">
-            $WLD is volatile — its value can move between funding and payout.
+            WLD price can change while held in escrow.
           </p>
         )}
         {!wldAvailable && (
           <p data-testid="create-wld-off" className="text-xs text-neutral-500">
-            $WLD settles on World Chain mainnet — USDC is the pairing here.
+            $WLD settles on World Chain mainnet. USDC is the pairing here.
           </p>
         )}
         Amount ({tokenInfo.label})
@@ -476,14 +486,17 @@ export function CreateBillForm() {
           className="resize-none rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-3 text-sm text-neutral-100"
         />
         <span data-testid="create-amount-note" className="text-xs text-neutral-500">
-          {tokenInfo.label} on {CHAIN.displayName} — up to {tDec} decimals. The bill
-          is created empty; you fund this amount in the next step.
+          {/* §5 copy table: two-step truth, no decimals lecture; the error line
+              already carries the numeric rule when a value is actually wrong. */}
+          {tokenSym === "WLD" && wldAvailable
+            ? "Step 1 creates the bill (no money moves yet). Step 2 locks your WLD in escrow. WLD price can change while held in escrow."
+            : `Step 1 creates the bill (no money moves yet). Step 2 locks your ${tokenInfo.label} in escrow.`}
         </span>
         {amount && !amountOk && <span data-testid="create-amount-error" className="text-xs text-red-400">Numbers only, up to {tDec} decimals, greater than zero.</span>}
         {perSeatUsdc !== null && (
             <p data-testid="create-escrow-preview" className="rounded-xl border border-neutral-800 bg-neutral-900 px-3 py-2 text-xs text-neutral-300">
               <span data-testid="create-total-line">Total: ${perSeatUsdc.toFixed(2)} {tokenInfo.label}</span>
-              {circle.length > 0 && shareLine !== null ? ` — you fund it next; across ${preview!.seats} on-chain seats, ${shareLine}, once everyone confirms plus a ${safetyWindow}.` : ' — held by the contract until everyone confirms.'}
+              {circle.length > 0 && shareLine !== null ? ` · you fund it next · across ${preview!.seats} on-chain seats, ${shareLine}, paid out once everyone confirms plus a ${safetyWindow}.` : ' · held by the contract until everyone confirms.'}
             </p>
           )}
       </label>
@@ -503,8 +516,8 @@ export function CreateBillForm() {
 
       {!created && resolved?.address && (
         <p data-testid="create-invite-pending" className="text-xs text-neutral-500">
-          The share invite appears the moment the bill lands on-chain — with
-          its real address baked in, so your counterparty opens straight to it.
+          The share invite appears the moment the bill lands on-chain, with
+          its real address baked in, so the person you invited opens straight to it.
         </p>
       )}
       {invite && (
@@ -533,16 +546,16 @@ export function CreateBillForm() {
               : `$${perSeatUsdc.toFixed(2)} ${tokenInfo.label} to ${payeeLabel}`}
           </p>
           <p>
-            The TandaBill contract holds the escrow — payouts unlock only after
-            every seat confirms and a {safetyWindow} passes. If a started
-            settlement never gets full confirmation, the escrow refunds back to
-            you {refundAfter}. The contract enforces this, not a person.
+            The contract holds the escrow. Payouts unlock only after
+            every seat confirms and a {safetyWindow} passes; a settlement that
+            never completes refunds back to you {refundAfter}.
+            The contract enforces this, not a person.
           </p>
           <p data-testid="create-receipt-share">
             {preview !== null
               ? (tDec === 6
-                  ? `The contract settles in whole micro-USDC — ${splitPreviewLine(preview)}.`
-                  : `The contract settles in whole ${tokenInfo.label} base units — ${shareLine}.`)
+                  ? `The contract settles in whole micro-USDC: ${splitPreviewLine(preview)}.`
+                  : `The contract settles in whole ${tokenInfo.label} base units: ${shareLine}.`)
               : 'Connect your World App wallet — your creator seat locks in when it lands.'}
           </p>
           <p data-testid="create-receipt-roster" className="mt-1 text-neutral-500">
@@ -552,30 +565,41 @@ export function CreateBillForm() {
           </p>
         </div>
       )}
-      {!ready && !inflight && !created && (
+      {!ready && !inflight && !created && signedIn && (
         <p data-testid="create-ready-hint" className="text-xs text-neutral-500">
-          Add a valid counterparty and an amount above — the button wakes up when the bill is ready.
+          Add at least one person and an amount to continue.
         </p>
       )}
       <button
         type="button"
         data-testid="create-submit"
-        data-cta
-        disabled={!ready}
-        onClick={() => void submit()}
+        data-cta={ready && signedIn ? true : undefined}
+        disabled={signedIn ? !ready : inflight}
+        onClick={() => {
+          // §3/§A: a signed-out tap is an INTENT, not a dead button — same
+          // clean sign-in prompt the Home hero uses, returning here on success.
+          if (signedIn) void submit();
+          else void signInAtIntent("/create");
+        }}
         // #247 DEFECT-5 (owner phone walkthrough 12-03): a disabled CTA must
         // READ disabled — the old disabled:opacity-100 kept the hot pink
         // button visually live. opacity-40 + native disabled attribute now.
-        className="rounded-xl bg-rose-500 hover:bg-rose-600 px-4 py-3 text-sm font-bold text-[#0a0b10] disabled:bg-surface-2 disabled:text-slate-500 disabled:opacity-40"
+        className={`rounded-xl px-4 py-3 text-sm font-bold disabled:opacity-40 ${
+          !signedIn
+            ? "bg-surface-2 text-slate-400"
+            : ready
+              ? "bg-rose-500 hover:bg-rose-600 text-[#0a0b10]"
+              : "bg-surface-2 text-slate-500"
+        }`}
       >
-        {inflight ? 'Creating…' : created ? 'Bill created — open it' : 'Create bill — then fund it'}
+        {inflight
+          ? "Creating…"
+          : created
+            ? "Bill created ✓ open it"
+            : !signedIn
+              ? "Sign in to create bill"
+              : "Create bill"}
       </button>
-      {!inflight && !created && !stuck && !walletUnreachable && (
-        <p data-testid="create-connect-hint" className="text-center text-xs text-neutral-500">
-          Connect your World App wallet, then add a payee and amount to
-          enable escrowing.
-        </p>
-      )}
 
       {(inflight || stuck) && (
         <p role="status" data-testid="create-lifecycle" className="text-center text-xs text-neutral-400">
@@ -595,13 +619,12 @@ export function CreateBillForm() {
 
       {created && (
         <a href={`/bills/${encodeURIComponent(created)}`} data-testid="create-open-bill" className="text-center text-sm text-cyan-400">
-          Open bill {created.slice(0, 8)}… →
+          Open your bill →
         </a>
       )}
-      {(deadEnd !== null || walletUnreachable) && (
+      {createErrLine !== null && (
         <p role="status" data-testid="create-engine-note" className="text-center text-xs text-amber-400">
-          {deadEnd ??
-            'We could not reach your wallet — open TandaBill inside the World App, or connect a wallet, then tap again. Your invite link still works.'}
+          {createErrLine}
         </p>
       )}
     </div>

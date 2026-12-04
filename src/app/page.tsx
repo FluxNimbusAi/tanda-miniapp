@@ -1,17 +1,86 @@
-import { redirect } from 'next/navigation';
-import { auth } from '@/auth';
-import { ModeGate } from '@/components/ModeGate';
+import Image from "next/image";
+import { auth } from "@/auth";
+import { loadSnapshot } from "@/lib/snapshot";
+import { billsForPayee, settlementRows } from "@/lib/snapshot-view";
+import { newestFirst } from "@/lib/feedSelector";
+import { Page } from "@/components/PageLayout";
+import { HomeLive } from "@/components/HomeLive";
+import { HomeProofBar } from "@/components/HomeLive/proofBar";
+import { HomeHero } from "@/components/Home/Hero";
+import { HowItWorks } from "@/components/Home/HowItWorks";
+import { BottomStrip } from "@/components/BottomStrip";
+import { TopBar } from "@worldcoin/mini-apps-ui-kit-react";
 
-// W2.5-3 (t_14b21fee): route-level dual mode. MiniKit.isInstalled() -> full
-// World App experience (hero + wallet auth); plain browser -> Read-Only Live
-// Explorer over the :8096 indexer (PR #22 settlements + bill lifecycle
-// readback). Gate is a client decision on isInstalled; SSR/unknown defaults
-// to the Explorer so GitHub visitors see PRODUCT first, never the
-// Open-in-World-App wall. Reversible: one PR, no env/deploy surface.
+// UX-TRUST P0 (owner brief 2026-12-03) — ONE canonical Home. History: root
+// "/" rendered the ModeGate tri-state (splash / WA hero / browser hero) while
+// "/home" rendered a SECOND stack (sign-in pill + clipped wallet capsule +
+// dev console), and auth redirects ping-ponged between them: the owner phone
+// saw two different homepages on different load paths. Both are gone. "/" IS
+// the Home for every visitor and every auth state (M2 unified-home law,
+// final form); "/home" and "/guide" redirect here. The wallet capsule never
+// mounts anywhere (§1.1). Two tiers (§3): viewport 1 = header + hero + live
+// proof + scroll cue; viewport 2 = #how-it-works, ~1.5-2 viewports, tight.
 export default async function Home() {
-  // APP-1 signed-in entry: an established session goes straight into the
-  // app shell — splash-to-content like a native launch, not a gate page.
-  const session = await auth();
-  if (session) redirect("/home");
-  return <ModeGate />;
+  const session = await auth().catch(() => null);
+  const user = session?.user as { username?: string; walletAddress?: string } | undefined;
+  const greeting = user?.username ?? null;
+  // P1 mainnet-integrity lane: every read below rides the CHAIN-GUARDED
+  // snapshot (lib/snapshot.loadSnapshot returns null when the walker branch
+  // data was built for a different chain), so a stale rehearsal snapshot can
+  // never paint a dollar or a bill link on this profile.
+  const snap = await loadSnapshot().catch(() => null);
+  const openBills =
+    greeting && snap
+      ? billsForPayee(snap, (user?.walletAddress ?? "").toLowerCase()).length
+      : 0;
+  // Hero secondary CTA: strictly Mainnet-profile proof. Newest settled bill on
+  // THIS chain when real data exists, else the honest guarded /proofs ledger.
+  const settledTop = snap
+    ? (newestFirst(settlementRows(snap))[0] as { bill_id?: string } | undefined)
+    : undefined;
+  const liveBillHref = settledTop?.bill_id ? `/bills/${settledTop.bill_id}` : "/proofs";
+
+  return (
+    <Page>
+      <Page.Header className="p-0">
+        <TopBar
+          title="Home"
+          // BATON-C-12 relief law (unchanged): <420px swaps the vendor row
+          // geometry; the capsule it once paired with is dead (§1.1).
+          className="max-phone:gap-4!"
+          startAdornment={
+            <Image
+              src="/brand/navbar-mark.png"
+              alt="TandaBill brand mark"
+              width={40}
+              height={40}
+              unoptimized
+              className="object-contain"
+              data-testid="navbar-brand-mark"
+            />
+          }
+          endAdornment={null /* M5.5 safe zone (owner 12-02): World App native corner controls own the upper-right; identity surfaces in-page */}
+        />
+      </Page.Header>
+      <Page.Main className="flex w-full max-w-md flex-col items-center justify-start gap-4 mb-16 px-4 overscroll-none">
+        {greeting && (
+          <p data-testid="home-greeting" className="w-full text-sm font-medium text-slate-300">@{greeting} ✓</p>
+        )}
+        <HomeLive />
+        <HomeHero signedIn={!!session} liveBillHref={liveBillHref} />
+        {openBills === 0 && <HomeProofBar />}
+        {/* §3 scroll cue: anchors viewport 1 to the walkthrough WITHOUT being
+            a hero button, clear of the persistent 5-tab bar (BottomStrip). */}
+        <a
+          href="#how-it-works"
+          data-testid="home-scroll-cue"
+          className="inline-flex min-h-[44px] items-center justify-center gap-1 text-sm font-medium text-slate-400 underline-offset-4 active:underline"
+        >
+          How it works ↓
+        </a>
+        <HowItWorks />
+      </Page.Main>
+      <BottomStrip />
+    </Page>
+  );
 }

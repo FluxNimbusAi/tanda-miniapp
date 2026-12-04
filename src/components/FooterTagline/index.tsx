@@ -14,7 +14,7 @@ export const FooterTagline = () => {
   // M6B (t_9d4e6a12): inside the World App webview the strip tagline
   // self-suppresses (store compliance) — ONE probeCapability() read after
   // mount, SSR stays visible (no hydration race), plain browsers unchanged.
-  // The credit relocates to /profile + /guide via components/CreditLine.
+  // The credit relocates to /profile via components/CreditLine.
   const [suppressed, setSuppressed] = useState(false);
   useEffect(() => {
     setSuppressed(probeCapability() === "worldapp");

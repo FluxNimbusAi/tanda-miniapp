@@ -30,8 +30,9 @@ import { safeRedirect, WORLD_APP_ID_RE } from "./inviteLink";
 export const MINI_APP_UNIVERSAL_BASE = "https://world.org/mini-app";
 export const MINI_APP_SCHEME_BASE = "worldapp://mini-app";
 
-/** Launch surfaces default into the signed-in home tab. */
-export const WA_LAUNCH_DEFAULT_PATH = "/home";
+/** Launch surfaces default into the ONE canonical home ("/" is the whole
+ *  home since UX-TRUST; "/home" survives only as a legacy redirect). */
+export const WA_LAUNCH_DEFAULT_PATH = "/";
 
 /** NEXT_PUBLIC_APP_ID wins when set and well-formed (Verify/InvitePanel
  *  precedence order); anything malformed falls back to the canonical

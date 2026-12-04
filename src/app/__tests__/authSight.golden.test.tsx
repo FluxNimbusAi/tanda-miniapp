@@ -4,15 +4,19 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 const rd = (p: string) => readFileSync(resolve(process.cwd(), p), "utf8");
 describe("authenticated sight [t_1a600001]", () => {
-  it("TopBar carries no handle; profile card is the single identity surface", () => {
-    const home = rd("src/app/(protected)/home/page.tsx");
+  it("TopBar carries no handle; the one-line greeting is all identity Home shows, profile card stays the single surface", () => {
+    const home = rd("src/app/page.tsx");
     expect(home).not.toMatch(/session\.user\.username/);
-    expect(home).toMatch(/connected=\{!!session\?\.user\}/);
+    expect(home).toMatch(/data-testid="home-greeting"/);
+    expect(home).toMatch(/<HomeHero signedIn=\{!!session\}/);
   });
-  it("WalletConnect gates the idle Connect card on session state", () => {
+  it("[UX-TRUST §1.1] the wallet capsule mounts on NO shipped surface", () => {
+    for (const f of ["src/app/page.tsx", "src/components/BillsDashboard/index.tsx"]) {
+      expect(rd(f)).not.toMatch(/<WalletConnect/);
+    }
+    // The retired panel keeps its golden (no-sign posture) but ships unused.
     const wc = rd("src/components/WalletConnect/index.tsx");
     expect(wc).toMatch(/effectivePhase/);
-    expect(wc).toMatch(/connected\?: boolean/);
   });
   it("sign-out never wraps", () => {
     expect(rd("src/components/UserInfo/index.tsx")).toMatch(/whitespace-nowrap[^>]*>\s*Sign out/);

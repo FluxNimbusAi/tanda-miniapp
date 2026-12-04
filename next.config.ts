@@ -24,6 +24,16 @@ const nextConfig: NextConfig = {
   },
   allowedDevOrigins,
   reactStrictMode: false,
+  // UX-TRUST P0 (owner brief 12-03) — the split-home fold at the EDGE: true
+  // 308s BEFORE middleware/render, so deep links (World App entrypoints,
+  // /guide crawlers, stale pushes) never receive a JS-only redirect. The
+  // route-level redirects stay as the in-app (client nav) backstop.
+  async redirects() {
+    return [
+      { source: '/home', destination: '/', permanent: true },
+      { source: '/guide', destination: '/#how-it-works', permanent: true },
+    ];
+  },
 };
 
 export default nextConfig;

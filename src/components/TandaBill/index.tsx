@@ -59,7 +59,7 @@ import {
 } from "@/lib/tokenFormat";
 import { laneCreateBill, laneDeposit } from "@/lib/routerWrite";
 import { PERMIT2, TANDA_ROUTER, isRouterLane, tokensForChain } from "@/config/router2a";
-import { stageCaption, stuckMessage } from "@/lib/userOpStatus";
+import { stageCaption, stuckMessage, successCaption } from "@/lib/userOpStatus";
 import { DEAD_END_COPY, classifySendOpsError } from "@/lib/deadEnds";
 import { useUserOpStatus } from "@/lib/useUserOpStatus";
 import { narrateTxError } from "@/lib/txErrorNarrator";
@@ -547,7 +547,12 @@ export const TandaBill = ({
     const actionTarget =
       i.ops.find((o) => TANDA_ROUTER !== null && o.to === TANDA_ROUTER)?.to ??
       i.ops[i.ops.length - 1].to;
-    return { fn: i.label, amount, target: actionTarget };
+    return {
+      fn: i.label,
+      amount,
+      target: actionTarget,
+      token: billTokenLabel(snap),
+    };
   };
   const onConfirmSign = () => {
     if (!intent) return;
@@ -557,7 +562,7 @@ export const TandaBill = ({
   };
   const onCancelSign = () => {
     setIntent(null);
-    setStatus("sign cancelled — nothing was sent");
+    setStatus("Sign cancelled. Nothing was sent.");
   };
   // P0.3 badge refresh: latest rows outside render + busy flag for the button.
   const seatsRef = useRef<SeatRow[]>([]);
@@ -626,7 +631,7 @@ export const TandaBill = ({
     didDeepLink.current = true;
     setBillAddr(initialBill);
     void (async () => {
-      setStatus("probing invited bill…");
+      setStatus("Opening your bill…");
       try {
         await refresh(initialBill);
         // Audit item 1 (Flux ruling): a settled bill must show its outcome,
@@ -666,7 +671,7 @@ export const TandaBill = ({
     }
     // `indexed`, or `mined` with no indexer lane (approve class) — success.
     setState("success");
-    setStatus(`${actionLabel || "createBill"} — ${stageCaption(s)}`);
+    setStatus(successCaption(actionLabel));
     if (s.billAddress) {
       const landed = s.billAddress as Address;
       setBillAddr(landed);
@@ -813,7 +818,7 @@ export const TandaBill = ({
       setStatus("invalid bill address");
       return;
     }
-    setStatus("probing…");
+    setStatus("Reading your bill…");
     try {
       const p = await refresh(billInput as Address);
       setBillAddr(billInput as Address);
@@ -896,14 +901,14 @@ export const TandaBill = ({
     const a = billAction(billAddr, TANDA.factory, "confirmSettlement", [
       BigInt(0),
     ]);
-    void sendAction("$1", [a]);
+    void sendAction("confirmSettlement", [a]);
   };
   const doExecute = () => {
     if (!billAddr) return;
     const a = billAction(billAddr, TANDA.factory, "executeSettlement", [
       BigInt(0),
     ]);
-    void sendAction("$1", [a]);
+    void sendAction("executeSettlement", [a]);
   };
   const doRotate = () => {
     if (!billAddr || !mySeat || !isAddress(rotateInput)) {
@@ -914,7 +919,7 @@ export const TandaBill = ({
       BigInt(mySeat.seatId),
       rotateInput as Address,
     ]);
-    void sendAction("$1", [a]);
+    void sendAction("rotateSeatWallet", [a]);
   };
 
   // --- Owner console (frozen V2 semantics; every write through billAction;
@@ -961,7 +966,7 @@ export const TandaBill = ({
       return;
     }
     const a = billAction(billAddr, TANDA.factory, "addExpense", [amt]);
-    void sendAction("$1", [a]);
+    void sendAction("addExpense", [a]);
   };
   const doFund = () => {
     if (!billAddr) return;
@@ -1021,14 +1026,14 @@ export const TandaBill = ({
   const doInitiate = () => {
     if (!billAddr) return;
     const a = billAction(billAddr, TANDA.factory, "initiateSettlement", []);
-    void sendAction("$1", [a]);
+    void sendAction("initiateSettlement", [a]);
   };
   const doRefund = () => {
     if (!billAddr) return;
     const a = billAction(billAddr, TANDA.factory, "refundSettlement", [
       BigInt(0),
     ]);
-    void sendAction("$1", [a]);
+    void sendAction("refundSettlement", [a]);
   };
 
   const verifiedCount = seats.filter((s) => s.verified === true).length;
@@ -1081,7 +1086,7 @@ export const TandaBill = ({
           size="lg"
           className="w-full"
         >
-          Start a guaranteed bill
+          Create bill
         </Button>
       </LiveFeedback>
       <input
@@ -1212,7 +1217,7 @@ export const TandaBill = ({
                         "registerSeat",
                         [pb.nullifier, pb.wallet, stringToHex(pb.signal)],
                       );
-                      void sendAction("$1", [a]);
+                      void sendAction("registerSeat", [a]);
                     }}
                   >
                     Burn seat on-chain

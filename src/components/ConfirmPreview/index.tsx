@@ -12,9 +12,9 @@
  */
 
 const VERBS: Record<string, string> = {
-  fundEscrow: "Park USDC into the bill's escrow",
+  fundEscrow: "Lock your share into the bill escrow",
   addExpense: "Record an expense on the bill",
-  approve: "Allow the bill contract to move your USDC allowance",
+  approve: "Allow the bill contract to move exactly this amount",
   initiateSettlement: "Open a settlement round for this bill",
   confirmSettlement: "Confirm the current settlement payout vector",
   executeSettlement: "Release payouts to every seat",
@@ -25,8 +25,10 @@ const VERBS: Record<string, string> = {
 
 export type IntentSummary = {
   fn: string;
-  amount?: string; // human 6-decimal USDC figure when decodable
+  amount?: string; // human decimal figure in the bill's own units
   target: string; // shortened address
+  /** UX-TRUST §3.5 follow: the sheet never says USDC on a $WLD bill. */
+  token?: string;
 };
 
 export const ConfirmPreview = ({
@@ -38,7 +40,10 @@ export const ConfirmPreview = ({
   onConfirm: () => void;
   onCancel: () => void;
 }) => {
-  const verb = VERBS[summary.fn] ?? `Run ${summary.fn} on the bill`;
+  const verb = (VERBS[summary.fn] ?? `Run ${summary.fn} on the bill`).replace(
+    /USDC/g,
+    summary.token ?? "USDC",
+  );
   return (
     <section
       aria-labelledby="confirm-preview-heading"
@@ -61,7 +66,7 @@ export const ConfirmPreview = ({
           className="text-lg font-extrabold text-sky-500"
           style={{ fontVariantNumeric: "tabular-nums" }}
         >
-          {summary.amount} USDC
+          {summary.amount} {summary.token ?? "USDC"}
         </p>
       )}
       <p className="break-all text-xs opacity-70">

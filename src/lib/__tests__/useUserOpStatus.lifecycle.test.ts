@@ -109,7 +109,7 @@ describe('useUserOpStatus lifecycle GOLDEN — exact sequences on the shared mac
     expect(fail.stages).toEqual(['pending', 'failed']);
     expect(fail.snapshot.stuckAt).toBe('relayer');
     expect(fail.snapshot.reason).toContain('relayer dropped op');
-    expect(stuckMessage(fail.snapshot)).toMatch(/^Stuck at relayer: /);
+    expect(stuckMessage(fail.snapshot)).toMatch(/^Stuck before the chain/);
     // retry() semantics (hook control): re-run the SAME golden path against
     // the SAME immutable userOpHash — relayers are eventually-consistent.
     const retry = await drive(
@@ -126,7 +126,7 @@ describe('useUserOpStatus lifecycle GOLDEN — exact sequences on the shared mac
     expect(snapshot.stuckAt).toBe('relayer');
     expect(snapshot.reason).toContain('eternal pending');
     expect(snapshot.polls).toBeGreaterThanOrEqual(6); // 60s / 10s fake steps
-    expect(stuckMessage(snapshot)).toMatch(/^Stuck at relayer: eternal pending/);
+    expect(stuckMessage(snapshot)).toMatch(/^Stuck before the chain/);
     expect(stages[stages.length - 1]).toBe('failed');
   });
 
@@ -139,7 +139,7 @@ describe('useUserOpStatus lifecycle GOLDEN — exact sequences on the shared mac
     expect(snapshot.stage).toBe('failed');
     expect(snapshot.stuckAt).toBe('indexer');
     expect(snapshot.reason).toContain('indexer lag past mined');
-    expect(stuckMessage(snapshot)).toMatch(/^Stuck at indexer: /);
+    expect(stuckMessage(snapshot)).toMatch(/^Stuck just after the chain/);
   });
 
   it('indexer REJECTS a mined tx -> failed naming INDEXER with the detail', async () => {
@@ -160,7 +160,7 @@ describe('useUserOpStatus lifecycle GOLDEN — exact sequences on the shared mac
     expect(snapshot.terminal).toBe(true);
     expect(snapshot.indexedNa).toBe(true);
     expect(snapshot.stage).toBe('mined');
-    expect(stageCaption(snapshot)).toContain('no indexer lane');
+    expect(stageCaption(snapshot)).toContain('Confirmed in a block ✓');
   });
 
   it('no indexer lane at all (probeIndex omitted) = terminal mined + indexedNa', async () => {
@@ -261,13 +261,13 @@ describe('relayer + index body normalization — documented shapes only', () => 
       userOpHash: HASH,
       polls: 3,
     };
-    expect(stageCaption(pend)).toBe(
-      'waiting for World relayer to mine (pending, poll 3)…',
-    );
+    // UX-TRUST §6 re-pin: one DISTINCT human sentence per in-flight stage
+    // (the spirit: never a generic spinner, never pipeline jargon).
+    expect(stageCaption(pend)).toBe('Confirming on World Chain…');
     const mined: LifecycleSnapshot = { ...pend, stage: 'mined', polls: 4 };
-    expect(stageCaption(mined)).toBe('mined — waiting for indexer to land it…');
+    expect(stageCaption(mined)).toBe('Confirmed in a block. Finalizing your receipt…');
     const landed: LifecycleSnapshot = { ...mined, stage: 'indexed', terminal: true };
-    expect(stageCaption(landed)).toBe('mined + indexed — fully landed');
+    expect(stageCaption(landed)).toBe('Locked in ✓');
     const failed: LifecycleSnapshot = {
       ...pend,
       stage: 'failed',
@@ -275,7 +275,7 @@ describe('relayer + index body normalization — documented shapes only', () => 
       stuckAt: 'indexer',
       reason: 'indexer lag past mined',
     };
-    expect(stuckMessage(failed)).toBe('Stuck at indexer: indexer lag past mined');
+    expect(stuckMessage(failed)).toContain('Stuck just after the chain.');
   });
 });
 
@@ -345,7 +345,7 @@ describe('useUserOpStatus hook — fetch integration on the shared machine', () 
       timeout: 5000,
     });
     expect(result.current.snapshot.stuckAt).toBe('relayer');
-    expect(stuckMessage(result.current.snapshot)).toContain('Stuck at relayer:');
+    expect(stuckMessage(result.current.snapshot)).toContain('Stuck before the chain.');
     failRelayer = false;
     result.current.retry();
     await waitFor(() => expect(result.current.snapshot.stage).toBe('indexed'), {

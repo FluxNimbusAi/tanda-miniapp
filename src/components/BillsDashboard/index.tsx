@@ -9,7 +9,7 @@
 // no raw-hex utilities (bg-white/text-black exiled), named type scale from
 // globals.css @theme, money figures sky-500 tabular-nums, 44px tap targets.
 import { useEffect, useState } from "react";
-import { WalletConnect } from "@/components/WalletConnect";
+import { AuthButton } from "@/components/AuthButton";
 import { OpenInWorldApp } from "@/components/OpenInWorldApp";
 import Link from "next/link";
 import { BillCardSkeleton } from "./BillCardSkeleton";
@@ -58,11 +58,16 @@ export function BillsDashboard({ address }: { address: string | null }) {
       <div data-testid="bills-connect-prompt" className="flex flex-col gap-3">
         <p className="text-body text-slate-400">
           TandaBill holds money in a contract until both sides keep their word.
-          Your bills live in your wallet — sign in to see them.
+          Your bills live in your wallet. Sign in to see them.
         </p>
-        <WalletConnect />
+        {/* UX-TRUST §1.1: the "Connect wallet | chain" capsule is retired from
+            every page. ONE clean capability-aware sign-in button, no stacked
+            wallet bars. */}
+        <div data-testid="bills-signin-lane" className="[&_button]:w-full">
+          <AuthButton redirectTo="/bills" />
+        </div>
         <p className="text-label text-slate-500">
-          No wallet yet? Install the World App and open TandaBill inside it —
+          No wallet yet? Install the World App and open TandaBill inside it.
           World ID connects you automatically. Just curious?{" "}
           <Link
             href="/proofs"

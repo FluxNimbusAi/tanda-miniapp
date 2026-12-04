@@ -43,7 +43,7 @@ test("M4-3 people-aware honest math: each/total, never a bare 'Total'", () => {
   // deployed TandaBillV2; rehearsal twin -> "60-second"). The old pin on the
   // global SAFETY_WINDOW_COPY re-locked the Fast-for-480 bug this slice
   // removes, so it moves to the chain-aware local + its wiring below.
-  assert.match(src, /across \$\{preview!\.seats\} on-chain seats, \$\{shareLine\}, once everyone confirms plus a \$\{safetyWindow\}/);
+  assert.match(src, /across \$\{preview!\.seats\} on-chain seats, \$\{shareLine\}, paid out once everyone confirms plus a \$\{safetyWindow\}/);
   assert.ok(!src.includes("per seat")); // pinned vocabulary ban survives
 });
 test("M4-4b roster survives payee clear (glass-caught prod defect)", () => {
@@ -70,7 +70,7 @@ test("M4-6 escrow receipt: plain English, above submit, contract-truth copy", ()
   const submit = src.indexOf("create-submit");
   assert.ok(receipt > -1 && receipt < submit, "receipt block must render above the submit button");
   // S3 machine truth: release requires every-seat confirmation; else refundable.
-  assert.match(src, /payouts unlock only after/);
+  assert.match(src, /Payouts unlock only after/); // UX-TRUST §5: same contract truth, sentence-case
   // P2A-DEVICE-4 — LAW CHANGE: window/hold wording derives from the
   // contract-mirror constants (config/holdConstants), never literals.
   // #241 STAMP FIX (Flux tightening 2026-12-03): the wording now resolves by
@@ -78,7 +78,7 @@ test("M4-6 escrow receipt: plain English, above submit, contract-truth copy", ()
   // the chain-aware locals, and the wiring itself is pinned so a regression
   // to the unconditional Fast mirror (wrong 1h/72h story on 480) fails here.
   assert.match(src, /every seat confirms and a \{safetyWindow\} passes/);
-  assert.match(src, /the escrow refunds back to/);
+  assert.match(src, /refunds back to you/);
   assert.match(src, /you \{refundAfter\}/);
   assert.match(src, /const safetyWindow = safetyWindowCopyFor\(CHAIN\.chainId\);/);
   assert.match(src, /const refundAfter = refundAfterCopyFor\(CHAIN\.chainId\);/);

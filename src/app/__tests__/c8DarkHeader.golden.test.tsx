@@ -99,7 +99,7 @@ describe("BATON-C-8 dark TopBar band [t_860e8e63]", () => {
 
   it("all 6 Page.Header consumers still mount through the fixed component", () => {
     for (const f of [
-      "src/app/(protected)/home/page.tsx",
+      "src/app/page.tsx",
       "src/app/(protected)/bills/page.tsx",
       "src/app/(protected)/bills/[id]/page.tsx",
       "src/app/(protected)/create/page.tsx",

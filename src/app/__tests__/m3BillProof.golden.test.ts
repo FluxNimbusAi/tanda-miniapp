@@ -30,12 +30,14 @@ test("M3-2 action hierarchy: one next action on the face, wall behind a drawer",
   assert.match(bs, /advanced\.map\(\(a\) => \{/);
   assert.match(bs, /Details & advanced actions/);
   // primary is derived from stage + availability, not hard-coded glow
-  assert.match(bs, /ACTIONS\.find\(\(a\) => a\.id === primaryId && !\(a\.available && status && !a\.available\(status\)\)\)/);
+  assert.match(bs, /ACTIONS\.find\(\s*\(a\) => a\.id === primaryId && !\(a\.available && status && !a\.available\(status\)\),\s*\)/);
+  // UX-TRUST §5: an action the state forbids is HIDDEN, not a gray box.
+  assert.match(bs, /a !== primary && !\(status && !dead && a\.available && !a\.available\(status\)\)/);
 });
 
 test("M3-3 CABS: source+age badge ships; infinite spinner alone is banned", () => {
   assert.match(bs, /data-testid="bill-source-badge"/);
-  assert.match(bs, /Reading chain — first answer can take a few seconds/);
+  assert.match(bs, /Reading chain\. The first answer can take a few seconds\./);
   assert.match(bs, /Live readback · \$\{CHAIN\.shortLabel\} · just now/); // W3 LP-1: profile-driven (12-03)
 });
 
@@ -45,7 +47,7 @@ test("M3-4 what-happens-next callout present and stage-keyed", () => {
 });
 
 test("M3-5 frozen wording survives the refactor (paraphrase = drift = fail)", () => {
-  assert.ok(bs.includes("nothing was sent, nothing can be charged"));
+  assert.ok(bs.includes("Nothing was sent, nothing can be charged"));
 });
 
 test("M3-6 nav-slice: bill page carries bottom clearance for fixed nav + safe area", () => {
@@ -67,10 +69,11 @@ test("M3-7 brand mark: TopBar startAdornment wired + PNG is a real tight-crop ra
 });
 
 test("M3-8 brand consistency: every TopBar mount carries the shield", () => {
-  const pages = ["(protected)/home", "(protected)/create", "(protected)/bills", "(protected)/bills/[id]", "(protected)/profile", "(protected)/proofs", "bill/[address]"];
+  // UX-TRUST fold: Home moved from (protected)/home to the ROOT page.
+  const pages = ["", "(protected)/create", "(protected)/bills", "(protected)/bills/[id]", "(protected)/profile", "(protected)/proofs", "bill/[address]"];
   for (const pg of pages) {
     const src = readFileSync(path.resolve(process.cwd(), "src/app", pg, "page.tsx"), "utf8");
-    assert.ok(src.includes("/brand/navbar-mark.png"), pg);
+    assert.ok(src.includes("/brand/navbar-mark.png"), pg || "(root)");
   }
 });
 

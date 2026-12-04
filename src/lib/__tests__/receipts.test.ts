@@ -60,9 +60,9 @@ describe("buildReceipt payload shape", () => {
     expect(p!.mini_app_path).not.toContain("?");
     expect(p!.localisations[0]!.message).toContain("40.00 USDC");
   });
-  it("multi-bill sweep (no bill) lands on /home", () => {
+  it("multi-bill sweep (no bill) lands on the canonical home \"/\"", () => {
     expect(buildReceipt("claimSettlement", ctx({ count: 2 }))!.mini_app_path).toBe(
-      "/home",
+      "/",
     );
   });
   it("idempotency key is rcpt:<event>:<userOpHash> and passes the route KEY_RE", () => {

@@ -318,29 +318,73 @@ export function normalizeIndexProbe(body: unknown): IndexProbe {
   return { index: 'pending' };
 }
 
-/** Human string for the UI: names the stuck stage + reason. Golden-tested. */
+/** Human string for the UI (UX-TRUST §5: no internal code words — the old
+ *  caption printed "Stuck at relayer: ..." and shipped the pipeline's own
+ *  vocabulary to the consumer). The stuck STAGE still decides the sentence,
+ *  and the shape stays golden-testable; the machine field (stuckAt/reason)
+ *  is untouched for the logs/e2e lanes. */
 export function stuckMessage(s: LifecycleSnapshot): string {
   if (s.stage !== 'failed') return '';
-  return `Stuck at ${s.stuckAt ?? 'unknown'}: ${s.reason ?? 'no reason recorded'}`;
+  if (s.stuckAt === 'indexer')
+    return 'Stuck just after the chain. Your transaction is on World Chain, only the receipt list has not caught up. Retry tracking — nothing was lost.';
+  if (s.stuckAt === 'relayer')
+    return 'Stuck before the chain. World confirmed no completion for this request. Retry tracking, or sign it again — nothing partial was sent.';
+  return `Stuck: ${s.reason ?? 'no reason recorded'}`;
 }
 
-/** Live caption for the UI while an op is in flight — the user always knows
- *  WHICH stage the pipeline is at, never an unexplained spinner. */
+/** Live caption for the UI while an op is in flight (§6 concrete step
+ *  progress, never a generic spinner and never relayer/indexer jargon).
+ *  The stage machine behind it is unchanged: pending -> mined -> indexed. */
 export function stageCaption(s: LifecycleSnapshot): string {
   switch (s.stage) {
     case 'idle':
       return '';
     case 'pending':
-      return `waiting for World relayer to mine (pending, poll ${s.polls})…`;
+      return 'Confirming on World Chain…';
     case 'mined':
+      // indexedNa = this tx class has no receipt lane (approve): terminal and
+      // honest — the block already proves it.
       return s.indexedNa
-        ? 'mined on-chain — this tx class has no indexer lane'
-        : 'mined — waiting for indexer to land it…';
+        ? 'Confirmed in a block ✓'
+        : 'Confirmed in a block. Finalizing your receipt…';
     case 'indexed':
-      return 'mined + indexed — fully landed';
+      return 'Locked in ✓';
     case 'failed':
       return stuckMessage(s);
     default:
       return '';
+  }
+}
+
+/** UX-TRUST §6: the terminal SUCCESS line names what the money just did,
+ *  not the pipeline. Fund lands in escrow, execute releases payouts. */
+export function successCaption(actionId: string | null | undefined): string {
+  switch (actionId) {
+    case 'fund':
+    case 'fundEscrow':
+      return 'Locked in escrow ✓';
+    case 'createBill':
+    case 'create':
+      return 'Bill created ✓';
+    case 'execute':
+    case 'executeSettlement':
+      return 'Payouts released ✓';
+    case 'confirm':
+    case 'confirmSettlement':
+      return 'Confirmed ✓';
+    case 'initiate':
+    case 'initiateSettlement':
+      return 'Confirmations opened ✓';
+    case 'refund':
+    case 'refundSettlement':
+      return 'Refund sent ✓';
+    case 'claim':
+    case 'claimSettlement':
+      return 'Payout claimed ✓';
+    case 'expense':
+    case 'addExpense':
+      return 'Expense logged ✓';
+    default:
+      return 'Done ✓';
   }
 }

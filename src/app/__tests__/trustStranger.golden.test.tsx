@@ -17,12 +17,15 @@ describe("logged-out stranger: affordance truth [t_9c0a71ee]", () => {
   it("locking needs an EXPLICIT unauthenticated session (unknown stays optimistic)", () => {
     expect(screen).toMatch(/session\.status === 'unauthenticated' && !myWallet/);
     expect(screen).toMatch(/signedOut && !!a\.money/);
-    expect(screen).toMatch(/disabled=\{pending !== null \|\| closed \|\| blocked \|\| intent !== null \|\| locked \|\| degraded\}/);
+    expect(screen).toMatch(/disabled=\{pending !== null \|\| intent !== null \|\| locked \|\| degraded\}/);
+    // UX-TRUST §5: closed receipts fold the entire action drawer away and
+    // unavailable actions never render — disabled boxes are dead posture.
+    expect(screen).toMatch(/\{!closed && \(/);
   });
   it("locked buttons drop data-cta so the neon-pink law [c10] cannot light them", () => {
-    expect(screen).toMatch(/data-cta=\{blocked \|\| locked \|\| degraded \? undefined : true\}/);
+    expect(screen).toMatch(/data-cta=\{locked \|\| degraded \? undefined : true\}/);
   });
   it("the locked hint names reality: nothing sent, nothing chargeable", () => {
-    expect(screen).toMatch(/nothing was sent, nothing can be charged/i);
+    expect(screen).toMatch(/Nothing was sent, nothing can be charged\. Sign in inside World App to begin\./);
   });
 });

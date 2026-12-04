@@ -151,7 +151,7 @@ async function runMock(): Promise<void> {
     assert(stages1.join(',') === 'pending,failed', `relayer-fail sequence ${stages1}`);
     assert(s1.stuckAt === 'relayer', 'failure names stuckAt=relayer');
     assert(
-      stuckMessage(s1).startsWith('Stuck at relayer:'),
+      stuckMessage(s1).startsWith('Stuck before the chain'),
       `stuckMessage names the stage: ${stuckMessage(s1)}`,
     );
 
@@ -174,7 +174,7 @@ async function runMock(): Promise<void> {
     assert(s2.stage === 'indexed' && s2.terminal, 'terminal at indexed');
     assert(s2.txHash === TX && s2.billAddress === BILL, 'tx+bill landed from lanes');
     assert(
-      stageCaption(s2).includes('mined + indexed'),
+      stageCaption(s2).includes('Locked in ✓'),
       `caption confirms full landing: ${stageCaption(s2)}`,
     );
 
@@ -258,7 +258,10 @@ async function runLive(): Promise<void> {
   }
   if (snapshot.stage === 'failed') {
     assert(Boolean(snapshot.stuckAt), 'failure NAMES the stuck stage');
-    assert(/^Stuck at (relayer|indexer): /.test(stuckMessage(snapshot)), 'stuck message shape');
+    assert(
+      /^Stuck (before the chain|just after the chain)/.test(stuckMessage(snapshot)),
+      'stuck message names the stage in human terms',
+    );
   } else {
     assert(stages.join(',') === 'pending,mined,indexed', 'three states against real :8096');
     assert(bill ? snapshot.stage === 'indexed' : true, 'indexed proof present');

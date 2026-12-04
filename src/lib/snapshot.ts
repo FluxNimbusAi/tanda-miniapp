@@ -61,6 +61,15 @@ export async function loadSnapshot(): Promise<Snapshot | null> {
     const raw = await fetchJson(SNAPSHOT_URL, { cache: "no-store" });
     const snap = raw as Snapshot | null;
     if (snap?.schema !== "tanda-bill-snapshot/v1") return null;
+    // UX-TRUST P1 (owner brief 12-03, Flux live evidence): the cron-walker
+    // snapshot is branch-published data — on a stale branch it can still
+    // carry the PRE-CUTOVER rehearsal chain. A snapshot whose chain_id is not
+    // THIS build's profile chain is not this chain's truth: every consumer
+    // (proof bar, latest-settled, /bills trail, /claims, Explorer seed, og
+    // image) degrades to the honest empty state, never renders 4801 rows on
+    // the 480 profile. CHAIN.chainId resolves through the compile-foldable
+    // env lane, so an env=480 build guards against 480 and nothing else.
+    if (Number(snap?.chain_id) !== CHAIN.chainId) return null;
     return snap;
   } catch {
     return null;

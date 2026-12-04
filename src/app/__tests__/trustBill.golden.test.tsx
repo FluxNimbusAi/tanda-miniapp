@@ -36,14 +36,18 @@ describe("trust: bill page receipts [t_5ee70001]", () => {
     // ({sym}: USDC/$WLD) and the math runs through the canonical formatter at
     // bill.decimals — the pinned spirit is UNCHANGED: a drained bill still
     // headlines its settled total, never 0.00.
-    expect(screen).toMatch(/settled — paid out in full/);
+    expect(screen).toMatch(/settled, paid out in full/);
     expect(screen).toMatch(/fixedAmount\(status\.settled_units/);
     expect(screen).toMatch(/settled_units/);
   });
-  it("blocked or logged-out-money actions render slate, never the rose invitation", () => {
+  it("logged-out-money actions render slate, never the rose invitation; state-unavailable actions are HIDDEN [UX-TRUST §5]", () => {
     // [t_9c0a71ee] pin follows the W3 source shape: locked === signedOut && money.
-    // Spirit unchanged: a button that cannot honestly be tapped never glows rose.
-    expect(screen).toMatch(/blocked \|\| locked\s*\n?\s*\?\s*'bg-neutral-800/);
-    expect(screen).toMatch(/data-cta=\{blocked \|\| locked \|\| degraded \? undefined : true\}/);
+    // UX-TRUST §5: a button the bill state does not allow no longer wears a
+    // gray box with 'Not available in this bill state.' — it never renders.
+    // Spirit unchanged: a control that cannot honestly be tapped never glows.
+    expect(screen).toMatch(/locked \? "bg-neutral-800/);
+    expect(screen).toMatch(/data-cta=\{locked \|\| degraded \? undefined : true\}/);
+    expect(screen).not.toMatch(/Not available in this bill state/);
+    expect(screen).toMatch(/a !== primary && !\(status && !dead && a\.available && !a\.available\(status\)\)/);
   });
 });

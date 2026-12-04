@@ -30,7 +30,7 @@ type Address = `0x${string}`;
 import { SettlementTimeline } from '@/components/SettlementTimeline';
 import { ConfirmPreview, type IntentSummary } from '@/components/ConfirmPreview';
 import { useUserOpStatus } from '@/lib/useUserOpStatus';
-import { stageCaption, stuckMessage } from '@/lib/userOpStatus';
+import { stageCaption, stuckMessage, successCaption } from '@/lib/userOpStatus';
 import { narrateTxError } from '@/lib/txErrorNarrator';
 import { Verify } from '@/components/Verify';
 import { StaleBanner } from '@/components/StaleBanner';
@@ -125,7 +125,7 @@ const ACTIONS: ActionSpec[] = [
   },
   {
     id: 'confirm', label: 'Confirm settlement', verb: 'confirmSettlement', money: true, signLabel: 'Sign in to confirm',
-    hint: 'Say the deal was kept, from your side.', fn: 'confirmSettlement',
+    hint: 'Confirm everything is complete on your end.', fn: 'confirmSettlement',
     available: (s) => !!s.initiated,
   },
   {
@@ -256,7 +256,7 @@ export function BillScreen({ billId }: { billId: string }) {
       return;
     }
     const hash = r.hash ?? '';
-    setTxState(`${i.spec.label} sent — waiting for the relayer…`);
+    setTxState("Sent. Confirming on World Chain…");
     // M6-MINIKIT-HAPTICS (t_e914a5c7) G5: one decoration beat when a settle
     // leg actually went out. fireHaptic is capability-gated (lib/capability)
     // and a strict no-op in plain browsers — it can never throw here.
@@ -277,7 +277,10 @@ export function BillScreen({ billId }: { billId: string }) {
       setTxState(narrateTxError(stuckMessage(s)));
       return;
     }
-    setTxState(`${label} — ${stageCaption(s)}`);
+    // UX-TRUST §6: the success line names what the money did ("Locked in
+    // escrow ✓"), never the pipeline stage. `label` stays the internal id.
+    void label;
+    setTxState(successCaption(lastAction.current));
     void fetchStatus();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lifecycle.snapshot]);
@@ -286,6 +289,7 @@ export function BillScreen({ billId }: { billId: string }) {
     fn: i.spec.verb,
     amount: i.amount,
     target: i.ops[i.ops.length - 1].to,
+    token: sym,
   });
 
   const dead = !!status?.missing;
@@ -304,13 +308,13 @@ export function BillScreen({ billId }: { billId: string }) {
     { key: "paidout", label: "Paid Out", done: su > 0 && (au === 0 || su >= au) },
   ];
   const NEXT_LINE = !status
-    ? "Reading the chain — nothing here is invented while it loads."
+    ? "Reading the chain. Nothing here is invented while it loads."
     : dead
       ? "This address has no bill on the watched network."
       : STAGES[3].done
-        ? "Settled — every seat was paid from escrow. No further action."
+        ? "Settled. Every seat was paid from escrow. No further action."
         : status.refunded || status.settled
-          ? "Closed — nothing more can be signed on this receipt."
+          ? "Closed. Nothing more can be signed on this receipt."
           : STAGES[2].done
           ? "What happens next: once the last seat confirms, funds release automatically — nobody can ghost a payout."
           : STAGES[1].done
@@ -342,8 +346,17 @@ export function BillScreen({ billId }: { billId: string }) {
       : STAGES[2].done ? "execute"
         : STAGES[1].done ? "initiate"
           : "fund";
-  const primary = ACTIONS.find((a) => a.id === primaryId && !(a.available && status && !a.available(status))) ?? null;
-  const advanced = ACTIONS.filter((a) => a !== primary);
+  const primary =
+    ACTIONS.find(
+      (a) => a.id === primaryId && !(a.available && status && !a.available(status)),
+    ) ?? null;
+  // UX-TRUST §5 (owner brief 12-03): an action the bill state does not allow
+  // is HIDDEN, not a grayed box with a second explanation line. The oracle
+  // answer is the availability truth; unknown status stays optimistic (the
+  // contract is the final gate and reverts narrate honestly).
+  const advanced = ACTIONS.filter(
+    (a) => a !== primary && !(status && !dead && a.available && !a.available(status)),
+  );
 
   return (
     <div className="flex flex-col gap-4" data-testid="bill-screen">
@@ -354,15 +367,15 @@ export function BillScreen({ billId }: { billId: string }) {
           <p className="break-all pt-1 font-mono text-[0.65rem] text-neutral-400" data-testid="bill-address-full">{billId}</p>
         </details>
         <p data-testid="bill-state" className="mt-1 text-sm font-semibold text-neutral-100">
-          {status ? (STAGES[3].done ? 'Paid out ✓' : STAGES[2].done ? 'Confirmed — releasing on the last payout'
-            : STAGES[1].done ? 'Funded — escrow holds the money' : 'Created — waiting on funding')
+          {status ? (STAGES[3].done ? 'Paid out ✓' : STAGES[2].done ? "Confirmed. Releasing on the last payout"
+            : STAGES[1].done ? "Funded. Escrow holds the money" : "Created. Waiting on funding")
             : 'Reading the chain…'}
         </p>
         {degraded && <StaleBanner kind="degraded" />}
         {status?.missing && (
           <div data-testid="bill-missing-note" className="mt-2 flex flex-col gap-2 rounded-xl border border-amber-700/50 bg-amber-950/30 p-3">
             <p className="text-xs text-amber-300">
-              We could not find this bill on-chain — this link may point to a different network, or the bill was never created.
+              We could not find this bill on-chain. This link may point to a different network, or the bill was never created.
             </p>
             <Link href="/bills" className="text-xs text-cyan-400">← Back to your bills</Link>
           </div>
@@ -372,12 +385,12 @@ export function BillScreen({ billId }: { billId: string }) {
             {Number(status.amount_units) > 0
               ? `${fixedAmount(status.amount_units, dec, 2, "0.00")} ${sym} escrowed`
               : Number(status.settled_units ?? 0) > 0
-                ? `${fixedAmount(status.settled_units, dec, 2, "0.00")} ${sym} settled — paid out in full`
+                ? `${fixedAmount(status.settled_units, dec, 2, "0.00")} ${sym} settled, paid out in full`
                 : `0.00 ${sym} escrowed`}
           </p>
         )}
         <p data-testid="bill-source-badge" className="mt-2 inline-flex items-center gap-1 rounded-full border border-neutral-700 bg-neutral-950 px-2.5 py-1 text-[0.65rem] text-neutral-400">
-          {!status ? "Reading chain — first answer can take a few seconds" : degraded ? "Chain read degraded — retry on refresh" : dead ? "No bill found at this address" : `Live readback · ${CHAIN.shortLabel} · just now`}
+          {!status ? "Reading chain. The first answer can take a few seconds." : degraded ? "Chain read degraded. Retry on refresh." : dead ? "No bill found at this address" : `Live readback · ${CHAIN.shortLabel} · just now`}
         </p>
         <div data-testid="bill-stepper" className="mt-3 flex items-stretch gap-1" role="list" aria-label="Bill lifecycle">
           {STAGES.map((s) => (
@@ -401,8 +414,8 @@ export function BillScreen({ billId }: { billId: string }) {
           >
             <p role="status" className="text-xs font-semibold text-amber-200 tabular-nums">
               {hold.kind === 'countdown'
-                ? `Refund door opens in ${formatHoldClock(hold.remainingSec)} — until then, cancel-early returns the escrow in full.`
-                : 'Refund door is open — the escrow is refundable now.'}
+                ? `Refund door opens in ${formatHoldClock(hold.remainingSec)}. Until then, cancel-early returns the escrow in full.`
+                : "Refund door is open. The escrow is refundable now."}
             </p>
             {hold.kind === 'open' && (
               <button
@@ -498,7 +511,6 @@ export function BillScreen({ billId }: { billId: string }) {
         {[primary].map((a) => {
           // #247 DEFECT-1: a closed receipt blocks every write, whatever the
           // per-action availability says.
-          const blocked = (status && !dead && a.available ? !a.available(status) : false) || closed;
           const locked = signedOut && !!a.money;
           return (
             <div key={a.id} className="flex flex-col gap-2 rounded-2xl border border-neutral-800 bg-neutral-900 p-4">
@@ -507,24 +519,22 @@ export function BillScreen({ billId }: { billId: string }) {
                 <button
                   type="button"
                   data-testid={`action-${a.id}`}
-                  data-cta={blocked || locked || degraded ? undefined : true}
-                  disabled={pending !== null || closed || blocked || intent !== null || locked || degraded}
+                  data-cta={locked || degraded ? undefined : true}
+                  disabled={pending !== null || intent !== null || locked || degraded}
                   onClick={() => click(a)}
                   className={`rounded-xl px-4 py-2 text-xs font-bold disabled:opacity-40 ${
-                    blocked || locked
-                      ? 'bg-neutral-800 text-neutral-500'
-                      : 'bg-rose-500 hover:bg-rose-600 text-[#0a0b10]'
+                    locked ? "bg-neutral-800 text-neutral-500" : "bg-rose-500 hover:bg-rose-600 text-[#0a0b10]"
                   }`}
                 >
-                  {locked ? a.signLabel : pending === a.id ? 'Confirming…' : 'Sign'}
+                  {locked ? a.signLabel : pending === a.id ? "Confirming…" : "Sign"}
                 </button>
               </div>
+              {/* ONE helper line per control (§5): the locked sentence replaces
+                  the hint, it never stacks under it. */}
               <p className="text-xs text-neutral-500">
                 {locked
-                    ? "“Sign in to split — nothing was sent, nothing can be charged. Open TandaBill in World App to begin.”"
-                    : blocked
-                      ? 'Not available in this bill state.'
-                      : a.hint}
+                  ? "Nothing was sent, nothing can be charged. Sign in inside World App to begin."
+                  : a.hint}
               </p>
               {a.amountField && (
                 <input
@@ -543,11 +553,11 @@ export function BillScreen({ billId }: { billId: string }) {
         })}
       </section>
         )}
-<details className="rounded-2xl border border-neutral-800 bg-neutral-900/60 p-4" data-testid="bill-advanced-drawer"><summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide text-neutral-400">Details & advanced actions</summary><section className={`flex flex-col gap-2 ${closed ? 'pointer-events-none opacity-40' : ''}`} data-testid="bill-actions" aria-label="Advanced settlement actions" aria-hidden={closed} data-closed={closed ? "yes" : "no"}>
+{!closed && (
+      <details className="rounded-2xl border border-neutral-800 bg-neutral-900/60 p-4" data-testid="bill-advanced-drawer"><summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide text-neutral-400">Details & advanced actions</summary><section className="flex flex-col gap-2" data-testid="bill-actions" aria-label="Advanced settlement actions" data-closed="no">
         {advanced.map((a) => {
           // #247 DEFECT-1: a closed receipt blocks every write, whatever the
           // per-action availability says.
-          const blocked = (status && !dead && a.available ? !a.available(status) : false) || closed;
           const locked = signedOut && !!a.money;
           return (
             <div key={a.id} className="flex flex-col gap-2 rounded-2xl border border-neutral-800 bg-neutral-900 p-4">
@@ -556,24 +566,22 @@ export function BillScreen({ billId }: { billId: string }) {
                 <button
                   type="button"
                   data-testid={`action-${a.id}`}
-                  data-cta={blocked || locked || degraded ? undefined : true}
-                  disabled={pending !== null || closed || blocked || intent !== null || locked || degraded}
+                  data-cta={locked || degraded ? undefined : true}
+                  disabled={pending !== null || intent !== null || locked || degraded}
                   onClick={() => click(a)}
                   className={`rounded-xl px-4 py-2 text-xs font-bold disabled:opacity-40 ${
-                    blocked || locked
-                      ? 'bg-neutral-800 text-neutral-500'
-                      : 'bg-rose-500 hover:bg-rose-600 text-[#0a0b10]'
+                    locked ? "bg-neutral-800 text-neutral-500" : "bg-rose-500 hover:bg-rose-600 text-[#0a0b10]"
                   }`}
                 >
-                  {locked ? a.signLabel : pending === a.id ? 'Confirming…' : 'Sign'}
+                  {locked ? a.signLabel : pending === a.id ? "Confirming…" : "Sign"}
                 </button>
               </div>
+              {/* ONE helper line per control (§5): the locked sentence replaces
+                  the hint, it never stacks under it. */}
               <p className="text-xs text-neutral-500">
                 {locked
-                    ? "“Sign in to split — nothing was sent, nothing can be charged. Open TandaBill in World App to begin.”"
-                    : blocked
-                      ? 'Not available in this bill state.'
-                      : a.hint}
+                  ? "Nothing was sent, nothing can be charged. Sign in inside World App to begin."
+                  : a.hint}
               </p>
               {a.amountField && (
                 <input
@@ -591,12 +599,13 @@ export function BillScreen({ billId }: { billId: string }) {
           );
         })}
       </section></details>
+      )}
 
       {intent && (
         <ConfirmPreview
           summary={intentSummary(intent)}
           onConfirm={() => void signAndTrack(intent)}
-          onCancel={() => { setIntent(null); setTxState('sign cancelled — nothing was sent'); }}
+          onCancel={() => { setIntent(null); setTxState("Sign cancelled. Nothing was sent."); }}
         />
       )}
 

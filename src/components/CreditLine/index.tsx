@@ -6,8 +6,8 @@ import { probeCapability } from "@/lib/capability";
 /**
  * M6B (t_9d4e6a12): brand credit relocated OUT of the global strip. Inside
  * the World App webview the FooterTagline self-suppresses (store overlay
- * compliance), so /profile and /guide carry the credit as ordinary page
- * content.
+ * compliance), so /profile carries the credit as ordinary page content
+ * (UX-TRUST: /guide folded into the Home scroll, it renders no HTML).
  *
  * #247 DEFECT-6 (owner phone walkthrough 12-03): a standard browser already
  * renders the credit in the global bottom strip — this in-page line was a

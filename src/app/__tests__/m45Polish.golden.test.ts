@@ -28,11 +28,13 @@ test("M45-2 profile socials are pills with glyphs, 44px, sky family", () => {
   assert.match(cc, /aria-hidden>✉/);
 });
 
-test("M45-3 home connect hint is a real tap target, not a dead paragraph", () => {
-  const home = src("app/(protected)/home/page.tsx");
-  assert.match(home, /data-testid="home-connect-pill"/);
-  assert.match(home, /<Link\s+href="\/profile"[\s\S]{0,200}home-connect-pill/);
-  assert.ok(!/Connect to see your profile/.test(home.split("home-connect-pill")[0].split("session?.user").pop() ?? "") || home.includes("<Link"), "hint must live inside the Link");
+test("M45-3 [UX-TRUST fold] the home connect affordance is the hero CTA itself (real tap target, sign-in at intent)", () => {
+  const hero = src("components/Home/Hero.tsx");
+  assert.match(hero, /data-testid="empty-cta-create"/);
+  assert.match(hero, /min-h-\[44px\]/, "touch grade");
+  assert.match(hero, /signInAtIntent\("\/create"\)/, "signed-out tap prompts clean sign-in at intent");
+  const home = src("app/page.tsx");
+  assert.ok(!home.includes("home-connect-pill"), "the pill + capsule stack is dead (§1.1)");
 });
 
 test("M45-4 mobile shell: page column centered max-w-md; nav shares the column", () => {
@@ -53,10 +55,10 @@ test("M45-5 hero copy: no duplicated word, desktop scrollbar hidden in shell", (
 });
 test("M45-6 Call 3/5 vision catches folded: testnet truth, census scope, shell island gone, quiet WA CTA", () => {
   const ex = src("components/Explorer/index.tsx");
-  assert.match(ex, /Live \{CHAIN\.displayName\} \(/); // W3 LP-1: network truth now profile-driven (12-03)
+  assert.match(ex, /Verified \{CHAIN\.displayName\} receipts/); // UX-TRUST §5 re-pin: same profile-driven truth, human words
   assert.match(src("config/chainProfile.ts"), /Sepolia/, "the truth string itself lives in the gate-allowlisted profile");
-  assert.match(ex, /decoded straight from \{CHAIN\.shortLabel\}/); // W3 LP-1: profile-driven (12-03)
-  assert.match(ex, /showing \{recentBills\.length\} of \{billsTotal \?\? recentBills\.length\} indexed bills/);
+  assert.match(ex, /The real ledger on \{CHAIN\.displayName\}/); // profile-driven (UX-TRUST §5 de-jargon)
+  assert.match(ex, /showing \{recentBills\.length\} of \{billsTotal \?\? recentBills\.length\} bills/); // header counts == rendered window (no 'indexed' jargon)
   assert.ok(!ex.includes("min-h-dvh w-full max-w-2xl"), "explorer must live INSIDE the max-w-md shell");
   const prof = src("app/(protected)/profile/page.tsx");
   assert.match(prof, /mx-auto w-auto rounded-full border border-neutral-700/, "WA CTA is a quiet centered affordance");

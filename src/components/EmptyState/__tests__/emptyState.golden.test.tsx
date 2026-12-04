@@ -7,6 +7,8 @@
 //     tap-to-toggle, statically labelled, never auto-shown (§4c)
 //  G4 explainer opens in place, 3 steps, no external links (§4a/4e)
 //  G4b funnel rule: zero github.com hrefs anywhere in the empty state (§4e)
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 import { cleanup,  render, screen } from '@testing-library/react';
@@ -44,18 +46,32 @@ describe('EmptyState — UX3-#9 spec pins', () => {
     }
   });
 
-  it('G3 preview navigates to the REAL settled bill; no fabricated fixture', () => {
+  it('G3 [UX-TRUST §C] preview rides the guarded proof lane: default /proofs, server-resolved override; never a baked foreign-chain bill', () => {
     renderState();
     const chip = screen.getByTestId('empty-preview-chip');
-    expect(chip.getAttribute('href')).toBe('/bills/0xdc44845b8152ce1891c1a3265ad428382103185d');
+    expect(chip.getAttribute('href')).toBe('/proofs');
+    expect(chip.textContent).toBe('See a live bill');
+    // A mounted real 480 bill overrides — and NOTHING may bake the rehearsal id back in.
+    cleanup();
+    render(
+      <EmptyState
+        onCreate={() => {}}
+        previewHref="/bills/0x2032cc313c5b115e8aaa1ae7615d60aa3a199810"
+      />
+    );
+    expect(screen.getByTestId('empty-preview-chip').getAttribute('href')).toBe(
+      '/bills/0x2032cc313c5b115e8aaa1ae7615d60aa3a199810',
+    );
+    const es = readFileSync(resolve(process.cwd(), 'src/components/EmptyState/index.tsx'), 'utf8');
+    expect(es).not.toMatch(/0xdc44845b/);
     const text = screen.getByTestId('empty-state').textContent ?? '';
     expect(text).not.toContain('Sushi Night');
     expect(text).not.toContain('$60.00 each');
   });
 
-  it('G4 guidance links /guide; G4b zero EXTERNAL hrefs (internal routes legal)', () => {
+  it('G4 [UX-TRUST §B] guidance folds /guide into the Home scroll; G4b zero EXTERNAL hrefs (internal routes legal)', () => {
     renderState();
-    expect(screen.getByTestId('empty-cta-explain').getAttribute('href')).toBe('/guide');
+    expect(screen.getByTestId('empty-cta-explain').getAttribute('href')).toBe('/#how-it-works');
     const roots = screen.getByTestId('empty-state');
     for (const a of roots.querySelectorAll('a')) {
       expect(a.getAttribute('href') ?? '').not.toMatch(/github\.com|https?:/);

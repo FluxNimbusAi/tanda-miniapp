@@ -35,16 +35,17 @@ test("M55-3 Home state-aware: status bar for open bills, live proof bar otherwis
   assert.ok(hl.includes("newestFirst"), "proof bar = newest REAL settlement");
 });
 
-test("M55-4 safe zone: nothing interactive in the World App upper-right corner; quiet sign-in in-page", () => {
-  const home = src("app/(protected)/home/page.tsx");
+test("M55-4 [UX-TRUST fold] safe zone on the ONE Home; sign-in is the hero CTA at intent, not a pill + capsule stack", () => {
+  const home = src("app/page.tsx");
   assert.match(home, /endAdornment=\{null/, "TopBar corner yielded to World App native controls");
   assert.ok(!home.includes("Marble"), "Marble avatar button out of the corner");
-  assert.match(home, /href="\/profile"[\s\S]{0,200}home-connect-pill/, "quiet Sign in pill kept in page body (M45-3 parity)");
+  assert.ok(!home.includes("home-connect-pill"), "the sign-in pill/capsule stack is dead (§1.1)");
+  assert.match(home, /<HomeHero signedIn=\{!!session\}/, "hero carries the clean at-intent sign-in CTA");
   assert.ok(home.includes("<HomeLive />"), "state-aware lane mounted on Home");
 });
 
 test("M55-6 owner phone catch (12-03): no giant user card on Home; sleek one-line greeting; Sign out lives on /profile only", () => {
-  const home = src("app/(protected)/home/page.tsx");
+  const home = src("app/page.tsx");
   assert.ok(!home.includes("UserInfo"), "giant UserInfo card (Marble ghost pill + sign-out) removed from Home");
   assert.ok(!home.includes("Sign out"), "sign-out strictly off Home");
   assert.match(home, /data-testid="home-greeting"/, "single-line @username greeting on Home");
@@ -52,13 +53,19 @@ test("M55-6 owner phone catch (12-03): no giant user card on Home; sleek one-lin
   assert.ok(prof.includes("UserInfo"), "Sign out lane preserved on /profile");
 });
 
-test("M55-7 proof bar sits BELOW the hero on signed-out + zero-bill Home (no dead voids up top)", () => {
-  const home = src("app/(protected)/home/page.tsx");
-  assert.ok(home.indexOf("<TandaBill />") < home.indexOf("<HomeProofBar />"), "proof bar mounted after hero");
-  assert.ok(home.includes("(!greeting || openBills === 0) && <HomeProofBar />"), "bar only on signed-out/zero-bill");
-  const mg = src("components/ModeGate/index.tsx");
-  assert.ok(mg.indexOf("<EmptyState") < mg.indexOf("<ProofBarClient />"), "browser branch mounts bar under hero");
-  assert.ok(!mg.includes("HomeProofBar"), "P0 2026-12-03: client boundary must never import the async server bar (prod loading-shell lock)");
+test("M55-7 [UX-TRUST fold] proof bar sits BELOW the hero on the ONE Home; §3 adds the scroll cue + anchored walkthrough under it", () => {
+  const home = src("app/page.tsx");
+  assert.ok(home.indexOf("<HomeHero") < home.indexOf("<HomeProofBar />"), "proof bar mounted after hero");
+  assert.ok(home.includes("openBills === 0 && <HomeProofBar />"), "bar only when the user has no open bills (home live lane owns the slot otherwise)");
+  assert.ok(home.indexOf("<HomeProofBar />") < home.indexOf("<HowItWorks />"), "walkthrough lives below the fold (§3)");
+  assert.match(home, /data-testid="home-scroll-cue"/, "How it works scroll cue anchored above the tab bar");
+  assert.ok(!home.includes("ProofBarClient"), "root server page rides the async server bar directly");
+  const hiw = src("components/Home/HowItWorks.tsx");
+  assert.match(hiw, /id="how-it-works"/);
+  for (const s of ["Built for real life", "How escrow protects everyone", "Why your wallet stays safe", "Zero custody", "Exact-amount approvals", "Real humans", "72h automatic exit", "Create your first bill", "https://fluxnimbusai.com/tandabill/faq"]) {
+    assert.ok(hiw.includes(s), "scroll section carries: " + s);
+  }
+  assert.ok(!/Sepolia|testnet|4801|World Test/i.test(hiw), "walkthrough copy is mainnet-clean by construction");
 });
 
 test("M55-5 proof-bar omission branch: no rows means no bar — behavior, not luck", () => {

@@ -247,7 +247,11 @@ describe('C6 zero-hit (#241) — chain-480 render path is mainnet-clean', () => 
     // viem's entire Sepolia chain record shipped in every env=480 chunk).
     const explorer = read('src/components/Explorer/index.tsx');
     expect(explorer).not.toMatch(/CONFIG\.chains\.testnetId/);
-    expect(explorer).toMatch(/Live \{CHAIN\.displayName\} \(\{CHAIN\.chainId\}\)/);
+    // UX-TRUST §5 re-pin: the header copy went human ("Verified World Chain
+    // receipts." + relative time); the profile-follow LAW is unchanged — the
+    // chain identity renders from CHAIN, never from a rehearsal numeric.
+    expect(explorer).toMatch(/Verified \{CHAIN\.displayName\} receipts/);
+    expect(explorer).toMatch(/data\?\.chain_id \?\? CHAIN\.chainId/);
     const shell = stripComments(read('src/components/TandaBill/index.tsx'));
     expect(shell).toMatch(/chain: VIEM_CHAIN/);
     expect(shell).not.toMatch(/worldchainSepolia/);
@@ -296,7 +300,14 @@ describe('C6 zero-hit (#241) — chain-480 render path is mainnet-clean', () => 
     const bs = read('src/components/BillScreen/index.tsx');
     expect(bs).toMatch(/const closed =/);
     expect(bs).toMatch(/STAGES\[3\]\.done \|\|\s*status\?\.settled === true/);
-    expect(bs).toMatch(/disabled=\{pending !== null \|\| closed \|\| blocked/);
+    // UX-TRUST §5 re-pin: closed/blocked write actions are now HIDDEN, not
+    // grayed — "no dead developer boxes". The closed gate folds the whole
+    // advanced drawer, unavailable actions never render, and no button may
+    // survive the receipt-closed test. The jargon line is banned outright.
+    expect(bs).toMatch(/\{!closed && \(/);
+    expect(bs).toMatch(/disabled=\{pending !== null \|\| intent !== null \|\| locked \|\| degraded\}/);
+    expect(bs).not.toMatch(/Not available in this bill state/);
+    expect(bs).not.toMatch(/Say the deal was kept/);
     // DEFECT-6 posture: the in-page credit self-suppresses for non-WebView
     // browsers through the existing capability probe (FooterTagline mirror).
     expect(read('src/components/CreditLine/index.tsx')).toMatch(
