@@ -29,12 +29,14 @@ assert WALK_CHAIN in _RPC_LANE, f"unsupported TANDA_CHAIN_ID={WALK_CHAIN}"
 RPC = os.environ.get("TANDA_RPC", _RPC_LANE[WALK_CHAIN])
 SNAP = os.environ.get("TANDA_SNAPSHOT", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "snapshots", "bill_snapshot.json"))
 CHAIN_ID, HEAD_FLOOR, CAP, MAX_LOOK = WALK_CHAIN, _FLOOR_LANE[WALK_CHAIN], 100, 20_000
-T_BILL, T_SEAT, T_CLAIM, T_SETTLE = (
+T_BILL, T_SEAT, T_CLAIM, T_SETTLE, T_REFUND = (
     "0x24dc5ada2b726791fa145e2059c857f0f3aa97c5e7664e54cb7b9e3400e49bb4",
     "0x4e34be871d3ffa1fdc889b38ccb79e29da6f3b573837f27b3c4910b87fc7f2c0",
     "0x3c62290af710b13d2a5be8d22033b19a3207a05f49798c28b402d4bd484c0dea",
-    "0x6e15c64adb1391003365f3c4b622f5e671638baa46af47c046068a9154f37858")
-NAMES = {T_BILL: "BillInitialized", T_SEAT: "SeatAdded", T_CLAIM: "SeatPayoutClaimed", T_SETTLE: "SettlementExecuted"}
+    "0x6e15c64adb1391003365f3c4b622f5e671638baa46af47c046068a9154f37858",
+    "0xf0ac96da4056bba49f666d0f71d3af8a1a294cabef05ab4ab32c17a82f0b3da7")
+NAMES = {T_BILL: "BillInitialized", T_SEAT: "SeatAdded", T_CLAIM: "SeatPayoutClaimed",
+         T_SETTLE: "SettlementExecuted", T_REFUND: "SettlementRefunded"}
 
 def rpc(m, p):
     body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": m, "params": p}).encode()
@@ -90,6 +92,10 @@ def main():
 
     lo = scan_from if scan_from is not None else max(int(seed.get("as_of_block", 0)) + 1, head - MAX_LOOK)
     hi = scan_to if scan_to is not None else head
+    # L117 rescue floor: event/settlement decoding reaches back the full MAX_LOOK
+    # window even when the seed as_of is ahead of it — settles that slipped the old
+    # verbatim skip must be recoverable from history, not stranded behind as_of.
+    lo_hist = scan_from if scan_from is not None else max(head - MAX_LOOK, HEAD_FLOOR)
     created = logs_chunks(lo, hi, {"topics": [T_BILL]})
 
     bills = {b["bill_address"].lower(): dict(b) for b in seed["bills"]}
@@ -113,11 +119,38 @@ def main():
         if c and not any(l.get("what") == "created" and l["who"].lower() == c.lower() for l in b.get("legs", [])):
             b.setdefault("legs", []).insert(0, {"who": c, "what": "created", "amount_units": None})
 
+    # L117 RESCAN LAW (owner 12-04): never freeze a seeded bill on settled_at alone —
+    # claims can land in a later block than execute, and LATCH-2 reopens emit fresh
+    # logs. A seeded bill is skipped ONLY when it is terminal (refunded, or settled
+    # with every payout claimed and escrow drained) AND emitted nothing in the window.
+    window_ev = {}
+    for lg in logs_chunks(lo_hist, hi, {"topics": [[T_SEAT, T_CLAIM, T_SETTLE, T_REFUND]]}):
+        window_ev.setdefault(lg["address"].lower(), []).append(lg)
+
+    def escrow_drained(b):
+        try:
+            return int(rpc("eth_call", [{"to": b["token"],
+                "data": "0x70a08231" + "0" * 24 + b["bill_address"][2:].lower()}, "latest"]) or "0", 16) == 0
+        except Exception:
+            return False
+
     for ba, b in bills.items():
-        if b.get("legs") and ba in {x["bill_address"].lower() for x in seed["bills"]}: continue  # seed rows verbatim
+        ev_w = window_ev.get(ba, [])
+        srows = {k: v for k, v in settlements.items() if k[0] == ba}
+        terminal = any(r.get("refunded") for r in srows.values()) or (
+            any(r.get("settled_at") for r in srows.values()) and escrow_drained(b))
+        if b.get("legs") and ba in {x["bill_address"].lower() for x in seed["bills"]} and (terminal and not ev_w):
+            continue  # terminal + window-silent: seed rows verbatim
+        if not ev_w and b.get("legs") and ba in {x["bill_address"].lower() for x in seed["bills"]}:
+            # non-terminal seeded bill with no new window logs: skip the per-bill
+            # full rescan only if its seed already carries a settle/claim record
+            if srows: continue
         blk0 = int(next((c["blockNumber"] for c in created if c["address"].lower() == ba), "0x0"), 16) if created else int(seed.get("as_of_block", 0))
-        if scan_from is not None and not any(c["address"].lower() == ba for c in created): continue  # historical probe only decodes window
-        ev = logs_chunks(max(blk0, lo), hi, {"address": b["bill_address"], "topics": [[T_SEAT, T_CLAIM, T_SETTLE]]})
+        if scan_from is not None and not any(c["address"].lower() == ba for c in created) and not ev_w: continue  # historical probe only decodes window
+        # Window scan already covers lo..hi; a new bill's blk0 >= lo, a seeded bill's
+        # pre-window history lives in the seed — ev_w is the complete fresh set.
+        ev = ev_w
+        claim_logs = []
         for lg in ev:
             t0 = lg["topics"][0].lower()
             if t0 == T_SEAT:
@@ -144,6 +177,25 @@ def main():
                 for l in b["legs"]:
                     if l["who"].lower() == who and l.get("amount_units") is None and words(lg.get("data", "0x")):
                         l["amount_units"] = words(lg["data"])[0]
+                claim_logs.append(lg)
+            elif t0 == T_REFUND:
+                sid = int(lg["topics"][1], 16)
+                row = settlements.get((ba, sid)) or next((v for k, v in settlements.items() if k[0] == ba), None)
+                if row is not None:
+                    row["refunded"] = True
+                b["status"] = "refunded"
+        # Settlement payout counters derived per-run from the UNIQUE claim logs of
+        # this bill's complete fresh set — idempotent across reruns, never increments.
+        if claim_logs:
+            uniq = {(c["transactionHash"], c.get("logIndex")) for c in claim_logs}
+            row = settlements.get((ba, b.get("settlement_id") if b.get("settlement_id") is not None else 0)) \
+                  or next((v for k, v in settlements.items() if k[0] == ba), None)
+            if row is not None:
+                cl = [c for c in claim_logs if (c["transactionHash"], c.get("logIndex")) in uniq]
+                row["claimed_count"] = len(cl)
+                tot = sum((words(c.get("data", "0x")) or [0])[0] for c in cl)
+                if tot:
+                    row["claimed_amount"] = tot
 
     assert len(bills) >= len(seed["bills"]), f"GUARD: bills {len(bills)} < seed {len(seed['bills'])}"
     assert len(settlements) >= len(seed.get("settlements", [])), "GUARD: settlements shrank"

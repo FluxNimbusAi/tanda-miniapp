@@ -1,0 +1,106 @@
+{
+ "schema": "mainnet480-settlement-receipt/v1",
+ "date": "2026-12-04",
+ "chain_id": 480,
+ "bills": {
+  "B": "0xabe5154c7dab3ef075abf656f4becabbd554208e",
+  "C": "0xb9004d09003b1be5ee6d0d6d5a9f2781a956283f"
+ },
+ "claim_mask": "0x3 (both seats paid each bill)",
+ "legs": [
+  {
+   "tx": "0x42a066a1162d3e5cfe4327dbac36ef8e709f1e86909e8dd10273288cdb83adbb",
+   "block": 38531701,
+   "label": "execute:B",
+   "event": null,
+   "emitter": null,
+   "sid": null,
+   "seat_id": null,
+   "wallet": null,
+   "amount": "None",
+   "settled_at_unix": null
+  },
+  {
+   "tx": "0x7673a1f5ad5cd75fc75cdd6dce4dfb28592644529206493cba880e0d90380cf7",
+   "block": 38531719,
+   "label": "claim:0xabe5154c:A",
+   "event": "SeatPayoutClaimed",
+   "emitter": "0xabe5154c7dab3ef075abf656f4becabbd554208e",
+   "sid": 0,
+   "seat_id": 0,
+   "wallet": "0x2cF606F6cA5a5159816AC3C55eed64c672e54a1b",
+   "amount": "50000",
+   "settled_at_unix": null
+  },
+  {
+   "tx": "0x2502f2f8d1662f7380c7f324f3f6f19d5c8a9e630b3c695b83851e31932fbc1e",
+   "block": 38531723,
+   "label": "claim:0xabe5154c:B",
+   "event": "SeatPayoutClaimed",
+   "emitter": "0xabe5154c7dab3ef075abf656f4becabbd554208e",
+   "sid": 0,
+   "seat_id": 1,
+   "wallet": "0xdb96ca9fbCcD91dEFc27f3b3FD998c9d56Ae22aC",
+   "amount": "50000",
+   "settled_at_unix": null
+  },
+  {
+   "tx": "0xdd72a082a364fe2ddf7081fa765021dcb166e01ad23697572e8d0316cee8a603",
+   "block": 38531729,
+   "label": "execute:0xb9004d09:A",
+   "event": "SettlementExecuted",
+   "emitter": "0xb9004d09003b1be5ee6d0d6d5a9f2781a956283f",
+   "sid": 0,
+   "seat_id": null,
+   "wallet": null,
+   "amount": "200000000000000000",
+   "settled_at_unix": 1796399097
+  },
+  {
+   "tx": "0xf3c65cdb6400c0effe5f6e606d83957176ea12e76918f95df13da2b3ffb44e39",
+   "block": 38531733,
+   "label": "claim:0xb9004d09:A",
+   "event": "SeatPayoutClaimed",
+   "emitter": "0xb9004d09003b1be5ee6d0d6d5a9f2781a956283f",
+   "sid": 0,
+   "seat_id": 0,
+   "wallet": "0x2cF606F6cA5a5159816AC3C55eed64c672e54a1b",
+   "amount": "100000000000000000",
+   "settled_at_unix": null
+  },
+  {
+   "tx": "0xf1bc377ba5e879cf23671c208608d24e061312b8824e06041e04e04cf04fd2a4",
+   "block": 38531737,
+   "label": "claim:0xb9004d09:B",
+   "event": "SeatPayoutClaimed",
+   "emitter": "0xb9004d09003b1be5ee6d0d6d5a9f2781a956283f",
+   "sid": 0,
+   "seat_id": 1,
+   "wallet": "0xdb96ca9fbCcD91dEFc27f3b3FD998c9d56Ae22aC",
+   "amount": "100000000000000000",
+   "settled_at_unix": null
+  }
+ ],
+ "walker_dry_run": {
+  "head": 38535181,
+  "bills": 5,
+  "settlements": 2,
+  "seat_grants": 10,
+  "settle_rows": [
+   [
+    "0xabe5154c",
+    100000,
+    2,
+    "2026-12-04T15:44:01Z"
+   ],
+   [
+    "0xb9004d09",
+    200000000000000000,
+    2,
+    "2026-12-04T15:44:57Z"
+   ]
+  ],
+  "idempotent_rerun": "settlements stay 2, claimed_count stays 2/2 (terminal-skip verified)"
+ },
+ "rpc": "https://worldchain-mainnet.g.alchemy.com/public (chain_id 480 readback each run)"
+}
