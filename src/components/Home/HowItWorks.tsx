@@ -153,9 +153,9 @@ const ACCORDIONS: { q: string; a: React.ReactNode }[] = [
       <>
         When someone funds a seat, their exact share moves straight from
         their wallet into that bill&apos;s own escrow contract on World Chain.
-        Not our wallet, not a stranger&apos;s. When everyone confirms the
-        deal, the contract pays out automatically in one click for every
-        participant.
+        Not our wallet, not a stranger&apos;s. Once everyone confirms, a
+        1-hour safety hold runs before payouts unlock; then each seat claims
+        their exact share from the escrow in one click.
       </>
     ),
   },
@@ -184,10 +184,9 @@ const ACCORDIONS: { q: string; a: React.ReactNode }[] = [
     q: "$TANDA loyalty rewards",
     a: (
       <>
-        Settled bills and active groups earn $TANDA, the World ID-gated
-        loyalty token: weekly streaks, share rewards, and perks for regular
-        circles. Bills themselves always settle in USDC or $WLD. $TANDA never
-        touches checkout.
+        Mainnet bill history is recorded on-chain for upcoming $TANDA loyalty
+        rewards (streaks and circle perks launching post-V1). Bills settle
+        strictly in USDC or $WLD. $TANDA never touches checkout.
       </>
     ),
   },

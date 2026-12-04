@@ -101,6 +101,18 @@ const fmtUSDC = (units: unknown, decimals = DEFAULT_DECIMALS, symbol = "USDC"): 
   const trimmed = raw.includes(".") ? raw.replace(/0+$/, "").replace(/\.$/, "") : raw; // 12.500000 -> 12.5 ; 100.000000 -> 100 ; 100 -> 100 (no-dot path never trims)
   return `${trimmed} ${symbol}`;
 };
+// OWNER CHROME AUDIT (thread 52402, 2026-12-04): money prints with at least two
+// decimals — "0.1 USDC" reads like a typo next to "0.20 $WLD". Same canonical
+// value, padded display only; fail-closed em-dash path untouched.
+const fmtMoney = (units: unknown, decimals = DEFAULT_DECIMALS, symbol = "USDC"): string => {
+  const s = fmtUSDC(units, decimals, symbol);
+  if (s === "—") return s;
+  const i = s.lastIndexOf(" ");
+  const num = s.slice(0, i);
+  const sym = s.slice(i); // keeps the leading space incl. '$WLD' symbols
+  const [int, frac = ""] = num.split(".");
+  return `${int}.${frac.padEnd(2, "0")}${sym}`;
+};
 const short = (v: unknown): string => {
   const s = String(v ?? "");
   return s.length > 16 ? `${s.slice(0, 10)}…${s.slice(-6)}` : s || "—";
@@ -164,7 +176,9 @@ export const LiveExplorer = () => {
   // parseable generated_at — the bounded tag still renders, just unpinned).
   const [seedStamp, setSeedStamp] = useState<number | null>(null);
 
-  const [retries, setRetries] = useState(0);
+  // OWNER CHROME AUDIT: `retries` drives the probe backoff; its old consumer
+  // (the 'reconnecting…' chip) is gone, so only the setter remains in use.
+  const [, setRetries] = useState(0);
   useEffect(() => {
     let alive = true;
     let timer: ReturnType<typeof setTimeout> | null = null;
@@ -247,7 +261,7 @@ export const LiveExplorer = () => {
   const feedBill = (feed as { core?: { token?: string | null } } | null)?.core ?? null;
   const feedDec = billDecimals(feedBill);
   const feedSym = billTokenLabel(feedBill);
-  const money = (u: unknown) => fmtUSDC(u, feedDec, feedSym);
+  const money = (u: unknown) => fmtMoney(u, feedDec, feedSym);
   // P0-480-FIX (Flux 2026-12-04): settlement rows carry their OWN token from the
   // snapshot. The card-level `money` formats every child with the feed token — a
   // $WLD settlement under a USDC-context feed printed raw base units
@@ -255,7 +269,7 @@ export const LiveExplorer = () => {
   // same canonical formatter; unknown tokens fail closed exactly like before.
   const moneyOf = (u: unknown, token?: string | null) => {
     const src = token ? { token } : null;
-    return fmtUSDC(u, billDecimals(src), billTokenLabel(src));
+    return fmtMoney(u, billDecimals(src), billTokenLabel(src));
   };
   const eventView = feedView(feed?.events);
   const rows = settlementView.shown;
@@ -270,20 +284,9 @@ export const LiveExplorer = () => {
           ? { body: snapshot.body, stamp: snapshot.savedAt }
           : null
       : null;
-  const indexerState =
-    status === null
-      ? retries > 0
-        ? "reconnecting…"
-        : "…"
-      : status.source === "chain"
-        ? "direct chain"
-        : status.indexed
-        ? "live"
-        : cached
-          ? "cached"
-          : retries > 0 && retries < 3
-            ? "reconnecting…"
-            : "offline";
+  // OWNER CHROME AUDIT (thread 52402): the 7-chip dev strip is gone — degraded
+  // state still surfaces via `data` (em-dash chips) and the stale caption below,
+  // so the old indexerState/resolvedTotal locals are dead weight. Lint-clean.
   const data = cached && !status?.indexed ? cached.body : status;
   // #247 DEFECT-2 (owner 12-03): header numbers resolve live first, then the
   // SAME seed arrays the list below renders — never an invented constant, and
@@ -291,16 +294,13 @@ export const LiveExplorer = () => {
   // honest em-dash instead of a stale literal.
   const seedBillsTotal = seedRows?.length ?? null;
   const seedSettlementsTotal = seedSettlements?.length ?? null;
-  const seedResolvedTotal = seedRows
-    ? seedRows.filter((r) => r.status === "executed" || r.status === "refunded").length
-    : null;
-  // CUMULATIVE-MAX law (owner 12-04 addendum): the chain probe scans a rolling
-  // window; bills older than it must never erase the snapshot's known total.
-  // Explorer can now show 5-of-5 even when the window reads 0 fresh clones.
+  // CUMULATIVE-MAX law (owner 12-04 addendum, double-implemented server-side in
+  // live-status + here): the chain probe scans a rolling window; bills older than
+  // it must never erase the snapshot's known total. 5-of-5 even when the window
+  // reads 0 fresh clones. resolvedTotal chip retired with the 7-chip strip.
   const billsTotal = data?.bills_indexed != null || seedBillsTotal != null
     ? Math.max(data?.bills_indexed ?? 0, seedBillsTotal ?? 0)
     : undefined;
-  const resolvedTotal = data?.bills_resolved ?? seedResolvedTotal;
   const settlementsTotal = data?.settlements ?? seedSettlementsTotal;
   const chip = (v: number | null | undefined): string =>
     v === null || v === undefined || Number.isNaN(v) ? "—" : String(v);
@@ -318,7 +318,7 @@ export const LiveExplorer = () => {
         : `updated ${fmtAge(seedStamp)}`;
 
   return (
-    <main className="mx-auto flex w-full flex-col gap-6 px-6 py-10">
+    <main className="mx-auto flex w-full flex-col gap-6 px-6 py-10 pb-28">
       <header className="grid gap-1">
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-sky-500">
           TandaBill · read-only live explorer
@@ -347,22 +347,12 @@ export const LiveExplorer = () => {
         aria-label="Ledger status"
         className="flex flex-wrap gap-2 text-xs"
       >
-        <Chip label="ledger" value={indexerState} />
-        {cached && (
-          <Chip
-            label={(status?.stale ? "stale · " : "") + "as of"}
-            value={`${fmtAsOf(cached.stamp)} · ${fmtAge(cached.stamp)}`}
-          />
-        )}
-        <Chip
-          label="chain"
-          value={chip(data?.chain_id ?? CHAIN.chainId)}
-        />
-        <Chip label="bills on ledger" value={chip(billsTotal)} />
-        <Chip label="bills resolved" value={chip(resolvedTotal)} />
-        <Chip label="settlements" value={chip(settlementsTotal)} />
-        <Chip label="seats added" value={chip(data?.seat_grants)} />
-        <Chip label="verifications" value={chip(data?.verifications)} />
+        {/* OWNER CHROME AUDIT (thread 52402): seven dev chips read like a status
+            page; the visitor needs three facts. Degraded state still surfaces as
+            an honest em-dash, and the stale/as-of caption below is untouched. */}
+        <Chip label="World Chain" value={chip(data?.chain_id ?? CHAIN.chainId)} />
+        <Chip label="bills" value={chip(billsTotal)} />
+        <Chip label="settled" value={chip(settlementsTotal)} />
       </section>
 
       {cached && (
@@ -495,12 +485,20 @@ export const LiveExplorer = () => {
               // formats through its own token via moneyOf.
               const settled = kids.reduce((a, k) => a + Number(k.amount_units || 0), 0);
               const cardToken = kids[0]?.token ?? null;
-              // #247 DEFECT-2 (owner phone walkthrough 12-03): an
-              // 'Awaiting settlement' card may NEVER wear the green executed
-              // badge — the pill paints only from visible settlement evidence.
+              // OWNER CHROME AUDIT: fully-claimed executed cards say 'Paid out'
+              // (settled >= total when both are known), else the honest 'executed'.
+              const fullyClaimed = kids.some(
+                (k) =>
+                  typeof k.claimed_amount === "number" &&
+                  typeof k.total_amount === "number" &&
+                  k.total_amount > 0 &&
+                  Number(k.claimed_amount) >= Number(k.total_amount),
+              );
               const executedHere = row.status === "executed" && settled > 0;
               const pillText = executedHere
-                ? "executed"
+                ? fullyClaimed
+                  ? "Paid out"
+                  : "executed"
                 : row.status === "executed"
                   ? "awaiting settlement"
                   : row.status;
@@ -514,7 +512,7 @@ export const LiveExplorer = () => {
                     {seedAgeTag && (
                       <span data-cache-age className="text-[10px] tabular-nums opacity-60">{seedAgeTag}</span>
                     )}
-                    <span className="w-full font-mono text-[10px] opacity-50">{short(row.bill_id)} · {kids.length} settlement{kids.length === 1 ? "" : "s"} ↴</span>
+                    <span className="w-full font-mono text-[10px] opacity-50">{short(row.bill_id)} · {kids.length === 1 ? "1 settlement" : `${kids.length} settlements`} ↴</span>
                   </Link>
                   {kids.length > 0 && (
                     <ol className="grid gap-1 border-t border-[var(--color-surface-2)] px-3 py-2">

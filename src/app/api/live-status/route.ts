@@ -19,6 +19,7 @@ import { keccak256, toBytes } from 'viem';
 import { NextResponse } from 'next/server';
 import { CHAIN } from '@/config/chainProfile';
 import { planeEnvelope, planeDegraded } from '@/lib/plane';
+import { loadSnapshot } from '@/lib/snapshot';
 
 const INDEXER = (process.env.BILL_INDEX_URL ?? 'http://127.0.0.1:8096').replace(
   /\/+$/,
@@ -135,18 +136,33 @@ function cachedResponse(good: { body: Record<string, unknown>; asOf: number }) {
 
 export async function GET() {
   const nowSec = Math.floor(Date.now() / 1000);
+  // OWNER REGRESSION LAW (thread 52402, 2026-12-04): the rolling ~10k-block log
+  // window is a TIP DELTA, not a census — once bills age out of it the count
+  // drops to 0 while the ledger still holds them ('showing 5 of 0 bills'). The
+  // authoritative cumulative total is the walker snapshot; the chain scan may
+  // only ever RAISE it (fresh tip delta), never lower it.
+  const snap = await loadSnapshot().catch(() => null);
+  const snapBillsTotal = snap ? snap.bills.length : null;
+  const snapResolved = snap
+    ? snap.bills.filter((b) => b.status === 'executed' || b.status === 'refunded').length
+    : null;
   // PRIMARY rung: direct chain read, envelope-stamped. The PC indexer only
   // enriches (attached as indexer_live) — its absence changes nothing.
   const chain = await chainProbe();
   if (chain !== null) {
+    const count =
+      snapBillsTotal === null
+        ? chain.count
+        : Math.max(chain.count ?? 0, snapBillsTotal);
     const base = {
       indexed: true,
       source: 'chain' as const,
       ...planeEnvelope({ chainId: CHAIN.chainId, blockNumber: chain.tip, atSec: nowSec }),
       chain_id: CHAIN.chainId,
-      bills_indexed: chain.count,
+      bills_indexed: count,
+      ...(snapResolved !== null ? { bills_resolved: snapResolved } : {}),
       as_of: nowSec,
-      note: 'direct public-RPC chain read (last ~10k blocks)',
+      note: 'direct public-RPC chain read (last ~10k blocks) floored by cumulative snapshot',
     };
     try {
       const res = await fetch(`${INDEXER}/health`, { cache: 'no-store' });
