@@ -1,5 +1,5 @@
 {
- "as_of_block": 38531751,
+ "as_of_block": 38535378,
  "bills": [
   {
    "bill_address": "0x409553ad09660a2b500be7bef563158e0d714f7f",
@@ -31,20 +31,20 @@
    "creator": "0x2cf606f6ca5a5159816ac3c55eed64c672e54a1b",
    "legs": [
     {
-     "amount_units": null,
+     "amount_units": 50000,
      "what": "created",
      "who": "0x2cf606f6ca5a5159816ac3c55eed64c672e54a1b"
     },
     {
-     "amount_units": null,
+     "amount_units": 50000,
      "what": "seat 1",
      "who": "0xdb96ca9fbccd91defc27f3b3fd998c9d56ae22ac"
     }
    ],
    "seat_count": 2,
-   "settled_at": null,
-   "settlement_id": null,
-   "status": "open",
+   "settled_at": "2026-12-04T15:44:01Z",
+   "settlement_id": 0,
+   "status": "executed",
    "token": "0x79a02482a880bce3f13e09da970dc34db4cd24d1",
    "tx_hash": "0x99d22267d264d6323977d60ac50dfb347c4728e48224d9a65f57710d67a48384",
    "user_op_hash": null
@@ -55,20 +55,20 @@
    "creator": "0x2cf606f6ca5a5159816ac3c55eed64c672e54a1b",
    "legs": [
     {
-     "amount_units": null,
+     "amount_units": 100000000000000000,
      "what": "created",
      "who": "0x2cf606f6ca5a5159816ac3c55eed64c672e54a1b"
     },
     {
-     "amount_units": null,
+     "amount_units": 100000000000000000,
      "what": "seat 1",
      "who": "0xdb96ca9fbccd91defc27f3b3fd998c9d56ae22ac"
     }
    ],
    "seat_count": 2,
-   "settled_at": null,
-   "settlement_id": null,
-   "status": "open",
+   "settled_at": "2026-12-04T15:44:57Z",
+   "settlement_id": 0,
+   "status": "executed",
    "token": "0x2cfc85d8e48f8eab294be644d9e25c3030863003",
    "tx_hash": "0x3aeda84d7d499c95fd78c51907878555bd32ffdae8fd64ac1926547401b7cec3",
    "user_op_hash": null
@@ -122,9 +122,9 @@
    "user_op_hash": null
   }
  ],
- "census_note": "walker: window 38531459-38531751, new_clones=0, bills=5",
+ "census_note": "walker: window 38531752-38535378, new_clones=0, bills=5",
  "chain_id": 480,
- "generated_at": "2026-12-04T15:45:42Z",
+ "generated_at": "2026-12-04T17:47:04Z",
  "schema": "tanda-bill-snapshot/v1",
  "seat_grants": [
   {
@@ -198,6 +198,37 @@
    "wallet_address": "0xdb96ca9fbccd91defc27f3b3fd998c9d56ae22ac"
   }
  ],
- "settlements": [],
+ "settlements": [
+  {
+   "bill_id": "0xabe5154c7dab3ef075abf656f4becabbd554208e",
+   "block": 38531701,
+   "claimed_amount": 100000,
+   "claimed_count": 2,
+   "confirmed_at": null,
+   "fully_confirmed_at": null,
+   "initiated_block": null,
+   "refunded": false,
+   "settled_at": "2026-12-04T15:44:01Z",
+   "settlement_id": 0,
+   "total_amount": 100000,
+   "tx_hash": "0x42a066a1162d3e5cfe4327dbac36ef8e709f1e86909e8dd10273288cdb83adbb",
+   "user_op_hash": null
+  },
+  {
+   "bill_id": "0xb9004d09003b1be5ee6d0d6d5a9f2781a956283f",
+   "block": 38531729,
+   "claimed_amount": 200000000000000000,
+   "claimed_count": 2,
+   "confirmed_at": null,
+   "fully_confirmed_at": null,
+   "initiated_block": null,
+   "refunded": false,
+   "settled_at": "2026-12-04T15:44:57Z",
+   "settlement_id": 0,
+   "total_amount": 200000000000000000,
+   "tx_hash": "0xdd72a082a364fe2ddf7081fa765021dcb166e01ad23697572e8d0316cee8a603",
+   "user_op_hash": null
+  }
+ ],
  "source": "on-chain-walker v2 (stdlib, pinned topic0s, no factory-event assumption)"
 }
