@@ -8,7 +8,6 @@ import { Page } from "@/components/PageLayout";
 import { UserInfo } from "@/components/UserInfo";
 import { NotificationConsent } from "@/components/NotificationConsent";
 import { AuthButton } from "@/components/AuthButton";
-import { OpenInWorldApp } from "@/components/OpenInWorldApp";
 import { CreditLine } from "@/components/CreditLine";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
@@ -77,18 +76,13 @@ export default function ProfilePage() {
         )}
         <NotificationConsent />
         <ViewPermissions />
-        {/* FIX-4 (t_f4c0d4e8, audit-2 leg 2): persistent 'Open in World App'
-            fallback outside WA, independent of auth state — turns the
-            signed-out panel's "Install the World App" copy into a live
-            affordance and keeps it for every other browser session.
-            Self-gating component: null inside WA (C-13), 44px box owned by
-            the component (C-17), universal href form (worldAppLaunch law).
-            Golden: src/app/__tests__/fix4Cta.golden.test.ts */}
-        <OpenInWorldApp
-          path="/profile"
-          testId="worldapp-cta"
-          className="mx-auto w-auto rounded-full border border-neutral-700 bg-transparent px-5 py-2 text-sm font-medium text-neutral-400 hover:text-neutral-200 min-h-[44px]"
-        />
+        {/* OG-POLISH (owner phone check 2026-12-04): the outlined FIX-4
+            fallback mount is REMOVED — under UserInfo's pink "Open in World
+            App" CTA it was a redundant duplicate. The browser-only launch
+            affordance now lives solely in AuthButton's plain capability mode
+            (signed-out) and UserInfo's primary CTA (signed-in). The FIX-4
+            absence law for /proofs stands; fix4Cta.golden.test.ts updated to
+            pin profile as a no-mount route. */}
         <CommunityCard />
         {/* M6B: WA strip tagline self-suppresses — the credit lives here. */}
         <CreditLine />

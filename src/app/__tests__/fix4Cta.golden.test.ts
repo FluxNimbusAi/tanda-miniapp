@@ -32,9 +32,13 @@ import { describe, expect, it } from "vitest";
 const SRC = path.join(process.cwd(), "src");
 const read = (p: string) => readFileSync(path.join(SRC, p), "utf8");
 
-const PAGES: Array<{ file: string; path: string }> = [
-  { file: "app/(protected)/profile/page.tsx", path: "/profile" },
-];
+// OG-POLISH (owner phone ruling 2026-12-04): the /profile outlined FIX-4
+// fallback mount is RETIRED — it painted a redundant second "Open in World
+// App" button under UserInfo's pink CTA. Profile now falls under the absence
+// law below (its launch affordances: UserInfo primary CTA signed-in,
+// AuthButton plain mode signed-out). The mount-pin machinery above stays for
+// any future route that needs a page-level fallback.
+const PAGES: Array<{ file: string; path: string }> = [];
 
 describe("FIX-4 'Open in World App' fallback mounts [t_f4c0d4e8]", () => {
   for (const { file, path: routePath } of PAGES) {
@@ -78,6 +82,15 @@ describe("FIX-4 'Open in World App' fallback mounts [t_f4c0d4e8]", () => {
 describe("/proofs CTA absence law [t_e5c00001]", () => {
   it("no OpenInWorldApp mount survives on the receipts route (absence is the fix)", () => {
     const src = read("app/(protected)/proofs/page.tsx");
+    expect(src).not.toMatch(/OpenInWorldApp|worldapp-cta/);
+  });
+});
+
+// OG-POLISH (owner phone ruling 2026-12-04): profile carries NO page-level
+// OpenInWorldApp mount either — the duplicate outlined CTA is retired.
+describe("/profile CTA absence law [OG-POLISH 2026-12-04]", () => {
+  it("no OpenInWorldApp mount or import survives on the profile route", () => {
+    const src = read("app/(protected)/profile/page.tsx");
     expect(src).not.toMatch(/OpenInWorldApp|worldapp-cta/);
   });
 });
