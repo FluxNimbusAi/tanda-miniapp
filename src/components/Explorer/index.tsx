@@ -99,7 +99,15 @@ const fmtUSDC = (units: unknown, decimals = DEFAULT_DECIMALS, symbol = "USDC"): 
   const raw = tokenAmount(units, decimals);
   if (raw === null) return "—";
   const trimmed = raw.includes(".") ? raw.replace(/0+$/, "").replace(/\.$/, "") : raw; // 12.500000 -> 12.5 ; 100.000000 -> 100 ; 100 -> 100 (no-dot path never trims)
-  return `${trimmed} ${symbol}`;
+  // Owner 12-04: USDC money reads as money — fixed 2-decimal display.
+  let shown = trimmed;
+  if (symbol === "USDC") {
+    if (trimmed.includes(".")) {
+      const dot = trimmed.indexOf(".");
+      shown = trimmed.length - dot === 2 ? trimmed + "0" : trimmed.slice(0, dot + 3);
+    } else shown = trimmed + ".00";
+  }
+  return `${shown} ${symbol}`;
 };
 const short = (v: unknown): string => {
   const s = String(v ?? "");
@@ -141,11 +149,6 @@ const deriveStatus = (r: Record<string, unknown>): string => {
 // chips): when no live read answers, the header cannot disagree with the
 // list because there is no second number left to disagree with.
 
-const Chip = ({ label, value }: { label: string; value: string }) => (
-  <span className="rounded-full border px-3 py-1">
-    {label}: <strong>{value}</strong>
-  </span>
-);
 
 export const LiveExplorer = () => {
   const [status, setStatus] = useState<LiveStatus | null>(null);
@@ -164,7 +167,7 @@ export const LiveExplorer = () => {
   // parseable generated_at — the bounded tag still renders, just unpinned).
   const [seedStamp, setSeedStamp] = useState<number | null>(null);
 
-  const [retries, setRetries] = useState(0);
+  const [, setRetries] = useState(0); // retries count is write-only since #262 badge row (kept for backoff logic)
   useEffect(() => {
     let alive = true;
     let timer: ReturnType<typeof setTimeout> | null = null;
@@ -270,20 +273,6 @@ export const LiveExplorer = () => {
           ? { body: snapshot.body, stamp: snapshot.savedAt }
           : null
       : null;
-  const indexerState =
-    status === null
-      ? retries > 0
-        ? "reconnecting…"
-        : "…"
-      : status.source === "chain"
-        ? "direct chain"
-        : status.indexed
-        ? "live"
-        : cached
-          ? "cached"
-          : retries > 0 && retries < 3
-            ? "reconnecting…"
-            : "offline";
   const data = cached && !status?.indexed ? cached.body : status;
   // #247 DEFECT-2 (owner 12-03): header numbers resolve live first, then the
   // SAME seed arrays the list below renders — never an invented constant, and
@@ -302,8 +291,6 @@ export const LiveExplorer = () => {
     : undefined;
   const resolvedTotal = data?.bills_resolved ?? seedResolvedTotal;
   const settlementsTotal = data?.settlements ?? seedSettlementsTotal;
-  const chip = (v: number | null | undefined): string =>
-    v === null || v === undefined || Number.isNaN(v) ? "—" : String(v);
   // The 'Recent ledger' window the visitor actually counts — the heading below
   // reports THIS length (shown), not the full array (total lives in billsTotal).
   const recentBills = seedRows ? newestFirst(seedRows).slice(0, 5) : null;
@@ -318,7 +305,7 @@ export const LiveExplorer = () => {
         : `updated ${fmtAge(seedStamp)}`;
 
   return (
-    <main className="mx-auto flex w-full flex-col gap-6 px-6 py-10">
+    <main className="mx-auto flex w-full flex-col gap-6 px-6 pt-10 pb-28">
       <header className="grid gap-1">
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-sky-500">
           TandaBill · read-only live explorer
@@ -347,22 +334,16 @@ export const LiveExplorer = () => {
         aria-label="Ledger status"
         className="flex flex-wrap gap-2 text-xs"
       >
-        <Chip label="ledger" value={indexerState} />
-        {cached && (
-          <Chip
-            label={(status?.stale ? "stale · " : "") + "as of"}
-            value={`${fmtAsOf(cached.stamp)} · ${fmtAge(cached.stamp)}`}
-          />
-        )}
-        <Chip
-          label="chain"
-          value={chip(data?.chain_id ?? CHAIN.chainId)}
-        />
-        <Chip label="bills on ledger" value={chip(billsTotal)} />
-        <Chip label="bills resolved" value={chip(resolvedTotal)} />
-        <Chip label="settlements" value={chip(settlementsTotal)} />
-        <Chip label="seats added" value={chip(data?.seat_grants)} />
-        <Chip label="verifications" value={chip(data?.verifications)} />
+        {/* Owner 12-04 addendum: seven dev pills -> three human badges. */}
+        <span className="rounded-full border px-3 py-1">
+          World Chain ({String(data?.chain_id ?? CHAIN.chainId)})
+        </span>
+        <span className="rounded-full border px-3 py-1">
+          {billsTotal ?? "—"} bills
+        </span>
+        <span className="rounded-full border px-3 py-1">
+          {resolvedTotal ?? settlementsTotal ?? 0} settled
+        </span>
       </section>
 
       {cached && (
@@ -499,8 +480,10 @@ export const LiveExplorer = () => {
               // 'Awaiting settlement' card may NEVER wear the green executed
               // badge — the pill paints only from visible settlement evidence.
               const executedHere = row.status === "executed" && settled > 0;
+              // Owner 12-04: fully-claimed cards graduate to 'Paid out'.
+              const paidAll = kids.length > 0 && (kids as Array<Record<string, unknown>>).every((k) => Number(k.claimed_count || 0) > 0 || Boolean(k.refunded));
               const pillText = executedHere
-                ? "executed"
+                ? paidAll ? "Paid out" : "executed"
                 : row.status === "executed"
                   ? "awaiting settlement"
                   : row.status;
