@@ -1,40 +1,74 @@
-// t_1s0ulaw1/2 + owner live-glass mirror: /guide copy is WORLD-FACING.
-// Law: plain words only (raw internals banned), escape routes at both ends
-// (World App WebView has no back button), the "public explorer" promise
-// carries a REAL link, and the 1-2-3 walkthrough is structural truth.
+// t_1s0ulaw1/2 + UX-TRUST section-B re-pin (owner brief 2026-12-03). /guide
+// no longer renders: it 308-redirects into the ONE canonical Home's
+// #how-it-works scroll section, which now carries the consumer walkthrough.
+// The falsifiable laws moved WITH the content: plain words, a real 3-step
+// escrow story, four trust badges, the hosted Security FAQ exit, zero
+// stale-network HTML anywhere on the route, and no WebView dead-end (the
+// guide's back-link header is gone; Home keeps the 5-tab shell everywhere).
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-const src = readFileSync(resolve(process.cwd(), "src/app/guide/page.tsx"), "utf8").replace(/\r\n/g, "\n"); // CRLF-safe for Windows worktrees
 
-describe("guide world-facing craft [t_4a5e0002]", () => {
-  it("static page: no client directive or handlers", () => {
-    expect(src).not.toMatch(/"use client"|onClick|useState|useEffect/);
+const rd = (p: string) =>
+  readFileSync(resolve(process.cwd(), p), "utf8").replace(/\r\n/g, "\n");
+
+const guide = rd("src/app/guide/page.tsx");
+const hiw = rd("src/components/Home/HowItWorks.tsx");
+const home = rd("src/app/page.tsx");
+
+describe("/guide fold into the Home scroll [UX-TRUST B]", () => {
+  it("route renders nothing: permanentRedirect into the Home scroll anchor", () => {
+    expect(guide).toMatch(/permanentRedirect\("\/#how-it-works"\)/);
+    // Edge law: config-level 308s fire before middleware (no JS-only folds).
+    const cfg = rd("next.config.ts");
+    expect(cfg).toMatch(/source: '\/home', destination: '\/', permanent: true/);
+    expect(cfg).toMatch(/source: '\/guide', destination: '\/#how-it-works', permanent: true/);
+    expect(guide).not.toMatch(/<main|<h1|<section|useState|"use client"/);
+  });
+  it("zero stale-network HTML: banned identifiers absent even in comments", () => {
+    for (const pat of [/sepolia/i, /testnet/i, /world\s*test/i, /4801/, /0x970900b6/]) {
+      expect(guide).not.toMatch(pat);
+    }
+  });
+  it("the walkthrough lives once: #how-it-works ships the 3-step escrow story", () => {
+    expect(hiw).toMatch(/id="how-it-works"/);
+    for (const step of ["Set the split", "Lock funds in escrow", "Confirm & release"]) {
+      expect(hiw).toContain(step);
+    }
+    expect(home).toMatch(/<HowItWorks \/>/);
+    expect(home).toMatch(/data-testid="home-scroll-cue"/);
+  });
+  it("four trust badges exactly per the brief", () => {
+    for (const b of ["Zero custody", "Exact-amount approvals", "Real humans", "72h automatic exit"]) {
+      expect(hiw).toContain(b);
+    }
+    expect(hiw).toMatch(/5-minute/);
+    expect(hiw).toMatch(/World ID/);
+  });
+  it("bottom action pair: first bill + hosted Security & Technical FAQ", () => {
+    expect(hiw).toMatch(/href="\/create"/);
+    expect(hiw).toMatch(/Create your first bill/);
+    expect(hiw).toMatch(/https:\/\/fluxnimbusai\.com\/tandabill\/faq/);
+    expect(hiw).toMatch(/Security &amp; Technical FAQ/);
+  });
+  it("plain words only [owner mirror]", () => {
+    for (const j of [/TandaRouter/, /ABI/, /EIP-\d+/, /calldata/, /selector/, /mainnet lane/i, /escrowing/i, /Counterparty/]) {
+      expect(hiw).not.toMatch(j);
+    }
   });
   it("no marketing vocabulary", () => {
-    expect(src).not.toMatch(/guaranteed|risk-free|revolutionary|instant|trust us|seamless|cutting-edge/i);
+    expect(hiw).not.toMatch(/guaranteed|risk-free|revolutionary|instant|trust us|seamless|cutting-edge/i);
   });
-  it("no raw contract internals without translation [owner mirror]", () => {
-    expect(src).not.toMatch(/\bmask\b|refund leg|World ID router|\bABI\b|EIP-\d+|calldata/);
-    // (case-SENSITIVE ABI: 'TandaBill' contains 'abi' - brand-safe guard)
-    expect(src.toLowerCase()).not.toMatch(/function call|smart-contract code/);
+  it("em-dash discipline: at most one per screen (section budget)", () => {
+    expect((hiw.match(/—/g) ?? []).length).toBeLessThanOrEqual(1);
   });
-  it("escape routes top AND bottom (no WebView dead-end)", () => {
-    const backs = [...src.matchAll(/href="\/home"/g)].length;
-    expect(backs).toBeGreaterThanOrEqual(2);
-    expect(src).toMatch(/Make your first bill/);
+  it("the old guide stripped the 5-tab shell; the fold must keep it", () => {
+    expect(home).toMatch(/<BottomStrip \/>/);
+    expect(home).toMatch(/TopBar/);
   });
-  it("three-step walkthrough present", () => {
-    expect(src).toMatch(/data-guide-step/);
-    for (const label of ['1 · Create', '2 · Fund', '3 · Confirm & release']) expect(src).toContain(label);
-    for (const word of ["Create", "Fund", "Confirm"]) expect(src).toContain(word);
-  });
-  it("the explorer promise is a clickable real link via config SSOT", () => {
-    expect(src).toMatch(/CONFIG\.chains\.explorerTxBase/);
-    expect(src).toMatch(/0x970900b6/); // GATE-1 canonical execute leg
-  });
-  it("honesty leg: test-network status stated, not hidden", () => {
-    const prof = readFileSync(resolve(process.cwd(), "src/config/chainProfile.ts"), "utf8").replace(/\r\n/g, "\n");
-    expect(src + prof).toMatch(/Sepolia test network|test USDC/);
+  it("home copy stays mainnet-clean by construction", () => {
+    for (const pat of [/sepolia/i, /testnet/i, /world\s*test/i, /4801/]) {
+      expect(home + hiw).not.toMatch(pat);
+    }
   });
 });

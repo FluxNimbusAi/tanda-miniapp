@@ -26,7 +26,7 @@ describe("ConfirmPreview — preview-before-sign", () => {
     );
     expect(screen.getByTestId("confirm-preview")).toBeInTheDocument();
     expect(
-      screen.getByText("Park USDC into the bill's escrow"),
+      screen.getByText("Lock your share into the bill escrow"),
     ).toBeInTheDocument();
     expect(screen.getByText(/12\.500000 USDC/)).toBeInTheDocument();
     expect(screen.getByText(/contract 0xd0cc3595…980e6a/)).toBeInTheDocument();

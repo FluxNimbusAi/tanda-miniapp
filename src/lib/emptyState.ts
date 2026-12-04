@@ -11,15 +11,19 @@ export const EMPTY_STATE_COPY = {
   ctaPrimary: "Create a bill",
   ctaSecondary: "How it works",
   previewChip: "Sample bill",
+  // UX-TRUST §3: the canonical hero tile sells the guarded 480 proof, never a
+  // "sample" that could point at another chain's ledger.
+  liveChip: "See a live bill",
   explainerSteps: [
     { title: "Create", note: "Name the circle and its amount." },
     { title: "Fund", note: "Everyone pays their share into escrow." },
     { title: "Confirm", note: "Money moves only after all confirm." },
   ],
-  // exampleCircle DELETED per falsifiable-copy law (guru-mirror 2026-12-01): fabricated
-  // "4 of 4 - $60.00 each" fixture while /create ships single-payee seats. previewChip now
-  // navigates to the REAL settled bill 0xdc44845b... on 4801. body "Make a circle" is a
-  // LIVE CONTRACT: multi-seat ships Wave-2 (Flux) or this copy re-cuts to two-party truth.
+  // UX-TRUST (12-03): the fabricated preview contract died with the old
+  // hardcoded rehearsal bill — the EmptyState/hero preview tile now receives a
+  // server-resolved href from the CHAIN-GUARDED snapshot (real settled bill of
+  // this profile, else the /proofs empty lane). previewChip stays as the
+  // legacy label; the canonical hero renders previewLabel instead.
 } as const;
 
 /** §4b forbidden strings — marketing honesty law (M5) + jargon quarantine (A3). */

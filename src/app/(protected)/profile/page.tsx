@@ -42,7 +42,7 @@ export default function ProfilePage() {
             data-testid="profile-signed-out"
           >
             <p className="text-sm text-neutral-200">
-              Your profile lives with your wallet — seat history, payouts and
+              Your profile lives with your wallet. Seat history, payouts and
               notification settings all attach once you&apos;re connected.
             </p>
             {session.status === "loading" ? (
@@ -51,7 +51,7 @@ export default function ProfilePage() {
               <>
                 <p className="text-sm text-neutral-400">
                   No wallet yet? Install the World App and open TandaBill
-                  inside it — World ID connects you automatically.
+                  inside it. World ID connects you automatically.
                 </p>
                 <div className="w-full [&_button]:w-full">
                   <AuthButton />
@@ -63,12 +63,13 @@ export default function ProfilePage() {
                 >
                   Just curious? See real settled bills →
                 </Link>
+                {/* UX-TRUST §B: /guide folded into the Home scroll section. */}
                 <Link
-                  href="/guide"
+                  href="/#how-it-works"
                   className="text-sm text-sky-500 underline-offset-4 hover:underline"
                   data-testid="profile-guide-exit"
                 >
-                  How it works →
+                  How it works ↓
                 </Link>
               </>
             )}

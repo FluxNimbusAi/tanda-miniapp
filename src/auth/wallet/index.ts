@@ -15,7 +15,7 @@ import { safeRedirect } from '@/lib/inviteLink';
  * invite-deep-link case: recipient opens /bills/[id] signed out, signs in
  * mid-invite) is honored — but only through the fail-closed `safeRedirect`
  * gate (same-origin internal path, never protocol-relative/scheme). Anything
- * unsafe falls back to '/home', the pre-fix default.
+ * unsafe falls back to '/' (the ONE canonical home; UX-TRUST fold).
  *
  * S29B-1 (t_b3549dda) fail-loud contract: a declined/failed MiniKit walletAuth NEVER reaches
  * signIn with an unsigned payload (pre-fix, a rejected flow minted a finalPayloadJson of
@@ -57,7 +57,7 @@ export const walletAuth = async (opts?: { redirectTo?: string }) => {
       ? new URLSearchParams(window.location.search).get('redirect') ?? undefined
       : undefined;
   const candidate = opts?.redirectTo ?? queryRedirect;
-  const redirectTo = candidate !== undefined && safeRedirect(candidate) ? candidate : '/home';
+  const redirectTo = candidate !== undefined && safeRedirect(candidate) ? candidate : '/';
 
   const signInResult = await signIn('credentials', {
     redirect: false,

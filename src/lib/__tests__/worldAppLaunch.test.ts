@@ -16,14 +16,16 @@ import { PORTAL_APP_ID } from "@/lib/portalAnchors";
 const CANON = "app_d3f03e8bce15b7c4580069bf4ea882c2";
 
 describe("worldAppLaunch builder (C-13)", () => {
-  it("default /home link is the byte-exact canonical pair, PORTAL_APP_ID", () => {
+  it("default link lands on the ONE canonical home \"/\", byte-exact pair, PORTAL_APP_ID", () => {
+    // UX-TRUST fold: WA_LAUNCH_DEFAULT_PATH moved /home -> / ("/" IS Home;
+    // /home is a redirect). Canonical pair + app_id pinning unchanged.
     const links = buildWorldAppLaunch();
     expect(links).not.toBeNull();
     expect(links!.universal).toBe(
-      "https://world.org/mini-app?app_id=app_d3f03e8bce15b7c4580069bf4ea882c2&path=%2Fhome",
+      "https://world.org/mini-app?app_id=app_d3f03e8bce15b7c4580069bf4ea882c2&path=%2F",
     );
     expect(links!.scheme).toBe(
-      "worldapp://mini-app?app_id=app_d3f03e8bce15b7c4580069bf4ea882c2&path=%2Fhome",
+      "worldapp://mini-app?app_id=app_d3f03e8bce15b7c4580069bf4ea882c2&path=%2F",
     );
     // bases stay single-sourced, not re-literals in components
     expect(MINI_APP_UNIVERSAL_BASE).toBe("https://world.org/mini-app");

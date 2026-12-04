@@ -98,7 +98,7 @@ test("P1C BillScreen: degraded gate, stale banner, hold countdown, 1-tap refund"
   assert.match(r, /data-testid="hold-countdown"/);
   assert.match(r, /data-testid="refund-1tap"/);
   assert.match(r, /<StaleBanner kind="degraded" \/>/);
-  assert.match(r, /Chain read degraded — retry on refresh/);
+  assert.match(r, /Chain read degraded\. Retry on refresh\./); // UX-TRUST §5: same truth, dash-free sentence
 });
 test("P1C StaleBanner: honest copy, no fabricated freshness", () => {
   const r = read("components", "StaleBanner", "index.tsx");

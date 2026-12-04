@@ -48,7 +48,7 @@ describe("maybeSendReceipt", () => {
     const notify = calls.find((c) => c.url.includes("/api/notify"))!;
     expect(notify.body.wallet_addresses).toEqual([WALLET]);
     expect(notify.body.idempotency_key).toBe(`rcpt:claimSettlement:${HASH}`);
-    expect(notify.body.mini_app_path).toBe("/home");
+    expect(notify.body.mini_app_path).toBe("/");
     const track = calls.find((c) => c.url.includes("/api/track"))!;
     expect(track.body).toEqual({ kind: "notify_sent", source: "receipt" });
   });

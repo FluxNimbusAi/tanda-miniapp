@@ -21,12 +21,13 @@ test("M5-1 five tabs, 1-to-1 routes, 2x-tap alias dead", () => {
 });
 
 test("M5-2 shield logo: circular crop dead at every mount; regen pipeline = real art only", () => {
-  const pages = ["(protected)/home","(protected)/create","(protected)/bills","(protected)/bills/[id]",
+  // UX-TRUST fold: Home IS the root page now.
+  const pages = ["","(protected)/create","(protected)/bills","(protected)/bills/[id]",
     "(protected)/profile","(protected)/proofs","bill/[address]"];
   for (const pg of pages) {
     const t = src(`app/${pg}/page.tsx`);
     const i = t.indexOf("navbar-brand-mark");
-    assert.ok(i > -1, pg);
+    assert.ok(i > -1, pg || "(root)");
     const seg = t.slice(Math.max(0, i - 260), i + 40);
     assert.ok(!seg.includes("rounded-full"), pg + ": circular mask must be gone from the brand mount");
   }
@@ -47,6 +48,7 @@ test("M5-3 tagline on every nav-bearing page, faint zumba blue, correct href", (
   assert.match(strip, /<FooterTagline \/>[\s\S]{0,40}<Navigation \/>/);
   const bill = src("app/bill/[address]/page.tsx");
   assert.match(bill, /<FooterTagline \/>/);
-  const gate = src("components/ModeGate/index.tsx");
-  assert.ok((gate.match(/<BottomStrip \/>/g) || []).length >= 2, "root / gets the shell in BOTH ModeGate branches (Home-tab contract)");
+  const home = src("app/page.tsx");
+  assert.ok(home.includes("<BottomStrip />"), "root / carries the shell directly (UX-TRUST fold: ModeGate is dead)");
+  assert.ok(!home.includes("FooterTagline"), "root never stacks a second credit line (WA/browser hygiene, §1.4)");
 });

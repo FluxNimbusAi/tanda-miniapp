@@ -69,7 +69,7 @@ export const AuthButton = ({ redirectTo }: { redirectTo?: string }) => {
     return (
       <div className="w-full" data-testid="auth-plain">
         <OpenInWorldApp
-          path={redirectTo ?? '/home'}
+          path={redirectTo ?? '/'}
           testId="auth-open-in-worldapp"
           className="w-full rounded-xl"
         />

@@ -84,6 +84,15 @@ async function chainProbe(): Promise<{ tip: number; count: number | undefined } 
   }
 }
 
+// UX-TRUST P1 (owner brief 12-03, Flux live evidence): branch/indexer data
+// can be pre-cutover. Any upstream payload that NAMES a different chain than
+// this build's profile is treated as not-healthy: never cached, never spread
+// into an answer, so the 480 profile can only ever show 480 numbers.
+function sameChain(body: Record<string, unknown>): boolean {
+  const cid = (body as { chain_id?: unknown }).chain_id;
+  return cid === undefined || cid === null || Number(cid) === CHAIN.chainId;
+}
+
 function cachedResponse(good: { body: Record<string, unknown>; asOf: number }) {
   return NextResponse.json(
     {
@@ -123,7 +132,7 @@ export async function GET() {
       const res = await fetch(`${INDEXER}/health`, { cache: 'no-store' });
       if (res.ok) {
         const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
-        if (body && body.status === 'ok') {
+        if (body && body.status === 'ok' && sameChain(body)) {
           lkg = { body, asOf: nowSec };
           return NextResponse.json(
             { ...base, indexer_live: body },
@@ -148,7 +157,7 @@ export async function GET() {
       );
     }
     const body = (await res.json()) as Record<string, unknown>;
-    const indexed = body.status === 'ok';
+    const indexed = body.status === 'ok' && sameChain(body);
     if (indexed) {
       lkg = { body, asOf: nowSec };
       return NextResponse.json(

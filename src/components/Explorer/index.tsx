@@ -315,10 +315,17 @@ export const LiveExplorer = () => {
         >
           Funded means funded. Watch it happen.
         </h1>
+        {/* §5 copy law: "Verified World Chain receipts." + clean relative
+            time. The numeric chain id and the decode-strategy jargon lines are
+            gone; the status chips below carry the same truth in plain words. */}
         <p className="text-sm opacity-85">
-          Live {CHAIN.displayName} ({CHAIN.chainId}) state, decoded straight from {CHAIN.displayName} —
-          the real on-chain ledger, refreshed as reads land. No wallet, no login — receipts
-          only.
+          Verified {CHAIN.displayName} receipts.{" "}
+          {status?.indexed
+            ? "Live on World Chain."
+            : cached
+              ? `Updated ${fmtAge(cached.stamp)}.`
+              : "Refreshed as reads land."}{" "}
+          No wallet, no login. Receipts only.
         </p>
       </header>
 
@@ -452,12 +459,11 @@ export const LiveExplorer = () => {
       {recentBills && (
         <section className="grid gap-3">
           <h2 className="text-lg font-semibold">
-            Recent ledger · showing {recentBills.length} of {billsTotal ?? recentBills.length} indexed bills · {settlementsTotal ?? seedSettlements?.length ?? 0} settlements
+            Recent activity · showing {recentBills.length} of {billsTotal ?? recentBills.length} bills · {settlementsTotal ?? seedSettlements?.length ?? 0} settlements
           </h2>
           <p className="text-xs opacity-60">
-            The real ledger, decoded straight from {CHAIN.shortLabel} —
-            statuses normalized to lifecycle states; the age tag on each card
-            says how far behind the chain this list may run.
+            The real ledger on {CHAIN.displayName}. Each card shows what
+            settled, how many seats moved, and how fresh this read is.
           </p>
           {/* M4.5 (owner 12-02): cards lead with HUMAN context — what settled,
               how many seats, which state — hex is the receipt ref, never the
@@ -509,8 +515,31 @@ export const LiveExplorer = () => {
         </section>
       )}
 
+      {!recentBills || recentBills.length === 0 ? (
+        <section
+          data-testid="explorer-empty"
+          className="rounded-xl border border-card-edge bg-neutral-900/60 p-4 text-sm"
+        >
+          <p className="font-semibold text-neutral-100">
+            No receipts on {CHAIN.displayName} yet.
+          </p>
+          <p className="mt-1 text-xs leading-relaxed text-slate-400">
+            The first real settled bill lands here the moment it completes.
+            Until then, see how the escrow protects everyone from the home
+            page.
+          </p>
+          <Link
+            href="/#how-it-works"
+            data-testid="explorer-empty-how"
+            className="mt-2 inline-flex min-h-[44px] items-center text-xs font-semibold text-sky-400 underline-offset-4 active:underline"
+          >
+            How escrow works ↓
+          </Link>
+        </section>
+      ) : null}
+
       <p className="mt-auto text-xs opacity-50">
-        Public read-only view — nothing here can move funds.
+        Public read-only view. Nothing here can move funds.
       </p>
     </main>
   );

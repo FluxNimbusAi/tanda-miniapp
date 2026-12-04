@@ -20,7 +20,9 @@ export function normalizeStatus(status: string): string {
   return status === "success" ? "executed" : status;
 }
 
-export type ViewRow = { bill_id: string; status: string; block?: number }; // L1b: recency key rides the row
+// UX-TRUST §6: `counterparty` rides the row (wallet of the other side) so
+// Home/dashboard can resolve a @handle instead of showing a bare bill address.
+export type ViewRow = { bill_id: string; status: string; block?: number; counterparty?: string }; // L1b: recency key rides the row
 
 export function billRows(snapshot: Snapshot): Array<ViewRow & { creator: string }> {
   return snapshot.bills.map((b) => ({
@@ -46,12 +48,17 @@ export function billsForPayee(snapshot: Snapshot, wallet: string): Array<ViewRow
       const settlements = snapshot.settlements.filter(
         (s) => String(s.bill_id ?? "").toLowerCase() === billId,
       );
+      const other =
+        b.creator.toLowerCase() !== want
+          ? b.creator.toLowerCase()
+          : b.legs.map((l) => l.who.toLowerCase()).find((w) => w !== want);
       // No settlement rows: the seat-join rung stands (granted-but-unsettled).
-      if (settlements.length === 0) return { bill_id: billId, status: "joined", block: dateKey(b.created_at) };
+      if (settlements.length === 0)
+        return { bill_id: billId, status: "joined", block: dateKey(b.created_at), counterparty: other };
       let status = normalizeStatus(b.status);
       if (settlements.some((s) => s.refunded)) status = "refunded";
       else status = "executed";
-      return { bill_id: billId, status, block: dateKey(b.created_at) };
+      return { bill_id: billId, status, block: dateKey(b.created_at), counterparty: other };
     });
 }
 
