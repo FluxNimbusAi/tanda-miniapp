@@ -12,16 +12,23 @@ clone the walk reads SeatAdded/SeatPayoutClaimed/SettlementExecuted in <=100-blk
 windows (Alchemy public cap). Output schema is EXACTLY what src/lib/snapshot.ts
 (schema=="tanda-bill-snapshot/v1") and src/lib/snapshot-view.ts (legs[].who,
 status=="executed" for claims) consume. Guards:
-  HARD: chainId==4801 && head>37_000_000 (else exit 2, no write).
+  HARD: chainId==TANDA_CHAIN_ID && head>floor (else exit 2, no write). Default lane 4801; CI walks 480.
   MONOTONIC: merged bills/settlements/seat_grants never fewer than seed (else exit 3).
 Merge-preserving: seed fields are copied verbatim; only new keys are appended.
 Optional: --scan-from/--scan-to override the incremental window (audit/testing).
 """
 import json, os, sys, time, urllib.request
 
-RPC = os.environ.get("TANDA_RPC", "https://worldchain-sepolia.g.alchemy.com/public")
+# Track C lane switch (2026-12-03): chain / RPC / head-floor are profile-driven.
+# Default stays 4801 so local audit habits hold; CI sets TANDA_CHAIN_ID=480.
+WALK_CHAIN = int(os.environ.get("TANDA_CHAIN_ID", "4801"))
+_RPC_LANE = {4801: "https://worldchain-sepolia.g.alchemy.com/public",
+             480: "https://worldchain-mainnet.g.alchemy.com/public"}
+_FLOOR_LANE = {4801: 37_000_000, 480: 38_400_000}
+assert WALK_CHAIN in _RPC_LANE, f"unsupported TANDA_CHAIN_ID={WALK_CHAIN}"
+RPC = os.environ.get("TANDA_RPC", _RPC_LANE[WALK_CHAIN])
 SNAP = os.environ.get("TANDA_SNAPSHOT", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "snapshots", "bill_snapshot.json"))
-CHAIN_ID, HEAD_FLOOR, CAP, MAX_LOOK = 4801, 37_000_000, 100, 20_000
+CHAIN_ID, HEAD_FLOOR, CAP, MAX_LOOK = WALK_CHAIN, _FLOOR_LANE[WALK_CHAIN], 100, 20_000
 T_BILL, T_SEAT, T_CLAIM, T_SETTLE = (
     "0x24dc5ada2b726791fa145e2059c857f0f3aa97c5e7664e54cb7b9e3400e49bb4",
     "0x4e34be871d3ffa1fdc889b38ccb79e29da6f3b573837f27b3c4910b87fc7f2c0",
@@ -74,6 +81,12 @@ def main():
 
     seed = json.load(open(SNAP, encoding="utf-8")) if os.path.exists(SNAP) else None
     assert seed and seed.get("schema") == "tanda-bill-snapshot/v1", "seed missing/invalid schema"
+    if int(seed.get("chain_id") or 4801) != CHAIN_ID:
+        # Chain switch (4801 -> 480): NEVER merge another chain's rows. Cold-start an
+        # empty same-schema seed; monotonic guards then apply within-chain only.
+        seed = {"schema": "tanda-bill-snapshot/v1", "chain_id": CHAIN_ID, "bills": [],
+                "settlements": [], "seat_grants": [],
+                "as_of_block": max(head - MAX_LOOK, HEAD_FLOOR)}
 
     lo = scan_from if scan_from is not None else max(int(seed.get("as_of_block", 0)) + 1, head - MAX_LOOK)
     hi = scan_to if scan_to is not None else head
@@ -139,7 +152,7 @@ def main():
     out = dict(seed)
     seed_addrs = {x["bill_address"].lower() for x in seed["bills"]}
     n_new = len([c for c in created if c["address"].lower() not in seed_addrs])
-    out.update({"as_of_block": hi, "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+    out.update({"chain_id": CHAIN_ID, "as_of_block": hi, "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                 "source": "on-chain-walker v2 (stdlib, pinned topic0s, no factory-event assumption)",
                 "census_note": "walker: window " + str(lo) + "-" + str(hi) + ", new_clones=" + str(n_new) + ", bills=" + str(len(bills)),
                 "bills": sorted(bills.values(), key=lambda x: x["bill_address"].lower()),

@@ -21,7 +21,8 @@ jobs:
         with: { python-version: "3.11" }
       - name: walk (assertions + monotonic guard inside script)
         env:
-          TANDA_RPC: https://worldchain-sepolia.g.alchemy.com/public
+          TANDA_CHAIN_ID: "480"
+          TANDA_RPC: https://worldchain-mainnet.g.alchemy.com/public
           TANDA_SNAPSHOT: snap-wt/bill_snapshot.json
         run: python scripts/onchain_walker.py
       - name: push to snapshots branch only when changed
