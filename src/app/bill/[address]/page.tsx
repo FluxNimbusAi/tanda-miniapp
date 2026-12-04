@@ -127,7 +127,11 @@ export default async function BillProfile({
             </p>
           ) : (
             <>
-              <p className="font-mono text-sm tabular-nums opacity-90">{raw}</p>
+              {/* WORLD-CLASS AUDIT (owner 12-04): short display, full address
+                  in a details fold — same convention as BillScreen #365. */}
+              <p className="font-mono text-sm tabular-nums opacity-90" data-testid="bill-addr-short">
+                {raw.slice(0, 10)}…{raw.slice(-6)}
+              </p>
               {ctx.who !== null || ctx.amount !== null ? (
                 <p
                   className="text-sm font-semibold rounded border border-sky-400/40 px-3 py-1.5 text-sky-300"
