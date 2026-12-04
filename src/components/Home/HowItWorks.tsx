@@ -1,3 +1,4 @@
+import React from "react";
 // UX-TRUST §3 viewport 2 (owner brief 2026-12-03) — the #how-it-works scroll
 // section that REPLACES the D-grade /guide page: relatable use-case cards, a
 // visual 3-step escrow timeline, four trust badges, and the bottom action
@@ -5,21 +6,85 @@
 // zero client JS, plain-English copy only (§5 vocabulary law: People /
 // Circle / Friend, never "counterparty", "escrowing", "selector", contract
 // code words). Total height stays ~1.5-2 mobile viewports — tight, no fluff.
-const USE_CASES: Array<{ title: string; line: string; glyph: string }> = [
+
+// OG-POLISH (owner brief 2026-12-04): the platform OS emojis are replaced by
+// unified inline stroke icons — 1.8px strokes on a 24px grid, currentColor so
+// each slot tints electric-blue or pink per position. No emoji font, no OS
+// variance: identical pixels in World App WebView, Chrome, and Safari.
+type IconName = "utensils" | "ticket" | "handshake" | "shield" | "target" | "users" | "timer";
+const ICONS: Record<IconName, React.ReactNode> = {
+  utensils: (
+    <>
+      <path d="M7 3v7a2 2 0 0 0 2 2v9M7 3v5M11 3v5M17 3c-1.5 1.4-2 3.2-2 5.2 0 1.6.9 2.8 2 2.8v10" />
+    </>
+  ),
+  ticket: (
+    <>
+      <path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v1.5a2.5 2.5 0 0 0 0 5V16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-1.5a2.5 2.5 0 0 0 0-5Z" />
+      <path d="M13 6v2M13 12v2" />
+    </>
+  ),
+  handshake: (
+    <>
+      <path d="M3 11l3-3 4 4 1 1a1.8 1.8 0 0 0 2.6 0L15 12l3 3M3 11v4l3 3h2M21 11l-4 4M8 8l2-2.5a2 2 0 0 1 2.8 0L16 8" />
+    </>
+  ),
+  shield: (
+    <>
+      <path d="M12 3l7 3v5c0 4.4-3 8-7 10-4-2-7-5.6-7-10V6Z" />
+      <path d="M9.5 12l1.8 1.8L15 10" />
+    </>
+  ),
+  target: (
+    <>
+      <circle cx="12" cy="12" r="8" />
+      <circle cx="12" cy="12" r="3.5" />
+      <path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22" />
+    </>
+  ),
+  users: (
+    <>
+      <circle cx="9" cy="8" r="3.2" />
+      <path d="M3.5 19a5.5 5.5 0 0 1 11 0M16 5.4a3.2 3.2 0 0 1 0 5.2M17.5 19a5.6 5.6 0 0 0-2-4.3" />
+    </>
+  ),
+  timer: (
+    <>
+      <circle cx="12" cy="13.5" r="7" />
+      <path d="M12 10v3.5l2.4 2.4M9.5 3.5h5" />
+    </>
+  ),
+};
+const Icon = ({ name, className }: { name: IconName; className?: string }) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.8"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden
+    className={className ?? "h-5 w-5"}
+  >
+    {ICONS[name]}
+  </svg>
+);
+
+const USE_CASES: Array<{ title: string; line: string; icon: IconName; tint: string }> = [
   {
     title: "Group trips & dinners",
     line: "Everyone locks their share up front. No chasing friends in the group chat.",
-    glyph: "🍝",
+    icon: "utensils", tint: "text-sky-400",
   },
   {
     title: "Shared tickets or rent",
     line: "One bill, equal seats. Funds move only when the whole circle confirms.",
-    glyph: "🎟️",
+    icon: "ticket", tint: "text-rose-400",
   },
   {
     title: "Freelance & P2P trades",
     line: "Buyer funds first, seller sees the money is real. Nobody goes first alone.",
-    glyph: "🤝",
+    icon: "handshake", tint: "text-sky-400",
   },
 ];
 
@@ -41,26 +106,26 @@ const STEPS: Array<{ n: string; title: string; line: string }> = [
   },
 ];
 
-const BADGES: Array<{ title: string; line: string; glyph: string }> = [
+const BADGES: Array<{ title: string; line: string; icon: IconName; tint: string }> = [
   {
     title: "Zero custody",
     line: "Money travels wallet to bill contract. TandaBill never holds your funds, so there is nothing to run off with.",
-    glyph: "🛡",
+    icon: "shield", tint: "text-sky-400",
   },
   {
     title: "Exact-amount approvals",
     line: "You approve the bill amount and nothing more, for 5 minutes. Unlimited approvals are blocked at the contract.",
-    glyph: "🎯",
+    icon: "target", tint: "text-rose-400",
   },
   {
     title: "Real humans",
     line: "Every seat is a World ID verified person. No bot can take a seat in your circle.",
-    glyph: "👥",
+    icon: "users", tint: "text-sky-400",
   },
   {
     title: "72h automatic exit",
     line: "An unconfirmed bill returns your money in full, self-service, even called directly on-chain without this site.",
-    glyph: "⏱",
+    icon: "timer", tint: "text-rose-400",
   },
 ];
 
@@ -79,7 +144,7 @@ export const HowItWorks = () => (
             key={u.title}
             className="flex items-start gap-3 rounded-xl border border-card-edge bg-neutral-900/70 p-4"
           >
-            <span aria-hidden className="text-xl leading-none">{u.glyph}</span>
+            <Icon name={u.icon} className={`h-5 w-5 shrink-0 ${u.tint}`} />
             <div>
               <h3 className="text-sm font-semibold text-neutral-100">{u.title}</h3>
               <p className="mt-0.5 text-xs leading-relaxed text-slate-400">{u.line}</p>
@@ -118,7 +183,7 @@ export const HowItWorks = () => (
             className="rounded-xl border border-card-edge bg-neutral-900/70 p-3"
             data-testid={`trust-badge-${b.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
           >
-            <p aria-hidden className="text-base leading-none">{b.glyph}</p>
+            <Icon name={b.icon} className={`h-[18px] w-[18px] ${b.tint}`} />
             <h3 className="mt-1 text-[13px] font-semibold text-neutral-100">{b.title}</h3>
             <p className="mt-0.5 text-[11px] leading-relaxed text-slate-400">{b.line}</p>
           </article>

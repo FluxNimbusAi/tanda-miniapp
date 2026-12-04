@@ -46,9 +46,17 @@ export const metadata: Metadata = {
     url: 'https://app.tandabill.world/',
     siteName: 'TandaBill',
     type: 'website',
-    images: [{ url: '/brand/og-cover.jpg', width: 1200, height: 630, alt: 'TandaBill brand card' }],
+    // OG-POLISH (owner brief 2026-12-04): native 1824×912 meta banner,
+    // programmatically rendered (seamless #0E1017 canvas, master shield left,
+    // calling banner right) — public/brand/og-banner-1824x912.png.
+    images: [{ url: '/brand/og-banner-1824x912.png', width: 1824, height: 912, alt: 'TandaBill — split bills in escrow on World Chain' }],
   },
-  twitter: { card: 'summary_large_image', title: 'TandaBill', description: 'Escrowed settlement between verified humans.' },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'TandaBill',
+    description: 'Escrowed settlement between verified humans.',
+    images: [{ url: '/brand/og-banner-1824x912.png', width: 1824, height: 912, alt: 'TandaBill — split bills in escrow on World Chain' }],
+  },
   // BATON-B (brand integration, chainB): canonical brand assets from the owner
   // source set live under /public/brand. Receipts pinned in proofs/batonB-brand.sha256.
   icons: { icon: '/brand/favicon-32.png', apple: '/brand/apple-touch-icon.png' },

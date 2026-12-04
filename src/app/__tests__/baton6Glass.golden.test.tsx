@@ -60,10 +60,11 @@ describe("BATON-6 glass law [t_b6000001]", () => {
   it("/profile: sr-only h1; WA CTA demoted below login primary (M4.5 owner 12-02)", () => {
     const page = src("app/(protected)/profile/page.tsx");
     expect(page).toMatch(/<h1 className="sr-only"/);
-    // M4.5 sweep: AuthButton owns the rose primary; OpenInWorldApp is a
-    // secondary outline CTA — hierarchy law supersedes the old pink pin.
     expect(page).toContain("<AuthButton />");
-    expect(page).toMatch(/OpenInWorldApp[\s\S]*?border-neutral-700/);
-    expect(page).not.toMatch(/OpenInWorldApp[\s\S]{0,200}?bg-rose-500/);
+    // OG-POLISH (owner phone ruling 2026-12-04): the demoted outline
+    // OpenInWorldApp mount is RETIRED outright — it duplicated UserInfo's
+    // pink CTA on the live phone. Absence now supersedes the hierarchy pin:
+    // no page-level WA CTA may return to /profile (fix4Cta absence law).
+    expect(page).not.toMatch(/OpenInWorldApp|worldapp-cta/);
   });
 });

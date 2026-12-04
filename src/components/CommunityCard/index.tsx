@@ -30,7 +30,7 @@ export const CommunityCard = () => {
         <p className="mt-1 text-xs leading-relaxed text-neutral-500">
           Follow the ledger, join the group chat, or peek at $TANDA — the
           World ID-gated loyalty token for streaks and share rewards.
-          Bill settlement stays 100% USDC; $TANDA never touches checkout.
+          Bill settlement stays USDC & $WLD; $TANDA never touches checkout.
         </p>
       )}
       <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
