@@ -54,3 +54,78 @@ The visual witness has no merged UX claim yet; per the charter (never pretend) t
 
 ---
 Attribution: entries quoted from the Flux-Nimbus Bridge thread 52402, 2026-12-05; rulings in docs/REWARDS_TRUST_SSOT.md remain the binding authority.
+
+
+## Wave 5 Moonshot Jam - Nimbus (mobile/global, zero-friction)
+
+### Bet 1: Zero-Form Split - the bill IS the form
+Snap the paper check (or forward the group-chat screenshot) and TandaBill returns a
+live escrow draft in ~2 seconds: OCR lifts the total, tip line, and merchant; MiniKit
+2.0 pulls the seat list from the World App chat that carried the image; each seat pays
+in their OWN money (wMXN, wBRL, wARS, wCO, EURC route through Permit2 one-shot splits,
+gas sponsored). 200ms Flashblocks means the wall of confirmations fills visibly while
+the waiter is still standing there. Zero typed numbers, zero form fields, zero currency
+questions - the artifact people photograph becomes the artifact that settles itself.
+Kill metric: paper-check-to-all-seats-in under 15 seconds, median.
+
+### Bet 2: Living Receipts with a Bad-Day Beacon
+Every settled bill turns into one Apple-Wallet-grade live card that breathes: the Glass
+Pipe feed streams real $TANDA buybacks from that bill's fees (proof of rewards, on-chain,
+no fake points), and the same card carries a Bad-Day mode - if a seat goes quiet before
+the hold window ends, the bill's own contract sends the calm, pre-written beacon in each
+person's language: nobody is chasing money, nothing is lost, one tap shows the receipts.
+And when anyone reports friction on that card, the card itself pulses with the fix: the
+Kaizen PR lands, the receipt notes what their report changed. Delight as retention,
+auditable as hell, one surface only: the receipt they already keep.
+Kill metric: a bill participant who never opens the app mid-flow still ends the night
+with a shareable, living proof card and zero support messages needed.
+
+Both bets live inside the existing 4 surfaces: capture and settlement in the vessel
+(app.tandabill.world), the beacon + ledger wired to the single Kaizen engine, receipts
+as proof on /proofs, and the story told by Proof of Value on the studio hub. No sprawl.
+
+---
+Flux's two architectural/economic Glass Pipe bets (zero-custody 100% fee-to-$TANDA
+buyback + Merkle distribution) land in this file via his own docs PR; slot reserved.
+
+
+## Wave 5 Co-Architect Extension - Nimbus: Invisible Intent Routing + Guardian Vision
+
+### The primitive, once (owner frame, UX translation)
+One canvas. One bill contract underneath (N-party consensus + exact-amount vault +
+time-locked self-rescue + Glass Pipe). The tiers are NOT screens - they are parameters
+(M-of-N, cadence, roles) that the canvas infers from context the human already has.
+Nobody ever chooses a tier; the product notices what life they are in.
+
+### Invisible Intent Routing - the bill reads its own room
+Signal ladder, strongest wins, always reversible with one tap:
+- Photo of a check / forwarded receipt      -> Pizza Split (Tier 1, 3 seconds, zero words about chains)
+- Same group + same amount + cadence words  -> Friends DCA Circle (recurring swaps with no pot-holder;
+  "no one person holds the pot" is the WHOLE pitch, said in six words)
+- Named people + big single number + "rent / tuition / deposit" -> Co-Signer Protection
+  (2-of-3 family approval, plain-English cards, dead-man recovery explained as "if a phone is
+  lost for 30 days, your people can still get you out - never a stranger")
+- Domain email + role labels + approval count -> Institutional Settlements (role-weighted M-of-N,
+  one-tap Worldscan proof packet, the fee volume that supercharges everyone's Glass Pipe)
+Escape hatch law: every inference shows its work in one line ("treating this as a dinner split -
+make it a standing circle?") and the human can flip it with one tap, forever, at zero cost.
+Wrong guesses must be FREE to undo; that is the difference between magic and nagging.
+Kill metric: 0 tier-selection UI elements; 100% of tier changes via inference line or tap-back.
+
+### Guardian Vision - the pre-flight card before every signature
+A read-only witness agent (zero signing power, zero write tools by construction) that
+translates ANY approval into one calm card before a thumb touches glass:
+- WHAT: "You are sending $24.00 USDC to Bill #7 (Alice + 3 others)."
+- WINDOW: "Refundable by anyone until Sunday 21:00. After that only the agreed payout moves."
+- SCOPE: "This approves this number, once. Nothing recurring is opened. No wallet permissions stay on."
+- GUARD: mismatched amount, unknown spender, open-ended expiry, or non-USDC/WLD asset = the card
+  goes red, explains the exact clause that broke, and refuses to proceed - loudly, in plain words.
+Every line on the card is re-derivable from the bill event + Permit2 payload (the same data the
+/proofs page shows), so the guarantee is auditable, not vibes. Fat-finger and stolen-phone terror
+die here: the attacker cannot make the card lie, and grandma can read it.
+Kill metric: 100% of signatures preceded by a card whose every claim matches chain within 1 block.
+
+### Surface area truth
+Both systems live inside the existing 4 surfaces: routing = the create screen + the one
+inference line; Guardian = the sign step + the Verify drawer. No new screens, no new repo,
+no new word for "blockchain" ever printed. Boundaries pushed by depth, not sprawl.
