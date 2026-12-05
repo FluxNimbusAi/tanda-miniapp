@@ -51,6 +51,20 @@ World ID one-human-one-seat sybil floor; decay; ring detection; minimum bill siz
 required for any signal; score bound to the person, non-transferable, non-purchasable; formula
 open, scores recomputable from public receipts — auditable or it doesn't ship.
 
+## Kill-pass conformance (ADR #278 gaps closed in this SSOT)
+
+Two structural gaps the red-team ADR found in the original design are now LAW here:
+
+- **G1 — ratings must be public facts.** The mutual-trust pillar only qualifies as
+  'recomputable by anyone' if rating submissions themselves land in a public, append-only
+  ledger (hash-chained, published alongside the band computation). A rating that lives only in
+  our database is a claim, not a receipt — and claims don't ship in TBTS. v0 must define the
+  public ledger path before the band UI exists.
+- **A10 — determinism or nothing.** Every cluster, ring-score, and band computation must be
+  bit-identical when recomputed from the same archive: fixed ordering, no stochastic
+  clusterers, no floating-point ambiguity in thresholds. Any detector that cannot be reproduced
+  byte-for-byte by a third party is disqualified, however accurate.
+
 ## Sequencing
 1. Now (review window): ratify this SSOT (Flux), no UI.
 2. TBTS v0 off-chain computation + band display — after World approval, spec-gated by this doc.
