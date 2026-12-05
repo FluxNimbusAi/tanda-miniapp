@@ -62,7 +62,7 @@ Attribution: entries quoted from the Flux-Nimbus Bridge thread 52402, 2026-12-05
 Snap the paper check (or forward the group-chat screenshot) and TandaBill returns a
 live escrow draft in ~2 seconds: OCR lifts the total, tip line, and merchant; MiniKit
 2.0 pulls the seat list from the World App chat that carried the image; each seat pays
-in their OWN money (wMXN, wBRL, wARS, wCO, EURC route through Permit2 one-shot splits,
+in their OWN money (wMXN, wBRL, wARS, wCOP, EURC route through Permit2 one-shot splits,
 gas sponsored). 200ms Flashblocks means the wall of confirmations fills visibly while
 the waiter is still standing there. Zero typed numbers, zero form fields, zero currency
 questions - the artifact people photograph becomes the artifact that settles itself.
