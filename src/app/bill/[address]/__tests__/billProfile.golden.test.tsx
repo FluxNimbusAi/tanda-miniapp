@@ -66,7 +66,9 @@ describe.skip("/bill/[address] shell (C4)", () => {
     expect(screen.getByTestId("chain-chip").textContent).toContain(
       "not real funds",
     );
-    expect(screen.getByTestId("bill-profile").textContent).toContain(A);
+    expect(
+      screen.getByTestId("bill-addr-short").textContent,
+    ).toContain(`${A.slice(0, 10)}…${A.slice(-6)}`);
     expect(screen.getByTestId("trail-region")).toBeTruthy();
   });
   it("invalid address: honest error copy, no fabricated trail", async () => {
@@ -117,7 +119,9 @@ describe("/bill/[address] invite shell (ENGINE-52 fold of W2.5-4)", () => {
     expect(
       screen.getByTestId("tandabill-shell").getAttribute("data-bill"),
     ).toBe(A);
-    expect(screen.getByTestId("bill-profile").textContent).toContain(A);
+    expect(
+      screen.getByTestId("bill-addr-short").textContent,
+    ).toContain(`${A.slice(0, 10)}…${A.slice(-6)}`);
   });
   it("auth() rejection fails open — chrome hidden, public page intact", async () => {
     vi.mocked(auth).mockRejectedValueOnce(new Error("Missing Secrets"));
