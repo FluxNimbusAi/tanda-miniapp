@@ -19,11 +19,12 @@ Four pillars, every signal a pure function over public facts (480 events + World
 | Community contribution | 15% | shipped bug reports, security disclosures (top tier), quality feedback, referrals that become ACTIVE users |
 
 ### FIX 1 (owner guardrail) — self-rescue is NEVER a penalty
-A funder who was ghosted and later calls `refundExpired()` (or receives a MAX_HOLD refund) is
-exercising the system's designed exit. That event is **reliability-neutral** and, when it ends a
-bill whose other seats never funded, counts as **correct behavior** in the circle-health signal.
-Reliability drops may be attributed ONLY to: your own seat not funded on time, your own
-non-confirmation blocking a bill, or initiating bills that repeatedly die unfunded.
+A funder who was ghosted and later calls `refundExpired()` (or receives a hold-window refund) is
+exercising the system's designed exit: **never penalized; reliability credit is withheld until
+funding/confirmation is actually completed.** The absence of credit is the only effect — a ghosted
+funder loses nothing they had earned, and credit resumes the moment real bills settle with them.
+When a refund ends a bill whose other seats never funded, the non-funding seats are the ones that
+withhold credit from; the rescuer's record is untouched.
 The one-sentence law: **"Using your exit ramp is never held against you."**
 Any scoring implementation that cannot distinguish `who caused the refund` MUST NOT ship.
 
