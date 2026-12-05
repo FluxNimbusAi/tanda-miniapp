@@ -425,6 +425,13 @@ export const TandaBill = ({
   // BS-4.1: empty-state gate — a brand-new user sees the pull-to-first-value
   // screen; one tap reveals the create form (spec §5: create in ≤3 taps).
   const [createRevealed, setCreateRevealed] = useState(false);
+  // WORLD-CLASS AUDIT (owner 12-04): /bill/[address] is a public receipt page.
+  // The create/probe console is engineering scaffolding — it renders only when
+  // the URL carries ?dev (client-revealed, SSR-safe conservative default).
+  const [devMode, setDevMode] = useState(false);
+  useEffect(() => {
+    setDevMode(new URLSearchParams(window.location.search).has("dev"));
+  }, []);
   // APP-1: the New tab lands on /home?intent=create — reveal the form at once
   // (spec §5 create-in-<=3-taps; from a tab tap it is now ONE).
   useEffect(() => {
@@ -1065,39 +1072,43 @@ export const TandaBill = ({
           </p>
         </>
       )}
-      <input
-        className="rounded border p-2 text-sm min-h-[44px]"
-        placeholder="seat addresses, comma-separated (0x…,0x…)"
-        value={seatInput}
-        onChange={(e) => setSeatInput(e.target.value)}
-      />
-      <LiveFeedback
-        label={{
-          failed: "Transaction failed",
-          pending: "Transaction pending",
-          success: "UserOp confirmed on-chain",
-        }}
-        state={state === "idle" ? undefined : state}
-        className="w-full"
-      >
-        <Button
-          onClick={onClickCreateBill}
-          disabled={state === "pending"}
-          size="lg"
-          className="w-full"
-        >
-          Create bill
-        </Button>
-      </LiveFeedback>
-      <input
-        className="rounded border p-2 text-sm min-h-[44px]"
-        placeholder="bill address to probe (factory clone or legacy direct)"
-        value={billInput}
-        onChange={(e) => setBillInput(e.target.value)}
-      />
-      <Button onClick={onClickProbeBill} variant="secondary">
-        Check this bill
-      </Button>
+      {devMode && (
+        <>
+          <input
+            className="rounded border p-2 text-sm min-h-[44px]"
+            placeholder="seat addresses, comma-separated (0x…,0x…)"
+            value={seatInput}
+            onChange={(e) => setSeatInput(e.target.value)}
+          />
+          <LiveFeedback
+            label={{
+              failed: "Transaction failed",
+              pending: "Transaction pending",
+              success: "UserOp confirmed on-chain",
+            }}
+            state={state === "idle" ? undefined : state}
+            className="w-full"
+          >
+            <Button
+              onClick={onClickCreateBill}
+              disabled={state === "pending"}
+              size="lg"
+              className="w-full"
+            >
+              Create bill
+            </Button>
+          </LiveFeedback>
+          <input
+            className="rounded border p-2 text-sm min-h-[44px]"
+            placeholder="bill address to probe (factory clone or legacy direct)"
+            value={billInput}
+            onChange={(e) => setBillInput(e.target.value)}
+          />
+          <Button onClick={onClickProbeBill} variant="secondary">
+            Check this bill
+          </Button>
+        </>
+      )}
       {intent && (
         <ConfirmPreview
           summary={intentSummary(intent)}
@@ -1143,14 +1154,16 @@ export const TandaBill = ({
               {unknownCount > 0 ? ` · ${unknownCount} unknown` : ""} ·{" "}
               {confirmedCount}/{seats.length} confirmed
             </p>
-            <Button
-              onClick={() => void doRefreshBadges()}
-              variant="tertiary"
-              size="sm"
-              disabled={badgeBusy}
-            >
-              {badgeBusy ? "Refreshing badges…" : "Refresh badges"}
-            </Button>
+            {devMode && (
+              <Button
+                onClick={() => void doRefreshBadges()}
+                variant="tertiary"
+                size="sm"
+                disabled={badgeBusy}
+              >
+                {badgeBusy ? "Refreshing badges…" : "Refresh badges"}
+              </Button>
+            )}
           </div>
           <div className="grid gap-1">
             {seats.map((s) => (
