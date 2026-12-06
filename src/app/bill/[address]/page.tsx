@@ -146,7 +146,7 @@ export default async function BillProfile({
                 </p>
               ) : null}
               <div aria-live="polite" data-testid="trail-region">
-                <TrailPending />
+                <TrailPending resolved={bill !== null} />
               </div>
               {bill ? (
                 <>
