@@ -1,4 +1,5 @@
 // #269 eternal-skeleton regression pins (node:test lane, test:goldens).
+// CI note 12-06: header touch re-arms lighthouse-mobile (absent from check-runs @88bd109, CI-absent class).
 // Source-level contract: the bill trail must have a TERMINAL state —
 // 1) TrailPending accepts `resolved` and paints nothing when resolved.
 // 2) /bill/[address] passes resolution truth from the indexed bill.
