@@ -151,7 +151,7 @@ describe('deposit bundle — locked leg shape (§3.1 + SC2 clear leg)', () => {
     expect(fund.data).toBe(independent);
   });
 
-  it('$WLD 18-dec deposits carry the WLD token through every leg (dual-token rail)', () => {
+  it('WLD 18-dec deposits carry the WLD token through every leg (dual-token rail)', () => {
     const wld = buildDepositBundle({
       router: ROUTER,
       bill: BILL,

@@ -1,5 +1,5 @@
 // PHASE 2A (GURU_MASTER_DIRECTIVE_20261203 §3.3/§3.5) — TandaRouter static
-// entrypoint config + the frozen USDC/$WLD pair. #241 DEPLOY STAMP
+// entrypoint config + the frozen USDC/WLD pair. #241 DEPLOY STAMP
 // (2026-12-03): the router is LIVE on World Chain Mainnet (480),
 // eth_getCode-verified on the public RPC. Mainnet-profile builds arm the
 // lane from DEPLOY_STATE_480.router with ZERO env; NEXT_PUBLIC_TANDA_ROUTER_480
@@ -30,7 +30,7 @@ export type TokenSymbol = 'USDC' | 'WLD';
 
 export type TokenInfo = {
   symbol: TokenSymbol;
-  /** Display label — '$WLD' per §3.5 copy law, 'USDC' plain. */
+  /** Display label — 'WLD' per §3.5 copy law, 'USDC' plain. */
   label: string;
   address: Address;
   /** bill.decimals is the formatting truth; this is the frozen pin. */
@@ -48,7 +48,7 @@ export const USDC_480: TokenInfo = {
 };
 export const WLD_480: TokenInfo = {
   symbol: 'WLD',
-  label: '$WLD',
+  label: 'WLD',
   address: getAddress(DEPLOY_STATE_480.wld),
   decimals: 18,
 };
@@ -63,7 +63,7 @@ export const USDC_REHEARSAL: TokenInfo = {
 };
 
 export function tokensForChain(chainId: number): readonly TokenInfo[] {
-  // #247 DEFECT-3 (owner phone catch 12-03): $WLD is selectable IMMEDIATELY on
+  // #247 DEFECT-3 (owner phone catch 12-03): WLD is selectable IMMEDIATELY on
   // mainnet-480 builds — the mainnet check runs FIRST and never depends on
   // DEPLOY_STATE (which is env-resolved and equals the 480 stamp on mainnet
   // builds); the rehearsal branch below can only ever answer the rehearsal id.
@@ -115,7 +115,7 @@ export function tokenDecimals(token?: string | null): number | null {
 export function tokenLabel(token?: string | null): string {
   if (!token || !ADDR_RE.test(token)) return 'USDC';
   const sym = SYMBOL_BY_TOKEN[token.toLowerCase()];
-  if (sym === 'WLD') return '$WLD';
+  if (sym === 'WLD') return 'WLD';
   return 'USDC';
 }
 

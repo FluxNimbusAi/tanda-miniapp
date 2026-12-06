@@ -16,8 +16,8 @@ import { useEffect, useState } from "react";
  * stay, unfrozen lanes untouched. Outside World App the card renders fully.
  * REWARDS-UX (owner brief 12-04, item 2): inside World App the card now
  * carries calm in-app copy about what $TANDA adds to the TandaBill
- * experience (streaks, share rewards, loyalty perks; settlement stays
- * strictly USDC & $WLD) plus ONE clickable "$TANDA Rewards Guide" link to
+ * experience (earned behavior credit, share rewards, loyalty perks; settlement stays
+ * strictly USDC & WLD) plus ONE clickable "$TANDA Rewards Guide" link to
  * fluxnimbusai.com (allowlisted domain). The external Fusion SWAP CTA stays
  * out of the WebView for review safety — the guide is an article, not a
  * exchange. Logged-out web: guide primary, "$TANDA on Fusion" secondary.
@@ -37,15 +37,15 @@ export const CommunityCard = () => {
         /* REWARDS-UX in-app branch: $TANDA explained (never swapped), one
            allowlisted guide link, settlement law restated in the same breath. */
         <p className="mt-1 text-xs leading-relaxed text-neutral-500">
-          $TANDA rewards make TandaBill better to use: weekly streaks, share
+          $TANDA rewards make TandaBill better to use: earned behavior credit, share
           rewards, and loyalty perks for active groups. Bill settlement stays
-          strictly USDC &amp; $WLD. See how rewards add value in the guide.
+          strictly USDC &amp; WLD. See how rewards add value in the guide.
         </p>
       ) : (
         <p className="mt-1 text-xs leading-relaxed text-neutral-500">
           Follow the ledger, join the group chat, or peek at $TANDA — the
-          World ID-gated loyalty token for streaks and share rewards.
-          Bill settlement stays USDC & $WLD; $TANDA never touches checkout.
+          World ID-gated loyalty token earned through behavior and sharing.
+          Bill settlement stays USDC & WLD; $TANDA never touches checkout.
         </p>
       )}
       <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">

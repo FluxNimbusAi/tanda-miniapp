@@ -43,7 +43,7 @@ type Row = {
   settled_at: number | null;
   fully_confirmed_at: number | null;
   refunded: number;
-  // PHASE 2A §3.5: bill token identity joins from bill_index (USDC 6 / $WLD 18).
+  // PHASE 2A §3.5: bill token identity joins from bill_index (USDC 6 / WLD 18).
   token?: string | null;
 };
 

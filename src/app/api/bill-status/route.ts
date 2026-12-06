@@ -82,7 +82,7 @@ export async function GET(req: NextRequest) {
     ]);
     const last = chain.settlements[chain.settlements.length - 1] ?? null;
     // PHASE 2A §3.1/§3.5: token identity + decimals ride the oracle payload
-    // (bill.decimals is the display truth: USDC 6 / $WLD 18). When an owner
+    // (bill.decimals is the display truth: USDC 6 / WLD 18). When an owner
     // is supplied, also read the ERC-20 -> PERMIT2 standing allowance so the
     // client can decide the CONDITIONAL leg 1 of the deposit bundle.
     const owner = req.nextUrl.searchParams.get('owner') ?? '';

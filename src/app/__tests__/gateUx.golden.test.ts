@@ -19,16 +19,16 @@ describe("GATE-UX [t_e2e1f9a1]", () => {
     expect(card).toContain("profile-community");
     expect(card).toContain("CONFIG.social.x");
     expect(card).toContain("CONFIG.tanda.fusionUrl");
-    expect(card).toMatch(/settlement stays USDC & \$WLD/i);
+    expect(card).toMatch(/settlement stays USDC & \WLD/i);
   });
   it("REWARDS-UX [owner brief 12-04 item 2]: in-app guide link, Fusion swap stays out of WebView", () => {
     // the guide link renders unconditionally (both environments), sourced from CONFIG
     expect(card).toContain("CONFIG.rewardsGuideUrl");
     expect(card).toContain("community-rewards-guide");
     // inside World App the card still explains rewards + settlement law
-    expect(card).toMatch(/streaks/);
+    expect(card).not.toMatch(/streaks/i); expect(card).toMatch(/earned through behavior/i);
     expect(card).toMatch(/loyalty perks/);
-    expect(card).toMatch(/strictly USDC &amp; \$WLD/);
+    expect(card).toMatch(/strictly USDC &amp; \WLD/);
     // Fusion swap row stays gated behind !inWorldApp (P2A-DEVICE-3 holds)
     const fusionIdx = card.indexOf("community-tanda");
     const gateIdx = card.lastIndexOf("!inWorldApp &&", fusionIdx);

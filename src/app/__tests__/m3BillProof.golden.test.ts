@@ -79,7 +79,7 @@ test("M3-8 brand consistency: every TopBar mount carries the shield", () => {
 
 test("M3-9 specialist catches: consumer copy owns the fold, jargon demoted, no open CTA on closed bills", () => {
   // PHASE 2A §3.5 law-change note: the receipt headline names the BILL'S token
-  // ({sym} = USDC / $WLD, from bill.decimals truth) — the "consumer copy owns
+  // ({sym} = USDC / WLD, from bill.decimals truth) — the "consumer copy owns
   // the fold" spirit is unchanged, the static 'USDC' string was the bug.
   assert.match(bs, /data-testid="bill-title"[^>]*>\{sym\} bill receipt/);
   assert.match(bs, /bill-address-details/); // hex demoted to a disclosure, not the headline

@@ -25,7 +25,7 @@ test("M4-2 wire: seats array is the whole circle, not just the last chip", () =>
 });
 test("M4-3 people-aware honest math: each/total, never a bare 'Total'", () => {
   // #211 honest-total law KEPT; PHASE 2A §3.5 law-change note: the unit is now
-  // the PICKED token label (USDC default / $WLD opt-in) — still people-aware,
+  // the PICKED token label (USDC default / WLD opt-in) — still people-aware,
   // never a bare 'Total'.
   assert.match(src, /Total: \$\{perSeatUsdc\.toFixed\(2\)\} \{tokenInfo\.label\}/); // #211 honest-total law KEPT
   // M6-G3 (t_c7f2e3a5) RETIREMENT: the old float "about" line —

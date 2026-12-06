@@ -960,7 +960,7 @@ export const TandaBill = ({
     snap.owner.toLowerCase() === myWallet.toLowerCase();
   const parseAmt = (s: string): bigint | null => {
     // PHASE 2A §3.5: parse at the BILL's decimals — bill.decimals is the
-    // truth (USDC 6 / $WLD 18 on the dual-token rail). The retired comment
+    // truth (USDC 6 / WLD 18 on the dual-token rail). The retired comment
     // "canonical token is 6-decimal USDC (frozen)" died with the picker.
     const v = parseTokenAmount(s, billDecimals(snap));
     return v !== null && v > BigInt(0) ? v : null;
