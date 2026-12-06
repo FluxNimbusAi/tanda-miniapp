@@ -43,7 +43,10 @@ test("unidentifiable token symbol = refuse (no mystery-asset signing)", () => {
 });
 
 test("missing self-rescue window = refuse (I-3 must be visible)", () => {
-  const { windowEndSec, ...noWin } = base;
+  // spread+undefined == the absent-field case: deriveWitnessCard gates on
+  // falsy windowEndSec (I-3), and this keeps the golden lint-clean — no
+  // destructure-omit needed, no suppression site.
+  const noWin = { ...base, windowEndSec: undefined };
   const c = deriveWitnessCard(noWin, { token: W_USDC, amountMinor: 2400 }, NOW, sym);
   assert.match(c.block ?? "", /window/i);
 });
