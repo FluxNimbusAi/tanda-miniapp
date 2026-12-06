@@ -36,13 +36,11 @@ export const CONFIG = {
   // The canonical per-chain anchors live in src/config/worldChainAnchors.ts
   // (lane-folded, #247), not in this render-path SSOT.
   tanda: {
-    /** $TANDA on World Chain Fusion Launchpad — engagement/loyalty ONLY.
-     *  Never a settlement asset (product law above). */
+    /** $TANDA = engagement/loyalty ONLY, never a settlement asset (product law).
+     *  RETIRED 12-06 (TOKEN_REBUILD_GATE M1-M7): the Fusion-launchpad token
+     *  0x41037758... and app_037888545... are do-not-cite; rebuilt-token refs
+     *  land post-gate. Do NOT re-add URLs until REBUILD ships (ssot.json retired). */
     symbol: "$TANDA",
-    token: "0x41037758b5C51594CADEFf954529064600F48CDb",
-    launchpadAppId: "app_037888545fd6af21d686a535524c0e11",
-    fusionUrl:
-      "https://world.org/mini-app?app_id=app_037888545fd6af21d686a535524c0e11&path=/launchpad/token/0x41037758b5C51594CADEFf954529064600F48CDb",
   },
   social: {
     x: "https://x.com/TandaBill",
