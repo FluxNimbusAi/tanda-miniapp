@@ -4,20 +4,30 @@
 // bill event + the Permit2 payload ONLY. Nothing typed by a human, nothing
 // fetched from copy. If a fact is missing or contradictory, the card REFUSES
 // (block reason) instead of guessing — fail-closed is the feature.
+import { formatUnits } from "viem";
+
+// Mainnet-480 frozen token decimals (mirrors router2a.ts without @/ path alias
+// so node --test --experimental-strip-types executes guardianCard.golden directly).
+const KNOWN_TOKEN_DECIMALS: Record<string, number> = {
+  "0x79a02482a880bce3f13e09da970dc34db4cd24d1": 6,
+  "0x2cfc85d8e48f8eab294be644d9e25c3030863003": 18,
+};
+
 export type WitnessEvent = {
   billId?: string;
   intentHash?: string;
   payers?: number;
   mOfN?: number | null;
-  shareMinor?: number | string | null; // your exact share, minor units
-  asset?: string;                      // bill.asset address
-  windowEndSec?: number;               // immutable after first fund
+  shareMinor?: bigint | number | string | null; // your exact share, native token base units
+  decimals?: number | null;                     // native token decimals (6 USDC / 18 WLD)
+  asset?: string;                               // bill.asset address
+  windowEndSec?: number;                        // immutable after first fund
   cadenceEpochDays?: number;
 };
 
 export type WitnessPermit2 = {
   token?: string;       // what the signature actually moves
-  amountMinor?: number | string; // exact allowance
+  amountMinor?: bigint | number | string; // exact allowance in native token base units
   expirationSec?: number; // Permit2 signature deadline (epoch seconds)
   spender?: string;     // must be the router leg we expect
 };
@@ -41,11 +51,29 @@ export type WitnessCard = {
   block: string | null;
 };
 
-function fmtMinor(minor: number | string | null | undefined): string | null {
+function parseMinorBigInt(minor: bigint | number | string | null | undefined): bigint | null {
   if (minor === null || minor === undefined) return null;
-  const n = typeof minor === "string" ? Number(minor) : minor;
-  if (!Number.isFinite(n)) return null;
-  return (n / 100).toFixed(2);
+  if (typeof minor === "bigint") return minor >= BigInt(0) ? minor : null;
+  if (typeof minor === "number") {
+    if (!Number.isFinite(minor) || minor < 0) return null;
+    return BigInt(Math.trunc(minor));
+  }
+  const s = String(minor).trim();
+  if (!/^\d+$/.test(s)) return null;
+  return BigInt(s);
+}
+
+export function fmtMinor(
+  minor: bigint | number | string | null | undefined,
+  decimals = 6,
+): string | null {
+  const raw = parseMinorBigInt(minor);
+  if (raw === null) return null;
+  const formatted = formatUnits(raw, decimals);
+  const [whole, frac = ""] = formatted.split(".");
+  const capped = frac.slice(0, Math.min(decimals, 6)).replace(/0+$/, "");
+  const padded = capped.length >= 2 ? capped : capped.padEnd(2, "0");
+  return `${whole}.${padded}`;
 }
 
 function fmtWindow(sec: number, nowSec: number): string {
@@ -88,11 +116,21 @@ export function deriveWitnessCard(
   if (pk?.expirationSec !== undefined && pk.expirationSec <= nowSec) {
     return { what: "", window: "", scope: "", guard: "", eip712: null, block: "Permit2 signature already expired — refusing." };
   }
-  const amt = fmtMinor(ev.shareMinor);
-  const pkAmt = pk?.amountMinor !== undefined ? fmtMinor(pk.amountMinor) : null;
-  if (amt && pkAmt && Number(pkAmt) > Number(amt)) {
+
+  const addrKey = (pk?.token ?? ev.asset ?? "").toLowerCase();
+  const decimals =
+    typeof ev.decimals === "number" && ev.decimals > 0
+      ? ev.decimals
+      : KNOWN_TOKEN_DECIMALS[addrKey] ?? (sym === "WLD" ? 18 : 6);
+
+  const shareRaw = parseMinorBigInt(ev.shareMinor);
+  const pkRaw = parseMinorBigInt(pk?.amountMinor);
+  if (shareRaw !== null && pkRaw !== null && pkRaw > shareRaw) {
     return { what: "", window: "", scope: "", guard: "", eip712: null, block: "The signature asks for MORE than your exact share — refusing." };
   }
+
+  const amt = fmtMinor(ev.shareMinor, decimals);
+  const pkAmt = pk?.amountMinor !== undefined ? fmtMinor(pk.amountMinor, decimals) : null;
 
   const what = amt
     ? `Fund ${(pkAmt ?? amt)} ${sym ?? "USDC"} into this bill${ev.billId ? ` (${ev.billId.slice(0, 10)}…)` : ""}`

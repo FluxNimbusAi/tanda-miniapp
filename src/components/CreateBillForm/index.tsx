@@ -39,6 +39,8 @@ import { deadEndLine } from '@/lib/deadEnds';
 import { InviteCirclePicker } from '@/components/InviteCirclePicker';
 import { signInAtIntent } from '@/lib/signInIntent';
 import type { InvitedContact } from '@/lib/worldInvite';
+import { parseIntent } from '@/lib/intentParser';
+import { LiveReceipt } from '@/components/LiveReceipt';
 
 const ADDR_RE = /^0x[0-9a-fA-F]{40}$/;
 type Resolved = { kind: 'address' | 'username'; address: string; username?: string } | null;
@@ -111,6 +113,17 @@ export function CreateBillForm() {
   // ships equal-split settlement. This lane lands the true multi-seat wire.
   const [chipActive, setChipActive] = useState(false);
   useEffect(() => { setChipActive(false); }, [payee]);
+  const [resolvedChips, setResolvedChips] = useState<Record<string, boolean>>({});
+  const intentDraft = useMemo(() => {
+    if (!note.trim()) return null;
+    const parsed = parseIntent(note, { defaultAsset: tokenInfo.label });
+    const entries = Object.keys(resolvedChips);
+    if (entries.length === 0) return parsed;
+    return {
+      ...parsed,
+      ambiguities: parsed.ambiguities.filter((chip) => !resolvedChips[chip]),
+    };
+  }, [note, tokenInfo.label, resolvedChips]);
 
   // M4 TRUE MULTI-SEAT CIRCLES (t_fb046b3a Part 2, owner directive 2026-12-02):
   // the resolved chip is now ADDABLE to a roster of up to 5 seats. Contract
@@ -506,13 +519,23 @@ export function CreateBillForm() {
         <textarea
           data-testid="create-note"
           value={note}
-          onChange={(e) => setNote(e.target.value)}
+          onChange={(e) => {
+            setNote(e.target.value);
+            setResolvedChips({});
+          }}
           rows={3}
           maxLength={280}
           placeholder="Trip split, invoice #4021, shared lease…"
           className="rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-3 text-sm text-neutral-100"
         />
       </label>
+
+      <LiveReceipt
+        draft={intentDraft}
+        onResolveAmbiguity={(chip) =>
+          setResolvedChips((prev) => ({ ...prev, [chip]: true }))
+        }
+      />
 
       {!created && resolved?.address && (
         <p data-testid="create-invite-pending" className="text-xs text-neutral-500">

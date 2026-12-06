@@ -27,7 +27,7 @@ describe("config SSOT [t_e2e1f9a1]", () => {
   it("pins the official social assets", () => {
     expect(CONFIG.social.x).toBe("https://x.com/TandaBill");
     expect(CONFIG.social.telegram).toBe("https://t.me/TandaBill");
-    expect(CONFIG.social.email).toBe("TandaBill@agentmail.to");
+    expect(CONFIG.social.email).toBe("support@fluxnimbusai.com");
   });
   it("PRODUCT LAW: $TANDA never enters the settlement code path", () => {
     // config.ts itself is the only file allowed to name the token; the settle

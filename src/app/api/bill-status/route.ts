@@ -16,6 +16,7 @@ import { chainClient, readChainBill } from '@/lib/chainBill';
 import { CHAIN } from '@/config/chainProfile';
 import { planeEnvelope } from '@/lib/plane';
 import { PERMIT2, tokenDecimals } from '@/config/router2a';
+import { sanitizeRpcError } from '@/lib/rpcError';
 
 const ADDR_RE = /^0x[a-fA-F0-9]{40}$/;
 
@@ -59,16 +60,16 @@ export async function GET(req: NextRequest) {
   }
   const addr = bill.toLowerCase() as Address;
   try {
-    const [chain, block, window, maxHold] = await Promise.all([
+    const [chain, block, window, maxHold, expiresAt] = await Promise.all([
       readChainBill(addr),
       chainClient().getBlock(),
       // Window is era-dependent on legacy bills; a failed read stays 0 and
       // executable can then never claim "release now" without proof.
       chainClient()
         .readContract({ address: addr, abi: [{
-          type: 'function', name: 'SETTLEMENT_WINDOW', stateMutability: 'view',
-          inputs: [], outputs: [{ type: 'uint256' }],
-        }] as const, functionName: 'SETTLEMENT_WINDOW' })
+          type: "function", name: "SETTLEMENT_WINDOW", stateMutability: "view",
+          inputs: [], outputs: [{ type: "uint256" }],
+        }] as const, functionName: "SETTLEMENT_WINDOW" })
         .catch(() => BigInt(0)),
       // PHASE 1C: MAX_HOLD for the /bills/[id] refund-door countdown. Legacy
       // W5 has no getter -> 0 -> holdCountdown renders nothing (never a
@@ -78,6 +79,12 @@ export async function GET(req: NextRequest) {
           type: 'function', name: 'MAX_HOLD', stateMutability: 'view',
           inputs: [], outputs: [{ type: 'uint256' }],
         }] as const, functionName: 'MAX_HOLD' })
+        .catch(() => BigInt(0)),
+      chainClient()
+        .readContract({ address: addr, abi: [{
+          type: 'function', name: 'expiresAt', stateMutability: 'view',
+          inputs: [], outputs: [{ type: 'uint64' }],
+        }] as const, functionName: 'expiresAt' })
         .catch(() => BigInt(0)),
     ]);
     const last = chain.settlements[chain.settlements.length - 1] ?? null;
@@ -107,8 +114,13 @@ export async function GET(req: NextRequest) {
     const fullyConfirmed =
       initiated && !settled && !last!.refunded && expected !== BigInt(0) && confirmed === expected;
     const nowSec = Number(block.timestamp);
+    // Settlement window starts at fullyConfirmedAt (TandaBillV2 / FastTandaBillV2), never initiated_at.
+    const confirmAt =
+      last && typeof (last as { fully_confirmed_at?: unknown }).fully_confirmed_at === 'number'
+        ? (last as { fully_confirmed_at: number }).fully_confirmed_at
+        : (last?.initiated_at ?? 0);
     const executable =
-      fullyConfirmed && window !== BigInt(0) && last!.initiated_at + Number(window) <= nowSec;
+      fullyConfirmed && window !== BigInt(0) && confirmAt > 0 && confirmAt + Number(window) <= nowSec;
     return NextResponse.json({
       exists: true,
       state: stateOf({
@@ -130,6 +142,10 @@ export async function GET(req: NextRequest) {
       settlement_id: last?.id ?? null,
       initiated,
       fully_confirmed: fullyConfirmed,
+      fully_confirmed_at:
+        last && typeof (last as { fully_confirmed_at?: unknown }).fully_confirmed_at === 'number'
+          ? (last as { fully_confirmed_at: number }).fully_confirmed_at
+          : null,
       executable,
       // Bounded escape hatch (V2 refundSettlement) — owner-side, live while a
       // settlement is in flight and unresolved. Contract still gatekeeps.
@@ -142,11 +158,13 @@ export async function GET(req: NextRequest) {
       // count SEATS, never local chips. readChainBill already decodes both.
       active_seats: chain.core.active_seats,
       seat_wallets: chain.seats.filter((s) => s.active).map((s) => s.wallet),
+      funded_wallets: chain.seats.filter((s) => s.active && s.funded === true).map((s) => s.wallet),
       as_of_block: chain.as_of_block,
       // PHASE 1C TRUST ENVELOPE + countdown inputs: every payload carries
       // {chainId, blockNumber, indexedAt}; the bill page derives the MAX_HOLD
       // door from initiated_at/max_hold and the terminal flags.
       initiated_at: last?.initiated_at ?? null,
+      expires_at: Number(expiresAt) > 0 ? Number(expiresAt) : null,
       max_hold: Number(maxHold),
       settled,
       refunded: !!last?.refunded,
@@ -160,7 +178,7 @@ export async function GET(req: NextRequest) {
     // PHASE 1C fail-closed: 503 (plane degraded) — the UI banners honestly
     // instead of gating actions on a stale read.
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : String(err), plane: 'degraded' },
+      { error: sanitizeRpcError(err), plane: 'degraded' },
       { status: 503 },
     );
   }
