@@ -7,7 +7,7 @@
 // value below is a contract; move it here, never into a component.
 //
 // PRODUCT LAW (owner 2026-12-01): USDC is sacred for bill settlement. $TANDA
-// exists strictly for World ID-gated engagement/loyalty (streak/spin 2x
+// exists strictly for World ID-gated engagement/loyalty (behavior-based spin 2x
 // multiplier, group-complete bonuses, viral share rewards) — never in the
 // core checkout path.
 
