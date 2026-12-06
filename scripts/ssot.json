@@ -35,6 +35,7 @@
  ],
  "allowlist_patterns": [
   "no streaks",
+  "never streaks",
   "zero streaks",
   "streak wording removed",
   "streaks\\|",

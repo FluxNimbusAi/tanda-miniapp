@@ -6,23 +6,39 @@
 // copy is money-honest only — no rewards, no streaks (charter §2).
 import { canPingSeat } from "@/lib/pingSeat";
 import type { PingSeatInput } from "@/lib/pingSeat";
+import { pingUnfundedSeatNotify } from "@/lib/notifyClient";
 
 export function PingUnfundedSeat({
   seatLabel,
   ping,
+  billAddress,
+  seatWallet,
   ...input
 }: {
   seatLabel: string;
-  ping: () => void; // transport-agnostic; wired post-Gate-A
+  ping?: () => void | Promise<void>;
+  billAddress?: string;
+  seatWallet?: string;
 } & Omit<PingSeatInput, "nowMs"> & { nowMs?: number }) {
-  const v = canPingSeat({ ...input, nowMs: input.nowMs ?? Date.now() });
+  const now = input.nowMs ?? Date.now();
+  const v = canPingSeat({ ...input, nowMs: now });
+  const handleClick = () => {
+    if (!v.allowed) return;
+    if (ping) {
+      void ping();
+      return;
+    }
+    if (billAddress && seatWallet) {
+      void pingUnfundedSeatNotify({ billAddress, seatWallet, seatLabel, nowMs: now });
+    }
+  };
   return (
     <div className="flex items-center justify-between gap-2 py-1">
       <span className="text-xs opacity-80">Still waiting on {seatLabel} to fund their share</span>
       <button
         type="button"
         disabled={!v.allowed}
-        onClick={ping}
+        onClick={handleClick}
         title={v.allowed ? "One tap — they get a nudge in World App" : v.reason}
         className="btn-secondary text-xs"
         data-testid="ping-seat"

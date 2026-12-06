@@ -16,9 +16,18 @@ export type WitnessEvent = {
 };
 
 export type WitnessPermit2 = {
-  token?: string;    // what the signature actually moves
+  token?: string;       // what the signature actually moves
   amountMinor?: number | string; // exact allowance
-  spender?: string;  // must be the router leg we expect
+  expirationSec?: number; // Permit2 signature deadline (epoch seconds)
+  spender?: string;     // must be the router leg we expect
+};
+
+export type WitnessEip712 = {
+  token: string;
+  symbol: string;
+  amountCeiling: string;
+  expirationSec: number | null;
+  spender: string;
 };
 
 export type WitnessCard = {
@@ -26,6 +35,8 @@ export type WitnessCard = {
   window: string;
   scope: string;
   guard: string;
+  /** Explicit Permit2 EIP-712 fields derived purely from chain + Permit2 payload. */
+  eip712?: WitnessEip712 | null;
   /** non-null = the card refuses; UI must disable signing while set */
   block: string | null;
 };
@@ -57,7 +68,7 @@ export function deriveWitnessCard(
   // Fail-closed: a card with no chain facts is marketing, not a witness.
   if (!ev || (!ev.intentHash && ev.shareMinor === undefined)) {
     return {
-      what: "", window: "", scope: "", guard: "",
+      what: "", window: "", scope: "", guard: "", eip712: null,
       block: "Nothing verified from the chain yet — refusing to show a signature prompt.",
     };
   }
@@ -66,18 +77,21 @@ export function deriveWitnessCard(
 
   // Asset mix-up defense (wCOP ≠ wCO): unknown symbol or mismatch = refuse.
   if (ev.asset && !sym) {
-    return { what: "", window: "", scope: "", guard: "", block: "Bill names a token we cannot identify — refusing." };
+    return { what: "", window: "", scope: "", guard: "", eip712: null, block: "Bill names a token we cannot identify — refusing." };
   }
   if (pk?.token && ev.asset && pk.token.toLowerCase() !== ev.asset.toLowerCase()) {
-    return { what: "", window: "", scope: "", guard: "", block: "The signature would move a DIFFERENT token than this bill's — refusing." };
+    return { what: "", window: "", scope: "", guard: "", eip712: null, block: "The signature would move a DIFFERENT token than this bill's — refusing." };
   }
   if (pkSym && sym && pkSym !== sym) {
-    return { what: "", window: "", scope: "", guard: "", block: `Token mismatch (${pkSym} ≠ ${sym}) — refusing.` };
+    return { what: "", window: "", scope: "", guard: "", eip712: null, block: `Token mismatch (${pkSym} ≠ ${sym}) — refusing.` };
+  }
+  if (pk?.expirationSec !== undefined && pk.expirationSec <= nowSec) {
+    return { what: "", window: "", scope: "", guard: "", eip712: null, block: "Permit2 signature already expired — refusing." };
   }
   const amt = fmtMinor(ev.shareMinor);
   const pkAmt = pk?.amountMinor !== undefined ? fmtMinor(pk.amountMinor) : null;
   if (amt && pkAmt && Number(pkAmt) > Number(amt)) {
-    return { what: "", window: "", scope: "", guard: "", block: "The signature asks for MORE than your exact share — refusing." };
+    return { what: "", window: "", scope: "", guard: "", eip712: null, block: "The signature asks for MORE than your exact share — refusing." };
   }
 
   const what = amt
@@ -87,12 +101,20 @@ export function deriveWitnessCard(
     ? fmtWindow(ev.windowEndSec, nowSec)
     : "window not pinned on-chain — refusing";
   if (!ev.windowEndSec) {
-    return { what: "", window: "", scope: "", guard: "", block: "No self-rescue window on the bill — refusing to sign without one." };
+    return { what: "", window: "", scope: "", guard: "", eip712: null, block: "No self-rescue window on the bill — refusing to sign without one." };
   }
   const scope = ev.mOfN && ev.payers
     ? `Releases only when ${ev.mOfN} of ${ev.payers} agree${ev.cadenceEpochDays ? ` · repeats every ${ev.cadenceEpochDays}d until you stop it` : ""}. The app cannot move this money by itself — no admin key exists.`
     : `Releases only when everyone confirms. The app cannot move this money by itself — no admin key exists.`;
   const guard = `Card derived from the on-chain bill record (${ev.intentHash ? ev.intentHash.slice(0, 12) + "…" : "hash pending"}) + this exact signature — not from anything anyone typed.`;
 
-  return { what, window, scope, guard, block: null };
+  const eip712: WitnessEip712 = {
+    token: pk?.token ?? ev.asset ?? "",
+    symbol: sym ?? "USDC",
+    amountCeiling: pkAmt ?? amt ?? "0.00",
+    expirationSec: pk?.expirationSec ?? ev.windowEndSec ?? null,
+    spender: pk?.spender ?? "TandaRouter",
+  };
+
+  return { what, window, scope, guard, eip712, block: null };
 }

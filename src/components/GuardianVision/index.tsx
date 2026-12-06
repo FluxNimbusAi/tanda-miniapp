@@ -28,12 +28,29 @@ export function GuardianVisionCard({
           {card.block}
         </p>
       ) : (
-        <ul className="flex flex-col gap-1 text-sm">
-          <li>• {card.what}</li>
-          <li>• {card.window}</li>
-          <li>• {card.scope}</li>
-          <li className="opacity-70">{card.guard}</li>
-        </ul>
+        <>
+          <ul className="flex flex-col gap-1 text-sm">
+            <li>• {card.what}</li>
+            <li>• {card.window}</li>
+            <li>• {card.scope}</li>
+            <li className="opacity-70">{card.guard}</li>
+          </ul>
+          {card.eip712 && (
+            <dl
+              data-testid="guardian-eip712"
+              className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded-lg border border-white/10 bg-black/20 p-2.5 text-xs tabular-nums"
+            >
+              <dt className="opacity-60">Token</dt>
+              <dd className="font-mono">{card.eip712.symbol}{card.eip712.token ? ` (${card.eip712.token})` : ""}</dd>
+              <dt className="opacity-60">Amount ceiling</dt>
+              <dd>{card.eip712.amountCeiling} {card.eip712.symbol}</dd>
+              <dt className="opacity-60">Expiration</dt>
+              <dd>{card.eip712.expirationSec !== null ? new Date(card.eip712.expirationSec * 1000).toISOString() : "none"}</dd>
+              <dt className="opacity-60">Spender</dt>
+              <dd className="font-mono break-all">{card.eip712.spender}</dd>
+            </dl>
+          )}
+        </>
       )}
       <div className="mt-2 flex gap-2">
         {!blocked && onSign && (

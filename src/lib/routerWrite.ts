@@ -24,6 +24,7 @@ import {
   billActionData,
   createBillData,
   fundEscrowBatch,
+  refundExpiredCallBillData,
   type LiveFn,
   type WriteOp,
 } from '@/lib/world/hooks';
@@ -130,10 +131,11 @@ export function laneAction(
   return { lane: 'factory', ops: [billActionData(bill, fn, arg)] };
 }
 
-/** Permissionless post-MAX_HOLD rescue (A10). Router lane: routed leg; the
- *  same rescue also runs directly on the clone once expired. Factory lane:
- *  the legacy refundSettlement verb covers this flow, so null = caller keeps
- *  its current door. */
-export function laneRefundExpired(bill: Address): BundleLeg | null {
-  return TANDA_ROUTER ? refundExpiredLeg(TANDA_ROUTER, bill) : null;
+/** Permissionless post-MAX_HOLD rescue (A10). Router lane: routed leg; Factory
+ *  lane: wraps bill.refundExpired() through the allowlisted factory.callBill
+ *  forwarder so D1 post-expiry rescue remains live without a router stamp. */
+export function laneRefundExpired(bill: Address): BundleLeg {
+  if (TANDA_ROUTER) return refundExpiredLeg(TANDA_ROUTER, bill);
+  const op = refundExpiredCallBillData(bill);
+  return { to: op.to as Address, data: op.data as `0x${string}` };
 }
