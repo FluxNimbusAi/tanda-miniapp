@@ -59,7 +59,7 @@ const A = "0x1111111111111111111111111111111111111111";
 // getAddress of this value is 0xd8da6BF26964Af9d7EeD9E03e53415d37aa96046.
 const BAD_CHECKSUM = "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96046";
 
-describe.skip("/bill/[address] shell (C4)", () => {
+describe("/bill/[address] shell (C4)", () => {
   it("valid address: chip + address + trail region", async () => {
     const ui = await BillProfile({ params: Promise.resolve({ address: A }) });
     render(ui as never);
