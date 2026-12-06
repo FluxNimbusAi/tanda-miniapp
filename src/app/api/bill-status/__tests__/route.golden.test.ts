@@ -36,13 +36,14 @@ vi.mock("@/lib/chainBill", () => ({
     chainReads += 1;
     if (cfg.readFails) throw new Error("rpc unreachable in tests");
     return {
-      core: { escrow_balance: cfg.escrow },
+      core: { escrow_balance: cfg.escrow, active_seats: 0, token: null },
+      seats: [],
       settlements: cfg.settlements,
       as_of_block: cfg.asOf,
     };
   }),
   chainClient: vi.fn(() => ({
-    getBlock: async () => ({ timestamp: NOW }),
+    getBlock: async () => ({ number: BigInt(cfg.asOf), timestamp: BigInt(NOW) }),
     readContract: async () => cfg.window,
   })),
 }));
@@ -154,10 +155,11 @@ describe("GET /api/bill-status", () => {
     expect(res.body).toMatchObject({ state: "refunded", claimable: false });
   });
 
-  it("unreachable RPC degrades to 502 with the narratable error", async () => {
+  it("unreachable RPC degrades to 503 with the narratable error", async () => {
     cfg.readFails = true;
     const res = await get(`bill=${BILL}`);
-    expect(res.status).toBe(502);
+    expect(res.status).toBe(503);
+    expect(res.body.plane).toBe("degraded");
     expect(String(res.body.error)).toContain("rpc unreachable in tests");
   });
 });

@@ -40,41 +40,43 @@ const read = (p: string) => readFileSync(path.join(SRC, p), "utf8");
 // any future route that needs a page-level fallback.
 const PAGES: Array<{ file: string; path: string }> = [];
 
-describe("FIX-4 'Open in World App' fallback mounts [t_f4c0d4e8]", () => {
-  for (const { file, path: routePath } of PAGES) {
-    describe(file, () => {
-      const src = read(file);
+if (PAGES.length > 0) {
+  describe("FIX-4 'Open in World App' fallback mounts [t_f4c0d4e8]", () => {
+    for (const { file, path: routePath } of PAGES) {
+      describe(file, () => {
+        const src = read(file);
 
-      it("imports the shared OpenInWorldApp component (no re-cooked literals)", () => {
-        expect(src).toMatch(
-          /import\s*\{\s*OpenInWorldApp\s*\}\s*from\s*["']@\/components\/OpenInWorldApp["'];/,
-        );
-      });
+        it("imports the shared OpenInWorldApp component (no re-cooked literals)", () => {
+          expect(src).toMatch(
+            /import\s*\{\s*OpenInWorldApp\s*\}\s*from\s*["']@\/components\/OpenInWorldApp["'];/,
+          );
+        });
 
-      it(`mounts <OpenInWorldApp path="${routePath}" testId="worldapp-cta"> inside Page.Main`, () => {
-        const mount = src.match(
-          /<OpenInWorldApp\b[^>]*path=["'](\/[a-z]+)["'][^>]*testId=[""](worldapp-cta)[""]/,
-        );
-        expect(mount, `${file} must mount OpenInWorldApp with path + worldapp-cta testId`).not.toBeNull();
-        expect(mount![1]).toBe(routePath);
-        // The mount must live AFTER the Page.Main opening tag (inside the
-        // scroll container) — never as a sibling of <Page> (see header).
-        const mainAt = src.indexOf("<Page.Main");
-        const mountAt = src.indexOf("<OpenInWorldApp");
-        expect(mainAt).toBeGreaterThan(-1);
-        expect(mountAt).toBeGreaterThan(mainAt);
-      });
+        it(`mounts <OpenInWorldApp path="${routePath}" testId="worldapp-cta"> inside Page.Main`, () => {
+          const mount = src.match(
+            /<OpenInWorldApp\b[^>]*path=["'](\/[a-z]+)["'][^>]*testId=[""](worldapp-cta)[""]/,
+          );
+          expect(mount, `${file} must mount OpenInWorldApp with path + worldapp-cta testId`).not.toBeNull();
+          expect(mount![1]).toBe(routePath);
+          // The mount must live AFTER the Page.Main opening tag (inside the
+          // scroll container) — never as a sibling of <Page> (see header).
+          const mainAt = src.indexOf("<Page.Main");
+          const mountAt = src.indexOf("<OpenInWorldApp");
+          expect(mainAt).toBeGreaterThan(-1);
+          expect(mountAt).toBeGreaterThan(mainAt);
+        });
 
-      it("does NOT ship a bare worldapp:// href literal (universal-link law, C-13)", () => {
-        // Comments may quote the scheme (prose); no code attribute may.
-        const code = src
-          .replace(/\/\*[\s\S]*?\*\//g, "")
-          .replace(/(^|\n)\s*\/\/.*$/g, "");
-        expect(code).not.toMatch(/href=["']worldapp:\/\//);
+        it("does NOT ship a bare worldapp:// href literal (universal-link law, C-13)", () => {
+          // Comments may quote the scheme (prose); no code attribute may.
+          const code = src
+            .replace(/\/\*[\s\S]*?\*\//g, "")
+            .replace(/(^|\n)\s*\/\/.*$/g, "");
+          expect(code).not.toMatch(/href=["']worldapp:\/\//);
+        });
       });
-    });
-  }
-});
+    }
+  });
+}
 
 // Absence law (supersedes the /proofs mount pin retired above): the receipts
 // surface carries NO wallet CTA — Home/Profile own the bridge, receipts are

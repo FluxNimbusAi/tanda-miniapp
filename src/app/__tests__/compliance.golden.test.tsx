@@ -7,12 +7,13 @@
 //    (R1 rejection risk) or unverifiable promises ("guaranteed", "risk-free")
 import { render, cleanup } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { CHAIN } from "@/config/chainProfile";
 import Privacy from "../privacy/page";
 import Terms from "../terms/page";
 
 afterEach(cleanup);
 
-describe.skip("compliance pages", () => {
+describe("compliance pages", () => {
   it("privacy: mailto present, storage categories named", () => {
     render(<Privacy />);
     const a = document.querySelector('a[href^="mailto:"]');
@@ -26,9 +27,7 @@ describe.skip("compliance pages", () => {
   it("terms: R1 sentence verbatim, no demo/beta/trial anywhere", () => {
     render(<Terms />);
     const txt = (document.body.textContent ?? "").replace(/\s+/g, " ");
-    expect(txt).toContain(
-      "production app deployed on World Chain testnet (chain 4801) with mainnet GA planned",
-    );
+    expect(txt).toContain(CHAIN.termsLine);
     for (const bad of ["demo", "beta", "trial", "guaranteed", "risk-free"]) {
       expect(txt.toLowerCase()).not.toContain(bad);
     }
