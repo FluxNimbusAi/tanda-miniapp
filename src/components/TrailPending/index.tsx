@@ -9,13 +9,18 @@ import { useEffect, useState } from "react";
 
 const TIMEOUT_MS = 8000;
 
-export function TrailPending({ onRetry }: { onRetry?: () => void }) {
+export function TrailPending({ onRetry, resolved = false }: { onRetry?: () => void; resolved?: boolean }) {
   const [timedOut, setTimedOut] = useState(false);
 
   useEffect(() => {
+    // #269: once the trail data has rendered (bill settled/indexed), this
+    // component must never paint skeleton again — eternal skeleton law.
+    if (resolved) return;
     const t = setTimeout(() => setTimedOut(true), TIMEOUT_MS);
     return () => clearTimeout(t);
-  }, []);
+  }, [resolved]);
+
+  if (resolved) return null;
 
   if (!timedOut) {
     return (
