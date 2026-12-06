@@ -118,10 +118,10 @@ export function deriveWitnessCard(
   }
 
   const addrKey = (pk?.token ?? ev.asset ?? "").toLowerCase();
-  const decimals =
-    typeof ev.decimals === "number" && ev.decimals > 0
+  const knownDecimals =
+    typeof ev.decimals === "number" && ev.decimals >= 0
       ? ev.decimals
-      : KNOWN_TOKEN_DECIMALS[addrKey] ?? (sym === "WLD" ? 18 : 6);
+      : KNOWN_TOKEN_DECIMALS[addrKey] ?? (sym === "USDC" ? 6 : null);
 
   const shareRaw = parseMinorBigInt(ev.shareMinor);
   const pkRaw = parseMinorBigInt(pk?.amountMinor);
@@ -129,11 +129,18 @@ export function deriveWitnessCard(
     return { what: "", window: "", scope: "", guard: "", eip712: null, block: "The signature asks for MORE than your exact share — refusing." };
   }
 
-  const amt = fmtMinor(ev.shareMinor, decimals);
-  const pkAmt = pk?.amountMinor !== undefined ? fmtMinor(pk.amountMinor, decimals) : null;
+  const amt = knownDecimals !== null ? fmtMinor(ev.shareMinor, knownDecimals) : null;
+  const pkAmt =
+    knownDecimals !== null && pk?.amountMinor !== undefined
+      ? fmtMinor(pk.amountMinor, knownDecimals)
+      : null;
+  const rawAmt = shareRaw !== null ? `${shareRaw.toString()} raw` : null;
+  const rawPkAmt = pkRaw !== null ? `${pkRaw.toString()} raw` : null;
+  const displayAmt = knownDecimals !== null ? (pkAmt ?? amt) : (rawPkAmt ?? rawAmt);
+  const unknownBadge = knownDecimals === null;
 
-  const what = amt
-    ? `Fund ${(pkAmt ?? amt)} ${sym ?? "USDC"} into this bill${ev.billId ? ` (${ev.billId.slice(0, 10)}…)` : ""}`
+  const what = displayAmt
+    ? `Fund ${displayAmt} ${sym ?? "TOKEN"}${unknownBadge ? " (?)" : ""} into this bill${ev.billId ? ` (${ev.billId.slice(0, 10)}…)` : ""}`
     : `Join this bill — amount set by the split`;
   const window = ev.windowEndSec
     ? fmtWindow(ev.windowEndSec, nowSec)
@@ -148,8 +155,10 @@ export function deriveWitnessCard(
 
   const eip712: WitnessEip712 = {
     token: pk?.token ?? ev.asset ?? "",
-    symbol: sym ?? "USDC",
-    amountCeiling: pkAmt ?? amt ?? "0.00",
+    symbol: unknownBadge ? `${sym ?? "TOKEN"} (?)` : (sym ?? "USDC"),
+    amountCeiling: unknownBadge
+      ? `${(pkRaw ?? shareRaw)?.toString() ?? "0"} raw (?)`
+      : (pkAmt ?? amt ?? "0.00"),
     expirationSec: pk?.expirationSec ?? ev.windowEndSec ?? null,
     spender: pk?.spender ?? "TandaRouter",
   };

@@ -76,3 +76,29 @@ test("18-decimal WLD BigInt wei amounts format accurately without precision loss
   );
   assert.match(over.block ?? "", /MORE than your exact share/);
 });
+
+test("known Chain-480 WLD lowercase address resolves 18 decimals even when ev.decimals is omitted", () => {
+  const c = deriveWitnessCard(
+    { ...base, asset: W_WLD, shareMinor: "2500000000000000000" },
+    { token: W_WLD, amountMinor: "2500000000000000000", spender: "router" },
+    NOW,
+    sym,
+  );
+  assert.equal(c.block, null);
+  assert.match(c.what, /Fund 2\.50 WLD/);
+  assert.equal(c.eip712?.symbol, "WLD");
+  assert.equal(c.eip712?.amountCeiling, "2.50");
+});
+
+test("unknown token without explicit decimals renders raw base units with (?) badge and never silently scales", () => {
+  const c = deriveWitnessCard(
+    { ...base, asset: W_COP, shareMinor: 500_000 },
+    { token: W_COP, amountMinor: 500_000, spender: "router" },
+    NOW,
+    sym,
+  );
+  assert.equal(c.block, null);
+  assert.match(c.what, /Fund 500000 raw wCOP \(\?\)/);
+  assert.equal(c.eip712?.symbol, "wCOP (?)");
+  assert.equal(c.eip712?.amountCeiling, "500000 raw (?)");
+});
