@@ -131,9 +131,7 @@ export async function GET(req: NextRequest) {
       const rows = db
         .prepare(
           `SELECT s.bill_id, s.total_amount AS amount_units, s.tx_hash,
-                  s.settled_at, s.fully_confirmed_at, s.refunded,
-                  (SELECT b.token FROM bill_index b
-                    WHERE lower(b.bill_address) = lower(s.bill_id) LIMIT 1) AS token
+                  s.settled_at, s.fully_confirmed_at, s.refunded
            FROM settlements s
            WHERE EXISTS (
              SELECT 1 FROM seat_grants g
@@ -146,12 +144,21 @@ export async function GET(req: NextRequest) {
         const id = String(r.bill_id).toLowerCase();
         if (seen.has(id)) continue; // latest settlement per bill only
         seen.add(id);
+        let token: string | null = null;
+        try {
+          const trow = db
+            .prepare(`SELECT token FROM bill_index WHERE lower(bill_address) = ? LIMIT 1`)
+            .get(id) as { token?: string | null } | undefined;
+          token = trow?.token ?? null;
+        } catch {
+          token = null;
+        }
         bills.push({
           bill_id: id,
           status: statusOf(r),
           amount_units: r.amount_units,
           tx_hash: r.tx_hash,
-          token: r.token ?? null,
+          token,
         });
       }
     } catch {
@@ -173,6 +180,10 @@ export async function GET(req: NextRequest) {
         seen.add(c.bill_id);
         bills.push({ bill_id: c.bill_id, status: "created", amount_units: null, tx_hash: null });
       }
+    } catch {
+      /* bill_index absent — seat_grants below still answers */
+    }
+    try {
       const joined = db
         .prepare(
           `SELECT lower(bill_address) AS bill_id FROM seat_grants
@@ -185,8 +196,7 @@ export async function GET(req: NextRequest) {
         bills.push({ bill_id: c.bill_id, status: "joined", amount_units: null, tx_hash: null });
       }
     } catch {
-      /* bill_index/seat_grants absent — degrade to whatever the first leg
-         produced, empty list at 200 stays the house posture */
+      /* seat_grants absent — empty list at 200 stays the house posture */
     }
     db.close();
     return NextResponse.json({ address: want, bills, count: bills.length, via: "local" });
