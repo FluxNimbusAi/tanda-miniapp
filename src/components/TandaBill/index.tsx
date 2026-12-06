@@ -1149,10 +1149,20 @@ export const TandaBill = ({
         <div className="grid gap-2 border-t pt-3">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-semibold opacity-80">
-              Roster — {verifiedCount} World ID verified · {unverifiedCount}{" "}
-              unverified
-              {unknownCount > 0 ? ` · ${unknownCount} unknown` : ""} ·{" "}
-              {confirmedCount}/{seats.length} confirmed
+              {/* #269: settled/refunded bills state payout truth in human words;
+                  census jargon only while the bill is still live. */}
+              {snap.settledAt > BigInt(0) ? (
+                `${confirmedCount}/${seats.length} seats paid out`
+              ) : snap.refunded ? (
+                `Bill refunded — ${confirmedCount}/${seats.length} had confirmed`
+              ) : (
+                <>
+                  Roster — {verifiedCount} World ID verified · {unverifiedCount}{" "}
+                  unverified
+                  {unknownCount > 0 ? ` · ${unknownCount} unknown` : ""} ·{" "}
+                  {confirmedCount}/{seats.length} confirmed
+                </>
+              )}
             </p>
             {devMode && (
               <Button
