@@ -94,7 +94,7 @@ const writeSnapshot = (body: LiveStatus): number => {
 // PHASE 2A §3.5 + QUALITY WAVE 1 (I4): VERIFIED FIXED — no /1e6 float remains.
 // The decorative-zero bug died by delegating to the canonical formatter, now
 // generalized: formatUnits(units, bill.decimals) with the dot-guard trim, so a
-// 18-dec $WLD row prints exact and "100" never trims to "1".
+// 18-dec WLD row prints exact and "100" never trims to "1".
 const fmtUSDC = (units: unknown, decimals = DEFAULT_DECIMALS, symbol = "USDC"): string => {
   const raw = tokenAmount(units, decimals);
   if (raw === null) return "—";
@@ -102,14 +102,14 @@ const fmtUSDC = (units: unknown, decimals = DEFAULT_DECIMALS, symbol = "USDC"): 
   return `${trimmed} ${symbol}`;
 };
 // OWNER CHROME AUDIT (thread 52402, 2026-12-04): money prints with at least two
-// decimals — "0.1 USDC" reads like a typo next to "0.20 $WLD". Same canonical
+// decimals — "0.1 USDC" reads like a typo next to "0.20 WLD". Same canonical
 // value, padded display only; fail-closed em-dash path untouched.
 const fmtMoney = (units: unknown, decimals = DEFAULT_DECIMALS, symbol = "USDC"): string => {
   const s = fmtUSDC(units, decimals, symbol);
   if (s === "—") return s;
   const i = s.lastIndexOf(" ");
   const num = s.slice(0, i);
-  const sym = s.slice(i); // keeps the leading space incl. '$WLD' symbols
+  const sym = s.slice(i); // keeps the leading space incl. 'WLD' symbols
   const [int, frac = ""] = num.split(".");
   return `${int}.${frac.padEnd(2, "0")}${sym}`;
 };
@@ -264,7 +264,7 @@ export const LiveExplorer = () => {
   const money = (u: unknown) => fmtMoney(u, feedDec, feedSym);
   // P0-480-FIX (Flux 2026-12-04): settlement rows carry their OWN token from the
   // snapshot. The card-level `money` formats every child with the feed token — a
-  // $WLD settlement under a USDC-context feed printed raw base units
+  // WLD settlement under a USDC-context feed printed raw base units
   // ("200000000000 USDC settled" for 0.2 WLD). Per-row resolution through the
   // same canonical formatter; unknown tokens fail closed exactly like before.
   const moneyOf = (u: unknown, token?: string | null) => {

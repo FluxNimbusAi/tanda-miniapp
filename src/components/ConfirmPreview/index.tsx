@@ -27,7 +27,7 @@ export type IntentSummary = {
   fn: string;
   amount?: string; // human decimal figure in the bill's own units
   target: string; // shortened address
-  /** UX-TRUST §3.5 follow: the sheet never says USDC on a $WLD bill. */
+  /** UX-TRUST §3.5 follow: the sheet never says USDC on a WLD bill. */
   token?: string;
 };
 

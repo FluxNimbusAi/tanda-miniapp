@@ -2,7 +2,7 @@
 // 1. bill.decimals > frozen token pin > USDC default (never a wild guess).
 // 2. 6-dec outputs are BYTE-IDENTICAL to the retired `/1e6` sites (the sweep
 //    changes the math, not the display contract — merged goldens stay green).
-// 3. 18-dec $WLD formats exact: 0.1 WLD never renders as a dust float.
+// 3. 18-dec WLD formats exact: 0.1 WLD never renders as a dust float.
 // 4. Trimming obeys the dot-guard law (100 -> 100, never 1).
 import { describe, expect, it } from 'vitest';
 
@@ -34,8 +34,8 @@ describe('decimals resolution (bill.decimals is the source of truth)', () => {
     expect(billDecimals({ token: '0xdead' })).toBe(6);
     expect(billDecimals({ token: 'not-an-address' })).toBe(6);
   });
-  it('label follows the token: $WLD / USDC', () => {
-    expect(billTokenLabel({ token: WLD_480.address })).toBe('$WLD');
+  it('label follows the token: WLD / USDC', () => {
+    expect(billTokenLabel({ token: WLD_480.address })).toBe('WLD');
     expect(billTokenLabel({ token: USDC_480.address })).toBe('USDC');
     expect(billTokenLabel(null)).toBe('USDC');
   });

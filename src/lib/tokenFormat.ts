@@ -31,7 +31,7 @@ export function billDecimals(src: DecimalsSource): number {
   return t ?? DEFAULT_DECIMALS;
 }
 
-/** '$WLD' | 'USDC' for the row's token (label copy law §3.5). */
+/** 'WLD' | 'USDC' for the row's token (label copy law §3.5). */
 export function billTokenLabel(src: DecimalsSource): string {
   return tokenLabel(src?.token);
 }

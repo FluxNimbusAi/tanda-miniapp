@@ -37,7 +37,7 @@ export type SplitPreview = {
 export function usdcToUnits(usdc: string, decimals = 6): bigint | null {
   if (typeof usdc !== "string") return null;
   // Same wire gate as inviteLink for the 6-dec default; a built pattern for
-  // other tokens (18-dec $WLD needs 1-18 fraction digits, not 1-6).
+  // other tokens (18-dec WLD needs 1-18 fraction digits, not 1-6).
   const gate = decimals === 6 ? AMOUNT_RE : new RegExp(`^\\d+(\\.\\d{1,${decimals}})?$`);
   if (!gate.test(usdc.trim())) return null;
   try {

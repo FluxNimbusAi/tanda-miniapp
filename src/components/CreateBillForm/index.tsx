@@ -20,7 +20,7 @@ import { CHAIN } from "@/config/chainProfile";
 import { useSession } from 'next-auth/react';
 import { getAddress, isAddress, type Address } from 'viem';
 import { sendOps } from '@/components/TxLane';
-// PHASE 2A §3.5: USDC/$WLD picker on /create + the single-switch write-lane
+// PHASE 2A §3.5: USDC/WLD picker on /create + the single-switch write-lane
 // facade (factory lane today = byte-identical createBillData; router lane =
 // TandaRouter.createBill on the static Portal entrypoint).
 import { laneCreateBill } from '@/lib/routerWrite';
@@ -64,7 +64,7 @@ export function CreateBillForm() {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
-  // PHASE 2A §3.5 token selector: USDC default, $WLD opt-in. The available
+  // PHASE 2A §3.5 token selector: USDC default, WLD opt-in. The available
   // pair is chain-frozen (config/router2a): the rehearsal chain carries NO
   // WLD pin, so the
   // option renders disabled with honest copy — never a dead button.
@@ -284,7 +284,7 @@ export function CreateBillForm() {
   const chainDenom = seatAddrs.length;
   const preview = splitEvenly(amountOk ? amount : null, chainDenom, tDec);
   // PHASE 2A §3.5: the USDC lane keeps the frozen micro-USDC sentence bytes;
-  // $WLD names its own unit so the preview can never lie about the scale.
+  // WLD names its own unit so the preview can never lie about the scale.
   const shareLine = preview === null
     ? null
     : tDec === 6
@@ -315,7 +315,7 @@ export function CreateBillForm() {
     const seats = seatAddrs;
     // PHASE 2A §3.5: create rides the lane facade — factory lane encodes the
     // byte-identical USDC createBillData(seats[0], seats); router lane targets
-    // the static TandaRouter with the PICKED token (USDC/$WLD).
+    // the static TandaRouter with the PICKED token (USDC/WLD).
     const built = laneCreateBill(tokenInfo.address, seats);
     if (!built.ops) {
       setDeadEnd(built.error);
@@ -338,7 +338,7 @@ export function CreateBillForm() {
   return (
     <div className="flex flex-col gap-4" data-testid="create-form">
       {/* P2A-DEVICE-4 (owner phone catch 12-15): the two-paragraph intro is ONE
-          crisp line so Amount + the USDC/$WLD picker sit above the fold; the
+          crisp line so Amount + the USDC/WLD picker sit above the fold; the
           hold duration is derived from the contract constant, never typed in. */}
       <p data-testid="create-explainer" className="text-sm text-neutral-400">
         Funds stay locked in a neutral contract until everyone confirms, or
@@ -421,7 +421,7 @@ export function CreateBillForm() {
       <InviteCirclePicker onAdd={addPickerContacts} />
 
       <label className="flex flex-col gap-1 text-sm text-neutral-300">
-        {/* PHASE 2A §3.5 token selector: USDC default, $WLD opt-in with a calm
+        {/* PHASE 2A §3.5 token selector: USDC default, WLD opt-in with a calm
             one-line volatility note. Zero fiat-oracle UI in V1 (directive). */}
         <span className="flex flex-wrap items-center gap-2">
           <span>Pay with</span>
@@ -450,7 +450,7 @@ export function CreateBillForm() {
                 : 'border-neutral-700 bg-neutral-900 text-neutral-300'
             }`}
           >
-            $WLD
+            WLD
           </button>
         </span>
         {tokenSym === 'WLD' && wldAvailable && (
@@ -460,7 +460,7 @@ export function CreateBillForm() {
         )}
         {!wldAvailable && (
           <p data-testid="create-wld-off" className="text-xs text-neutral-500">
-            $WLD settles on World Chain mainnet. USDC is the pairing here.
+            WLD settles on World Chain mainnet. USDC is the pairing here.
           </p>
         )}
         Amount ({tokenInfo.label})

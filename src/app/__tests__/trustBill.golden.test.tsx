@@ -33,7 +33,7 @@ describe("trust: bill page receipts [t_5ee70001]", () => {
   });
   it("drained bill headlines its settled total, not 0.00", () => {
     // PHASE 2A §3.5 law-change note: the headline token label is dynamic
-    // ({sym}: USDC/$WLD) and the math runs through the canonical formatter at
+    // ({sym}: USDC/WLD) and the math runs through the canonical formatter at
     // bill.decimals — the pinned spirit is UNCHANGED: a drained bill still
     // headlines its settled total, never 0.00.
     expect(screen).toMatch(/settled, paid out in full/);
