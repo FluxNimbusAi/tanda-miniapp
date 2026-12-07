@@ -41,7 +41,7 @@ const APP_ID = PORTAL_APP_ID;
 // The world.org universal link bytes are FROZEN (KAIZEN-1 + S-29B-2 D6 wire
 // contract, identical to the pre-M6 panel).
 const GOLDEN_URL =
-  "https://world.org/mini-app?app_id=app_d3f03e8bce15b7c4580069bf4ea882c2" +
+  "https://world.org/mini-app?app_id=app_e691f66620f3537878f639160a0e31f7" +
   `&path=%2Fbills%2F${VITALIK_EIP55}%3Famount%3D12.5%26who%3D%2540walters%26redirect%3D%252Fbills%252F${VITALIK_EIP55}`;
 // M6 G1 canonical lane (token-less default render): byte-exact literal.
 const CANONICAL = `https://app.tandabill.world/bills/${VITALIK_EIP55}`;

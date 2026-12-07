@@ -22,4 +22,4 @@
 // RP_SIGNING_KEY/WORLD_APP_SECRET env pair (values via vault lane only).
 export const PORTAL_RP_ID = 'rp_4fbd445435612f67';
 export const PORTAL_APP_ID: `app_${string}` =
-  'app_d3f03e8bce15b7c4580069bf4ea882c2';
+  'app_e691f66620f3537878f639160a0e31f7';
