@@ -27,7 +27,7 @@ describe("GATE-UX [t_e2e1f9a1]", () => {
     expect(card).toContain("community-rewards-guide");
     // inside World App the card still explains rewards + settlement law
     expect(card).toMatch(/share rewards/);
-    expect(card).toMatch(/loyalty perks/);
+    expect(card).toMatch(/community recognition/);
     expect(card).toMatch(/never involves \$TANDA/);
     // RETIRED 12-06 (TOKEN_REBUILD_GATE M1-M7): Fusion swap row deleted with the
     // token retirement; P2A-DEVICE-3 is satisfied vacuously and permanently.
