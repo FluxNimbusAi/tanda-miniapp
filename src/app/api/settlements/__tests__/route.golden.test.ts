@@ -86,7 +86,7 @@ beforeEach(() => {
 
 describe('GET /api/settlements — OVERLAY-1 chain-overrides-index law', () => {
   it('page 1 + no mismatches -> passthrough with integrity:OK', async () => {
-    const { status, body } = await get(`?bill=${BILL}`);
+    const { status, body } = await get(`?bill=${BILL}&source=indexer`);
     expect(status).toBe(200);
     expect(body.integrity?.status).toBe('OK');
     expect(body.settlements).toEqual([{ settlement_id: 1 }]);
@@ -94,7 +94,7 @@ describe('GET /api/settlements — OVERLAY-1 chain-overrides-index law', () => {
 
   it('page 1 + mismatches -> CHAIN body wins, integrity DEFECT with exact list, 200', async () => {
     cfg.diffs = ['settlement 1: amount mismatch'];
-    const { status, body } = await get(`?bill=${BILL}`);
+    const { status, body } = await get(`?bill=${BILL}&source=indexer`);
     expect(status).toBe(200);
     expect(body.integrity?.status).toBe('DEFECT');
     expect(body.integrity?.mismatches).toEqual(['settlement 1: amount mismatch']);
@@ -106,14 +106,14 @@ describe('GET /api/settlements — OVERLAY-1 chain-overrides-index law', () => {
 
   it('guard failure (RPC down) never fails the indexer path: degraded passthrough, no integrity key', async () => {
     cfg.guardFails = true;
-    const { status, body } = await get(`?bill=${BILL}`);
+    const { status, body } = await get(`?bill=${BILL}&source=indexer`);
     expect(status).toBe(200);
     expect(body.integrity).toBeUndefined();
     expect(body.settlements).toEqual([{ settlement_id: 1 }]);
   });
 
   it('guard runs on page 1 only: page 2 is pure byte-passthrough', async () => {
-    const { status, body } = await get(`?bill=${BILL}&page=2`);
+    const { status, body } = await get(`?bill=${BILL}&page=2&source=indexer`);
     expect(status).toBe(200);
     expect(body.page).toBe(2);
     expect(body.integrity).toBeUndefined();

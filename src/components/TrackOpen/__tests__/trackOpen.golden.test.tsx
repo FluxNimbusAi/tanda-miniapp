@@ -8,6 +8,7 @@ import { TrackOpen } from "../index";
 const fetchMock = vi.fn(async () => new Response("{}", { status: 202 }));
 
 beforeEach(() => {
+  fetchMock.mockClear();
   sessionStorage.clear();
   vi.stubGlobal("fetch", fetchMock);
 });
@@ -21,7 +22,7 @@ function body(): { kind: string; source: string } {
   return JSON.parse((call as unknown as [string, RequestInit])[1].body as string);
 }
 
-describe.skip("TrackOpen beacon", () => {
+describe("TrackOpen beacon", () => {
   it("reads ?src=n2b and posts open with that source", () => {
     window.history.pushState({}, "", "/?src=n2b");
     render(<TrackOpen />);

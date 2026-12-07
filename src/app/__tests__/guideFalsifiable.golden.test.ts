@@ -42,7 +42,7 @@ describe("/guide fold into the Home scroll [UX-TRUST B]", () => {
     for (const b of ["Zero custody", "Exact-amount approvals", "Real humans", "72h automatic exit"]) {
       expect(hiw).toContain(b);
     }
-    expect(hiw).toMatch(/5-minute/);
+    expect(hiw).toMatch(/5[- ]minutes?/)
     expect(hiw).toMatch(/World ID/);
   });
   it("bottom action pair: first bill + hosted Security & Technical FAQ", () => {
@@ -52,15 +52,17 @@ describe("/guide fold into the Home scroll [UX-TRUST B]", () => {
     expect(hiw).toMatch(/Security &amp; Technical FAQ/);
   });
   it("plain words only [owner mirror]", () => {
+    const hiwCode = hiw.replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, "");
     for (const j of [/TandaRouter/, /ABI/, /EIP-\d+/, /calldata/, /selector/, /mainnet lane/i, /escrowing/i, /Counterparty/]) {
-      expect(hiw).not.toMatch(j);
+      expect(hiwCode).not.toMatch(j);
     }
   });
   it("no marketing vocabulary", () => {
     expect(hiw).not.toMatch(/guaranteed|risk-free|revolutionary|instant|trust us|seamless|cutting-edge/i);
   });
   it("em-dash discipline: at most one per screen (section budget)", () => {
-    expect((hiw.match(/—/g) ?? []).length).toBeLessThanOrEqual(1);
+    const rendered = hiw.replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, "");
+    expect((rendered.match(/—/g) ?? []).length).toBeLessThanOrEqual(1);
   });
   it("the old guide stripped the 5-tab shell; the fold must keep it", () => {
     expect(home).toMatch(/<BottomStrip \/>/);

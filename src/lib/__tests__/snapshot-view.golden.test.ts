@@ -71,7 +71,7 @@ describe("snapshot-view (S29K wiring)", () => {
     };
     const rows = billsForPayee(settled, PAYEE);
     expect(rows).toEqual([
-      { bill_id: "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", status: "executed", block: 1795910400 },
+      { bill_id: "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", status: "executed", block: 1795910400, counterparty: CREATOR },
     ]);
     // refunded precedence still wins over executed
     const refunded: Snapshot = {
@@ -152,6 +152,9 @@ describe("snapshot-view claims rung (S29E)", () => {
         amount_units: 5000000,
         tx_hash: "0xcafe",
         settled_at: null,
+        token: "0xtoken",
+        total_amount: undefined,
+        claimed_amount: undefined,
       },
     ]);
   });
