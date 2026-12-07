@@ -46,7 +46,7 @@ describe("snapshot age tag [t_0d3f52aa + #247]", () => {
     expect(ex).not.toMatch(/settlement\(s\)/);
   });
 
-  it("settled pill never double-$s a $WLD label (12-04 addendum)", () => {
+  it("settled pill never double-$s a WLD label (12-04 addendum)", () => {
     const pb = readFileSync(resolve(process.cwd(), "src/components/HomeLive/proofBar.tsx"), "utf8");
     const pbc = readFileSync(resolve(process.cwd(), "src/components/HomeLive/proofBarClient.tsx"), "utf8");
     expect(pb).toMatch(/sym\.startsWith\("\$"\) \? "" : "\$"/);

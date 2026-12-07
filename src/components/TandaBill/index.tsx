@@ -960,7 +960,7 @@ export const TandaBill = ({
     snap.owner.toLowerCase() === myWallet.toLowerCase();
   const parseAmt = (s: string): bigint | null => {
     // PHASE 2A §3.5: parse at the BILL's decimals — bill.decimals is the
-    // truth (USDC 6 / $WLD 18 on the dual-token rail). The retired comment
+    // truth (USDC 6 / WLD 18 on the dual-token rail). The retired comment
     // "canonical token is 6-decimal USDC (frozen)" died with the picker.
     const v = parseTokenAmount(s, billDecimals(snap));
     return v !== null && v > BigInt(0) ? v : null;
@@ -1149,10 +1149,20 @@ export const TandaBill = ({
         <div className="grid gap-2 border-t pt-3">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-semibold opacity-80">
-              Roster — {verifiedCount} World ID verified · {unverifiedCount}{" "}
-              unverified
-              {unknownCount > 0 ? ` · ${unknownCount} unknown` : ""} ·{" "}
-              {confirmedCount}/{seats.length} confirmed
+              {/* #269: settled/refunded bills state payout truth in human words;
+                  census jargon only while the bill is still live. */}
+              {snap.settledAt > BigInt(0) ? (
+                `${confirmedCount}/${seats.length} seats paid out`
+              ) : snap.refunded ? (
+                `Bill refunded — ${confirmedCount}/${seats.length} had confirmed`
+              ) : (
+                <>
+                  Roster — {verifiedCount} World ID verified · {unverifiedCount}{" "}
+                  unverified
+                  {unknownCount > 0 ? ` · ${unknownCount} unknown` : ""} ·{" "}
+                  {confirmedCount}/{seats.length} confirmed
+                </>
+              )}
             </p>
             {devMode && (
               <Button

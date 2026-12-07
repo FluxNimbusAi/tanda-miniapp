@@ -37,7 +37,7 @@ export function activeLane(): Lane {
 
 /**
  * createBill(token, seats). Router lane: single leg to the static router.
- * Factory lane: the legacy USDC-only factory encoding — a $WLD bill cannot
+ * Factory lane: the legacy USDC-only factory encoding — a WLD bill cannot
  * exist there (the deployed V3 pair is USDC-only), so null = caller must
  * block the action with honest copy (zero-dead-button law).
  */
@@ -56,8 +56,8 @@ export function laneCreateBill(
       // The old copy named the internal router component ("TandaRouter") —
       // dev jargon in a shipped string (L2 forbidden-string gate). A
       // mainnet-480 build never reaches this branch: the router lane is live
-      // there and $WLD rides it immediately.
-      error: '$WLD bills settle on World Chain mainnet — USDC works here.',
+      // there and WLD rides it immediately.
+      error: 'WLD bills settle on World Chain mainnet — USDC works here.',
     };
   }
   return { lane: 'factory', ops: [createBillData(seats[0], seats)] };

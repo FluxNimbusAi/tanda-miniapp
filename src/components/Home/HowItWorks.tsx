@@ -93,7 +93,7 @@ const STEPS: Array<{ n: string; title: string; line: string }> = [
   {
     n: "1",
     title: "Set the split",
-    line: "Pick people by @username, choose USDC or $WLD, set the amount. No money moves yet.",
+    line: "Pick people by @username, choose how to pay, set the amount. No money moves yet.",
   },
   {
     n: "2",
@@ -103,7 +103,7 @@ const STEPS: Array<{ n: string; title: string; line: string }> = [
   {
     n: "3",
     title: "Confirm & release",
-    line: "When everyone confirms, the contract pays out on its own. Ghosted? Pull 100% back after 72 hours.",
+    line: "When everyone confirms, settlement completes. Ghosted? Pull 100% back after 72 hours.",
   },
 ];
 
@@ -140,7 +140,7 @@ const ACCORDIONS: { q: string; a: React.ReactNode }[] = [
     q: "Bill creation & seats",
     a: (
       <>
-        Pick your people by @username, choose USDC or $WLD, set each share.
+        Pick your people by @username, choose how to pay, set each share.
         Every seat belongs to a verified World ID human, so nobody spoofs a
         friend into the bill. Creating a bill moves no money. Funds only move
         when each person funds their own seat.
@@ -185,8 +185,8 @@ const ACCORDIONS: { q: string; a: React.ReactNode }[] = [
     a: (
       <>
         Mainnet bill history is recorded on-chain for upcoming $TANDA loyalty
-        rewards (streaks and circle perks launching post-V1). Bills settle
-        strictly in USDC or $WLD. $TANDA never touches checkout.
+        rewards (circle perks launching post-V1). Bills settle
+        in your chosen method. $TANDA never touches checkout.
       </>
     ),
   },

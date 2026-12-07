@@ -28,7 +28,7 @@ export default function CreatePage() {
         {/* P2A-DEVICE-4 (owner phone catch 12-15): this second explainer made
             the intro TWO paragraphs stacked above the form — removed. The ONE
             crisp line lives in CreateBillForm (create-explainer) so Amount +
-            the USDC/$WLD picker sit above the fold. */}
+            the USDC/WLD picker sit above the fold. */}
         <CreateBillForm />
       </Page.Main>
     </Page>

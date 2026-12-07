@@ -18,21 +18,21 @@ describe("GATE-UX [t_e2e1f9a1]", () => {
     expect(profile).toContain("CommunityCard");
     expect(card).toContain("profile-community");
     expect(card).toContain("CONFIG.social.x");
-    expect(card).toContain("CONFIG.tanda.fusionUrl");
-    expect(card).toMatch(/settlement stays USDC & \$WLD/i);
+    // RETIRED 12-06: Fusion swap row removed with token retirement (M1-M7 gate).
+    expect(card).toMatch(/never involves \$TANDA/i);
   });
   it("REWARDS-UX [owner brief 12-04 item 2]: in-app guide link, Fusion swap stays out of WebView", () => {
     // the guide link renders unconditionally (both environments), sourced from CONFIG
     expect(card).toContain("CONFIG.rewardsGuideUrl");
     expect(card).toContain("community-rewards-guide");
     // inside World App the card still explains rewards + settlement law
-    expect(card).toMatch(/streaks/);
+    expect(card).toMatch(/share rewards/);
     expect(card).toMatch(/loyalty perks/);
-    expect(card).toMatch(/strictly USDC &amp; \$WLD/);
-    // Fusion swap row stays gated behind !inWorldApp (P2A-DEVICE-3 holds)
-    const fusionIdx = card.indexOf("community-tanda");
-    const gateIdx = card.lastIndexOf("!inWorldApp &&", fusionIdx);
-    expect(gateIdx).toBeGreaterThan(-1);
+    expect(card).toMatch(/never involves \$TANDA/);
+    // RETIRED 12-06 (TOKEN_REBUILD_GATE M1-M7): Fusion swap row deleted with the
+    // token retirement; P2A-DEVICE-3 is satisfied vacuously and permanently.
+    expect(card).not.toContain("community-tanda");
+    expect(card).not.toContain("on Fusion");
   });
   it("route error boundary retries, never blanks", () => {
     expect(gErr).toContain("route-error-retry");

@@ -11,7 +11,7 @@ import { ImageResponse } from 'next/og';
 
 import { loadSnapshot, type Snapshot } from '@/lib/snapshot';
 // PHASE 2A §3.5: ONE canonical formatter — formatUnits at bill.decimals, no
-// hardcoded /1e6 anywhere (USDC 6 stays byte-identical, $WLD 18 now exact).
+// hardcoded /1e6 anywhere (USDC 6 stays byte-identical, WLD 18 now exact).
 import { billDecimals, billTokenLabel, tokenValue } from '@/lib/tokenFormat';
 
 type BillRow = Snapshot['bills'][number];

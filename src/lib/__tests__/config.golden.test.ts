@@ -16,9 +16,13 @@ describe("config SSOT [t_e2e1f9a1]", () => {
     expect(CONFIG.chains).not.toHaveProperty("testnetId");
     expect(CONFIG).not.toHaveProperty("worldId");
     expect(CONFIG.chains.explorerTxBase).toBe("https://sepolia.worldscan.org/tx/");
-    expect(CONFIG.tanda.token).toBe("0x41037758b5C51594CADEFf954529064600F48CDb");
-    expect(CONFIG.tanda.fusionUrl).toContain(CONFIG.tanda.token);
-    expect(CONFIG.tanda.fusionUrl).toContain("app_037888545fd6af21d686a535524c0e11");
+    // RETIRED 12-06 (TOKEN_REBUILD_GATE M1-M7): Fusion token 0x41037758... and
+    // app_037888545... are do-not-cite until the rebuilt token ships. The SSOT must
+    // carry NO retired reference; symbol stays for loyalty copy only.
+    expect(CONFIG.tanda).not.toHaveProperty("token");
+    expect(CONFIG.tanda).not.toHaveProperty("fusionUrl");
+    expect(CONFIG.tanda).not.toHaveProperty("launchpadAppId");
+    expect(CONFIG.tanda.symbol).toBe("$TANDA");
   });
   it("pins the official social assets", () => {
     expect(CONFIG.social.x).toBe("https://x.com/TandaBill");
