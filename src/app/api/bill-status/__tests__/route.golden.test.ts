@@ -28,21 +28,23 @@ const cfg = {
   window: BigInt(3600),
   asOf: 42,
   readFails: false,
+  readError: undefined as string | undefined,
 };
 let chainReads = 0;
 
 vi.mock("@/lib/chainBill", () => ({
   readChainBill: vi.fn(async () => {
     chainReads += 1;
-    if (cfg.readFails) throw new Error("rpc unreachable in tests");
+    if (cfg.readFails) throw new Error(cfg.readError ?? "rpc unreachable in tests");
     return {
-      core: { escrow_balance: cfg.escrow },
+      core: { escrow_balance: cfg.escrow, active_seats: 0, token: null },
+      seats: [],
       settlements: cfg.settlements,
       as_of_block: cfg.asOf,
     };
   }),
   chainClient: vi.fn(() => ({
-    getBlock: async () => ({ timestamp: NOW }),
+    getBlock: async () => ({ number: BigInt(cfg.asOf), timestamp: BigInt(NOW) }),
     readContract: async () => cfg.window,
   })),
 }));
@@ -77,6 +79,7 @@ beforeEach(() => {
   cfg.settlements = [];
   cfg.window = BigInt(3600);
   cfg.readFails = false;
+  cfg.readError = undefined;
   chainReads = 0;
 });
 
@@ -154,10 +157,56 @@ describe("GET /api/bill-status", () => {
     expect(res.body).toMatchObject({ state: "refunded", claimable: false });
   });
 
-  it("unreachable RPC degrades to 502 with the narratable error", async () => {
+  it("executable holds false while fully_confirmed_at + window has not elapsed even if initiated_at elapsed", async () => {
+    cfg.settlements = [
+      {
+        id: "7",
+        initiated_at: NOW - 4000,
+        fully_confirmed_at: NOW - 100,
+        settled_at: 0,
+        refunded: false,
+        expected_mask: "3",
+        confirmed_mask: "3",
+        total_amount: "5",
+      } as Settlement,
+    ];
+    const res = await get(`bill=${BILL}`);
+    expect(res.body).toMatchObject({ state: "fully_confirmed", executable: false });
+  });
+
+  it("executable turns true once fully_confirmed_at + window <= now", async () => {
+    cfg.settlements = [
+      {
+        id: "7",
+        initiated_at: NOW - 4000,
+        fully_confirmed_at: NOW - 3601,
+        settled_at: 0,
+        refunded: false,
+        expected_mask: "3",
+        confirmed_mask: "3",
+        total_amount: "5",
+      } as Settlement,
+    ];
+    const res = await get(`bill=${BILL}`);
+    expect(res.body).toMatchObject({ state: "executable", executable: true });
+  });
+
+  it("unreachable RPC degrades to 503 with the narratable error", async () => {
     cfg.readFails = true;
     const res = await get(`bill=${BILL}`);
-    expect(res.status).toBe(502);
+    expect(res.status).toBe(503);
+    expect(res.body.plane).toBe("degraded");
     expect(String(res.body.error)).toContain("rpc unreachable in tests");
+  });
+
+  it("sanitizes raw Alchemy URLs and multi-line stack traces from 503 JSON", async () => {
+    cfg.readFails = true;
+    cfg.readError =
+      "HTTP request failed.\nURL: https://worldchain-mainnet.g.alchemy.com/public\nVersion: viem@2.45.3";
+    const res = await get(`bill=${BILL}`);
+    expect(res.status).toBe(503);
+    expect(res.body.plane).toBe("degraded");
+    expect(String(res.body.error)).not.toMatch(/alchemy|http|viem@/i);
+    expect(String(res.body.error)).toContain("World Chain RPC temporarily unavailable");
   });
 });
