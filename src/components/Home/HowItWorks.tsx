@@ -180,17 +180,7 @@ const ACCORDIONS: { q: string; a: React.ReactNode }[] = [
       </>
     ),
   },
-  {
-    q: "$TANDA loyalty rewards",
-    a: (
-      <>
-        Mainnet bill history is recorded on-chain for upcoming $TANDA loyalty
-        rewards (circle perks launching post-V1). Bills settle
-        in your chosen method. $TANDA never touches checkout.
-      </>
-    ),
-  },
-];
+  ];
 
 export const HowItWorks = () => (
   <section
