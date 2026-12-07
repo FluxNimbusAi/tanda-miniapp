@@ -24,7 +24,7 @@ Deferred to post-Gate-A wiring (mount points below): the UI components.
   server-side via the portal notification action, carrying the same invite-link
   token (`src/lib/inviteLink.ts`). Outside WebView fallback: share-sheet with
   the canonical bill URL. Copy is money-honest only: "still waiting on {name}
-  to fund their share" — never rewards, never streaks (USER_VALUE_CHARTER §2).
+  to fund their share" — never rewards and never consecutive-day counters (USER_VALUE_CHARTER §2).
 - **Server lane (spec):** `POST /api/notify` verifies the caller is an on-chain
   payer via the bill oracle, rate-limits 1/seat/10min, fires the World ID
   backend notification. **PORTAL ITEM:** needs the app_d3f03e8b
