@@ -36,6 +36,7 @@ export default defineConfig({
       'src/lib/__tests__/intentParser.golden.test.ts',
       'src/lib/__tests__/pingSeat.golden.test.ts',
       'src/app/__tests__/skeletonStall269.golden.test.ts',
+      'src/lib/__tests__/hbsBand.golden.test.ts',
     ],
     // ENGINE-97 (t_b9632c0f): cold-start isolate workers pay vite transform
     // inside the first `await import('../route')` of the DB-route golden

@@ -3,6 +3,7 @@ import { CHAIN } from "@/config/chainProfile";
 import { Page } from '@/components/PageLayout';
 import { TopBar } from '@worldcoin/mini-apps-ui-kit-react';
 import { CreateBillForm } from '@/components/CreateBillForm';
+import { HbsTrustCard } from '@/components/HbsTrustCard';
 
 // Tab 2 — create a bill/escrow. The on-chain leg routes through the factory's
 // callBill singleton (Flux's hooks); this lane owns the form + invite surface.
@@ -30,6 +31,7 @@ export default function CreatePage() {
             crisp line lives in CreateBillForm (create-explainer) so Amount +
             the USDC/WLD picker sit above the fold. */}
         <CreateBillForm />
+        <HbsTrustCard variant="create" />
       </Page.Main>
     </Page>
   );
