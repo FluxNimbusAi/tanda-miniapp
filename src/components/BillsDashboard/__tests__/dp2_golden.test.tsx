@@ -188,7 +188,7 @@ describe("C-13 empty-state WA deeplink", () => {
     const wa = await screen.findByTestId("bills-empty-wa");
     expect(wa).toHaveAttribute(
       "href",
-      "https://world.org/mini-app?app_id=app_d3f03e8bce15b7c4580069bf4ea882c2&path=%2Fcreate",
+      "https://world.org/mini-app?app_id=app_e691f66620f3537878f639160a0e31f7&path=%2Fcreate",
     );
     expect(wa.className).toContain("min-h-[44px]");
     expect(wa.className).not.toContain("bg-white");

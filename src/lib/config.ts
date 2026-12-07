@@ -17,7 +17,7 @@ export const CONFIG = {
   miniApp: {
     // TandaBill's own portal app — powers the worldapp:// / world.org launch
     // links (src/lib/worldAppLaunch.ts reads this; do not re-hardcode).
-    appId: "app_d3f03e8bce15b7c4580069bf4ea882c2",
+    appId: "app_e691f66620f3537878f639160a0e31f7",
   },
   chains: {
     /** Production chain id; the mainnet era is LIVE (cutover #241, 12-03). */
