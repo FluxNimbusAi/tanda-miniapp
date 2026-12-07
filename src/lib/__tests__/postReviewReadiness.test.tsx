@@ -242,8 +242,8 @@ describe("D1 refundExpired() rescue via factory.callBill + router leg + ABI", ()
     const leg = laneRefundExpired(D1_BILL as `0x${string}`);
     const op = refundExpiredCallBillData(D1_BILL as `0x${string}`);
     expect(op.to.toLowerCase()).toBe(DEPLOY_STATE.factory.toLowerCase());
-    expect(leg!.to.toLowerCase()).toBe(DEPLOY_STATE.factory.toLowerCase());
-    expect(leg!.data).toBe(op.data);
+    expect(leg.to.toLowerCase()).toBe(DEPLOY_STATE.factory.toLowerCase());
+    expect(leg.data).toBe(op.data);
 
     const decoded = decodeFunctionData({
       abi: FactoryABI as unknown as Abi,

@@ -662,5 +662,19 @@
   { "type": "error", "name": "TooManySeats", "inputs": [] },
   { "type": "error", "name": "WindowNotElapsed", "inputs": [] },
   { "type": "error", "name": "ZeroNullifier", "inputs": [] },
-  { "type": "error", "name": "ZeroWallet", "inputs": [] }
+  { "type": "error", "name": "ZeroWallet", "inputs": [] },
+  {
+    "type": "function",
+    "name": "expiresAt",
+    "inputs": [],
+    "outputs": [{ "name": "", "type": "uint64", "internalType": "uint64" }],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "refundExpired",
+    "inputs": [],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  }
 ]
