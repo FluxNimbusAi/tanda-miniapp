@@ -32,6 +32,9 @@ export default defineConfig({
       'src/components/Home/__tests__/authMatrix1B.golden.test.ts',
       'src/auth/__tests__/walletSiwe1B.golden.test.ts',
       'src/lib/__tests__/plane.golden.test.ts',
+      'src/lib/__tests__/guardianCard.golden.test.ts',
+      'src/lib/__tests__/intentParser.golden.test.ts',
+      'src/lib/__tests__/pingSeat.golden.test.ts',
       'src/app/__tests__/skeletonStall269.golden.test.ts',
     ],
     // ENGINE-97 (t_b9632c0f): cold-start isolate workers pay vite transform
