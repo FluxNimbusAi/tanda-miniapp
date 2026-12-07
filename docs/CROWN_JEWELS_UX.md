@@ -27,7 +27,7 @@ Deferred to post-Gate-A wiring (mount points below): the UI components.
   to fund their share" — never rewards and never consecutive-day counters (USER_VALUE_CHARTER §2).
 - **Server lane (spec):** `POST /api/notify` verifies the caller is an on-chain
   payer via the bill oracle, rate-limits 1/seat/10min, fires the World ID
-  backend notification. **PORTAL ITEM:** needs the app_d3f03e8b
+  backend notification. **PORTAL ITEM:** needs the app_e691f66620f3537878f639160a0e31f7
   notification-action ruling — flagged [HUMAN_GATE] to @d3b0m3n by directive.
 - **Mount point post-freeze:** `src/components/BillScreen/index.tsx` seat grid
   (after `status.seat_wallets` census) + one row entry per unfunded seat.
@@ -96,5 +96,5 @@ heard and what was done.
 
 ## [HUMAN_GATE] flags per directive
 - M5 audit/deploy (real-money surface) — @d3b0m3n.
-- app_d3f03e8b portal notification-action ruling for the ping lane — @d3b0m3n.
+- app_e691f66620f3537878f639160a0e31f7 portal notification-action ruling for the ping lane — @d3b0m3n.
 - Branch protection reset — @d3b0m3n.
