@@ -51,6 +51,11 @@ import {
 } from '@/lib/tokenFormat';
 import { laneAction, laneDeposit } from '@/lib/routerWrite';
 import { DEPLOY_STATE } from '@/config/deployState';
+import { DEFAULT_DEPOSIT_TTL, TANDA_ROUTER, tokensForChain } from '@/config/router2a';
+import { holdConstantsFor } from '@/config/holdConstants';
+import { deriveWitnessCard } from '@/lib/guardianCard';
+import { GuardianVisionCard } from '@/components/GuardianVision';
+import { PingUnfundedSeat } from '@/components/BillScreen/PingUnfunded';
 
 type Status = {
   state?: string;
@@ -70,6 +75,8 @@ type Status = {
   indexedAt?: string | null;
   /** PHASE 1C countdown inputs from the bill-status oracle. */
   initiated_at?: number | null;
+  fully_confirmed_at?: number | null;
+  expires_at?: number | null;
   max_hold?: number | null;
   settled?: boolean;
   refunded?: boolean;
@@ -86,6 +93,7 @@ type Status = {
    *  the split-math denominator and the split-again draft roster. */
   active_seats?: number;
   seat_wallets?: string[];
+  funded_wallets?: string[];
 
 } | null;
 
@@ -449,6 +457,51 @@ export function BillScreen({ billId }: { billId: string }) {
         />
       )}
 
+      {!closed && !dead && !degraded && !inviteSuppressed && status && isAddress(billId) && (() => {
+        const fundedSet = Array.isArray(status.funded_wallets)
+          ? new Set(status.funded_wallets.map((w) => w.toLowerCase()))
+          : STAGES[1].done
+            ? new Set((status.seat_wallets ?? []).map((w) => w.toLowerCase()))
+            : new Set<string>();
+        const unfundedPeers = (status.seat_wallets ?? []).filter(
+          (w) =>
+            isAddress(w) &&
+            !fundedSet.has(w.toLowerCase()) &&
+            (!myWallet || w.toLowerCase() !== myWallet.toLowerCase()),
+        );
+        if (unfundedPeers.length === 0) return null;
+        const viewerIsMember =
+          !!myWallet &&
+          (status.seat_wallets ?? []).some(
+            (w) => w.toLowerCase() === myWallet.toLowerCase(),
+          );
+        const pingState = status.initiated ? ('initiating' as const) : ('live' as const);
+        return (
+          <section
+            data-testid="bill-unfunded-seats"
+            aria-label="Unfunded seats"
+            className="flex flex-col gap-2 rounded-2xl border border-neutral-800 bg-neutral-900 p-4"
+          >
+            <p className="text-xs font-bold uppercase tracking-wider text-neutral-400">
+              Waiting to fund
+            </p>
+            {unfundedPeers.map((w) => (
+              <PingUnfundedSeat
+                key={w}
+                seatLabel={`${w.slice(0, 6)}…${w.slice(-4)}`}
+                billAddress={getAddress(billId)}
+                seatWallet={getAddress(w)}
+                state={pingState}
+                seatFunded={false}
+                isSelf={false}
+                viewerIsMember={viewerIsMember}
+                lastPingMs={null}
+              />
+            ))}
+          </section>
+        );
+      })()}
+
       {/* M6-REPEAT-GROUP-SPLIT-AGAIN (t_d803f4b6) G4/G8: settled receipts offer
           a DRAFT-ONLY restart. This click touches no signer, no TxLane import,
           no intent state — it only navigates to /create with prefilled form
@@ -601,7 +654,64 @@ export function BillScreen({ billId }: { billId: string }) {
       </section></details>
       )}
 
-      {intent && (
+      {intent && intent.spec.id === 'fund' && (() => {
+        const nowSec = Math.floor(Date.now() / 1000);
+        const amtMinor = parseTokenAmount(intent.amount ?? '0', dec);
+        const tokenAddr =
+          status?.token && isAddress(status.token)
+            ? status.token
+            : (tokensForChain(CHAIN.chainId).find((t) => t.symbol === sym)?.address ??
+              DEPLOY_STATE.usdc);
+        const windowEndSec =
+          status?.expires_at && status.expires_at > 0
+            ? status.expires_at
+            : status?.initiated_at && status?.max_hold
+              ? status.initiated_at + status.max_hold
+              : status && !degraded && !dead
+                ? nowSec + holdConstantsFor(CHAIN.chainId).MAX_HOLD_SEC
+                : undefined;
+        const symbolFor = (addr: string) =>
+          tokensForChain(CHAIN.chainId).find(
+            (t) => t.address.toLowerCase() === addr.toLowerCase(),
+          )?.symbol ??
+          (status?.token && addr.toLowerCase() === status.token.toLowerCase()
+            ? sym
+            : undefined);
+        const card = deriveWitnessCard(
+          status && !degraded && !dead
+            ? {
+                billId,
+                intentHash: billId,
+                payers: status.active_seats ?? status.seat_wallets?.length ?? undefined,
+                mOfN: status.active_seats ?? status.seat_wallets?.length ?? undefined,
+                shareMinor: amtMinor,
+                decimals: dec,
+                asset: tokenAddr,
+                windowEndSec,
+              }
+            : null,
+          {
+            token: tokenAddr,
+            amountMinor: amtMinor ?? undefined,
+            expirationSec: nowSec + DEFAULT_DEPOSIT_TTL,
+            spender: TANDA_ROUTER ?? DEPLOY_STATE.factory,
+          },
+          nowSec,
+          symbolFor,
+        );
+        return (
+          <GuardianVisionCard
+            card={card}
+            onSign={() => void signAndTrack(intent)}
+            onDismiss={() => {
+              setIntent(null);
+              setTxState("Sign cancelled. Nothing was sent.");
+            }}
+          />
+        );
+      })()}
+
+      {intent && intent.spec.id !== 'fund' && (
         <ConfirmPreview
           summary={intentSummary(intent)}
           onConfirm={() => void signAndTrack(intent)}

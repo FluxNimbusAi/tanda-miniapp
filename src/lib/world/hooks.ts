@@ -208,3 +208,7 @@ export async function sendOps(
     return { ok: false, reason: c.reason, detail: c.detail || c.code };
   }
 }
+
+export function refundExpiredCallBillData(bill: Address): WriteOp {
+  return callBillData(bill, inner('refundExpired()', ''));
+}
