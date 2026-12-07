@@ -58,7 +58,7 @@ const GETLOGS_CHUNK_BLOCKS = 100; // public-RPC getLogs width cap: a single 10k-
 async function chainProbe(): Promise<{ tip: number; count: number | undefined } | null> {
   try {
     const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), 6000);
+    const timer = setTimeout(() => ctl.abort(), 4000); // owner P0 override 12-07: 4s ceiling
     const rpc = async (method: string, params: unknown[]): Promise<unknown> => {
       const r = (await (
         await fetch(RPC, {
@@ -79,26 +79,37 @@ async function chainProbe(): Promise<{ tip: number; count: number | undefined } 
     // emitting address — one BillInitialized per clone, factory never emits it.
     const seen = new Set<string>();
     let errored = false;
+    // Owner P0 override 12-07: 100 SEQUENTIAL 100-block getLogs calls timed edge
+    // renders out; the window is now scanned by 5 CONCURRENT chunk workers with the
+    // same 4s ceiling, and a chunk failure degrades to tip-only liveness (count
+    // undefined = honest unknown) instead of nulling the whole probe.
+    const ranges: Array<[string, string]> = [];
     for (let cur = from; cur <= tip; cur += BigInt(GETLOGS_CHUNK_BLOCKS)) {
       const hi = cur + BigInt(GETLOGS_CHUNK_BLOCKS) - BigInt(1) < tip
         ? cur + BigInt(GETLOGS_CHUNK_BLOCKS) - BigInt(1) : tip;
-      try {
-        const logsRes = await rpc('eth_getLogs', [
-          {
-            fromBlock: '0x' + cur.toString(16),
-            toBlock: '0x' + hi.toString(16),
-            topics: [BILL_INITIALIZED_TOPIC],
-          },
-        ]);
-        if (Array.isArray(logsRes)) {
-          for (const lg of logsRes as Array<{ address?: string }>) {
-            if (typeof lg?.address === 'string') seen.add(lg.address.toLowerCase());
-          }
-        } else { errored = true; break; }
-      } catch { errored = true; break; }
+      ranges.push(['0x' + cur.toString(16), '0x' + hi.toString(16)]);
     }
+    const CONCURRENCY = 5;
+    let nextIdx = 0;
+    const worker = async (): Promise<void> => {
+      while (true) {
+        const i = nextIdx++;
+        if (i >= ranges.length || errored) return;
+        try {
+          const logsRes = await rpc('eth_getLogs', [
+            { fromBlock: ranges[i][0], toBlock: ranges[i][1], topics: [BILL_INITIALIZED_TOPIC] },
+          ]);
+          if (Array.isArray(logsRes)) {
+            for (const lg of logsRes as Array<{ address?: string }>) {
+              if (typeof lg?.address === 'string') seen.add(lg.address.toLowerCase());
+            }
+          } else { errored = true; return; }
+        } catch { errored = true; return; }
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(CONCURRENCY, ranges.length) }, () => worker()));
     clearTimeout(timer);
-    if (errored) return null; // degrade honestly, never under-count into the UI
+    if (errored) return { tip: Number(tip), count: undefined }; // tip-only fallback: liveness true, count honestly unknown
     return { tip: Number(tip), count: seen.size };
   } catch {
     return null;
@@ -155,7 +166,7 @@ export async function GET() {
         ? chain.count
         : Math.max(chain.count ?? 0, snapBillsTotal);
     const base = {
-      indexed: true,
+      indexed: typeof count === 'number' && Number.isFinite(count), // tip-only fallback must not claim indexed without a finite count
       source: 'chain' as const,
       ...planeEnvelope({ chainId: CHAIN.chainId, blockNumber: chain.tip, atSec: nowSec }),
       chain_id: CHAIN.chainId,
