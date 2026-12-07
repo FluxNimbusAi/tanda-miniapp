@@ -11,13 +11,13 @@
  },
  "zero_fee_mvp": true,
  "fee_honesty_law": "contracts are fee-free MVP at main tip (FastTandaBillV2.sol L28); present-tense fee strings (12c/$5) are banned; River copy may be design-direction only until R7 ships",
- "miniapp_id": "app_d3f03e8bce15b7c4580069bf4ea882c2",
+ "miniapp_id": "app_e691f66620f3537878f639160a0e31f7",
  "portal_anchor_ids": [
-  "app_d3f03e8bce15b7c4580069bf4ea882c2",
   "app_e691f66620f3537878f639160a0e31f7"
  ],
  "retired_miniapp_ids": [
-  "app_037888545fd6af21d686a535524c0e11"
+  "app_037888545fd6af21d686a535524c0e11",
+  "app_d3f03e8bce15b7c4580069bf4ea882c2"
  ],
  "claim_fn": "claimSettlement()",
  "banned_terms": [
@@ -52,7 +52,8 @@
   "docs/REWARDS_TRUST_SSOT.md",
   "docs/mainnet-480-test-runbook.md",
   "docs/USER_VALUE_CHARTER.md",
-  "docs/TANDAHBS_VOCABULARY_LOCK.md"
+  "docs/TANDAHBS_VOCABULARY_LOCK.md",
+  "docs/adr/ADR-0010-portal-anchor-reconciliation-and-action-flag.md"
  ],
  "allowlist_law": "a banned-term hit is legal ONLY inside a sentence matching an allowlist pattern (negative test assertion or law-describing reference) or explicit pre-lock docs; src/ and app/ are strictly enforced",
  "required_where_present": {

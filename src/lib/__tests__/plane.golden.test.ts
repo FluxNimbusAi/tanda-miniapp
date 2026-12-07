@@ -59,6 +59,17 @@ test("P1C holdCountdown: past the horizon the door is open; terminal states go s
   assert.equal(holdCountdown({ initiated_at: 1000, max_hold: 60, settled: true }, 2000), null);
   assert.equal(holdCountdown({ initiated_at: 1000, max_hold: 60, refunded: true }, 2000), null);
 });
+test("P1C holdCountdown: uninitiated bill counts down to expires_at then opens", () => {
+  assert.deepEqual(holdCountdown({ initiated_at: null, expires_at: 2000 }, 1500), {
+    kind: "countdown",
+    remainingSec: 500,
+  });
+  assert.deepEqual(holdCountdown({ initiated_at: null, expires_at: 2000 }, 2000), { kind: "open" });
+  assert.deepEqual(holdCountdown({ expires_at: 2000 }, 2005), { kind: "open" });
+  assert.equal(holdCountdown({ initiated_at: null, expires_at: 0 }, 2005), null);
+  assert.equal(holdCountdown({ initiated_at: null, expires_at: 2000, settled: true }, 2005), null);
+  assert.equal(holdCountdown({ initiated_at: null, expires_at: 2000, refunded: true }, 2005), null);
+});
 test("P1C clock format: H:MM:SS tabular", () => {
   assert.equal(formatHoldClock(3661), "1:01:01");
   assert.equal(formatHoldClock(0), "0:00:00");

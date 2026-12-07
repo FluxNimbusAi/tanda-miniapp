@@ -20,6 +20,7 @@ const VERBS: Record<string, string> = {
   executeSettlement: "Release payouts to every seat",
   claimSettlement: "Pull your share out of settled bill payouts",
   refundSettlement: "Refund the escrow back to the payer",
+  refundExpired: "Refund the expired bill escrow back to each payer",
   rotateSeatWallet: "Move your seat to a new wallet",
 };
 

@@ -17,7 +17,7 @@ const WORD_NUM: Record<string, number> = {
 };
 
 // Currency word -> settlement asset symbol. Deliberately excludes any
-// engagement/loyalty token: those NEVER settle (product law).
+// engagement/appreciation token: those NEVER settle (product law).
 const ASSET_WORDS: Record<string, string> = {
   usd: "USDC", dollars: "USDC", usdc: "USDC",
   cop: "wCOP", pesos: "wCOP", pesoscolombia: "wCOP",
@@ -109,7 +109,7 @@ export function parseIntent(raw: string, opts: ParseOpts = {}): IntentDraft {
     ambiguities.push(`currency not named — defaulted to ${assetHint}`);
   }
   if (BANNED_OUTPUT.test(t)) {
-    ambiguities.push("rewards token never settles — excluded from the draft");
+    ambiguities.push("appreciation token never settles — excluded from the draft");
   }
   if (perShareMinor === null) ambiguities.push("amount not stated");
   if (payers === null) ambiguities.push("who is splitting — names/count not stated");

@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
  * gradient only as a 1px hairline. $TANDA is engagement-only (product law) —
  * the copy says so and never links it to settlement.
  * P2A-DEVICE-3 (owner phone catch 12-15) — V1 STORE-REVIEW PROTECTION: the
- * loyalty token must NOT be visible inside World App. When the capability
+ * appreciation token must NOT be visible inside World App. When the capability
  * probe says 'worldapp' (MiniKit installed — same one-probe-after-mount
  * pattern as FooterTagline, SSR stays visible, no hydration race), the
  * $TANDA blurb sentence and the $TANDA-on-Fusion row hide; social links
@@ -44,7 +44,7 @@ export const CommunityCard = () => {
       ) : (
         <p className="mt-1 text-xs leading-relaxed text-neutral-500">
           Follow the ledger, join the group chat, or peek at $TANDA — the
-          World ID-gated loyalty token for share rewards.
+          World ID-gated appreciation token for share rewards.
           Bill settlement never involves $TANDA; it never touches checkout.
         </p>
       )}
