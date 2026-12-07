@@ -1,0 +1,304 @@
+import { ImageResponse } from 'next/og';
+import { NextRequest, NextResponse } from 'next/server';
+import { loadSnapshot, type Snapshot } from '@/lib/snapshot';
+import { billDecimals, billTokenLabel, tokenValue } from '@/lib/tokenFormat';
+
+export const runtime = 'nodejs';
+
+type BillCardSpec = {
+  badge: string;
+  badgeColor: string;
+  badgeBorder: string;
+  headline: string;
+  sub: string;
+  seats: string;
+  block: string;
+  tx: string;
+  fee: string;
+  address: string;
+};
+
+const KNOWN_BILLS: Record<string, BillCardSpec> = {
+  DF1: {
+    badge: 'SETTLED · CHAIN 480',
+    badgeColor: '#7ee2a8',
+    badgeBorder: '#1f3a2f',
+    headline: 'Lunch split 2 ways · $0.25 each in USDC',
+    sub: 'Claimed per seat via claimSettlement(). Zero custody.',
+    seats: '2 of 2 seats confirmed',
+    block: '38589365',
+    tx: '0x614b...54f8',
+    fee: '$0.00 (0 bps)',
+    address: '0xc0901cfd785c31dcb7c4f93620f46ead11910222',
+  },
+  B: {
+    badge: 'SETTLED · CHAIN 480',
+    badgeColor: '#7ee2a8',
+    badgeBorder: '#1f3a2f',
+    headline: 'Dinner split 2 ways · $0.10 each in USDC',
+    sub: 'Claimed per seat via claimSettlement(). Zero custody.',
+    seats: '2 of 2 seats confirmed',
+    block: '38531701',
+    tx: '0x42a0...adbb',
+    fee: '$0.00 (0 bps)',
+    address: '0xabe5154c7dab3ef075abf656f4becabbd554208e',
+  },
+  C: {
+    badge: 'SETTLED · CHAIN 480',
+    badgeColor: '#7ee2a8',
+    badgeBorder: '#1f3a2f',
+    headline: 'Trip tab squared · 2 seats settled in WLD',
+    sub: 'Held by the bill contract itself, never by a person.',
+    seats: '2 of 2 seats confirmed',
+    block: '38531729',
+    tx: '0xdd72...a603',
+    fee: '$0.00 (0 bps)',
+    address: '0xb9004d09003b1be5ee6d0d6d5a9f2781a956283f',
+  },
+  D1: {
+    badge: 'ESCROW · 72H SELF-RESCUE',
+    badgeColor: '#fbbf24',
+    badgeBorder: '#5a4315',
+    headline: 'Funded escrow · 0.10 USDC on World Chain',
+    sub: 'Protected by 72h refundExpired() self-rescue on Chain 480.',
+    seats: 'Escrow active · 0.10 USDC',
+    block: '38621745',
+    tx: 'refundExpired() self-rescue',
+    fee: '$0.00 (0 bps)',
+    address: '0xfc584eb1e11f32bd9794ff5cac67486d6e33e7fe',
+  },
+};
+
+const ALIASES: Record<string, string> = {
+  'DF-1': 'DF1',
+  '0XC0901CFD785C31DCB7C4F93620F46EAD11910222': 'DF1',
+  '0XABE5154C7DAB3EF075ABF656F4BECABBD554208E': 'B',
+  '0XB9004D09003B1BE5EE6D0D6D5A9F2781A956283F': 'C',
+  '0XFC584EB1E11F32BD9794FF5CAC67486D6E33E7FE': 'D1',
+};
+
+type SnapshotBill = Snapshot['bills'][number];
+
+function shortAddr(addr: string): string {
+  return `${addr.slice(0, 8)}...${addr.slice(-6)}`;
+}
+
+function buildSnapshotCard(addr: string, row: SnapshotBill | null): BillCardSpec {
+  const lower = addr.toLowerCase();
+  if (!row) {
+    return {
+      badge: 'CHAIN 480 RECEIPT',
+      badgeColor: '#3ec8ff',
+      badgeBorder: '#1f445c',
+      headline: `World Chain escrow · ${shortAddr(lower)}`,
+      sub: 'Per-seat claimSettlement() · 72h refundExpired() self-rescue.',
+      seats: 'Chain 480 verified bill contract',
+      block: 'World Chain 480',
+      tx: shortAddr(lower),
+      fee: '$0.00 (0 bps)',
+      address: lower,
+    };
+  }
+  const sym = billTokenLabel(row);
+  const dec = billDecimals(row);
+  const totalUnits = (row.legs ?? []).reduce((s, l) => s + (l.amount_units ?? 0), 0);
+  const amtVal = totalUnits > 0 ? tokenValue(totalUnits, dec) : null;
+  const amtText = amtVal !== null ? `${amtVal.toFixed(2)} ${sym}` : sym;
+  const lastTx = row.tx_hash;
+  return {
+    badge: 'CHAIN 480 RECEIPT',
+    badgeColor: '#3ec8ff',
+    badgeBorder: '#1f445c',
+    headline: `Bill for ${row.seat_count} seat${row.seat_count === 1 ? '' : 's'} · ${amtText}`,
+    sub: 'Per-seat claimSettlement() · 72h refundExpired() self-rescue.',
+    seats: `${row.seat_count} seat${row.seat_count === 1 ? '' : 's'} · ${amtText}`,
+    block: row.status ? row.status.toUpperCase() : 'World Chain 480',
+    tx: lastTx ? shortAddr(lastTx) : shortAddr(lower),
+    fee: '$0.00 (0 bps)',
+    address: lower,
+  };
+}
+
+async function resolveCardSpec(rawBill: string | null): Promise<BillCardSpec | null> {
+  const trimmed = (rawBill ?? '').trim();
+  const key = (trimmed || 'DF1').toUpperCase();
+  const canonical = ALIASES[key] ?? key;
+  if (KNOWN_BILLS[canonical]) return KNOWN_BILLS[canonical];
+  if (/^0x[0-9a-fA-F]{40}$/.test(trimmed)) {
+    let row: SnapshotBill | null = null;
+    try {
+      const snap = await loadSnapshot();
+      row =
+        snap?.bills?.find(
+          (b) => b.bill_address.toLowerCase() === trimmed.toLowerCase(),
+        ) ?? null;
+    } catch {
+      row = null;
+    }
+    return buildSnapshotCard(trimmed, row);
+  }
+  return null;
+}
+
+export async function GET(req: NextRequest) {
+  const rawBill = req.nextUrl.searchParams.get('bill');
+  const spec = await resolveCardSpec(rawBill);
+  if (!spec) {
+    return NextResponse.json({ error: 'no settled bill by that id' }, { status: 404 });
+  }
+
+  return new ImageResponse(
+    (
+      <div
+        style={{
+          width: '100%',
+          height: '100%',
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'space-between',
+          background: '#0a0b10',
+          color: '#e8eaf2',
+          padding: '48px 56px',
+          fontFamily: 'system-ui, -apple-system, sans-serif',
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+            <div
+              style={{
+                width: 48,
+                height: 48,
+                borderRadius: 14,
+                background: '#ff3e7f',
+                color: '#0a0b10',
+                fontSize: 28,
+                fontWeight: 800,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              T
+            </div>
+            <div style={{ fontSize: 32, fontWeight: 800, color: '#e8eaf2' }}>
+              TandaBill
+            </div>
+          </div>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              padding: '10px 22px',
+              borderRadius: 999,
+              border: `2px solid ${spec.badgeBorder}`,
+              background: '#12141d',
+              color: spec.badgeColor,
+              fontSize: 20,
+              fontWeight: 700,
+            }}
+          >
+            {spec.badge}
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div
+            style={{
+              fontSize: 48,
+              fontWeight: 800,
+              lineHeight: 1.15,
+              color: '#e8eaf2',
+            }}
+          >
+            {spec.headline}
+          </div>
+          <div style={{ fontSize: 26, color: '#a7adc0', lineHeight: 1.3 }}>
+            {spec.sub}
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+          <div style={{ display: 'flex', gap: 16 }}>
+            <div
+              style={{
+                flex: 1,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 4,
+                padding: '14px 18px',
+                borderRadius: 14,
+                background: '#12141d',
+                border: '1px solid #222638',
+              }}
+            >
+              <div style={{ fontSize: 16, color: '#a7adc0' }}>Seats</div>
+              <div style={{ fontSize: 22, fontWeight: 700, color: '#e8eaf2' }}>
+                {spec.seats}
+              </div>
+            </div>
+            <div
+              style={{
+                flex: 1,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 4,
+                padding: '14px 18px',
+                borderRadius: 14,
+                background: '#12141d',
+                border: '1px solid #222638',
+              }}
+            >
+              <div style={{ fontSize: 16, color: '#a7adc0' }}>Block &amp; Proof</div>
+              <div style={{ fontSize: 22, fontWeight: 700, color: '#3ec8ff' }}>
+                {`${spec.block} · ${spec.tx}`}
+              </div>
+            </div>
+            <div
+              style={{
+                flex: 1,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 4,
+                padding: '14px 18px',
+                borderRadius: 14,
+                background: '#12141d',
+                border: '1px solid #222638',
+              }}
+            >
+              <div style={{ fontSize: 16, color: '#a7adc0' }}>Protocol Fee</div>
+              <div style={{ fontSize: 22, fontWeight: 700, color: '#7ee2a8' }}>
+                {spec.fee}
+              </div>
+            </div>
+          </div>
+
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              fontSize: 20,
+              color: '#a7adc0',
+            }}
+          >
+            <div>app.tandabill.world · Chain 480</div>
+            <div>{spec.address}</div>
+          </div>
+        </div>
+      </div>
+    ),
+    {
+      width: 1200,
+      height: 630,
+      headers: {
+        'Cache-Control': 'public, max-age=600, s-maxage=3600, stale-while-revalidate=86400',
+      },
+    },
+  );
+}

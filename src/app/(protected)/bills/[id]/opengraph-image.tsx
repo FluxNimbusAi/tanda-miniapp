@@ -17,9 +17,10 @@ import { billDecimals, billTokenLabel, tokenValue } from '@/lib/tokenFormat';
 type BillRow = Snapshot['bills'][number];
 
 const PINK = '#FF3B9A';
-const BLUE = '#3E7BFA';
-const DARK = '#0A0A0A';
-const MUTED = '#9CA3AF';
+const BLUE = '#56CCF2';
+const DARK = '#090B10';
+const FG = '#F1F5F9';
+const MUTED = '#A7ADC0';
 
 export const runtime = 'nodejs';
 export const size = { width: 1200, height: 630 };
@@ -68,7 +69,7 @@ export default async function OgImage({ params }: { params: Promise<{ id: string
       <div
         style={{
           width: '100%', height: '100%', display: 'flex', flexDirection: 'column',
-          background: DARK, color: '#FFFFFF', padding: '64px',
+          background: DARK, color: FG, padding: '64px',
           fontFamily: 'Geist, sans-serif', justifyContent: 'space-between',
         }}
       >

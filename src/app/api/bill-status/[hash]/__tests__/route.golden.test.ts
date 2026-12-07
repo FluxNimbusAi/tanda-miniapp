@@ -15,10 +15,11 @@ const BILL = "0xaabbccddeeff00112233445566778899aabbccdd";
 
 const fetchMock = vi.fn();
 let rungResult: Record<string, unknown> | null = null;
+let receiptStub: Record<string, unknown> | null = null;
 
 vi.mock("@/lib/chainBillCreated", () => ({
-  fetchTransactionReceipt: vi.fn(async () => ({ stub: "receipt" })),
-  billCreatedFromReceipt: vi.fn(async () => rungResult),
+  fetchTransactionReceipt: vi.fn(async () => receiptStub),
+  billCreatedFromReceipt: vi.fn(() => rungResult),
 }));
 
 async function get(hash: string, query = ""): Promise<{ status: number; body: Record<string, unknown> }> {
@@ -35,6 +36,7 @@ async function get(hash: string, query = ""): Promise<{ status: number; body: Re
 beforeEach(() => {
   fetchMock.mockReset();
   rungResult = null;
+  receiptStub = null;
   vi.stubGlobal("fetch", fetchMock);
 });
 
@@ -98,8 +100,16 @@ describe("GET /api/bill-status/[hash]", () => {
 
   it("serverless rung: lane-1 miss + known tx decodes BillCreated from the receipt", async () => {
     fetchMock.mockImplementation(async () => new Response("gone", { status: 404 }));
+    receiptStub = { status: "0x1", blockNumber: "0x2a" };
     rungResult = { status: "success", bill_address: BILL };
     const res = await get(HASH, `tx=${TX}`);
     expect(res.body).toMatchObject({ status: "success", tx_hash: TX, via: "chain_receipt", bill_address: BILL });
+  });
+
+  it("chain_receipt status 0x0 answers failed without waiting on indexer", async () => {
+    receiptStub = { status: "0x0", blockNumber: "0x2a" };
+    rungResult = { status: "no_event" };
+    const res = await get(HASH, `tx=${TX}&bill=${BILL}`);
+    expect(res.body).toMatchObject({ status: "failed", tx_hash: TX, via: "chain_receipt" });
   });
 });

@@ -195,7 +195,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe.skip('Verify — W2-F1 seat join golden', () => {
+describe('Verify — W2-F1 seat join golden', () => {
   it('proofOfHuman bound to bill:wallet AND verify-proof carries bill+wallet legs', async () => {
     const calls = stubFetch({ success: true, granted: true });
     const onVerified = vi.fn();
@@ -238,7 +238,7 @@ describe.skip('Verify — W2-F1 seat join golden', () => {
     });
 
     // Granted proof => success feedback + host notified for badge refresh.
-    expect(screen.getByTestId('feedback-label')).toHaveTextContent('Verified');
+    await waitFor(() => expect(screen.getByTestId('feedback-label')).toHaveTextContent('Verified'));
     expect(onVerified).toHaveBeenCalledWith(true);
   });
 
@@ -268,7 +268,7 @@ describe.skip('Verify — W2-F1 seat join golden', () => {
     await waitFor(() => expect(calls.length).toBe(2));
     expect(presetCalls).toEqual([{ type: 'OrbLegacy', signal: '' }]);
     expect(calls[1].body).toEqual({ rp_id: 'rp_test_1', idkitResponse: FAKE_PROOF });
-    expect(screen.getByTestId('feedback-label')).toHaveTextContent('Verified');
+    await waitFor(() => expect(screen.getByTestId('feedback-label')).toHaveTextContent('Verified'));
   });
 });
 

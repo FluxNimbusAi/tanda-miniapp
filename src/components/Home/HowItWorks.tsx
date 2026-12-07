@@ -181,11 +181,11 @@ const ACCORDIONS: { q: string; a: React.ReactNode }[] = [
     ),
   },
   {
-    q: "$TANDA loyalty rewards",
+    q: "Appreciation & trust bands (post-V1)",
     a: (
       <>
-        Mainnet bill history is recorded on-chain for upcoming $TANDA loyalty
-        rewards (circle perks launching post-V1). Bills settle
+        Mainnet bill history is recorded on-chain for upcoming $TANDA
+        appreciation &amp; trust bands (post-V1). Bills settle
         in your chosen method. $TANDA never touches checkout.
       </>
     ),

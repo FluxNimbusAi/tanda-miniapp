@@ -9,14 +9,14 @@ import { useEffect, useState } from "react";
  * gradient only as a 1px hairline. $TANDA is engagement-only (product law) —
  * the copy says so and never links it to settlement.
  * P2A-DEVICE-3 (owner phone catch 12-15) — V1 STORE-REVIEW PROTECTION: the
- * loyalty token must NOT be visible inside World App. When the capability
+ * appreciation token must NOT be visible inside World App. When the capability
  * probe says 'worldapp' (MiniKit installed — same one-probe-after-mount
  * pattern as FooterTagline, SSR stays visible, no hydration race), the
  * $TANDA blurb sentence and the $TANDA-on-Fusion row hide; social links
  * stay, unfrozen lanes untouched. Outside World App the card renders fully.
  * REWARDS-UX (owner brief 12-04, item 2): inside World App the card now
  * carries calm in-app copy about what $TANDA adds to the TandaBill
- * experience (share rewards, loyalty perks; settlement stays
+ * experience (share rewards, community appreciation; settlement stays
  * strictly off-chain-agnostic in-app copy) plus ONE clickable "$TANDA Rewards Guide" link to
  * fluxnimbusai.com (allowlisted domain). The external Fusion SWAP CTA stays
  * out of the WebView for review safety — the guide is an article, not a
@@ -38,13 +38,13 @@ export const CommunityCard = () => {
            allowlisted guide link, settlement law restated in the same breath. */
         <p className="mt-1 text-xs leading-relaxed text-neutral-500">
           $TANDA rewards make TandaBill better to use: share
-          rewards, and loyalty perks for active groups. Bill settlement stays
+          rewards, and community appreciation for active groups. Bill settlement stays
           unchanged by rewards. See how rewards add value in the guide.
         </p>
       ) : (
         <p className="mt-1 text-xs leading-relaxed text-neutral-500">
           Follow the ledger, join the group chat, or peek at $TANDA — the
-          World ID-gated loyalty token for share rewards.
+          World ID-gated appreciation token for share rewards.
           Bill settlement never involves $TANDA; it never touches checkout.
         </p>
       )}

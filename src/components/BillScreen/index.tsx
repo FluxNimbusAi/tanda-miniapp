@@ -49,7 +49,7 @@ import {
   fixedAmount,
   parseTokenAmount,
 } from '@/lib/tokenFormat';
-import { laneAction, laneDeposit } from '@/lib/routerWrite';
+import { laneAction, laneDeposit, laneRefundExpired } from '@/lib/routerWrite';
 import { DEPLOY_STATE } from '@/config/deployState';
 import { DEFAULT_DEPOSIT_TTL, TANDA_ROUTER, tokensForChain } from '@/config/router2a';
 import { holdConstantsFor } from '@/config/holdConstants';
@@ -151,6 +151,19 @@ const ACTIONS: ActionSpec[] = [
     hint: 'Bounded escape: pull the escrow back if the deal dies.', fn: 'refundSettlement',
     available: (s) => !!s.refundable,
   },
+  {
+    id: 'refundExpired', label: 'Refund expired bill', verb: 'refundExpired',
+    hint: 'Bounded escape: pull escrowed funds back once the expiry window ends.',
+    available: (s) =>
+      !s.initiated &&
+      !s.settled &&
+      !s.refunded &&
+      Boolean(
+        s.expires_at &&
+        s.expires_at > 0 &&
+        holdCountdown(s, Math.floor(Date.now() / 1000))?.kind === 'open',
+      ),
+  },
 ];
 
 export function BillScreen({ billId }: { billId: string }) {
@@ -192,11 +205,13 @@ export function BillScreen({ billId }: { billId: string }) {
   useEffect(() => fetchStatus(), [fetchStatus]);
 
   useEffect(() => {
-    if (!status?.initiated_at || !status.max_hold || status.settled || status.refunded) return;
+    const hasHold = Boolean(status?.initiated_at && status?.max_hold && status.max_hold > 0);
+    const hasExpiry = Boolean(!status?.initiated_at && status?.expires_at && status.expires_at > 0);
+    if ((!hasHold && !hasExpiry) || status?.settled || status?.refunded) return;
     setHoldNow(Math.floor(Date.now() / 1000));
     const t = setInterval(() => setHoldNow(Math.floor(Date.now() / 1000)), 1000);
     return () => clearInterval(t);
-  }, [status?.initiated_at, status?.max_hold, status?.settled, status?.refunded]);
+  }, [status?.initiated_at, status?.max_hold, status?.expires_at, status?.settled, status?.refunded]);
 
   // Build the ops for one action AFTER input validation. Returns an ops list
   // or a human error line — never a half-encoded send. fundEscrowBatch throws
@@ -238,6 +253,7 @@ export function BillScreen({ billId }: { billId: string }) {
       if (!add.ops) return add.error;
       return { ops: add.ops, amount: raw };
     }
+    if (spec.id === 'refundExpired') return { ops: [laneRefundExpired(bill)] };
     if (!spec.fn) return `${spec.label}: not wired`;
     const sid = BigInt(status?.settlement_id ?? 0);
     const act = laneAction(bill, spec.fn, spec.fn === 'initiateSettlement' ? undefined : sid);
@@ -431,12 +447,13 @@ export function BillScreen({ billId }: { billId: string }) {
                 data-testid="refund-1tap"
                 disabled={pending !== null || signedOut}
                 onClick={() => {
-                  const spec = ACTIONS.find((a) => a.id === 'refund');
+                  const targetId = status?.initiated ? 'refund' : 'refundExpired';
+                  const spec = ACTIONS.find((a) => a.id === targetId);
                   if (spec) click(spec);
                 }}
                 className="rounded-xl bg-rose-500 px-3 py-1.5 text-xs font-bold text-[#0a0b10] disabled:opacity-40"
               >
-                {pending === 'refund' ? 'Confirming…' : 'Refund now'}
+                {pending === 'refund' || pending === 'refundExpired' ? 'Confirming…' : 'Refund now'}
               </button>
             )}
           </div>

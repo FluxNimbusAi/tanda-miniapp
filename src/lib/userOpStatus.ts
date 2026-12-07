@@ -377,6 +377,7 @@ export function successCaption(actionId: string | null | undefined): string {
       return 'Confirmations opened ✓';
     case 'refund':
     case 'refundSettlement':
+    case 'refundExpired':
       return 'Refund sent ✓';
     case 'claim':
     case 'claimSettlement':

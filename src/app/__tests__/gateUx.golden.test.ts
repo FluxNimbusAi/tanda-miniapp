@@ -12,7 +12,7 @@ describe("GATE-UX [t_e2e1f9a1]", () => {
   it("explorer labels stale cache explicitly + shows age", () => {
     expect(explorer).toContain("fmtAge");
     expect(explorer).toContain("stale");
-    expect(explorer).toContain("as of");
+    expect(explorer).toContain("data-cache-age");
   });
   it("community card exists, is engagement-only, all links from CONFIG", () => {
     expect(profile).toContain("CommunityCard");
@@ -27,12 +27,15 @@ describe("GATE-UX [t_e2e1f9a1]", () => {
     expect(card).toContain("community-rewards-guide");
     // inside World App the card still explains rewards + settlement law
     expect(card).toMatch(/share rewards/);
-    expect(card).toMatch(/loyalty perks/);
+    expect(card).toMatch(/community appreciation/);
+    expect(card).toMatch(/appreciation token/);
+    expect(card).not.toMatch(/streaks|loyalty perks|loyalty token/i);
     expect(card).toMatch(/never involves \$TANDA/);
     // RETIRED 12-06 (TOKEN_REBUILD_GATE M1-M7): Fusion swap row deleted with the
     // token retirement; P2A-DEVICE-3 is satisfied vacuously and permanently.
-    expect(card).not.toContain("community-tanda");
-    expect(card).not.toContain("on Fusion");
+    const cardCode = card.replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, "");
+    expect(cardCode).not.toContain("community-tanda");
+    expect(cardCode).not.toContain("on Fusion");
   });
   it("route error boundary retries, never blanks", () => {
     expect(gErr).toContain("route-error-retry");

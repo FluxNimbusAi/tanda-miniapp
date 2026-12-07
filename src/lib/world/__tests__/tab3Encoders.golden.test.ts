@@ -152,7 +152,8 @@ describe('source census — the shipped shapes stay fixed', () => {
   });
   it('Tab 3 encodes ONLY through billActionData / fundEscrowBatch (no hand-rolled inner())', () => {
     expect(BILLSCREEN).not.toMatch(/\binner\(/);
-    expect(BILLSCREEN).toMatch(/billActionData\(/);
+    expect(BILLSCREEN).toMatch(/\b(billActionData|laneAction)\(/);
+    expect(BILLSCREEN).toMatch(/\b(fundEscrowBatch|laneDeposit)\(/);
     // dead audit selectors never return:
     for (const dead of ['claimPayout', 'addExpense(string)', 'fundEscrow(uint256)']) {
       expect(BILLSCREEN).not.toContain(dead);

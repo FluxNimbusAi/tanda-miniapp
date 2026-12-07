@@ -56,22 +56,30 @@ export type HoldCountdown =
   | { kind: 'countdown'; remainingSec: number }
   | { kind: 'open' };
 
-/** MAX_HOLD expiry state from the bill-status envelope fields: door counts
- *  down to initiated_at+max_hold, then stays open until refund/settle. */
+/** MAX_HOLD / bill expiry state from bill-status envelope fields: initiated bills
+ *  count down to initiated_at+max_hold; uninitiated funded bills count down to
+ *  expires_at, then stay open until refund/settle. */
 export function holdCountdown(
   s: {
     initiated_at?: number | null;
     max_hold?: number | null;
+    expires_at?: number | null;
     settled?: boolean;
     refunded?: boolean;
   },
   nowSec: number,
 ): HoldCountdown | null {
-  if (!s.initiated_at || !s.max_hold || s.max_hold <= 0) return null;
   if (s.settled || s.refunded) return null;
   if (!nowSec || nowSec <= 0) return null;
-  const remaining = s.initiated_at + s.max_hold - nowSec;
-  return remaining > 0 ? { kind: 'countdown', remainingSec: remaining } : { kind: 'open' };
+  if (s.initiated_at && s.max_hold && s.max_hold > 0) {
+    const remaining = s.initiated_at + s.max_hold - nowSec;
+    return remaining > 0 ? { kind: 'countdown', remainingSec: remaining } : { kind: 'open' };
+  }
+  if (!s.initiated_at && s.expires_at && s.expires_at > 0) {
+    const remaining = s.expires_at - nowSec;
+    return remaining > 0 ? { kind: 'countdown', remainingSec: remaining } : { kind: 'open' };
+  }
+  return null;
 }
 
 /** H:MM:SS ticker text (tabular). */

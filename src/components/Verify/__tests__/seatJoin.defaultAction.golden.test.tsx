@@ -158,7 +158,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe.skip('Verify — ACTION-FLIP default-env golden (tanda_bill_settlement)', () => {
+describe('Verify — ACTION-FLIP default-env golden (tanda_bill_settlement)', () => {
   it('default (unset) env resolves the seat action to the live portal name', () => {
     // Byte pin by design: LITERAL, not the constant — if the default drifts
     // off the portal record this golden must FAIL, not silently follow.

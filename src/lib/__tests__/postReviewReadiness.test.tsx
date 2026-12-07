@@ -362,4 +362,63 @@ describe("V3Guru Post-Freeze Wiring: WLD 18-dec + Mounted Crown Jewels", () => {
     expect(screen.getByTestId("guardian-eip712").textContent).toContain("25.00");
     expect(screen.getByText("Looks right — sign")).toBeTruthy();
   });
+
+  it("BillScreen renders hold-countdown open & dispatches laneRefundExpired via refund-1tap on expired uninitiated bill", async () => {
+    const liveNow = Math.floor(Date.now() / 1000);
+    const { sendOps } = await import("@/components/TxLane");
+    vi.mocked(sendOps).mockResolvedValueOnce({ ok: true, hash: "0xdeadbeef" });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: unknown) => {
+        if (String(url).startsWith("/api/bill-status")) {
+          return new Response(
+            JSON.stringify({
+              exists: true,
+              state: "funded",
+              amount_units: "100000",
+              settled_units: 0,
+              token: DEPLOY_STATE.usdc,
+              decimals: 6,
+              initiated: false,
+              initiated_at: null,
+              max_hold: null,
+              expires_at: liveNow - 15,
+              settled: false,
+              refunded: false,
+              executable: false,
+              refundable: false,
+              claimable: false,
+            }),
+            { status: 200, headers: { "content-type": "application/json" } },
+          );
+        }
+        return new Response(JSON.stringify({ events: [], grants: {} }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }),
+    );
+
+    render(<BillScreen billId={D1_BILL} />);
+    await waitFor(() => {
+      expect(screen.getByTestId("refund-1tap")).toBeTruthy();
+    });
+    expect(screen.getByTestId("hold-countdown").textContent).toContain(
+      "Refund door is open.",
+    );
+
+    fireEvent.click(screen.getByTestId("refund-1tap"));
+    await waitFor(() => {
+      expect(screen.getByTestId("confirm-preview")).toBeTruthy();
+    });
+    expect(screen.getByTestId("confirm-preview").textContent).toContain(
+      "Refund the expired bill escrow back to each payer",
+    );
+
+    fireEvent.click(screen.getByTestId("confirm-sign"));
+    await waitFor(() => {
+      expect(vi.mocked(sendOps)).toHaveBeenCalledTimes(1);
+    });
+    expect(vi.mocked(sendOps)).toHaveBeenCalledWith([laneRefundExpired(D1_BILL)]);
+  });
 });
