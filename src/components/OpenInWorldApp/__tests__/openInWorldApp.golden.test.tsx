@@ -31,7 +31,7 @@ describe("OpenInWorldApp (C-13)", () => {
     const a = await screen.findByTestId("c13-probe");
     expect(a).toHaveAttribute(
       "href",
-      "https://world.org/mini-app?app_id=app_d3f03e8bce15b7c4580069bf4ea882c2&path=%2Fcreate",
+      "https://world.org/mini-app?app_id=app_e691f66620f3537878f639160a0e31f7&path=%2Fcreate",
     );
     const classes = ` ${a.className} `;
     expect(classes).toMatch(/(?:^|\s)min-h-\[44px\](?:\s|$)/);

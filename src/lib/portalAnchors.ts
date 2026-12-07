@@ -9,7 +9,7 @@
 // PORTAL-MIGRATE (owner ruling 2026-11-24): app_e691f666... was DELETED -
 // it lived on the owner's PERSONAL World account. Canonical is now the
 // swarm-accessible account (valorcorp@agentmail.to custody): app_id
-// app_d3f03e8bce15b7c4580069bf4ea882c2, rp_id rp_4fbd445435612f67,
+// app_e691f66620f3537878f639160a0e31f7, rp_id rp_4fbd445435612f67,
 // signer superseded 2026-11-26T07:31Z by Flux via Developer Portal MCP
 // (rotate_world_id_signing_key): NEW signer 0xaB7dFA7a9DB86bcf78EA0E468862F9A5ed6Ff228,
 // old 0x92CB245F55941979891477f47253623A463e5dCb RETIRED (pre-rotation key was
@@ -22,4 +22,4 @@
 // RP_SIGNING_KEY/WORLD_APP_SECRET env pair (values via vault lane only).
 export const PORTAL_RP_ID = 'rp_4fbd445435612f67';
 export const PORTAL_APP_ID: `app_${string}` =
-  'app_d3f03e8bce15b7c4580069bf4ea882c2';
+  'app_e691f66620f3537878f639160a0e31f7';
