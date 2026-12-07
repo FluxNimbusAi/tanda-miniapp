@@ -62,14 +62,24 @@ export function holdCountdown(
   s: {
     initiated_at?: number | null;
     max_hold?: number | null;
+    expires_at?: number | null;
     settled?: boolean;
     refunded?: boolean;
   },
   nowSec: number,
 ): HoldCountdown | null {
-  if (!s.initiated_at || !s.max_hold || s.max_hold <= 0) return null;
   if (s.settled || s.refunded) return null;
   if (!nowSec || nowSec <= 0) return null;
+  if (!s.initiated_at) {
+    // W12B (Harley kill-pass): uninitiated bill with on-chain expiry (D1) —
+    // countdown to the refund window opens via expires_at so the BillScreen
+    // 1-tap refundExpired lane is never hidden for a not-yet-initiated seat.
+    if (!s.expires_at || s.expires_at <= 0) return null;
+    return s.expires_at > nowSec
+      ? { kind: 'countdown', remainingSec: s.expires_at - nowSec }
+      : { kind: 'open' };
+  }
+  if (!s.max_hold || s.max_hold <= 0) return null;
   const remaining = s.initiated_at + s.max_hold - nowSec;
   return remaining > 0 ? { kind: 'countdown', remainingSec: remaining } : { kind: 'open' };
 }

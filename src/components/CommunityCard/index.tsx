@@ -44,7 +44,7 @@ export const CommunityCard = () => {
       ) : (
         <p className="mt-1 text-xs leading-relaxed text-neutral-500">
           Follow the ledger, join the group chat, or peek at $TANDA — the
-          World ID-gated loyalty token for share rewards.
+          World ID-gated appreciation token for share rewards.
           Bill settlement never involves $TANDA; it never touches checkout.
         </p>
       )}
