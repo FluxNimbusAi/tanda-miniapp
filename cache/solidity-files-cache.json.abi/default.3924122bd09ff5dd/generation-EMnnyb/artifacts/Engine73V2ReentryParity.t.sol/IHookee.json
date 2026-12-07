@@ -1,0 +1,1 @@
+{"abi":[{"type":"function","name":"fireback","inputs":[{"name":"bill","type":"address","internalType":"address"},{"name":"mode","type":"uint8","internalType":"uint8"}],"outputs":[],"stateMutability":"nonpayable"}],"id":40}

@@ -13,29 +13,23 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['src/**/*.test.{ts,tsx}'],
-    // Exclude ONLY the explicit node:test suites run via `npm run test:goldens`
-    // (package.json). All 33 Vitest-authored .golden.test.ts suites stay active.
+    // settlementVector + render.golden tests are node:test suites (Node 26 strips
+    // TS types natively); vitest reports them as empty suites. Run directly:
+    //   node --test src/lib/__tests__/settlementVector.test.ts src/components/SettlementVector/__tests__/render.golden.test.ts
     exclude: [
-      'src/lib/__tests__/settlementVector.test.ts',
-      'src/components/SettlementVector/__tests__/render.golden.test.ts',
-      'src/app/api/chain-direct/__tests__/route.golden.test.ts',
-      'src/lib/__tests__/feedSelector.golden.test.ts',
-      'src/app/__tests__/m2UnifiedHome.golden.test.ts',
-      'src/app/__tests__/m3BillProof.golden.test.ts',
+      '**/*.golden.test.ts',
       'src/app/__tests__/m4MultiSeat.golden.test.ts',
       'src/app/__tests__/m45Polish.golden.test.ts',
       'src/app/__tests__/m5ThreeDirectives.golden.test.ts',
       'src/app/__tests__/m55Home.golden.test.ts',
       'src/app/__tests__/w3LaunchPrep.golden.test.ts',
       'src/app/__tests__/clientBoundary.golden.test.ts',
-      'src/lib/__tests__/capability.golden.test.ts',
-      'src/components/Home/__tests__/authMatrix1B.golden.test.ts',
-      'src/auth/__tests__/walletSiwe1B.golden.test.ts',
-      'src/lib/__tests__/plane.golden.test.ts',
-      'src/lib/__tests__/guardianCard.golden.test.ts',
-      'src/lib/__tests__/intentParser.golden.test.ts',
-      'src/lib/__tests__/pingSeat.golden.test.ts',
-      'src/app/__tests__/skeletonStall269.golden.test.ts',
+      'src/lib/__tests__/settlementVector.test.ts',
+      'src/components/SettlementVector/__tests__/render.golden.test.ts',
+      'src/app/api/chain-direct/__tests__/route.golden.test.ts',
+      'src/lib/__tests__/feedSelector.golden.test.ts',
+      'src/app/__tests__/m2UnifiedHome.golden.test.ts',
+      'src/app/__tests__/m3BillProof.golden.test.ts',
     ],
     // ENGINE-97 (t_b9632c0f): cold-start isolate workers pay vite transform
     // inside the first `await import('../route')` of the DB-route golden

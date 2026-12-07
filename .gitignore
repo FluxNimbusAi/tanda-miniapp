@@ -62,8 +62,3 @@ worldcoin-mcp-key*
 .mcp*
 node_modules.stale/
 .glass_*
-/cache/
-__pycache__/
-*.pyc
-*.pyo
-*.log
