@@ -11,9 +11,55 @@ vi.mock("@worldcoin/minikit-js", () => ({
     getPermissions: vi.fn(async () => ({
       data: { status: "success", permissions: { notifications: true } },
     })),
+    share: vi.fn(),
+    sendHapticFeedback: vi.fn(),
   },
 }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
+}));
+vi.mock("next-auth/react", () => ({
+  useSession: () => ({
+    status: "authenticated",
+    data: { user: { walletAddress: "0x1111111111111111111111111111111111111111" } },
+  }),
+}));
+vi.mock("@/components/TxLane", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/components/TxLane")>();
+  return { ...actual, sendOps: vi.fn() };
+});
+vi.mock("@/components/SettlementTimeline", () => ({
+  SettlementTimeline: ({ bill }: { bill: string }) => (
+    <div data-testid="settlement-timeline" data-bill={bill} />
+  ),
+}));
+vi.mock("@/components/Verify", () => ({ Verify: () => null }));
+vi.mock("@/lib/useUserOpStatus", () => ({
+  useUserOpStatus: () => ({
+    snapshot: { terminal: true, seq: 0, stage: "idle" },
+    isTracking: false,
+    stage: "idle",
+    track: vi.fn(),
+    retry: vi.fn(),
+    reset: vi.fn(),
+  }),
+}));
+vi.mock("@/lib/worldUsernames", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/worldUsernames")>();
+  return { ...actual, resolveHandle: vi.fn(async () => null) };
+});
+vi.mock("@worldcoin/mini-apps-ui-kit-react", () => ({
+  Button: ({
+    onClick,
+    children,
+  }: {
+    onClick: () => void;
+    children: React.ReactNode;
+  }) => <button onClick={onClick}>{children}</button>,
+}));
 
+import { CreateBillForm } from "@/components/CreateBillForm";
+import { BillScreen } from "@/components/BillScreen";
 import { parseIntent } from "@/lib/intentParser";
 import { LiveReceipt } from "@/components/LiveReceipt";
 import { deriveWitnessCard } from "@/lib/guardianCard";
@@ -64,27 +110,32 @@ describe("Crown Jewel B: GuardianVision EIP-712 witness fields + fail-closed ref
   const sym = (a: string) => (a.toLowerCase() === USDC_480 ? "USDC" : undefined);
 
   it("renders explicit EIP-712 Permit2 fields without any unauthorized second approve button", () => {
-    const card = deriveWitnessCard(
-      {
-        billId: D1_BILL,
-        intentHash: "0xabc123def456",
-        payers: 2,
-        mOfN: 2,
-        shareMinor: 1000,
-        asset: USDC_480,
-        windowEndSec: NOW_SEC + 72 * 3600,
-      },
-      {
-        token: USDC_480,
-        amountMinor: 1000,
-        expirationSec: NOW_SEC + 300,
-        spender: D1_ROUTER,
-      },
-      NOW_SEC,
-      sym,
+    render(
+      <GuardianVisionCard
+        card={deriveWitnessCard(
+          {
+            billId: D1_BILL,
+            intentHash: "0xabc123def456",
+            payers: 2,
+            mOfN: 2,
+            shareMinor: 10_000_000,
+            decimals: 6,
+            asset: USDC_480,
+            windowEndSec: NOW_SEC + 72 * 3600,
+          },
+          {
+            token: USDC_480,
+            amountMinor: 10_000_000,
+            expirationSec: NOW_SEC + 300,
+            spender: D1_ROUTER,
+          },
+          NOW_SEC,
+          sym,
+        )}
+        onSign={vi.fn()}
+        onDismiss={vi.fn()}
+      />,
     );
-    expect(card.block).toBeNull();
-    render(<GuardianVisionCard card={card} onSign={vi.fn()} onDismiss={vi.fn()} />);
     const dl = screen.getByTestId("guardian-eip712");
     expect(dl.textContent).toContain("10.00 USDC");
     expect(dl.textContent).toContain(D1_ROUTER);
@@ -101,13 +152,14 @@ describe("Crown Jewel B: GuardianVision EIP-712 witness fields + fail-closed ref
         intentHash: "0xabc123def456",
         payers: 2,
         mOfN: 2,
-        shareMinor: 1000,
+        shareMinor: 10_000_000,
+        decimals: 6,
         asset: USDC_480,
         windowEndSec: NOW_SEC + 72 * 3600,
       },
       {
         token: USDC_480,
-        amountMinor: 1000,
+        amountMinor: 10_000_000,
         expirationSec: NOW_SEC - 1,
         spender: D1_ROUTER,
       },
@@ -122,7 +174,11 @@ describe("Crown Jewel B: GuardianVision EIP-712 witness fields + fail-closed ref
 });
 
 describe("Crown Jewel A: server-only /api/notify via PingUnfundedSeat", () => {
-  it("dispatches POST /api/notify with bounded copy, valid idempotency_key & no client sendNotification", async () => {
+  it("dispatches POST /api/notify with bounded copy, engages cooldown, and surfaces share-sheet fallback if permissions false", async () => {
+    const { MiniKit } = await import("@worldcoin/minikit-js");
+    vi.mocked(MiniKit.getPermissions).mockResolvedValueOnce({
+      data: { status: "success", permissions: { notifications: false } },
+    } as never);
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ ok: true }), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
     render(
@@ -153,6 +209,12 @@ describe("Crown Jewel A: server-only /api/notify via PingUnfundedSeat", () => {
     expect(body.idempotency_key).toMatch(/^[A-Za-z0-9:._-]{8,128}$/);
     expect(body.localisations[0].title.length).toBeLessThanOrEqual(72);
     expect(body.localisations[0].message.length).toBeLessThanOrEqual(280);
+    await waitFor(() => {
+      const btn = screen.getByTestId("ping-seat") as HTMLButtonElement;
+      expect(btn.disabled).toBe(true);
+      expect(btn.textContent).toContain("10 min");
+      expect(screen.getByTestId("ping-share-fallback")).toBeTruthy();
+    });
   });
 
   it("enforces 10-minute cooldown lock on UI button", () => {
@@ -207,5 +269,97 @@ describe("D1 refundExpired() rescue via factory.callBill + router leg + ABI", ()
       .map((x) => x.name);
     expect(names).toContain("refundExpired");
     expect(names).toContain("expiresAt");
+  });
+});
+
+describe("V3Guru Post-Freeze Wiring: WLD 18-dec + Mounted Crown Jewels", () => {
+  const WLD_480 = "0x2cfc85d8e48f8eab294be644d9e25c3030863003";
+
+  it("formats 18-decimal WLD BigInt wei cleanly in deriveWitnessCard", () => {
+    const card = deriveWitnessCard(
+      {
+        billId: D1_BILL,
+        intentHash: "0xabc123def456",
+        payers: 2,
+        mOfN: 2,
+        shareMinor: BigInt("1500000000000000000"),
+        decimals: 18,
+        asset: WLD_480,
+        windowEndSec: NOW_SEC + 72 * 3600,
+      },
+      {
+        token: WLD_480,
+        amountMinor: BigInt("1500000000000000000"),
+        expirationSec: NOW_SEC + 300,
+        spender: D1_ROUTER,
+      },
+      NOW_SEC,
+      (addr) => (addr.toLowerCase() === WLD_480 ? "WLD" : undefined),
+    );
+    expect(card.block).toBeNull();
+    expect(card.what).toContain("1.50 WLD");
+    expect(card.eip712?.symbol).toBe("WLD");
+    expect(card.eip712?.amountCeiling).toBe("1.50");
+  });
+
+  it("CreateBillForm mounts LiveReceipt live when typing plain English in note", () => {
+    render(<CreateBillForm />);
+    expect(screen.queryByTestId("live-receipt")).toBeNull();
+    fireEvent.change(screen.getByTestId("create-note"), {
+      target: { value: "split lunch 4 ways, everyone paid 24 usd" },
+    });
+    expect(screen.getByTestId("live-receipt")).toBeTruthy();
+    expect(screen.getByTestId("live-receipt-what").textContent).toContain("24.00 USDC");
+  });
+
+  it("BillScreen mounts PingUnfundedSeat and intercepts fund clicks with GuardianVisionCard", async () => {
+    const liveNow = Math.floor(Date.now() / 1000);
+    const peer = "0x2222222222222222222222222222222222222222";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: unknown) => {
+        if (String(url).startsWith("/api/bill-status")) {
+          return new Response(
+            JSON.stringify({
+              exists: true,
+              state: "draft",
+              amount_units: "0",
+              settled_units: 0,
+              token: DEPLOY_STATE.usdc,
+              decimals: 6,
+              initiated: false,
+              executable: false,
+              refundable: false,
+              claimable: false,
+              active_seats: 2,
+              seat_wallets: ["0x1111111111111111111111111111111111111111", peer],
+              funded_wallets: ["0x1111111111111111111111111111111111111111"],
+              expires_at: liveNow + 72 * 3600,
+              max_hold: 72 * 3600,
+            }),
+            { status: 200, headers: { "content-type": "application/json" } },
+          );
+        }
+        return new Response(JSON.stringify({ events: [], grants: {} }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }),
+    );
+
+    render(<BillScreen billId={D1_BILL} />);
+    await waitFor(() => {
+      expect(screen.getByTestId("bill-unfunded-seats")).toBeTruthy();
+    });
+    expect(screen.getByTestId("ping-seat")).toBeTruthy();
+
+    fireEvent.change(screen.getByTestId("amount-fund"), { target: { value: "25" } });
+    fireEvent.click(screen.getByTestId("action-fund"));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("guardian-eip712")).toBeTruthy();
+    });
+    expect(screen.getByTestId("guardian-eip712").textContent).toContain("25.00");
+    expect(screen.getByText("Looks right — sign")).toBeTruthy();
   });
 });

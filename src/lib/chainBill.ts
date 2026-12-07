@@ -6,23 +6,36 @@
 import {
   createPublicClient,
   http,
+  fallback,
   decodeEventLog,
   type Address,
   type Abi,
 } from "viem";
 import { CHAIN } from "@/config/chainProfile";
+import { sanitizeRpcError } from "./rpcError";
 
 // #247 BUNDLE-CLEAN: the direct-read fallback was a hardcoded 4801 RPC literal
 // (and a "4801" comment) that shipped in env=480 chunks. CHAIN.rpcUrl IS the
 // env profile's RPC — single-source law, same value both lanes.
 export const CHAIN_RPC_URL =
   process.env.CHAIN_READ_RPC_URL ?? CHAIN.rpcUrl;
+const MAINNET_FALLBACK_RPCS = [
+  "https://worldchain.drpc.org",
+  "https://480.rpc.thirdweb.com",
+];
 const LOG_WINDOW = BigInt(process.env.CHAIN_READ_LOG_WINDOW ?? "40000");
 const CALL_TIMEOUT_MS = 6000;
 
 export function chainClient(): ReturnType<typeof createPublicClient> {
+  const candidates = CHAIN.isMainnet
+    ? [CHAIN_RPC_URL, ...MAINNET_FALLBACK_RPCS]
+    : [CHAIN_RPC_URL];
+  const urls = Array.from(new Set(candidates.filter(Boolean)));
+  const transports = urls.map((u) =>
+    http(u, { timeout: CALL_TIMEOUT_MS, retryCount: 1, retryDelay: 200 }),
+  );
   return createPublicClient({
-    transport: http(CHAIN_RPC_URL, { timeout: CALL_TIMEOUT_MS, retryCount: 0 }),
+    transport: transports.length > 1 ? fallback(transports, { rank: false }) : transports[0],
   });
 }
 
@@ -53,6 +66,13 @@ export const billAbi = [
     name: "activeSeatCount",
     stateMutability: "view",
     inputs: [],
+    outputs: [{ type: "uint256" }],
+  },
+  {
+    type: "function",
+    name: "pulled",
+    stateMutability: "view",
+    inputs: [{ name: "payer", type: "address" }],
     outputs: [{ type: "uint256" }],
   },
   {
@@ -265,6 +285,7 @@ export type ChainBill = {
     wallet: Address;
     joined_at: number;
     active: boolean;
+    funded?: boolean | null;
   }[];
   settlements: {
     id: number;
@@ -272,6 +293,7 @@ export type ChainBill = {
     payouts: string[];
     settled_at: number;
     initiated_at: number;
+    fully_confirmed_at?: number;
     expected_mask: string;
     confirmed_mask: string;
     // null = variant without on-chain claim tracking (fast-twin): UNKNOWABLE,
@@ -334,175 +356,203 @@ export function synthesizeFeed(
 }
 
 /**
- * Decode one bill entirely from chain state. Throws on unreachable RPC.
+ * Decode one bill entirely from chain state. Throws sanitized error on unreachable RPC.
  * `settlements`/`seats` arrays have no length getter, so probe-until-revert
  * with hard caps (contract MAX_SEATS=256; settlements realistically <10).
  */
 export async function readChainBill(bill: Address): Promise<ChainBill> {
-  const client = chainClient();
-  const addr = bill;
-  const [owner, token, escrowBalance, activeSeatCount, asOf] =
-    await Promise.all([
-      client.readContract({
-        address: addr,
-        abi: billAbi,
-        functionName: "owner",
-      }) as Promise<Address>,
-      client
-        .readContract({ address: addr, abi: billAbi, functionName: "token" })
-        .catch(() => null) as Promise<Address | null>,
-      client.readContract({
-        address: addr,
-        abi: billAbi,
-        functionName: "escrowBalance",
-      }) as Promise<bigint>,
-      client.readContract({
-        address: addr,
-        abi: billAbi,
-        functionName: "activeSeatCount",
-      }) as Promise<bigint>,
-      client.getBlockNumber(),
-    ]);
-
-  const seats: ChainBill["seats"] = [];
-  for (let i = 0; i < 64; i++) {
-    try {
-      const s = (await client.readContract({
-        address: addr,
-        abi: billAbi,
-        functionName: "seats",
-        args: [BigInt(i)],
-      })) as readonly [Address, bigint, boolean];
-      seats.push({
-        seat_id: i,
-        wallet: s[0],
-        joined_at: Number(s[1]),
-        active: s[2],
-      });
-    } catch {
-      break;
-    }
-  }
-
-  const settlements: ChainBill["settlements"] = [];
-  type St8 = readonly [bigint, bigint, bigint, bigint, bigint, bigint, bigint, boolean];
-  type St7 = readonly [bigint, bigint, bigint, bigint, bigint, bigint, boolean];
-  for (let i = 0; i < 16; i++) {
-    // V2 layout first; on decode failure try the fast-twin 7-field layout;
-    // only a revert in BOTH means the index is out of range.
-    let st8: St8 | null = null;
-    let st7: St7 | null = null;
-    try {
-      st8 = (await client.readContract({
-        address: addr,
-        abi: billAbi,
-        functionName: "settlements",
-        args: [BigInt(i)],
-      })) as unknown as St8;
-    } catch {
-      try {
-        st7 = (await client.readContract({
+  try {
+    const client = chainClient();
+    const addr = bill;
+    const [owner, token, escrowBalance, activeSeatCount, asOf] =
+      await Promise.all([
+        client.readContract({
           address: addr,
-          abi: settlements7Abi,
+          abi: billAbi,
+          functionName: "owner",
+        }) as Promise<Address>,
+        client
+          .readContract({ address: addr, abi: billAbi, functionName: "token" })
+          .catch(() => null) as Promise<Address | null>,
+        client.readContract({
+          address: addr,
+          abi: billAbi,
+          functionName: "escrowBalance",
+        }) as Promise<bigint>,
+        client.readContract({
+          address: addr,
+          abi: billAbi,
+          functionName: "activeSeatCount",
+        }) as Promise<bigint>,
+        client.getBlockNumber(),
+      ]);
+
+    const seats: ChainBill["seats"] = [];
+    for (let i = 0; i < 64; i++) {
+      try {
+        const s = (await client.readContract({
+          address: addr,
+          abi: billAbi,
+          functionName: "seats",
+          args: [BigInt(i)],
+        })) as readonly [Address, bigint, boolean];
+        seats.push({
+          seat_id: i,
+          wallet: s[0],
+          joined_at: Number(s[1]),
+          active: s[2],
+        });
+      } catch {
+        break;
+      }
+    }
+
+    if (seats.length > 0) {
+      await Promise.all(
+        seats.map(async (seat) => {
+          if (!seat.active) {
+            seat.funded = false;
+            return;
+          }
+          try {
+            const p = (await client.readContract({
+              address: addr,
+              abi: billAbi,
+              functionName: "pulled",
+              args: [seat.wallet],
+            })) as bigint;
+            seat.funded = p > BigInt(0);
+          } catch {
+            seat.funded = null;
+          }
+        }),
+      );
+    }
+
+    const settlements: ChainBill["settlements"] = [];
+    type St8 = readonly [bigint, bigint, bigint, bigint, bigint, bigint, bigint, boolean];
+    type St7 = readonly [bigint, bigint, bigint, bigint, bigint, bigint, boolean];
+    for (let i = 0; i < 16; i++) {
+      // V2 layout first; on decode failure try the fast-twin 7-field layout;
+      // only a revert in BOTH means the index is out of range.
+      let st8: St8 | null = null;
+      let st7: St7 | null = null;
+      try {
+        st8 = (await client.readContract({
+          address: addr,
+          abi: billAbi,
           functionName: "settlements",
           args: [BigInt(i)],
-        })) as unknown as St7;
+        })) as unknown as St8;
       } catch {
-        break; // neither variant answers: end of array
+        try {
+          st7 = (await client.readContract({
+            address: addr,
+            abi: settlements7Abi,
+            functionName: "settlements",
+            args: [BigInt(i)],
+          })) as unknown as St7;
+        } catch {
+          break; // neither variant answers: end of array
+        }
       }
-    }
-    // payouts accessor is OPTIONAL per variant: a failed read keeps the row.
-    let payouts: readonly bigint[] = [];
-    try {
-      payouts = (await client.readContract({
-        address: addr,
-        abi: billAbi,
-        functionName: "settlementPayouts",
-        args: [BigInt(i)],
-      })) as readonly bigint[];
-    } catch {
-      /* variant without the accessor - state row stays honest */
-    }
-    if (st7) {
-      settlements.push({
-        id: i,
-        total_amount: st7[0].toString(),
-        payouts: payouts.map((p) => p.toString()),
-        settled_at: Number(st7[1]),
-        initiated_at: Number(st7[2]),
-        expected_mask: st7[3].toString(),
-        confirmed_mask: st7[4].toString(),
-        claimed_mask: null, // no on-chain claim proof in this variant
-        refunded: st7[6],
-      });
-    } else if (st8) {
-      settlements.push({
-        id: i,
-        total_amount: st8[0].toString(),
-        payouts: payouts.map((p) => p.toString()),
-        settled_at: Number(st8[1]),
-        initiated_at: Number(st8[2]),
-        expected_mask: st8[3].toString(),
-        confirmed_mask: st8[4].toString(),
-        claimed_mask: st8[5].toString(),
-        refunded: st8[7],
-      });
-    }
-  }
-
-  // Preferred: real event rows via eth_getLogs over a bounded window.
-  let events: ChainFeedEvent[] = [];
-  try {
-    const from = asOf > LOG_WINDOW ? asOf - LOG_WINDOW : BigInt(0);
-    const logs = await client.getLogs({
-      address: addr,
-      fromBlock: from,
-      toBlock: asOf,
-    });
-    for (const log of logs) {
+      // payouts accessor is OPTIONAL per variant: a failed read keeps the row.
+      let payouts: readonly bigint[] = [];
       try {
-        const parsed = decodeEventLog({
+        payouts = (await client.readContract({
+          address: addr,
           abi: billAbi,
-          data: log.data,
-          topics: log.topics,
-        });
-        const a = parsed.args as Record<string, unknown>;
-        events.push({
-          event: parsed.eventName,
-          block: Number(log.blockNumber),
-          seat_id: a.seatId != null ? Number(a.seatId) : null,
-          amount: a.amount != null ? String(a.amount) : null,
-          tx_hash: log.transactionHash,
-        });
+          functionName: "settlementPayouts",
+          args: [BigInt(i)],
+        })) as readonly bigint[];
       } catch {
-        /* foreign/non-ABI event - skip, never guess */
+        /* variant without the accessor - state row stays honest */
+      }
+      if (st7) {
+        settlements.push({
+          id: i,
+          total_amount: st7[0].toString(),
+          payouts: payouts.map((p) => p.toString()),
+          settled_at: Number(st7[1]),
+          initiated_at: Number(st7[2]),
+          fully_confirmed_at: Number(st7[5]),
+          expected_mask: st7[3].toString(),
+          confirmed_mask: st7[4].toString(),
+          claimed_mask: null, // no on-chain claim proof in this variant
+          refunded: st7[6],
+        });
+      } else if (st8) {
+        settlements.push({
+          id: i,
+          total_amount: st8[0].toString(),
+          payouts: payouts.map((p) => p.toString()),
+          settled_at: Number(st8[1]),
+          initiated_at: Number(st8[2]),
+          fully_confirmed_at: Number(st8[6]),
+          expected_mask: st8[3].toString(),
+          confirmed_mask: st8[4].toString(),
+          claimed_mask: st8[5].toString(),
+          refunded: st8[7],
+        });
       }
     }
-  } catch {
-    /* getLogs unavailable on this provider - fall through to state synthesis */
-  }
 
-  // Synthesized-from-state rows: honest "as of" block, same names the
-  // billLifecycle derivation expects. Only what the storage PROVES.
-  // FIX (Flux audit item 1, CTA defect): a fully-settled bill has drained
-  // escrow to 0, but settlements existing PROVES funding necessarily
-  // happened - synthesize EscrowFunded from existence, not from balance.
-  if (events.length === 0) {
-    events = synthesizeFeed(escrowBalance, settlements, Number(asOf));
-  }
+    // Preferred: real event rows via eth_getLogs over a bounded window.
+    let events: ChainFeedEvent[] = [];
+    try {
+      const from = asOf > LOG_WINDOW ? asOf - LOG_WINDOW : BigInt(0);
+      const logs = await client.getLogs({
+        address: addr,
+        fromBlock: from,
+        toBlock: asOf,
+      });
+      for (const log of logs) {
+        try {
+          const parsed = decodeEventLog({
+            abi: billAbi,
+            data: log.data,
+            topics: log.topics,
+          });
+          const a = parsed.args as Record<string, unknown>;
+          events.push({
+            event: parsed.eventName,
+            block: Number(log.blockNumber),
+            seat_id: a.seatId != null ? Number(a.seatId) : null,
+            amount: a.amount != null ? String(a.amount) : null,
+            tx_hash: log.transactionHash,
+          });
+        } catch {
+          /* foreign/non-ABI event - skip, never guess */
+        }
+      }
+    } catch {
+      /* getLogs unavailable on this provider - fall through to state synthesis */
+    }
 
-  return {
-    core: {
-      owner,
-      token,
-      escrow_balance: escrowBalance.toString(),
-      active_seats: Number(activeSeatCount),
-      seat_count: seats.length,
-    },
-    seats,
-    settlements,
-    events,
-    source: "chain",
-    as_of_block: Number(asOf),
-  };
+    // Synthesized-from-state rows: honest "as of" block, same names the
+    // billLifecycle derivation expects. Only what the storage PROVES.
+    // FIX (Flux audit item 1, CTA defect): a fully-settled bill has drained
+    // escrow to 0, but settlements existing PROVES funding necessarily
+    // happened - synthesize EscrowFunded from existence, not from balance.
+    if (events.length === 0) {
+      events = synthesizeFeed(escrowBalance, settlements, Number(asOf));
+    }
+
+    return {
+      core: {
+        owner,
+        token,
+        escrow_balance: escrowBalance.toString(),
+        active_seats: Number(activeSeatCount),
+        seat_count: seats.length,
+      },
+      seats,
+      settlements,
+      events,
+      source: "chain",
+      as_of_block: Number(asOf),
+    };
+  } catch (err) {
+    throw new Error(sanitizeRpcError(err));
+  }
 }

@@ -17,8 +17,9 @@ describe("compliance pages", () => {
   it("privacy: mailto present, storage categories named", () => {
     render(<Privacy />);
     const a = document.querySelector('a[href^="mailto:"]');
-    expect(a?.getAttribute("href")).toContain("tandabill-support@agentmail.to");
+    expect(a?.getAttribute("href")).toContain("support@fluxnimbusai.com");
     const txt = document.body.textContent ?? "";
+    expect(txt.toLowerCase()).not.toContain("agentmail.to");
     for (const s of ["wallet address", "notification", "world id"]) {
       expect(txt.toLowerCase()).toContain(s);
     }

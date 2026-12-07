@@ -53,9 +53,9 @@ export default function Privacy() {
           {" "}
           <a
             className="text-sky-500 underline"
-            href="mailto:tandabill-support@agentmail.to"
+            href="mailto:support@fluxnimbusai.com"
           >
-            tandabill-support@agentmail.to
+            support@fluxnimbusai.com
           </a>{" "}
           with your address and we will confirm removal.
         </p>

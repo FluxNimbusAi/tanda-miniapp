@@ -45,7 +45,7 @@ export const CONFIG = {
   social: {
     x: "https://x.com/TandaBill",
     telegram: "https://t.me/TandaBill",
-    email: "TandaBill@agentmail.to",
+    email: "support@fluxnimbusai.com",
   },
   faqUrl: "https://fluxnimbusai.com/tandabill/faq",
   // Track C item 2 follow-up (Flux decision rule): once /tandabill/rewards

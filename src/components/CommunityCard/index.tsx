@@ -69,6 +69,7 @@ export const CommunityCard = () => {
         </a>
         <a
           href={`mailto:${CONFIG.social.email}`}
+          title={CONFIG.social.email}
           data-testid="community-email"
           className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-sky-500/40 bg-sky-500/10 px-3.5 font-medium text-sky-300 active:bg-sky-500/20"
         >
