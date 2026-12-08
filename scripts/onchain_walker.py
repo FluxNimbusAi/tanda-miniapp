@@ -29,14 +29,18 @@ assert WALK_CHAIN in _RPC_LANE, f"unsupported TANDA_CHAIN_ID={WALK_CHAIN}"
 RPC = os.environ.get("TANDA_RPC", _RPC_LANE[WALK_CHAIN])
 SNAP = os.environ.get("TANDA_SNAPSHOT", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "snapshots", "bill_snapshot.json"))
 CHAIN_ID, HEAD_FLOOR, CAP, MAX_LOOK = WALK_CHAIN, _FLOOR_LANE[WALK_CHAIN], 100, 20_000
-T_BILL, T_SEAT, T_CLAIM, T_SETTLE, T_REFUND = (
+T_BILL, T_SEAT, T_CLAIM, T_SETTLE, T_REFUND, T_PULL_REFUND, T_EXPIRED_RESCUE = (
     "0x24dc5ada2b726791fa145e2059c857f0f3aa97c5e7664e54cb7b9e3400e49bb4",
     "0x4e34be871d3ffa1fdc889b38ccb79e29da6f3b573837f27b3c4910b87fc7f2c0",
     "0x3c62290af710b13d2a5be8d22033b19a3207a05f49798c28b402d4bd484c0dea",
     "0x6e15c64adb1391003365f3c4b622f5e671638baa46af47c046068a9154f37858",
-    "0xf0ac96da4056bba49f666d0f71d3af8a1a294cabef05ab4ab32c17a82f0b3da7")
+    "0xf0ac96da4056bba49f666d0f71d3af8a1a294cabef05ab4ab32c17a82f0b3da7",
+    # refundExpired() markers (D1 autopsy tx 0xa5f918d2, keccak from TandaBillV2.sol L488/L506):
+    "0x73e296cf356de56cbdfa194ba4139a6e15a2b67fa4874266b45221c51e341493",
+    "0x621cdceccffee978fe44dfcc547d1c06ea911d6eee5281e57d64e3edf40f263b")
 NAMES = {T_BILL: "BillInitialized", T_SEAT: "SeatAdded", T_CLAIM: "SeatPayoutClaimed",
-         T_SETTLE: "SettlementExecuted", T_REFUND: "SettlementRefunded"}
+         T_SETTLE: "SettlementExecuted", T_REFUND: "SettlementRefunded",
+         T_PULL_REFUND: "PulledRefunded", T_EXPIRED_RESCUE: "ExpiredRescueCompleted"}
 
 def rpc(m, p):
     body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": m, "params": p}).encode()
@@ -124,7 +128,7 @@ def main():
     # logs. A seeded bill is skipped ONLY when it is terminal (refunded, or settled
     # with every payout claimed and escrow drained) AND emitted nothing in the window.
     window_ev = {}
-    for lg in logs_chunks(lo_hist, hi, {"topics": [[T_SEAT, T_CLAIM, T_SETTLE, T_REFUND]]}):
+    for lg in logs_chunks(lo_hist, hi, {"topics": [[T_SEAT, T_CLAIM, T_SETTLE, T_REFUND, T_PULL_REFUND, T_EXPIRED_RESCUE]]}):
         window_ev.setdefault(lg["address"].lower(), []).append(lg)
 
     def escrow_drained(b):
@@ -178,9 +182,23 @@ def main():
                     if l["who"].lower() == who and l.get("amount_units") is None and words(lg.get("data", "0x")):
                         l["amount_units"] = words(lg["data"])[0]
                 claim_logs.append(lg)
-            elif t0 == T_REFUND:
-                sid = int(lg["topics"][1], 16)
-                row = settlements.get((ba, sid)) or next((v for k, v in settlements.items() if k[0] == ba), None)
+            elif t0 in (T_REFUND, T_PULL_REFUND, T_EXPIRED_RESCUE):
+                if t0 == T_REFUND:
+                    sid = int(lg["topics"][1], 16)
+                    row = settlements.get((ba, sid)) or next((v for k, v in settlements.items() if k[0] == ba), None)
+                else:
+                    # refundExpired() markers: topics[1] = payee address (NOT a
+                    # settlement id); data = amount, one word; no settlement
+                    # exists -> fold every row for the bill, or synthesize sid 0.
+                    row = next((v for k, v in settlements.items() if k[0] == ba), None)
+                    if row is None:
+                        ws = words(lg.get("data", "0x"))
+                        row = {"bill_id": b["bill_address"], "settlement_id": 0, "user_op_hash": None,
+                               "tx_hash": lg["transactionHash"], "block": int(lg["blockNumber"], 16),
+                               "total_amount": ws[0] if ws else 0, "claimed_amount": None, "claimed_count": None,
+                               "settled_at": None, "initiated_block": None, "confirmed_at": None,
+                               "fully_confirmed_at": None, "refunded": False}
+                        settlements[(ba, 0)] = row
                 if row is not None:
                     row["refunded"] = True
                 b["status"] = "refunded"
