@@ -56,6 +56,11 @@ export const SettlementTimeline = ({ bill }: { bill: string }) => {
   const steps = lifecycleSteps(events, seatTotal);
   const act = nextAction(events, seatTotal);
   const doneCount = steps.filter((s) => s.done).length;
+  // #316 receipt-truth: a self-rescued bill is CLOSED, not "1/4 stuck". Derive the
+  // terminal state from the same refund feed event nextAction() uses (W8: no guessing).
+  const refunded = events.some(
+    (e) => e.event === "ExpiredRescueCompleted" || e.event === "SettlementRefunded",
+  );
 
   return (
     <section
@@ -69,9 +74,20 @@ export const SettlementTimeline = ({ bill }: { bill: string }) => {
           data-testid="timeline-progress"
           className="text-xs font-mono tabular-nums opacity-70"
         >
-          {doneCount}/{steps.length}
+          {refunded ? "Closed ✓" : `${doneCount}/${steps.length}`}
         </p>
       </div>
+      {refunded ? (
+        <div
+          data-testid="timeline-closed"
+          className="mt-2 rounded-xl bg-[#232834] px-3 py-2.5 text-sm"
+        >
+          <span className="font-semibold text-emerald-300">
+            Closed via 72h self-rescue ✓
+          </span>
+          <span className="opacity-85"> — every funded share returned in full.</span>
+        </div>
+      ) : (
       <ol className="mt-2 grid">
         {steps.map((s) => (
           <li
@@ -97,6 +113,7 @@ export const SettlementTimeline = ({ bill }: { bill: string }) => {
           </li>
         ))}
       </ol>
+      )}
       <div
         data-testid="timeline-cta-note"
         className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-[#232834] px-3 py-2.5"
