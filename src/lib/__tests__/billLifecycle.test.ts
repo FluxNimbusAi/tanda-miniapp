@@ -54,4 +54,10 @@ describe("billLifecycle (ui-t1 P1/P2 derivation)", () => {
     const ev = [E("SomeNewThing")];
     expect(lifecycleSteps(ev).every((s) => !s.done)).toBe(true);
   });
+  it("expired self-rescue closes lifecycle without prompting Fund escrow", () => {
+    const ev = [E("EscrowFunded", {}, 38666600), E("ExpiredRescueCompleted", {}, 38666680)];
+    const a = nextAction(ev);
+    expect(a.cta).toBe("");
+    expect(a.note).toMatch(/self-rescue/i);
+  });
 });

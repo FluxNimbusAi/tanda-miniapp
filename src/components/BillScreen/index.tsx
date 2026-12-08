@@ -337,13 +337,15 @@ export function BillScreen({ billId }: { billId: string }) {
       ? "This address has no bill on the watched network."
       : STAGES[3].done
         ? "Settled. Every seat was paid from escrow. No further action."
-        : status.refunded || status.settled
-          ? "Closed. Nothing more can be signed on this receipt."
-          : STAGES[2].done
-          ? "What happens next: once the last seat confirms, funds release automatically — nobody can ghost a payout."
-          : STAGES[1].done
-            ? "What happens next: start the settlement to freeze the split and open confirmations."
-            : "What happens next: the payer funds escrow — money sits with the contract, not a person.";
+        : status.refunded
+          ? "Closed via 72h self-rescue. Every funder received 100% back with zero TandaHBS penalty."
+          : status.settled
+            ? "Closed. Nothing more can be signed on this receipt."
+            : STAGES[2].done
+              ? "What happens next: once the last seat confirms, funds release automatically — nobody can ghost a payout."
+              : STAGES[1].done
+                ? "What happens next: start the settlement to freeze the split and open confirmations."
+                : "What happens next: the payer funds escrow — money sits with the contract, not a person.";
   // P2A-DEVICE-1 (owner phone catch 12-15): once a bill is SETTLED or EXPIRED
   // (refund door open past MAX_HOLD, or refunded), inviting more seats into
   // this receipt is dead affordance — the whole 'Invite your bill' block hides
@@ -391,7 +393,8 @@ export function BillScreen({ billId }: { billId: string }) {
           <p className="break-all pt-1 font-mono text-[0.65rem] text-neutral-400" data-testid="bill-address-full">{billId}</p>
         </details>
         <p data-testid="bill-state" className="mt-1 text-sm font-semibold text-neutral-100">
-          {status ? (STAGES[3].done ? 'Paid out ✓' : STAGES[2].done ? "Confirmed. Releasing on the last payout"
+          {status ? (status.refunded ? 'Refunded via 72h self-rescue ✓'
+            : STAGES[3].done ? 'Paid out ✓' : STAGES[2].done ? "Confirmed. Releasing on the last payout"
             : STAGES[1].done ? "Funded. Escrow holds the money" : "Created. Waiting on funding")
             : 'Reading the chain…'}
         </p>
@@ -410,7 +413,9 @@ export function BillScreen({ billId }: { billId: string }) {
               ? `${fixedAmount(status.amount_units, dec, 2, "0.00")} ${sym} escrowed`
               : Number(status.settled_units ?? 0) > 0
                 ? `${fixedAmount(status.settled_units, dec, 2, "0.00")} ${sym} settled, paid out in full`
-                : `0.00 ${sym} escrowed`}
+                : status.refunded
+                  ? "Returned in full via 72h self-rescue"
+                  : `0.00 ${sym} escrowed`}
           </p>
         )}
         <p data-testid="bill-source-badge" className="mt-2 inline-flex items-center gap-1 rounded-full border border-neutral-700 bg-neutral-950 px-2.5 py-1 text-[0.65rem] text-neutral-400">
@@ -554,6 +559,43 @@ export function BillScreen({ billId }: { billId: string }) {
           <p data-testid="split-again-privacy" className="text-xs text-neutral-500">
             Only people in this circle can see your splits.
           </p>
+        </section>
+      )}
+
+      {(STAGES[3].done || status?.refunded || status?.settled) && !dead && status && isAddress(billId) && (
+        <section
+          data-testid="closed-receipt-proof"
+          aria-label="Living receipt proof"
+          className="flex flex-col gap-2 rounded-2xl border border-neutral-800 bg-neutral-900/70 p-4"
+        >
+          <p className="text-xs font-bold uppercase tracking-wider text-sky-400">
+            Living receipt &amp; public proof
+          </p>
+          <p className="text-xs leading-relaxed text-neutral-300">
+            {status.refunded
+              ? "Returned to funders via permissionless 72h refundExpired(). Zero TandaHBS penalty."
+              : "Settled on-chain per seat via claimSettlement(). Zero custody."}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <a
+              href={`${CHAIN.explorerBase}/address/${getAddress(billId)}`}
+              target="_blank"
+              rel="noreferrer"
+              data-testid="closed-receipt-explorer"
+              className="inline-flex min-h-[44px] items-center rounded-xl border border-sky-500/40 px-3 text-xs font-semibold text-sky-300"
+            >
+              Verify on Worldscan ↗
+            </a>
+            <a
+              href={`/api/og?bill=${encodeURIComponent(getAddress(billId))}`}
+              target="_blank"
+              rel="noreferrer"
+              data-testid="closed-receipt-og"
+              className="inline-flex min-h-[44px] items-center rounded-xl border border-neutral-700 px-3 text-xs font-semibold text-neutral-200"
+            >
+              Living Receipt PNG ↗
+            </a>
+          </div>
         </section>
       )}
 

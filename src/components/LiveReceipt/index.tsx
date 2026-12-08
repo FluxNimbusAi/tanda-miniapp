@@ -6,11 +6,21 @@ import type { IntentDraft } from "@/lib/intentParser.types";
 export function LiveReceipt({
   draft,
   onResolveAmbiguity,
+  onApplyDraft,
 }: {
   draft: IntentDraft | null;
   onResolveAmbiguity?: (chip: string) => void;
+  onApplyDraft?: (opts: { amountStr: string; tokenSym: "USDC" }) => void;
 }) {
   if (!draft || !draft.raw.trim()) return null;
+
+  const canApplyUsdc =
+    !!onApplyDraft &&
+    draft.perShareMinor !== null &&
+    draft.perShareMinor > 0 &&
+    (!draft.assetHint || draft.assetHint === "USDC");
+  const applyAmountStr =
+    draft.perShareMinor !== null ? (draft.perShareMinor / 100).toFixed(2) : null;
 
   return (
     <section
@@ -34,6 +44,18 @@ export function LiveReceipt({
         <li data-testid="live-receipt-window">• {draft.saidWindow}</li>
         <li data-testid="live-receipt-scope">• {draft.saidScope}</li>
       </ul>
+      {canApplyUsdc && applyAmountStr && (
+        <div className="mt-1">
+          <button
+            type="button"
+            data-testid="live-receipt-apply"
+            onClick={() => onApplyDraft({ amountStr: applyAmountStr, tokenSym: "USDC" })}
+            className="min-h-[44px] rounded-full border border-[#56CCF2]/60 bg-[#56CCF2]/15 px-3.5 py-1.5 text-xs font-semibold text-[#56CCF2]"
+          >
+            Use {applyAmountStr} USDC in bill
+          </button>
+        </div>
+      )}
       {draft.ambiguities.length > 0 && (
         <div className="mt-1 flex flex-wrap gap-1.5" data-testid="live-receipt-ambiguities">
           {draft.ambiguities.map((chip) => (

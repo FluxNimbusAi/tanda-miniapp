@@ -16,6 +16,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
       title: 'TandaBill — split the bill',
       description: 'Split the bill with friends — pay with World App.',
       url: `https://app.tandabill.world/bills/${id}`,
+      images: [`/api/og?bill=${encodeURIComponent(id)}`],
     },
     twitter: {
       card: 'summary_large_image',

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   GUEST_BISTANDER_CEILING_USDC,
   HBS_BANDS,
@@ -70,6 +70,30 @@ export function HbsTrustCard({
 
   const [selectedClass, setSelectedClass] = useState<UiClassChoice>(defaultChoice);
   const [hbaRevoked, setHbaRevoked] = useState(false);
+  const [livePreviewTotal, setLivePreviewTotal] = useState<number | null>(null);
+  const [userPickedClass, setUserPickedClass] = useState(false);
+
+  useEffect(() => {
+    if (variant !== "create" || typeof window === "undefined") return;
+    const onPreview = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ verified?: boolean; billTotalUsdc?: number | null }>).detail;
+      if (!detail) return;
+      if (billTotalUsdc === null) {
+        setLivePreviewTotal(
+          typeof detail.billTotalUsdc === "number" && Number.isFinite(detail.billTotalUsdc)
+            ? detail.billTotalUsdc
+            : null,
+        );
+      }
+      if (!userPickedClass && !initialClass && !verified && detail.verified) {
+        setSelectedClass("verified_human");
+      }
+    };
+    window.addEventListener("tanda:hbs-create-preview", onPreview);
+    return () => window.removeEventListener("tanda:hbs-create-preview", onPreview);
+  }, [variant, billTotalUsdc, userPickedClass, initialClass, verified]);
+
+  const effectiveBillTotal = billTotalUsdc !== null ? billTotalUsdc : livePreviewTotal;
 
   const profile = useMemo(() => {
     const base = DEFAULT_HISTORY_BY_CLASS[selectedClass];
@@ -95,11 +119,11 @@ export function HbsTrustCard({
   }, [selectedClass, hbaRevoked, history]);
 
   const comfort = useMemo(() => {
-    if (billTotalUsdc === null || !Number.isFinite(billTotalUsdc) || billTotalUsdc <= 0) {
+    if (effectiveBillTotal === null || !Number.isFinite(effectiveBillTotal) || effectiveBillTotal <= 0) {
       return null;
     }
-    return assessBillComfort(profile, billTotalUsdc);
-  }, [profile, billTotalUsdc]);
+    return assessBillComfort(profile, effectiveBillTotal);
+  }, [profile, effectiveBillTotal]);
 
   const rootTestId =
     variant === "create" ? "hbs-trust-card-create" : "hbs-trust-card-profile";
@@ -131,7 +155,10 @@ export function HbsTrustCard({
           type="button"
           data-testid="hbs-class-verified"
           aria-pressed={selectedClass === "verified_human"}
-          onClick={() => setSelectedClass("verified_human")}
+          onClick={() => {
+            setUserPickedClass(true);
+            setSelectedClass("verified_human");
+          }}
           className={`min-h-[44px] rounded-full border px-3 text-xs font-medium transition-colors ${
             selectedClass === "verified_human"
               ? "border-[#1E6FD9] bg-[#1E6FD9]/20 text-sky-200"
@@ -144,7 +171,10 @@ export function HbsTrustCard({
           type="button"
           data-testid="hbs-class-guest"
           aria-pressed={selectedClass === "guest_bistander"}
-          onClick={() => setSelectedClass("guest_bistander")}
+          onClick={() => {
+            setUserPickedClass(true);
+            setSelectedClass("guest_bistander");
+          }}
           className={`min-h-[44px] rounded-full border px-3 text-xs font-medium transition-colors ${
             selectedClass === "guest_bistander"
               ? "border-[#1E6FD9] bg-[#1E6FD9]/20 text-sky-200"
@@ -158,6 +188,7 @@ export function HbsTrustCard({
           data-testid="hbs-class-hba"
           aria-pressed={selectedClass === "hba_sponsored"}
           onClick={() => {
+            setUserPickedClass(true);
             setHbaRevoked(false);
             setSelectedClass("hba_sponsored");
           }}

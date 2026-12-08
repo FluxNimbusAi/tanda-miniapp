@@ -17,20 +17,62 @@ import { NextRequest, NextResponse } from "next/server";
 import { readChainBill } from "@/lib/chainBill";
 import { CHAIN } from "@/config/chainProfile";
 import { planeEnvelope, planeDegraded } from "@/lib/plane";
+import { loadSnapshot } from "@/lib/snapshot";
 import type { Address } from "viem";
+
+async function loadSnapshotBounded(timeoutMs = 1200) {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  try {
+    return await Promise.race([
+      loadSnapshot(),
+      new Promise<null>((resolve) => {
+        timer = setTimeout(() => resolve(null), timeoutMs);
+      }),
+    ]);
+  } catch {
+    return null;
+  } finally {
+    if (timer !== null) clearTimeout(timer);
+  }
+}
 
 async function chainBody(bill: string, page: number, why: string) {
   try {
     const c = await readChainBill(bill as Address);
+    let events = c.events;
+    if (
+      events.length === 0 &&
+      c.settlements.length === 0 &&
+      BigInt(c.core.escrow_balance || "0") === BigInt(0)
+    ) {
+      const snap = await loadSnapshotBounded();
+      const snapBill = snap?.bills?.find(
+        (b) => b.bill_address.toLowerCase() === bill.toLowerCase(),
+      );
+      if (snap && snapBill?.status === "refunded") {
+        events = [
+          {
+            event: "EscrowFunded",
+            block: snap.as_of_block,
+            synthetic: true,
+          },
+          {
+            event: "ExpiredRescueCompleted",
+            block: snap.as_of_block,
+            synthetic: true,
+          },
+        ];
+      }
+    }
     return NextResponse.json(
       {
         bill,
         page,
         page_size: 20,
         total_settlements: c.settlements.length,
-        total_events: c.events.length,
+        total_events: events.length,
         settlements: c.settlements,
-        events: c.events,
+        events,
         seats: c.seats,
         core: c.core,
         indexed: false,
