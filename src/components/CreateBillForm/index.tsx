@@ -282,7 +282,8 @@ export function CreateBillForm() {
       ? "We could not reach your wallet. Open TandaBill inside the World App, or connect a wallet, then tap again. Your invite link still works."
       : null);
   const amountOk = amountPattern(tDec).test(amount) && Number(amount) > 0;
-  const rosterOk = circle.length > 0 || (!!resolved?.address && !isSelfPayee);
+  const rosterOk = circle.length > 0 || !!resolved?.address;
+  const hasValidCounterparty = circle.length > 0 || (!!resolved?.address && !isSelfPayee);
   const ready = rosterOk && seatAddrs.length > 0 && amountOk && !inflight;
 
   const intentDraft = useMemo(() => {
@@ -293,7 +294,7 @@ export function CreateBillForm() {
       if (amountOk && (chip === 'amount not stated' || chip.startsWith('currency not named'))) {
         return false;
       }
-      if (rosterOk && chip.startsWith('who is splitting')) {
+      if (hasValidCounterparty && chip.startsWith('who is splitting')) {
         return false;
       }
       return true;
@@ -314,7 +315,7 @@ export function CreateBillForm() {
       ambiguities: filteredAmbiguities,
       confidence: nextConfidence,
     };
-  }, [note, tokenInfo.label, resolvedChips, amountOk, amount, rosterOk, seatsView]);
+  }, [note, tokenInfo.label, resolvedChips, amountOk, amount, hasValidCounterparty, seatsView]);
 
   // VIRAL SPRINT-1 (owner ruling 2026-12-01): live Split Evenly calculator —
   // Total ÷ People = Per-seat USDC. Pure display math on the raw string input,

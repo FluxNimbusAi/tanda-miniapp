@@ -91,6 +91,63 @@ describe("Smelling-Salts 390x844 live UX truth alignment", () => {
     );
     expect(screen.queryByTestId("refund-1tap")).toBeNull();
     expect(screen.queryByTestId("hold-countdown")).toBeNull();
+    expect(screen.getByTestId("bill-roster")).not.toHaveTextContent("Pending");
+    expect(screen.getByTestId("bill-roster")).toHaveTextContent("Closed");
+  });
+
+  it("BillScreen D1 refunded receipt never shows Pending seats in Circle Roster (#312)", async () => {
+    const D1_BILL = "0xfc584eb1e11f32bd9794ff5cac67486d6e33e7fe";
+    const liveNow = Math.floor(Date.now() / 1000);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: unknown) => {
+        if (String(url).startsWith("/api/bill-status")) {
+          return new Response(
+            JSON.stringify({
+              exists: true,
+              state: "refunded",
+              amount_units: "0",
+              committed_units: "0",
+              settled_units: 0,
+              token: USDC_480,
+              decimals: 6,
+              initiated: false,
+              initiated_at: null,
+              max_hold: 72 * 3600,
+              expires_at: liveNow - 100,
+              settled: false,
+              refunded: true,
+              executable: false,
+              refundable: false,
+              claimable: false,
+              expected_mask: "0",
+              confirmed_mask: "0",
+              claimed_mask: null,
+              seat_wallets: [WALLET, PEER],
+              funded_wallets: [],
+              bill_owner: WALLET,
+            }),
+            { status: 200, headers: { "content-type": "application/json" } },
+          );
+        }
+        return new Response(JSON.stringify({ events: [], grants: {} }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }),
+    );
+
+    render(<BillScreen billId={D1_BILL} />);
+    await waitFor(() => {
+      expect(screen.getByTestId("bill-state")).toHaveTextContent(
+        "Refunded via 72h self-rescue ✓",
+      );
+    });
+    const roster = screen.getByTestId("bill-roster");
+    expect(roster).not.toHaveTextContent("Pending");
+    expect(roster).toHaveTextContent("Returned ✓");
+    expect(roster).toHaveTextContent("Closed");
+    expect(roster).toHaveTextContent("Returned via refundExpired()");
   });
 
   it("BillScreen reports honest unavailable state instead of 'Created · Waiting on funding' when chain plane returns 503 degraded", async () => {

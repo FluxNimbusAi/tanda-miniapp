@@ -604,25 +604,45 @@ export function BillScreen({ billId }: { billId: string }) {
             <p className="text-xs font-bold uppercase tracking-wider text-neutral-400">
               Circle roster ({status.seat_wallets.length} {status.seat_wallets.length === 1 ? 'seat' : 'seats'})
             </p>
-            <span className="text-[0.68rem] text-neutral-400">$0.00 fee · 0 bps · Settles via claimSettlement()</span>
+            <span className="text-[0.68rem] text-neutral-400">
+              $0.00 fee · 0 bps · {status.refunded ? 'Returned via refundExpired()' : 'Settles via claimSettlement()'}
+            </span>
           </div>
           <ul className="flex flex-col gap-1.5">
             {status.seat_wallets.map((w, idx) => {
               const lower = w.toLowerCase();
               const isYou = !!myWallet && lower === myWallet.toLowerCase();
               const isCreator = !!status.bill_owner && lower === status.bill_owner.toLowerCase();
+              const hasFundedList = Array.isArray(status.funded_wallets) && status.funded_wallets.length > 0;
               const isFunded = Array.isArray(status.funded_wallets)
                 ? status.funded_wallets.some((fw) => fw.toLowerCase() === lower)
                 : false;
               const isConfirmed = confirmedMaskBits.includes(idx);
               const isClaimed = status.claimed_mask != null && claimedMaskBits.includes(idx);
+              const windowClosedUnfunded =
+                !status.refunded &&
+                !status.settled &&
+                !STAGES[3].done &&
+                !status.initiated &&
+                hold?.kind === 'open' &&
+                !hasEscrowedFunds;
               const pill = isClaimed
                 ? { text: 'Claimed ✓', cls: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300' }
-                : isConfirmed
-                  ? { text: 'Confirmed ✓', cls: 'border-sky-500/40 bg-sky-500/10 text-sky-300' }
-                  : isFunded || committedUnits > 0
-                    ? { text: 'Funded', cls: 'border-sky-500/30 bg-sky-500/10 text-sky-200' }
-                    : { text: 'Pending', cls: 'border-neutral-700 bg-neutral-950 text-neutral-400' };
+                : status.refunded
+                  ? isFunded || (!hasFundedList && isCreator)
+                    ? { text: 'Returned ✓', cls: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300' }
+                    : { text: 'Closed', cls: 'border-neutral-700 bg-neutral-950 text-neutral-400' }
+                  : status.settled || STAGES[3].done
+                    ? isFunded || isConfirmed
+                      ? { text: 'Settled ✓', cls: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300' }
+                      : { text: 'Closed', cls: 'border-neutral-700 bg-neutral-950 text-neutral-400' }
+                    : windowClosedUnfunded
+                      ? { text: 'Closed', cls: 'border-neutral-700 bg-neutral-950 text-neutral-400' }
+                      : isConfirmed
+                        ? { text: 'Confirmed ✓', cls: 'border-sky-500/40 bg-sky-500/10 text-sky-300' }
+                        : isFunded || committedUnits > 0
+                          ? { text: 'Funded', cls: 'border-sky-500/30 bg-sky-500/10 text-sky-200' }
+                          : { text: 'Pending', cls: 'border-neutral-700 bg-neutral-950 text-neutral-400' };
               return (
                 <li
                   key={w}
