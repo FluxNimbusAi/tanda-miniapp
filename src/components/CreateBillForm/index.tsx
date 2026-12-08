@@ -326,17 +326,62 @@ export function CreateBillForm() {
       ? perSeatUsdc
       : null;
 
+  const [liveStanding, setLiveStanding] = useState<{
+    settledBills: number;
+    distinctCounterparties: number;
+    verified: boolean;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!myWallet || !ADDR_RE.test(myWallet) || typeof fetch !== 'function') {
+      setLiveStanding(null);
+      return;
+    }
+    let cancelled = false;
+    const vQ = session.status === 'authenticated' ? '1' : '0';
+    fetch(`/api/hbs-standing?address=${encodeURIComponent(myWallet)}&verified=${vQ}`, {
+      cache: 'no-store',
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (cancelled || !d || d.schema !== 'tanda-hbs-standing/v1' || !d.metrics) return;
+        const sb = Number(d.metrics.settledBills ?? 0);
+        const dc = Number(d.metrics.distinctCounterparties ?? 0);
+        if (Number.isFinite(sb) && Number.isFinite(dc)) {
+          setLiveStanding({
+            settledBills: sb,
+            distinctCounterparties: dc,
+            verified: Boolean(d.verified ?? session.status === 'authenticated'),
+          });
+        }
+      })
+      .catch(() => {
+        /* keep B1 baseline if standing endpoint is unavailable */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [myWallet, session.status]);
+
   const hbsComfort = useMemo(() => {
     if (liveUsdcTotal === null) return null;
     const profile = deriveHbsProfile(
       signedIn
-        ? {
-            actorClass: 'verified_human',
-            settledBills: 0,
-            cleanEpochs: 0,
-            distinctCounterparties: 0,
-            earnedStandingUsdc: 120,
-          }
+        ? (() => {
+            const sb = liveStanding?.settledBills ?? 0;
+            const dc = liveStanding?.distinctCounterparties ?? 0;
+            const cleanEpochs = sb >= 3 ? Math.min(16, Math.max(2, sb)) : sb;
+            const earnedStandingUsdc = Math.max(120, sb * 180 + dc * 60);
+            return {
+              actorClass: (liveStanding?.verified ?? session.status === 'authenticated')
+                ? 'verified_human'
+                : 'guest_bistander',
+              settledBills: sb,
+              cleanEpochs,
+              distinctCounterparties: dc,
+              earnedStandingUsdc,
+            } as const;
+          })()
         : {
             actorClass: 'guest_bistander',
             settledBills: 25,
@@ -346,7 +391,7 @@ export function CreateBillForm() {
           },
     );
     return assessBillComfort(profile, liveUsdcTotal);
-  }, [liveUsdcTotal, signedIn]);
+  }, [liveUsdcTotal, signedIn, liveStanding, session.status]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;

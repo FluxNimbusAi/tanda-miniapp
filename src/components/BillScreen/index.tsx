@@ -138,12 +138,32 @@ const ACTIONS: ActionSpec[] = [
     id: 'fund', label: 'Fund escrow', verb: 'fundEscrow', money: true, signLabel: 'Sign in to fund',
     hint: 'Money is held by the contract — not the other person — before settlement releases.',
     amountField: 'fund',
-    available: (s) => !s.initiated && !s.settled && !s.refunded,
+    available: (s) =>
+      !s.initiated &&
+      !s.settled &&
+      !s.refunded &&
+      !(
+        s.expires_at &&
+        s.expires_at > 0 &&
+        holdCountdown(s, Math.floor(Date.now() / 1000))?.kind === 'open'
+      ),
   },
   {
     id: 'initiate', label: 'Start settlement', verb: 'initiateSettlement',
     hint: 'Freeze the split and open confirmations for every seat.', fn: 'initiateSettlement',
-    available: (s) => !s.initiated && !s.settled && !s.refunded && Number(s.amount_units ?? 0) > 0,
+    available: (s) =>
+      !s.initiated &&
+      !s.settled &&
+      !s.refunded &&
+      Number(s.amount_units ?? 0) > 0 &&
+      (s.total_expenses_units === undefined ||
+        s.total_expenses_units === null ||
+        Number(s.total_expenses_units) > 0) &&
+      !(
+        s.expires_at &&
+        s.expires_at > 0 &&
+        holdCountdown(s, Math.floor(Date.now() / 1000))?.kind === 'open'
+      ),
   },
   {
     id: 'confirm', label: 'Confirm settlement', verb: 'confirmSettlement', money: true, signLabel: 'Sign in to confirm',
@@ -403,11 +423,15 @@ export function BillScreen({ billId }: { billId: string }) {
               ? "What happens next: all seats confirmed and the safety window cleared — tap Execute to release payouts."
               : status.fully_confirmed
                 ? "What happens next: once the last seat confirms, funds release automatically after the safety window — nobody can ghost a payout."
-                : STAGES[2].done
-                  ? "What happens next: once the last seat confirms, funds release automatically — nobody can ghost a payout."
-                  : STAGES[1].done
-                    ? "What happens next: start the settlement to freeze the split and open confirmations."
-                    : "What happens next: the payer funds escrow — money sits with the contract, not a person.";
+                : hold?.kind === 'open' && !STAGES[2].done
+                  ? "The 72-hour hold ended. Pull 100% of escrowed funds back below — zero TandaHBS penalty."
+                  : STAGES[2].done
+                    ? "What happens next: once the last seat confirms, funds release automatically — nobody can ghost a payout."
+                    : STAGES[1].done
+                      ? Number(status?.total_expenses_units ?? 0) === 0
+                        ? "What happens next: log the final bill total to start confirmations."
+                        : "What happens next: start the settlement to freeze the split and open confirmations."
+                      : "What happens next: the payer funds escrow — money sits with the contract, not a person.";
   // P2A-DEVICE-1 (owner phone catch 12-15): once a bill is SETTLED or EXPIRED
   // (refund door open past MAX_HOLD, or refunded), inviting more seats into
   // this receipt is dead affordance — the whole 'Invite your bill' block hides
@@ -435,8 +459,10 @@ export function BillScreen({ billId }: { billId: string }) {
         : status?.executable ? "execute"
           : STAGES[2].done && !status?.fully_confirmed && !viewerConfirmed ? "confirm"
             : status?.refund_window_open && viewerIsOwner !== false ? "refund"
-              : !STAGES[2].done && STAGES[1].done && Number(status?.total_expenses_units ?? 0) > 0 && viewerIsOwner !== false ? "initiate"
-                : "fund";
+              : hold?.kind === 'open' && !STAGES[2].done ? null
+                : !STAGES[2].done && STAGES[1].done && Number(status?.total_expenses_units ?? 0) > 0 && viewerIsOwner !== false ? "initiate"
+                  : !STAGES[2].done && STAGES[1].done && Number(status?.total_expenses_units ?? 0) === 0 && viewerIsOwner !== false ? "expense"
+                    : "fund";
   const primaryCandidate =
     ACTIONS.find(
       (a) => a.id === primaryId && !(a.available && status && !a.available(status)),
@@ -847,6 +873,10 @@ export function BillScreen({ billId }: { billId: string }) {
             a.amountField === 'fund' && totalExp > 0 && seatCnt > 0
               ? fixedAmount(Math.ceil(totalExp / seatCnt), dec, 2, undefined)
               : undefined;
+          const escrowedText =
+            a.amountField === 'expense' && Number(status?.amount_units ?? 0) > 0
+              ? fixedAmount(status?.amount_units, dec, 2, undefined)
+              : undefined;
           const quickPresets =
             a.amountField === 'fund'
               ? Array.from(
@@ -857,7 +887,9 @@ export function BillScreen({ billId }: { billId: string }) {
                     '25',
                   ]),
                 )
-              : [];
+              : a.amountField === 'expense' && escrowedText
+                ? [escrowedText]
+                : [];
           return (
             <div key={a.id} className="flex flex-col gap-2 rounded-2xl border border-neutral-800 bg-neutral-900 p-4">
               <div className="flex items-center justify-between gap-3">
@@ -883,16 +915,20 @@ export function BillScreen({ billId }: { billId: string }) {
                   : a.hint}
               </p>
               {quickPresets.length > 0 && (
-                <div className="flex flex-wrap gap-1.5" data-testid="fund-quick-presets">
+                <div className="flex flex-wrap gap-1.5" data-testid={a.amountField === 'expense' ? "expense-quick-presets" : "fund-quick-presets"}>
                   {quickPresets.map((preset) => (
                     <button
                       key={preset}
                       type="button"
                       data-tap-tight
-                      onClick={() => setFundAmt(preset)}
+                      onClick={() => (a.amountField === 'expense' ? setExpenseAmt(preset) : setFundAmt(preset))}
                       className="min-h-[36px] rounded-full border border-sky-500/40 bg-sky-500/10 px-3 text-xs font-semibold text-sky-300 tabular-nums"
                     >
-                      {preset === suggestedShareText ? `My share (${preset} ${sym})` : `${preset} ${sym}`}
+                      {preset === escrowedText
+                        ? `Match escrowed (${preset} ${sym})`
+                        : preset === suggestedShareText
+                          ? `My share (${preset} ${sym})`
+                          : `${preset} ${sym}`}
                     </button>
                   ))}
                 </div>
