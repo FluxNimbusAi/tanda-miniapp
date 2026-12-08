@@ -110,7 +110,9 @@ describe("t_d803f4b6 G4/G8 — settled receipt, draft-only continuation", () => 
     });
     render(<BillScreen billId={BILL} />);
     const btn = await screen.findByTestId("split-again");
-    expect(screen.getByTestId("bill-state").textContent).toContain("Paid out ✓");
+    // #321: this fixture is settled-UNCLAIMED (3 seats, 0 claims) — the truthful
+    // headline is 'Settled — ready to claim', NOT the old overstated 'Paid out ✓'.
+    expect(screen.getByTestId("bill-state").textContent).toContain("Settled ✓ — ready to claim");
     // G8 verbatim, plain English.
     expect(screen.getByTestId("split-again-privacy").textContent).toContain(
       "Only people in this circle can see your splits.",
@@ -193,5 +195,44 @@ describe("t_d803f4b6 G4/G8 — settled receipt, draft-only continuation", () => 
     const handler = text.slice(at, text.indexOf("</button>", at));
     expect(handler).toMatch(/router\.push\(/);
     expect(handler).not.toMatch(/sendOps|billActionData|fundEscrowBatch/);
+  });
+});
+
+describe("#321 settled-vs-paid-out receipt truth (settled ≠ claimed)", () => {
+  beforeEach(() => {
+    push.mockClear();
+    for (const fn of Object.values(txlane)) fn.mockReset();
+  });
+
+  it("settled-unclaimed (su>0, 0 claims) reads 'ready to claim', NOT 'Paid out'", async () => {
+    mockOracle({
+      exists: true, state: "executed", amount_units: "0", settled_units: 100000000,
+      settlement_id: 0, initiated: true, fully_confirmed: true, executable: false,
+      refundable: false, claimable: true, claimed_mask: "0",
+      active_seats: 3, seat_wallets: [W1, W2, W3], as_of_block: 42,
+    });
+    render(<BillScreen billId={BILL} />);
+    await screen.findByTestId("bill-screen");
+    await waitFor(() =>
+      expect(screen.getByTestId("bill-state").textContent).toContain("Settled ✓ — ready to claim"),
+    );
+    expect(screen.getByTestId("bill-state").textContent).not.toContain("Paid out ✓");
+    expect(screen.getByTestId("bill-money").textContent).toContain("ready to claim");
+    expect(screen.getByTestId("bill-money").textContent).not.toContain("paid out in full");
+  });
+
+  it("all-seats-claimed (claimed_mask covers seatTotal) reads 'Paid out ✓'", async () => {
+    mockOracle({
+      exists: true, state: "executed", amount_units: "0", settled_units: 100000000,
+      settlement_id: 0, initiated: true, fully_confirmed: true, executable: false,
+      refundable: false, claimable: false, claimed_mask: "7", // 0b111 = all 3 seats claimed
+      active_seats: 3, seat_wallets: [W1, W2, W3], as_of_block: 42,
+    });
+    render(<BillScreen billId={BILL} />);
+    await screen.findByTestId("bill-screen");
+    await waitFor(() =>
+      expect(screen.getByTestId("bill-state").textContent).toContain("Paid out ✓"),
+    );
+    expect(screen.getByTestId("bill-money").textContent).toContain("paid out in full");
   });
 });

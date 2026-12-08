@@ -456,6 +456,12 @@ export function BillScreen({ billId }: { billId: string }) {
   // Pure function of the chain oracle — stages never paint ahead of truth.
   const au = Number(status?.amount_units ?? 0);
   const su = Number(status?.settled_units ?? 0);
+  // #321 (receipt-truth): 'Paid Out' means money PULLED to wallets (every seat
+  // claimed), NOT merely escrow released at settlement execution. A settled-but-
+  // unclaimed bill must read 'Settled — ready to claim', never 'paid out in full'.
+  const seatTotal = status?.seat_wallets?.length ?? 0;
+  const settledReleased = su > 0 && (au === 0 || su >= au);
+  const allClaimed = settledReleased && seatTotal > 0 && claimedMaskBits.length >= seatTotal;
   const hasEscrowedFunds = au > 0 || committedUnits > 0;
   const expiredUnfundedDraft =
     !!status &&
@@ -470,7 +476,7 @@ export function BillScreen({ billId }: { billId: string }) {
     { key: "created", label: "Created", done: !!status && !dead && !degraded },
     { key: "funded", label: "Funded", done: au > 0 || su > 0 }, // LATCH: drained escrow still proves funding
     { key: "confirmed", label: "Confirmed", done: !!status?.initiated },
-    { key: "paidout", label: "Paid Out", done: su > 0 && (au === 0 || su >= au) },
+    { key: "paidout", label: "Paid Out", done: allClaimed }, // #321: claims complete, not just executed
   ];
   const NEXT_LINE = !status
     ? "Reading the chain. Nothing here is invented while it loads."
@@ -478,7 +484,7 @@ export function BillScreen({ billId }: { billId: string }) {
       ? "This address has no bill on the watched network."
       : degraded
         ? "Chain state could not be read right now — refresh in a moment before signing anything."
-      : STAGES[3].done
+      : settledReleased
         ? status.unclaimed_payouts
           ? "Settlement executed ✓ — each seat can now claim their payout directly to their wallet."
           : "Settled. Every seat was paid from escrow. No further action."
@@ -507,7 +513,7 @@ export function BillScreen({ billId }: { billId: string }) {
   // so the 'Split again' control fits the phone screen.
   const inviteSuppressed =
     !!status &&
-    (STAGES[3].done ||
+    (settledReleased ||
       status.settled === true ||
       status.refunded === true ||
       hold?.kind === 'open');
@@ -723,6 +729,7 @@ export function BillScreen({ billId }: { billId: string }) {
           {status ? (degraded ? 'Chain state temporarily unavailable'
             : status.refunded ? 'Refunded via 72h self-rescue ✓'
             : STAGES[3].done ? 'Paid out ✓'
+            : settledReleased ? 'Settled ✓ — ready to claim'
             : STAGES[2].done ? (status.executable ? "Confirmed ✓ Ready to execute payout" : status.fully_confirmed ? "Confirmed ✓ Safety window active" : "Confirmed · awaiting remaining seats")
             : STAGES[1].done ? "Funded · Escrow holds the money"
             : hold?.kind === 'open' && !hasEscrowedFunds ? "Window closed · No funds were escrowed"
@@ -742,10 +749,10 @@ export function BillScreen({ billId }: { billId: string }) {
           <p data-testid="bill-money" className="mt-0.5 text-xs text-neutral-400">
             {Number(status.amount_units) > 0
               ? `${fixedAmount(status.amount_units, dec, 2, "0.00")} ${sym} escrowed`
-              : committedUnits > 0 && !STAGES[3].done && !status.refunded
+              : committedUnits > 0 && !settledReleased && !status.refunded
                 ? `${fixedAmount(status.committed_units, dec, 2, "0.00")} ${sym} committed in escrow · awaiting release`
                 : Number(status.settled_units ?? 0) > 0
-                  ? `${fixedAmount(status.settled_units, dec, 2, "0.00")} ${sym} settled, paid out in full`
+                  ? `${fixedAmount(status.settled_units, dec, 2, "0.00")} ${sym} settled, ${allClaimed ? "paid out in full" : "ready to claim"}`
                   : status.refunded
                     ? "Returned in full via 72h self-rescue"
                     : `0.00 ${sym} escrowed`}
@@ -886,7 +893,7 @@ export function BillScreen({ billId }: { billId: string }) {
               const windowClosedUnfunded =
                 !status.refunded &&
                 !status.settled &&
-                !STAGES[3].done &&
+                !settledReleased &&
                 !status.initiated &&
                 hold?.kind === 'open' &&
                 !hasEscrowedFunds;
@@ -896,7 +903,7 @@ export function BillScreen({ billId }: { billId: string }) {
                   ? isFunded || (!hasFundedList && isCreator)
                     ? { text: 'Returned ✓', cls: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300' }
                     : { text: 'Closed', cls: 'border-neutral-700 bg-neutral-950 text-neutral-400' }
-                  : status.settled || STAGES[3].done
+                  : status.settled || settledReleased
                     ? isFunded || isConfirmed
                       ? { text: 'Settled ✓', cls: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300' }
                       : { text: 'Closed', cls: 'border-neutral-700 bg-neutral-950 text-neutral-400' }
@@ -1159,7 +1166,7 @@ export function BillScreen({ billId }: { billId: string }) {
           a DRAFT-ONLY restart. This click touches no signer, no TxLane import,
           no intent state — it only navigates to /create with prefilled form
           state. The roster comes from the on-chain seat truth on the oracle. */}
-      {STAGES[3].done && !dead && status && isAddress(billId) && (
+      {settledReleased && !dead && status && isAddress(billId) && ( // #321: split-again at settlement, not claim-gated
         <section
           className="flex flex-col gap-2 rounded-2xl border border-neutral-800 bg-neutral-900 p-4"
           data-testid="split-again-panel"
@@ -1193,7 +1200,7 @@ export function BillScreen({ billId }: { billId: string }) {
         </section>
       )}
 
-      {(STAGES[3].done || status?.refunded || status?.settled || expiredUnfundedDraft) && !dead && status && isAddress(billId) && (() => {
+      {(settledReleased || status?.refunded || status?.settled || expiredUnfundedDraft) && !dead && status && isAddress(billId) && (() => {
         const explorerHref = `${CHAIN.explorerBase}/address/${getAddress(billId)}`;
         const receiptQr = qrSvg(explorerHref, { modulePx: 3 });
         return (

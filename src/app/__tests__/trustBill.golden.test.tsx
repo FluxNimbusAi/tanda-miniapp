@@ -36,7 +36,10 @@ describe("trust: bill page receipts [t_5ee70001]", () => {
     // ({sym}: USDC/WLD) and the math runs through the canonical formatter at
     // bill.decimals — the pinned spirit is UNCHANGED: a drained bill still
     // headlines its settled total, never 0.00.
-    expect(screen).toMatch(/settled, paid out in full/);
+    // #321: 'paid out in full' only when all seats claimed; settled-unclaimed reads 'ready to claim'.
+    expect(screen).toMatch(/paid out in full/);
+    expect(screen).toMatch(/ready to claim/);
+    expect(screen).toMatch(/allClaimed \? "paid out in full" : "ready to claim"/);
     expect(screen).toMatch(/fixedAmount\(status\.settled_units/);
     expect(screen).toMatch(/settled_units/);
   });
