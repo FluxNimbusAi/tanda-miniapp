@@ -9,6 +9,7 @@ import { UserInfo } from "@/components/UserInfo";
 import { NotificationConsent } from "@/components/NotificationConsent";
 import { AuthButton } from "@/components/AuthButton";
 import { CreditLine } from "@/components/CreditLine";
+import { HbsTrustCard } from "@/components/HbsTrustCard";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 
@@ -74,6 +75,7 @@ export default function ProfilePage() {
             )}
           </div>
         )}
+        <HbsTrustCard variant="profile" verified={session.status === "authenticated"} />
         <NotificationConsent />
         <ViewPermissions />
         {/* OG-POLISH (owner phone check 2026-12-04): the outlined FIX-4
