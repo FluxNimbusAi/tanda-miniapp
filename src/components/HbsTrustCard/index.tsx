@@ -742,7 +742,7 @@ export function HbsTrustCard({
                       activeLookup ??
                       walletAddress ??
                       "@harry";
-                    const prompt = `Connect to the zero-auth TandaHBS MCP server at https://fluxnimbusai.com/mcp (or GET https://fluxnimbusai.com/api/wallet-behavior?address=${encodeURIComponent(subject)}) and evaluate ${subject}. Show its Kelley Blue Book Fair Escrow Comfort Guideline, 5-pillar facts, SHA-256 evidence receipt, and Code-is-Code guarantees.`;
+                    const prompt = `Connect to the zero-auth TandaHBS MCP server at https://fluxnimbusai.com/mcp (or GET https://fluxnimbusai.com/api/wallet-behavior?address=${encodeURIComponent(subject)}) and evaluate ${subject}. Show its TandaHBS 6-Chain Trust Score, Fair Escrow Comfort Guideline, 5-pillar facts, SHA-256 evidence receipt, and Code-is-Code guarantees.`;
                     try {
                       await navigator.clipboard.writeText(prompt);
                       setCopiedAgentPrompt("Copied");

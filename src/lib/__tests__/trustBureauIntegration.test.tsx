@@ -80,7 +80,7 @@ function buildStandingPayload(opts: {
       standaloneBotCeilingUsdc: 250,
       firstSplitSuggestionUsdc: 25,
       verdict:
-        "KBB Fair Escrow Guideline: 50 USDC Verified Human / 25 USDC BiStander · Start safely <= 25 USDC.",
+        "Fair Escrow Comfort Guideline: 50 USDC Verified Human / 25 USDC BiStander · Start safely <= 25 USDC.",
     },
     backgroundCheck: {
       entityType: "wallet",
