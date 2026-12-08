@@ -66,6 +66,55 @@ type LiveStandingResponse = {
     evidenceSha256: string;
   };
   trustBureauUrl?: string;
+  trustScore?: {
+    score100: number;
+    independentOfTandaBill: boolean;
+    classification: string;
+    classificationLabel: string;
+  };
+  twoPartScore?: {
+    schema: string;
+    independentOfTandaBill: boolean;
+    part1WalletUsage: {
+      score100: number;
+      classification: string;
+      subcategories: Array<{ id: string; label: string; score100: number; tier: string; detail: string }>;
+    };
+    part2TandaBillUsage: {
+      status: string;
+      score100: number;
+      subcategories: Array<{ id: string; label: string; score100: number; tier: string; detail: string }>;
+    };
+  };
+  internalRewards?: {
+    compositeScore100: number;
+    internalBand: string;
+    pohNonBypassEnforced: boolean;
+    riverStatus: string;
+    earnToBurnBound: number;
+    synthesisNote: string;
+    participantMultipliers: {
+      verifiedHuman: number;
+      guestBistander: number;
+      hbaSponsored: number;
+      standaloneBot: number;
+    };
+  };
+  multichainScan?: {
+    chainsScanned: number;
+    chainsReachable: number;
+    chainsActive: number;
+    totalVerifiedTxs: number;
+    networks: Array<{
+      chainId: number;
+      key: string;
+      name: string;
+      active: boolean;
+      txCount: number | null;
+      eip7702Delegated: boolean;
+    }>;
+  };
+  cautionIndicators?: Array<{ id: string; severity: string; label: string; detail: string }>;
   quota?: {
     model: string;
     requesterTier: string;
@@ -655,6 +704,80 @@ export function HbsTrustCard({
                   </span>
                 </div>
               </div>
+
+              {liveStanding.twoPartScore && (
+                <div
+                  data-testid="hbs-twopart-panel"
+                  className="space-y-2.5 rounded-lg border border-sky-500/30 bg-neutral-950/80 p-3"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-sky-300">
+                      Two-Part TandaHBS Engine · {liveStanding.multichainScan ? `${liveStanding.multichainScan.chainsActive}/${liveStanding.multichainScan.chainsScanned} Chains Active` : "6 Chains"}
+                    </span>
+                    <span className="font-mono text-xs font-extrabold text-neutral-100">
+                      Wallet Trust {liveStanding.trustScore?.score100 ?? liveStanding.twoPartScore.part1WalletUsage.score100}/100
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    <div className="rounded-lg border border-neutral-800 bg-neutral-900/60 p-2.5">
+                      <div className="mb-1.5 flex items-center justify-between text-[11px]">
+                        <span className="font-semibold text-sky-300">Part I · All-Time Wallet</span>
+                        <span className="font-mono font-bold text-neutral-100">
+                          {liveStanding.twoPartScore.part1WalletUsage.score100}/100
+                        </span>
+                      </div>
+                      <div className="space-y-1.5">
+                        {liveStanding.twoPartScore.part1WalletUsage.subcategories.map((sub) => (
+                          <div key={sub.id}>
+                            <div className="flex items-center justify-between text-[10px] text-neutral-300">
+                              <span>{sub.label}</span>
+                              <span className="font-mono">{sub.score100}</span>
+                            </div>
+                            <progress className="hbs-meter" max={100} value={sub.score100} aria-label={sub.label} />
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="rounded-lg border border-neutral-800 bg-neutral-900/60 p-2.5">
+                      <div className="mb-1.5 flex items-center justify-between text-[11px]">
+                        <span className="font-semibold text-emerald-300">Part II · TandaBill Coop</span>
+                        <span className="font-mono font-bold text-neutral-100">
+                          {liveStanding.twoPartScore.part2TandaBillUsage.score100}/100
+                        </span>
+                      </div>
+                      <div className="space-y-1.5">
+                        {liveStanding.twoPartScore.part2TandaBillUsage.subcategories.map((sub) => (
+                          <div key={sub.id}>
+                            <div className="flex items-center justify-between text-[10px] text-neutral-300">
+                              <span>{sub.label}</span>
+                              <span className="font-mono">{sub.score100}</span>
+                            </div>
+                            <progress className="hbs-meter" max={100} value={sub.score100} aria-label={sub.label} />
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                  {liveStanding.internalRewards && (
+                    <div
+                      data-testid="hbs-internal-rewards-line"
+                      className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-2 text-[11px] text-amber-100"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-1 font-semibold text-amber-300">
+                        <span>
+                          Internal $TANDA HBS: {liveStanding.internalRewards.compositeScore100}/100 ({liveStanding.internalRewards.internalBand})
+                        </span>
+                        <span className="font-mono text-[10px]">
+                          Value Out &lt; Value In (α={liveStanding.internalRewards.earnToBurnBound})
+                        </span>
+                      </div>
+                      <p className="mt-1 text-[10px] leading-relaxed text-neutral-300">
+                        {liveStanding.internalRewards.synthesisNote}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
             </>
           )}
 

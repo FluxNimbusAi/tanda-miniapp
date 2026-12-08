@@ -639,6 +639,18 @@ export function AdventureJourney({
         </span>
       </div>
 
+      <div
+        data-testid="adventure-stage-strip"
+        className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3 py-1.5 text-[11px] text-amber-100"
+      >
+        <span className="font-semibold text-amber-300">
+          TandaHBS Path: B1 ($50) → B2 ($250) → B3 ($1,500) → B4 ($5,000) → B5 ($15,000)
+        </span>
+        <span className="text-neutral-300">
+          Internal $TANDA HBS combines 6-chain Trust + Chain-480 PoH (Value Out &lt; Value In)
+        </span>
+      </div>
+
       {/* Track Tabs following Modern Web Guidance (aria-selected + border-b-2 shape indicator) */}
       <div
         role="tablist"

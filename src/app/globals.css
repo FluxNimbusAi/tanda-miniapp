@@ -406,6 +406,53 @@ progress.hbs-meter::-moz-progress-bar {
   transition: inline-size 0.3s;
 }
 
+/* Modern Web Guidance accessible radial progress-ring for TandaHBS Score Showcase */
+@property --hbs-ring-val {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 50;
+}
+progress.hbs-ring {
+  --size: 84px;
+  --thickness: 8px;
+  --track: rgba(148, 163, 184, 0.22);
+  --fill: #56CCF2;
+  appearance: none;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: conic-gradient(var(--fill) calc(var(--hbs-ring-val) * 1%), var(--track) 0);
+  background-clip: border-area;
+  border: var(--thickness) solid transparent;
+  background-origin: border-box;
+  transition: --hbs-ring-val 0s ease-in-out;
+}
+@media (prefers-reduced-motion: no-preference) {
+  progress.hbs-ring {
+    transition: --hbs-ring-val 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+}
+@media (forced-colors: active) {
+  progress.hbs-ring {
+    forced-color-adjust: none;
+    --fill: CanvasText;
+    --track: Canvas;
+  }
+}
+@supports not (background-clip: border-area) {
+  progress.hbs-ring {
+    border: 0;
+    -webkit-mask-image: radial-gradient(transparent calc(50% - var(--thickness)), #000 calc(50% - var(--thickness) + 0.5px));
+    mask-image: radial-gradient(transparent calc(50% - var(--thickness)), #000 calc(50% - var(--thickness) + 0.5px));
+  }
+}
+progress.hbs-ring::-webkit-progress-bar,
+progress.hbs-ring::-webkit-progress-value,
+progress.hbs-ring::-moz-progress-bar {
+  display: none;
+  background: none;
+}
+
 /* CYOA 3-Level Quest Arcade choice cards: fixed 2px border prevents layout shift (Modern Web Guidance) */
 #adventure-journey [data-arcade-card="true"] {
   background: rgba(17, 21, 32, 0.88);

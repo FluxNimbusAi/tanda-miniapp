@@ -1,0 +1,500 @@
+"use client";
+
+import React, { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import type { TwoPartTrustResult } from "@/lib/multichainTrustEngine";
+
+interface ShowcaseStandingResponse {
+  schema?: string;
+  address: string;
+  worldUsername: string | null;
+  worldHandle: string | null;
+  verified: boolean;
+  founderExcluded?: boolean;
+  band: {
+    id: string;
+    label: string;
+    humanCapUsdc: number;
+    guestCapUsdc: number;
+    hbaCapUsdc?: number;
+  };
+  fairEscrowGuideline?: {
+    verifiedHumanUsdc?: number;
+    guestBistanderUsdc?: number;
+    sponsoredAgentUsdc?: number;
+    standaloneBotCeilingUsdc?: number;
+    verdict?: string;
+  };
+  trustScore?: TwoPartTrustResult["trustScore"];
+  twoPartScore?: TwoPartTrustResult["twoPartScore"];
+  internalRewards?: TwoPartTrustResult["internalRewards"];
+  multichainScan?: TwoPartTrustResult["multichainScan"];
+  cautionIndicators?: TwoPartTrustResult["cautionIndicators"];
+  swarmEvaluation?: {
+    evidenceSha256?: string;
+    confidence?: string;
+  };
+  trustBureauUrl?: string;
+  error?: string;
+}
+
+interface Props {
+  signedIn?: boolean;
+  walletAddress?: string | null;
+}
+
+const DEFAULT_SHOWCASE_WALLET = "0x2cF606F6cA5a5159816AC3C55eed64c672e54a1b";
+const VETERAN_WALLET = "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045";
+const FRESH_WALLET = "0x0000000000000000000000000000000000000001";
+const CAUTION_WALLET = "0x07fbbf42c9ab4c400932ff46ae6565f3d92f2142";
+const FOUNDER_HANDLE = "@d3b0m3n";
+const QUERY_RE = /^(0x[a-fA-F0-9]{40}|@?[a-zA-Z0-9][a-zA-Z0-9_.\-]{0,31})$/;
+
+export function WalletTrustShowcase({ signedIn = false, walletAddress = null }: Props) {
+  const initialTarget = signedIn && walletAddress ? walletAddress : DEFAULT_SHOWCASE_WALLET;
+  const [queryInput, setQueryInput] = useState(initialTarget);
+  const [data, setData] = useState<ShowcaseStandingResponse | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const runScan = useCallback(
+    async (rawTarget: string) => {
+      const q = rawTarget.trim();
+      if (!QUERY_RE.test(q)) {
+        setErrorMsg("Enter a valid World @username or 42-character 0x address.");
+        return;
+      }
+      setErrorMsg(null);
+      setLoading(true);
+      try {
+        const isOwn =
+          walletAddress && q.toLowerCase() === walletAddress.toLowerCase();
+        const reqParam =
+          walletAddress && !isOwn
+            ? `&requester=${encodeURIComponent(walletAddress)}`
+            : "";
+        const url = `/api/hbs-standing?address=${encodeURIComponent(q)}&verified=${isOwn ? 1 : 0}${reqParam}`;
+        const res = await fetch(url, { cache: "no-store" });
+        const body = (await res.json().catch(() => ({}))) as ShowcaseStandingResponse;
+        if (!res.ok || body.error) {
+          throw new Error(body.error || "Unable to evaluate wallet right now.");
+        }
+        setData(body);
+      } catch (err) {
+        setErrorMsg(err instanceof Error ? err.message : "Scan failed. Please retry.");
+      } finally {
+        setLoading(false);
+      }
+    },
+    [walletAddress],
+  );
+
+  useEffect(() => {
+    void runScan(initialTarget);
+  }, [initialTarget, runScan]);
+
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    void runScan(queryInput);
+  };
+
+  const ts = data?.trustScore;
+  const tp = data?.twoPartScore;
+  const ir = data?.internalRewards;
+  const mc = data?.multichainScan;
+  const cautions = data?.cautionIndicators ?? [];
+
+  const scoreVal = ts?.score100 ?? 50;
+  const cls = ts?.classification ?? "new";
+  const isCaution = cls === "risky_caution" || cautions.length > 0;
+  const isContrib = cls === "contribution_use";
+
+  const ringColor = isCaution ? "#FF3B9A" : isContrib ? "#2dd4bf" : "#56CCF2";
+  const clsBadgeClass = isCaution
+    ? "border-rose-500/50 bg-rose-500/15 text-rose-300"
+    : isContrib
+      ? "border-emerald-400/50 bg-emerald-400/15 text-emerald-300"
+      : "border-sky-500/45 bg-sky-500/15 text-sky-300";
+
+  const subjectLabel = data?.worldHandle
+    ? `${data.worldHandle} (${data.address.slice(0, 6)}...${data.address.slice(-4)})`
+    : data?.address
+      ? `${data.address.slice(0, 8)}...${data.address.slice(-6)}`
+      : "Scanning...";
+
+  const presets: Array<{ label: string; target: string }> = [
+    ...(signedIn && walletAddress
+      ? [{ label: "My Wallet", target: walletAddress }]
+      : []),
+    { label: "Active Contributor", target: DEFAULT_SHOWCASE_WALLET },
+    { label: "World Handle (@harry)", target: "@harry" },
+    { label: "Multi-Chain Veteran", target: VETERAN_WALLET },
+    { label: "New (0 Activity)", target: FRESH_WALLET },
+    { label: "Caution Sample", target: CAUTION_WALLET },
+    { label: "Founder Neutral", target: FOUNDER_HANDLE },
+  ];
+
+  const shareTargetToken = data?.worldHandle ?? data?.address ?? DEFAULT_SHOWCASE_WALLET;
+  const prefilledCreateHref = `/create?to=${encodeURIComponent(shareTargetToken)}`;
+  const bureauHref =
+    data?.trustBureauUrl ||
+    `https://fluxnimbusai.com/tandabill/trust/?q=${encodeURIComponent(shareTargetToken)}`;
+
+  return (
+    <section
+      id="wallet-trust-showcase"
+      data-testid="wallet-trust-showcase"
+      aria-labelledby="showcase-heading"
+      className="mt-8 w-full min-w-0 rounded-2xl border border-card-edge/60 bg-surface p-4 shadow-lg sm:p-6"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="inline-flex items-center gap-2 rounded-full border border-sky-500/35 bg-sky-500/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-sky-400">
+          6 EVM Chains · $0 APIs · Sovereign AI
+        </span>
+        <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-300">
+          Private IP Weights Protected
+        </span>
+      </div>
+
+      <h2
+        id="showcase-heading"
+        className="mt-3 text-lg font-bold tracking-tight text-foreground sm:text-xl"
+      >
+        Multi-Chain TandaHBS Wallet Trust Scan
+      </h2>
+      <p className="mt-1 text-sm text-slate-400">
+        Independent 6-chain wallet trust score paired with Chain-480 TandaBill
+        cooperative history and internal $TANDA rewards synthesis under HBR Code
+        of Ethics.
+      </p>
+
+      <div className="mt-3 flex flex-wrap gap-2" aria-label="Sample wallet presets">
+        {presets.map((p) => (
+          <button
+            key={p.label}
+            type="button"
+            data-tap-tight="true"
+            aria-pressed={queryInput.trim().toLowerCase() === p.target.toLowerCase()}
+            onClick={() => {
+              setQueryInput(p.target);
+              void runScan(p.target);
+            }}
+            className="min-h-[38px] rounded-full px-3 text-xs font-semibold transition"
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
+
+      <div role="search" className="mt-3 block">
+        <form onSubmit={handleSubmit} className="flex flex-col gap-2 sm:flex-row" noValidate>
+          <label htmlFor="showcase-wallet-query" className="sr-only">
+            World @username or 0x wallet address
+          </label>
+          <input
+            id="showcase-wallet-query"
+            data-testid="showcase-query-input"
+            type="text"
+            value={queryInput}
+            onChange={(e) => setQueryInput(e.target.value)}
+            placeholder="@username or 0x..."
+            autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            enterKeyHint="search"
+            className="min-h-[44px] flex-1 rounded-xl border border-slate-600/60 bg-background px-3.5 py-2 text-base text-foreground placeholder:text-slate-500 focus:border-sky-500 focus:outline-none"
+          />
+          <button
+            type="submit"
+            data-testid="showcase-scan-btn"
+            data-btn-tone="sky"
+            disabled={loading}
+            className="min-h-[44px] shrink-0 rounded-xl px-5 text-sm font-bold transition disabled:opacity-60"
+          >
+            {loading ? "Scanning 6 Chains..." : "Scan 6 Chains"}
+          </button>
+        </form>
+      </div>
+
+      {errorMsg && (
+        <p role="alert" className="mt-2 text-xs font-semibold text-rose-400">
+          {errorMsg}
+        </p>
+      )}
+
+      {data && (
+        <div className="mt-4 space-y-4">
+          {/* Top Independent Score Hero */}
+          <div className="flex flex-wrap items-center gap-4 rounded-xl border border-line bg-surface-2/80 p-3.5 sm:p-4">
+            <div className="relative grid shrink-0 place-items-center">
+              <progress
+                className="hbs-ring"
+                max={100}
+                value={scoreVal}
+                aria-label="Independent Multi-Chain Trust Score"
+                aria-valuetext={`${scoreVal} out of 100`}
+                style={
+                  {
+                    "--hbs-ring-val": scoreVal,
+                    "--fill": ringColor,
+                  } as React.CSSProperties
+                }
+              />
+              <span
+                data-testid="showcase-independent-score"
+                className="absolute font-mono text-lg font-extrabold text-foreground"
+              >
+                {scoreVal}
+              </span>
+            </div>
+
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  data-testid="showcase-classification"
+                  className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${clsBadgeClass}`}
+                >
+                  {ts?.classificationLabel ?? "Baseline"}
+                </span>
+                <span className="rounded-full border border-slate-600/60 bg-background px-2.5 py-0.5 text-xs font-semibold text-slate-300">
+                  PoH Band {data.band.id} · {data.band.label}
+                </span>
+              </div>
+              <div className="truncate font-mono text-xs text-slate-300" title={data.address}>
+                {subjectLabel}
+              </div>
+              <p className="text-xs leading-relaxed text-slate-300">
+                {data.fairEscrowGuideline?.verdict ??
+                  `Fair Escrow Comfort: Human ${data.band.humanCapUsdc.toLocaleString("en-US")} USDC · Guest ${data.band.guestCapUsdc.toLocaleString("en-US")} USDC`}
+              </p>
+            </div>
+          </div>
+
+          {/* Caution Indicators Alert (if detected) */}
+          {cautions.length > 0 && (
+            <div
+              data-testid="showcase-cautions"
+              className="rounded-xl border border-rose-500/45 bg-rose-500/10 p-3 text-xs text-rose-200"
+            >
+              <div className="font-bold uppercase tracking-wider text-rose-300">
+                Caution Indicators Detected
+              </div>
+              <ul className="mt-1.5 space-y-1">
+                {cautions.map((c) => (
+                  <li key={c.id}>
+                    <span className="font-semibold">
+                      [{c.severity.toUpperCase()}] {c.label}:
+                    </span>{" "}
+                    {c.detail}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {/* Two-Part Proprietary Score Breakdown */}
+          {tp && (
+            <div
+              data-testid="showcase-twopart-grid"
+              className="grid grid-cols-1 gap-3 md:grid-cols-2"
+            >
+              {/* Part I: All-Time Multi-Chain Usage */}
+              <div className="min-w-0 rounded-xl border border-sky-500/30 bg-surface-2/60 p-3.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-sky-400">
+                      Part I · Independent of TandaBill
+                    </div>
+                    <h3 className="text-sm font-bold text-foreground">
+                      Multi-Chain Wallet Trust
+                    </h3>
+                  </div>
+                  <span className="font-mono text-base font-extrabold text-sky-400">
+                    {tp.part1WalletUsage.score100}/100
+                  </span>
+                </div>
+                <div className="mt-3 space-y-2.5">
+                  {tp.part1WalletUsage.subcategories.map((sub) => (
+                    <div key={sub.id} className="space-y-1">
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="font-semibold text-foreground">{sub.label}</span>
+                        <span className="font-mono text-[11px] text-slate-300">
+                          {sub.score100}/100 · {sub.tier}
+                        </span>
+                      </div>
+                      <progress
+                        className="hbs-meter"
+                        max={100}
+                        value={sub.score100}
+                        aria-label={sub.label}
+                      />
+                      <p className="text-[11px] leading-snug text-slate-400">{sub.detail}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Part II: TandaBill App Activity */}
+              <div className="min-w-0 rounded-xl border border-rose-500/30 bg-surface-2/60 p-3.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-rose-300">
+                      Part II ·{" "}
+                      {tp.part2TandaBillUsage.status === "active"
+                        ? "Active on Chain 480"
+                        : tp.part2TandaBillUsage.status === "founder_excluded"
+                          ? "Founder Baseline"
+                          : "Uninitiated on Chain 480"}
+                    </div>
+                    <h3 className="text-sm font-bold text-foreground">
+                      TandaBill App Usage
+                    </h3>
+                  </div>
+                  <span className="font-mono text-base font-extrabold text-emerald-400">
+                    {tp.part2TandaBillUsage.score100}/100
+                  </span>
+                </div>
+                <div className="mt-3 space-y-2.5">
+                  {tp.part2TandaBillUsage.subcategories.map((sub) => (
+                    <div key={sub.id} className="space-y-1">
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="font-semibold text-foreground">{sub.label}</span>
+                        <span className="font-mono text-[11px] text-slate-300">
+                          {sub.score100}/100 · {sub.tier}
+                        </span>
+                      </div>
+                      <progress
+                        className="hbs-meter"
+                        max={100}
+                        value={sub.score100}
+                        aria-label={sub.label}
+                      />
+                      <p className="text-[11px] leading-snug text-slate-400">{sub.detail}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Internal $TANDA HBS Rewards Index Banner */}
+          {ir && (
+            <div
+              data-testid="showcase-internal-rewards"
+              className="rounded-xl border border-amber-500/35 bg-amber-500/10 p-3.5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-amber-400">
+                    Internal $TANDA HBS Index (HBS + TandaBill Synthesis)
+                  </div>
+                  <div className="text-sm font-bold text-foreground">
+                    Composite {ir.compositeScore100}/100 · Band {ir.internalBand} ·{" "}
+                    {ir.riverStatus.replace(/_/g, " ")}
+                  </div>
+                </div>
+                <span className="rounded-full border border-amber-400/40 bg-background/70 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-amber-300">
+                  Value Out &lt; Value In (α={ir.earnToBurnBound})
+                </span>
+              </div>
+              <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
+                {ir.synthesisNote}
+              </p>
+              <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] text-slate-300">
+                <span className="rounded-full border border-amber-500/30 bg-background/60 px-2 py-0.5">
+                  {ir.participantMultipliers.verifiedHuman}× Verified Human
+                </span>
+                <span className="rounded-full border border-amber-500/30 bg-background/60 px-2 py-0.5">
+                  {ir.participantMultipliers.guestBistander}× Guest / BiStander
+                </span>
+                <span className="rounded-full border border-amber-500/30 bg-background/60 px-2 py-0.5">
+                  {ir.participantMultipliers.hbaSponsored}× Sponsored HBA
+                </span>
+                <span className="rounded-full border border-amber-500/30 bg-background/60 px-2 py-0.5">
+                  {ir.participantMultipliers.standaloneBot}× Standalone Bot
+                </span>
+              </div>
+            </div>
+          )}
+
+          {/* Collapsible 6-Chain Live Breakdown */}
+          {mc && mc.networks.length > 0 && (
+            <details className="rounded-xl border border-line bg-surface-2/50 px-3.5 py-2">
+              <summary className="flex min-h-[40px] cursor-pointer list-none items-center justify-between text-xs font-bold text-sky-400">
+                <span>
+                  6-Chain Zero-API Telemetry ({mc.chainsActive}/{mc.chainsScanned} active ·{" "}
+                  {mc.totalVerifiedTxs.toLocaleString("en-US")} verified outbound txs)
+                </span>
+                <span aria-hidden="true">+</span>
+              </summary>
+              <div className="mt-2.5 grid grid-cols-2 gap-2 pb-1 sm:grid-cols-3">
+                {mc.networks.map((n) => (
+                  <div
+                    key={n.key}
+                    className={`rounded-lg border p-2 text-xs ${
+                      n.eip7702Delegated
+                        ? "border-rose-500/50 bg-rose-500/10"
+                        : n.active
+                          ? "border-emerald-500/40 bg-emerald-500/10"
+                          : "border-line bg-background/50"
+                    }`}
+                  >
+                    <div className="text-[10px] text-slate-400">
+                      {n.pohRoot ? `PoH Root · ${n.chainId}` : `Chain ${n.chainId}`}
+                    </div>
+                    <div className="font-semibold text-foreground">{n.name}</div>
+                    <div className="mt-0.5 font-mono text-[11px] text-sky-300">
+                      {n.eip7702Delegated
+                        ? "7702 Caution"
+                        : !n.reachable
+                          ? "Offline fallback"
+                          : n.active
+                            ? `${(n.txCount ?? 0).toLocaleString("en-US")} tx${
+                                n.usdcBalance && n.usdcBalance >= 0.01
+                                  ? ` · ${n.usdcBalance} USDC`
+                                  : ""
+                              }${
+                                n.wldBalance && n.wldBalance >= 0.01
+                                  ? ` · ${n.wldBalance} WLD`
+                                  : ""
+                              }`
+                            : "0 tx"}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </details>
+          )}
+
+          {/* Action Bar */}
+          <div className="flex flex-wrap gap-2 pt-1">
+            {data.band && cls !== "risky_caution" && (
+              <Link
+                href={prefilledCreateHref}
+                data-btn-tone="sky"
+                className="inline-flex min-h-[44px] items-center justify-center rounded-xl px-4 text-xs font-bold transition"
+              >
+                Split in Escrow →
+              </Link>
+            )}
+            <Link
+              href="/try"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-line bg-surface-2 px-4 text-xs font-semibold text-foreground hover:border-sky-500"
+            >
+              Play 3-Level CYOA Tutorial
+            </Link>
+            <a
+              href={bureauHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-line bg-surface-2 px-4 text-xs font-semibold text-sky-400 hover:border-sky-500"
+            >
+              Open Shareable Bureau Report ↗
+            </a>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
