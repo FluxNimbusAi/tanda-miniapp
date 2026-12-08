@@ -122,7 +122,22 @@ describe("billContextMemory & Smart Contact Prefills", () => {
     expect(p2.chips.some((c) => c.amount === "0.02" && c.label.includes("Planned"))).toBe(true);
     expect(p2.chips.some((c) => c.amount === "0.01" && c.label.includes("1-seat"))).toBe(true);
 
-    // Priority 3: Contact history
+    // Empty handle falls back to EIP-55 checksummed short address (never lowercase hex)
+    const fallbackProfiles = deriveContactProfiles({
+      bills: [
+        {
+          bill_id: BILL_2,
+          status: "executed",
+          amount_units: "200000",
+          counterparty: PEER_A,
+          token: "0x79a02482a880bce3f13e09da970dc34db4cd24d1",
+        },
+      ],
+      excludeWallet: SELF,
+    });
+    expect(fallbackProfiles[0].displayLabel).toBe("0x3150…084F");
+
+    // Priority 3: Contact history on a 2-seat bill defaults to 1-seat share (0.10) with full split second
     const p3 = buildSmartFundSuggestions({
       dec: 6,
       sym: "USDC",
@@ -142,8 +157,10 @@ describe("billContextMemory & Smart Contact Prefills", () => {
         tokenSym: "USDC",
       },
     });
-    expect(p3.autoFillAmount).toBe("0.20");
+    expect(p3.autoFillAmount).toBe("0.10");
+    expect(p3.autoFillSource).toContain("1-seat share (0.10 USDC)");
     expect(p3.autoFillSource).toContain("@creator480");
+    expect(p3.chips[0]).toEqual({ amount: "0.10", label: "My 1-seat share (0.10 USDC)" });
     expect(p3.chips.some((c) => c.amount === "0.20")).toBe(true);
 
     // Empty context: never auto-fills 25.00

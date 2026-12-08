@@ -63,6 +63,14 @@ export function seatJoinSignalHash(signal: string): `0x${string}` {
   return keccak256(toBytes(signal));
 }
 
+/** IDKit 4.x BN254 field-element signal hash (`hashToField(utf8(signal))` =
+ *  `keccak256(utf8(signal)) >> 8`, 32-byte lowercase 0x-hex). */
+export function seatJoinFieldSignalHash(signal: string): `0x${string}` {
+  const digest = keccak256(toBytes(signal));
+  const fieldElement = BigInt(digest) >> BigInt(8);
+  return `0x${fieldElement.toString(16).padStart(64, "0")}`;
+}
+
 /** Exact POST /api/verify-proof body for the seat join leg. bill/wallet MUST
  *  already be normalized (normalizeAddress) — the server lowercases again but
  *  the golden pins what crosses the wire. */

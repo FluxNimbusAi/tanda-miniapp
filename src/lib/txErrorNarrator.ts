@@ -97,7 +97,7 @@ export function narrateTxError(raw: string | undefined | null): string {
     case 'selector_missing':
       return "That action isn't in the contract version deployed on-chain today. It arrives with the next TandaBill upgrade — nothing was sent and nothing was lost.";
     case 'invalid_contract':
-      return "World App only signs to TandaBill's registered contracts (factory + token). Update the World App or reopen this page inside it — nothing was sent.";
+      return "World App blocked this contract step because its entrypoint is not in the active Mini App allowlist yet — nothing was sent and zero funds moved. Launch a World App rail bill on this page, or sign from a connected browser wallet.";
     case 'already_confirmed':
       return 'All required seats have already confirmed on-chain — wait for the safety window to finish before releasing payouts. Nothing was charged.';
     case 'window_pending':

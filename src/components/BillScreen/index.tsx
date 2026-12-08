@@ -50,7 +50,8 @@ import {
   fixedAmount,
   parseTokenAmount,
 } from '@/lib/tokenFormat';
-import { laneAction, laneDeposit, laneRefundExpired, cloneUsesRouter } from '@/lib/routerWrite';
+import { deadEndLine } from '@/lib/deadEnds';
+import { laneAction, laneCreateBill, laneDeposit, laneRefundExpired, cloneUsesRouter } from '@/lib/routerWrite';
 import { maskBits } from '@/lib/chainBill';
 import { DEPLOY_STATE } from '@/config/deployState';
 import { DEFAULT_DEPOSIT_TTL, TANDA_ROUTER, tokensForChain } from '@/config/router2a';
@@ -67,8 +68,14 @@ import {
   normalizeDisplayDecimal,
   readBillContext,
   readLocalContacts,
+  saveBillContext,
   type BillContextEntry,
 } from '@/lib/billContextMemory';
+
+function shortChecksumAddr(addr: string): string {
+  const c = isAddress(addr) ? getAddress(addr) : addr;
+  return c.length > 12 ? `${c.slice(0, 6)}…${c.slice(-4)}` : c;
+}
 
 type Status = {
   state?: string;
@@ -251,6 +258,9 @@ export function BillScreen({ billId }: { billId: string }) {
     }>
   >([]);
   const [intent, setIntent] = useState<{ spec: ActionSpec; ops: WriteOp[]; amount?: string } | null>(null);
+  const [intentOrigin, setIntentOrigin] = useState<'primary' | 'advanced'>('primary');
+  const [recreateErr, setRecreateErr] = useState<string | null>(null);
+  const [recreatedBill, setRecreatedBill] = useState<Address | null>(null);
   // PHASE 1C: 1s ticker powering the MAX_HOLD expiry and safety window countdowns.
   const [holdNow, setHoldNow] = useState(0);
   const [proofCopied, setProofCopied] = useState(false);
@@ -258,6 +268,12 @@ export function BillScreen({ billId }: { billId: string }) {
   const lifecycle = useUserOpStatus();
   const handledSeq = useRef(0);
   const lastAction = useRef<string | null>(null);
+  const feedbackAnchorRef = useRef<HTMLDivElement | null>(null);
+  const recreateMetaRef = useRef<{
+    seats: Address[];
+    amount: string | null;
+    handles: Record<string, string>;
+  }>({ seats: [], amount: null, handles: {} });
   const router = useRouter();
   const session = useSession();
   const myWallet = (session.data?.user as { walletAddress?: string } | undefined)?.walletAddress;
@@ -285,6 +301,12 @@ export function BillScreen({ billId }: { billId: string }) {
   // USDC default), feeding every money line and the input gate below.
   const dec = billDecimals(status);
   const sym = billTokenLabel(status);
+  const billTokenAddr: Address =
+    status?.token && isAddress(status.token)
+      ? (getAddress(status.token) as Address)
+      : ((tokensForChain(CHAIN.chainId).find((t) => t.symbol === sym)?.address ??
+          DEPLOY_STATE.usdc) as Address);
+
   const fetchStatus = useCallback(() => {
     let cancelled = false;
     // PHASE 2A §3.1: pass the session wallet so the oracle can read the
@@ -309,6 +331,11 @@ export function BillScreen({ billId }: { billId: string }) {
     return () => clearInterval(t);
   }, [status?.initiated_at, status?.max_hold, status?.expires_at, status?.safety_window_ends_at, status?.settled, status?.refunded]);
 
+  useEffect(() => {
+    if (!intent && !txState) return;
+    feedbackAnchorRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
+  }, [intent, txState]);
+
   // Build the ops for one action AFTER input validation. Returns an ops list
   // or a human error line — never a half-encoded send. fundEscrowBatch throws
   // RangeError on <=0 amounts by contract-encoder law; parse first anyway so
@@ -332,7 +359,7 @@ export function BillScreen({ billId }: { billId: string }) {
           try {
             return laneDeposit({
               bill,
-              token: (status?.token as Address | undefined | null) ?? DEPLOY_STATE.usdc,
+              token: billTokenAddr,
               amount: amt,
               permit2Allowance: allowance,
               nowSec: Math.floor(Date.now() / 1000),
@@ -362,7 +389,9 @@ export function BillScreen({ billId }: { billId: string }) {
     return { ops: act.ops };
   }
 
-  function click(spec: ActionSpec) {
+  function click(spec: ActionSpec, origin: 'primary' | 'advanced' = 'primary') {
+    setIntentOrigin(origin);
+    setRecreateErr(null);
     const built = buildOps(spec);
     if (typeof built === 'string') { setTxState(built); return; }
     setTxState(null);
@@ -389,6 +418,41 @@ export function BillScreen({ billId }: { billId: string }) {
     lifecycle.track(hash, { bill: billId });
   }
 
+  async function launchUpgradeBill(seats: Address[], plannedTotal: string | null) {
+    if (seats.length === 0) return;
+    const built = laneCreateBill(billTokenAddr, seats);
+    if (!built.ops) {
+      setRecreateErr(built.error);
+      return;
+    }
+    const handleMap: Record<string, string> = {};
+    for (const [k, v] of seatHandles.entries()) {
+      if (v) handleMap[k.toLowerCase()] = v.replace(/^@+/, '');
+    }
+    if (savedCtx?.handles) {
+      for (const [k, v] of Object.entries(savedCtx.handles)) {
+        if (v && !handleMap[k.toLowerCase()]) {
+          handleMap[k.toLowerCase()] = v.replace(/^@+/, '');
+        }
+      }
+    }
+    recreateMetaRef.current = { seats, amount: plannedTotal, handles: handleMap };
+    setIntent(null);
+    setTxState(null);
+    setRecreateErr(null);
+    lastAction.current = 'recreate';
+    setPending('recreate');
+    const r = await sendOps(built.ops);
+    if (!r.ok || !r.hash) {
+      setPending(null);
+      const reason = r.ok ? 'not_ready' : r.reason;
+      setRecreateErr(deadEndLine(reason));
+      return;
+    }
+    void fireHaptic('success');
+    lifecycle.track(r.hash);
+  }
+
   // Terminal handler: apply each completed op EXACTLY ONCE (seq-gated, so a
   // retry that re-terminates re-applies). Success refreshes the chain oracle;
   // failure NAMES the stuck stage and offers retry — never an empty spinner.
@@ -398,6 +462,31 @@ export function BillScreen({ billId }: { billId: string }) {
     handledSeq.current = s.seq;
     const label = lastAction.current ?? 'action';
     setPending(null);
+    if (label === 'recreate') {
+      if (s.stage === 'failed') {
+        setRecreateErr(narrateTxError(stuckMessage(s)));
+        return;
+      }
+      if (s.billAddress && isAddress(s.billAddress)) {
+        const nextAddr = getAddress(s.billAddress) as Address;
+        setRecreatedBill(nextAddr);
+        const meta = recreateMetaRef.current;
+        if (meta.amount) {
+          saveBillContext({
+            billId: nextAddr,
+            plannedAmount: meta.amount,
+            tokenSym: sym === 'WLD' ? 'WLD' : 'USDC',
+            seats: meta.seats,
+            handles: meta.handles,
+          });
+        }
+        const qs = meta.amount ? `?amount=${encodeURIComponent(meta.amount)}` : '';
+        router.push(`/bills/${nextAddr}${qs}`);
+      } else {
+        setRecreateErr('New World App bill confirmed — open it from your Bills tab.');
+      }
+      return;
+    }
     if (s.stage === 'failed') {
       setTxState(narrateTxError(stuckMessage(s)));
       return;
@@ -696,6 +785,33 @@ export function BillScreen({ billId }: { billId: string }) {
     contactProfile,
   });
 
+  const isLegacyUnfundedDraft =
+    TANDA_ROUTER !== null &&
+    Boolean(status && !dead && !degraded && !closed && !expiredUnfundedDraft) &&
+    !hasEscrowedFunds &&
+    Boolean(status?.bill_router && /^0x0+$/i.test(status.bill_router));
+
+  const upgradeSeats: Address[] = (() => {
+    const rawSeats = (status?.seat_wallets ?? []).filter((w): w is Address => isAddress(w));
+    if (rawSeats.length > 0) return rawSeats.map((w) => getAddress(w) as Address);
+    if (status?.bill_owner && isAddress(status.bill_owner)) {
+      return [getAddress(status.bill_owner) as Address];
+    }
+    return [];
+  })();
+
+  const upgradeTotalAmt: string | null = (() => {
+    if (plannedAmount) return plannedAmount;
+    if (contactProfile?.lastAmount && isValidDraftDecimal(contactProfile.lastAmount, sym === 'WLD' ? 'WLD' : 'USDC')) {
+      return normalizeDisplayDecimal(contactProfile.lastAmount);
+    }
+    const trimmed = fundAmt.trim();
+    if (trimmed && isValidDraftDecimal(trimmed, sym === 'WLD' ? 'WLD' : 'USDC')) {
+      return normalizeDisplayDecimal(trimmed);
+    }
+    return null;
+  })();
+
   useEffect(() => {
     if (userEditedFund.current) return;
     if (fundAmt !== '') return;
@@ -716,6 +832,105 @@ export function BillScreen({ billId }: { billId: string }) {
       }
     }
   }, [expenseAmt, au, status, dec, dead, degraded, closed]);
+
+  const hasLifecycleFeedback =
+    lastAction.current !== 'recreate' &&
+    (lifecycle.isTracking || lifecycle.stage === 'failed');
+  const signFeedbackNode =
+    intent || hasLifecycleFeedback || txState ? (
+      <div
+        ref={feedbackAnchorRef}
+        data-testid="bill-sign-feedback"
+        className="flex flex-col gap-2"
+      >
+        {intent && intent.spec.id === 'fund' && (() => {
+          const nowSec = Math.floor(Date.now() / 1000);
+          const amtMinor = parseTokenAmount(intent.amount ?? '0', dec);
+          const windowEndSec =
+            status?.expires_at && status.expires_at > 0
+              ? status.expires_at
+              : status?.initiated_at && status?.max_hold
+                ? status.initiated_at + status.max_hold
+                : status && !degraded && !dead
+                  ? nowSec + holdConstantsFor(CHAIN.chainId).MAX_HOLD_SEC
+                  : undefined;
+          const symbolFor = (addr: string) =>
+            tokensForChain(CHAIN.chainId).find(
+              (t) => t.address.toLowerCase() === addr.toLowerCase(),
+            )?.symbol ??
+            (status?.token && addr.toLowerCase() === status.token.toLowerCase()
+              ? sym
+              : undefined);
+          const spenderAddr =
+            cloneUsesRouter(status?.bill_router) && TANDA_ROUTER
+              ? TANDA_ROUTER
+              : isAddress(billId)
+                ? getAddress(billId)
+                : DEPLOY_STATE.factory;
+          const card = deriveWitnessCard(
+            status && !degraded && !dead
+              ? {
+                  billId,
+                  intentHash: billId,
+                  payers: status.active_seats ?? status.seat_wallets?.length ?? undefined,
+                  mOfN: status.active_seats ?? status.seat_wallets?.length ?? undefined,
+                  shareMinor: amtMinor,
+                  decimals: dec,
+                  asset: billTokenAddr,
+                  windowEndSec,
+                }
+              : null,
+            {
+              token: billTokenAddr,
+              amountMinor: amtMinor ?? undefined,
+              expirationSec: nowSec + DEFAULT_DEPOSIT_TTL,
+              spender: spenderAddr,
+            },
+            nowSec,
+            symbolFor,
+          );
+          return (
+            <GuardianVisionCard
+              card={card}
+              onSign={() => void signAndTrack(intent)}
+              onDismiss={() => {
+                setIntent(null);
+                setTxState("Sign cancelled. Nothing was sent.");
+              }}
+            />
+          );
+        })()}
+
+        {intent && intent.spec.id !== 'fund' && (
+          <ConfirmPreview
+            summary={intentSummary(intent)}
+            onConfirm={() => void signAndTrack(intent)}
+            onCancel={() => { setIntent(null); setTxState("Sign cancelled. Nothing was sent."); }}
+          />
+        )}
+
+        {lastAction.current !== 'recreate' && lifecycle.isTracking && (
+          <p role="status" data-testid="lifecycle-stage" className="rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-2 text-center text-xs text-neutral-300">
+            {stageCaption(lifecycle.snapshot)}
+          </p>
+        )}
+        {lastAction.current !== 'recreate' && lifecycle.stage === 'failed' && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-700/50 bg-red-950/30 px-3 py-2">
+            <p role="status" data-testid="lifecycle-stuck" className="break-all text-xs text-red-300">
+              {stuckMessage(lifecycle.snapshot)}
+            </p>
+            <button type="button" onClick={lifecycle.retry} className="rounded-lg border border-red-600 px-3 py-1 text-xs text-red-200">
+              Retry tracking
+            </button>
+          </div>
+        )}
+        {txState && (
+          <p role="status" data-testid="bill-tx-state" className="rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-2 text-center text-xs text-neutral-300">
+            {txState}
+          </p>
+        )}
+      </div>
+    ) : null;
 
   return (
     <div className="flex flex-col gap-4" data-testid="bill-screen">
@@ -869,7 +1084,7 @@ export function BillScreen({ billId }: { billId: string }) {
               <span className="font-semibold text-neutral-200">
                 {myHandle
                   ? `@${myHandle.replace(/^@+/, '')}`
-                  : `${myWallet.slice(0, 6)}…${myWallet.slice(-4)}`}
+                  : shortChecksumAddr(myWallet)}
               </span>
               {viewerSeatIdx >= 0
                 ? ` · You are Seat ${viewerSeatIdx + 1} of ${status.seat_wallets.length}`
@@ -925,7 +1140,7 @@ export function BillScreen({ billId }: { billId: string }) {
                         @{seatHandle.replace(/^@+/, '')}
                       </span>
                     )}
-                    <span className="font-mono text-neutral-200">{w.slice(0, 6)}…{w.slice(-4)}</span>
+                    <span className="font-mono text-neutral-200">{shortChecksumAddr(w)}</span>
                     {isCreator && <span className="text-[0.65rem] text-neutral-400">· Creator</span>}
                     {isYou && (
                       <span className="rounded-full border border-sky-500/40 bg-sky-500/10 px-2 py-0.5 text-[0.65rem] font-semibold text-sky-300">
@@ -969,6 +1184,73 @@ export function BillScreen({ billId }: { billId: string }) {
               {signedOut ? "Sign in to claim" : pending === 'claim' ? "Confirming…" : "Claim my payout"}
             </button>
           </div>
+        </section>
+      )}
+
+      {isLegacyUnfundedDraft && upgradeSeats.length > 0 && (
+        <section
+          data-testid="bill-legacy-rail-upgrade"
+          aria-label="World App contract rail upgrade"
+          className="flex flex-col gap-2.5 rounded-2xl border border-amber-500/40 bg-amber-950/20 p-4"
+        >
+          <p className="text-sm font-semibold text-amber-200">
+            CLI draft detected — launch on World App rail
+          </p>
+          <p className="text-xs leading-relaxed text-neutral-300">
+            This 0.00 {sym} draft was created outside the World App contract rail, so World App blocks direct deposits here. Zero funds are locked — launch a fresh World App bill for this exact {upgradeSeats.length}-seat circle in one tap.
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-testid="bill-recreate-router-cta"
+              data-cta={signedOut ? undefined : true}
+              disabled={pending !== null || intent !== null || signedOut}
+              onClick={() => void launchUpgradeBill(upgradeSeats, upgradeTotalAmt)}
+              className={`min-h-[44px] rounded-xl px-4 py-2 text-xs font-bold disabled:opacity-40 ${
+                signedOut ? "bg-neutral-800 text-neutral-500" : "bg-rose-500 hover:bg-rose-600 text-[#0a0b10]"
+              }`}
+            >
+              {signedOut
+                ? "Sign in to launch World App bill"
+                : pending === 'recreate'
+                  ? "Launching World App bill…"
+                  : `Launch World App bill${upgradeTotalAmt ? ` (${upgradeTotalAmt} ${sym})` : ''}`}
+            </button>
+            {isAddress(billId) && (
+              <Link
+                href={`/create?draft=${encodeURIComponent(
+                  JSON.stringify({
+                    from: getAddress(billId),
+                    amount: upgradeTotalAmt ?? '0.20',
+                    seats: upgradeSeats.slice(0, 5),
+                  }),
+                )}`}
+                data-testid="bill-recreate-edit-draft"
+                className="inline-flex min-h-[44px] items-center rounded-xl border border-neutral-700 px-3 text-xs font-semibold text-neutral-200"
+              >
+                Edit circle or amount first →
+              </Link>
+            )}
+          </div>
+          {pending === 'recreate' && lifecycle.isTracking && (
+            <p role="status" data-testid="bill-recreate-status" className="text-xs text-sky-300">
+              {stageCaption(lifecycle.snapshot)}
+            </p>
+          )}
+          {recreatedBill && (
+            <Link
+              href={`/bills/${recreatedBill}${upgradeTotalAmt ? `?amount=${encodeURIComponent(upgradeTotalAmt)}` : ''}`}
+              data-testid="bill-recreate-open"
+              className="text-xs font-semibold text-emerald-300 underline"
+            >
+              Open new World App bill ({shortChecksumAddr(recreatedBill)}) →
+            </Link>
+          )}
+          {recreateErr && (
+            <p role="status" data-testid="bill-recreate-error" className="text-xs text-amber-300">
+              {recreateErr}
+            </p>
+          )}
         </section>
       )}
 
@@ -1091,6 +1373,8 @@ export function BillScreen({ billId }: { billId: string }) {
       </section>
       )}
 
+      {intentOrigin === 'primary' && !closed && signFeedbackNode}
+
       {!closed && !dead && !degraded && !inviteSuppressed && status && !status.initiated && isAddress(billId) && (() => {
         const fundedSet = Array.isArray(status.funded_wallets)
           ? new Set(status.funded_wallets.map((w) => w.toLowerCase()))
@@ -1125,7 +1409,7 @@ export function BillScreen({ billId }: { billId: string }) {
                 savedCtx?.handles?.[w.toLowerCase()];
               const seatLabel = peerHandle
                 ? `@${peerHandle.replace(/^@+/, '')}`
-                : `${w.slice(0, 6)}…${w.slice(-4)}`;
+                : shortChecksumAddr(w);
               return (
                 <PingUnfundedSeat
                   key={w}
@@ -1333,7 +1617,7 @@ export function BillScreen({ billId }: { billId: string }) {
                   data-testid={`action-${a.id}`}
                   data-cta={locked || degraded ? undefined : true}
                   disabled={pending !== null || intent !== null || locked || degraded}
-                  onClick={() => click(a)}
+                  onClick={() => click(a, 'advanced')}
                   className={`rounded-xl px-4 py-2 text-xs font-bold disabled:opacity-40 ${
                     locked ? "bg-neutral-800 text-neutral-500" : "bg-rose-500 hover:bg-rose-600 text-[#0a0b10]"
                   }`}
@@ -1429,94 +1713,8 @@ export function BillScreen({ billId }: { billId: string }) {
       </section></details>
       )}
 
-      {intent && intent.spec.id === 'fund' && (() => {
-        const nowSec = Math.floor(Date.now() / 1000);
-        const amtMinor = parseTokenAmount(intent.amount ?? '0', dec);
-        const tokenAddr =
-          status?.token && isAddress(status.token)
-            ? status.token
-            : (tokensForChain(CHAIN.chainId).find((t) => t.symbol === sym)?.address ??
-              DEPLOY_STATE.usdc);
-        const windowEndSec =
-          status?.expires_at && status.expires_at > 0
-            ? status.expires_at
-            : status?.initiated_at && status?.max_hold
-              ? status.initiated_at + status.max_hold
-              : status && !degraded && !dead
-                ? nowSec + holdConstantsFor(CHAIN.chainId).MAX_HOLD_SEC
-                : undefined;
-        const symbolFor = (addr: string) =>
-          tokensForChain(CHAIN.chainId).find(
-            (t) => t.address.toLowerCase() === addr.toLowerCase(),
-          )?.symbol ??
-          (status?.token && addr.toLowerCase() === status.token.toLowerCase()
-            ? sym
-            : undefined);
-        const card = deriveWitnessCard(
-          status && !degraded && !dead
-            ? {
-                billId,
-                intentHash: billId,
-                payers: status.active_seats ?? status.seat_wallets?.length ?? undefined,
-                mOfN: status.active_seats ?? status.seat_wallets?.length ?? undefined,
-                shareMinor: amtMinor,
-                decimals: dec,
-                asset: tokenAddr,
-                windowEndSec,
-              }
-            : null,
-          {
-            token: tokenAddr,
-            amountMinor: amtMinor ?? undefined,
-            expirationSec: nowSec + DEFAULT_DEPOSIT_TTL,
-            spender:
-              cloneUsesRouter(status?.bill_router) && TANDA_ROUTER
-                ? TANDA_ROUTER
-                : DEPLOY_STATE.factory,
-          },
-          nowSec,
-          symbolFor,
-        );
-        return (
-          <GuardianVisionCard
-            card={card}
-            onSign={() => void signAndTrack(intent)}
-            onDismiss={() => {
-              setIntent(null);
-              setTxState("Sign cancelled. Nothing was sent.");
-            }}
-          />
-        );
-      })()}
+      {(intentOrigin === 'advanced' || closed) && signFeedbackNode}
 
-      {intent && intent.spec.id !== 'fund' && (
-        <ConfirmPreview
-          summary={intentSummary(intent)}
-          onConfirm={() => void signAndTrack(intent)}
-          onCancel={() => { setIntent(null); setTxState("Sign cancelled. Nothing was sent."); }}
-        />
-      )}
-
-      {lifecycle.isTracking && (
-        <p role="status" data-testid="lifecycle-stage" className="rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-2 text-center text-xs text-neutral-300">
-          {stageCaption(lifecycle.snapshot)}
-        </p>
-      )}
-      {lifecycle.stage === 'failed' && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-700/50 bg-red-950/30 px-3 py-2">
-          <p role="status" data-testid="lifecycle-stuck" className="break-all text-xs text-red-300">
-            {stuckMessage(lifecycle.snapshot)}
-          </p>
-          <button type="button" onClick={lifecycle.retry} className="rounded-lg border border-red-600 px-3 py-1 text-xs text-red-200">
-            Retry tracking
-          </button>
-        </div>
-      )}
-      {txState && (
-        <p role="status" data-testid="bill-tx-state" className="rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-2 text-center text-xs text-neutral-300">
-          {txState}
-        </p>
-      )}
       <p data-testid="bill-safety-line" className="text-center text-[0.7rem] text-neutral-600">
         Funds are held in escrow until everyone is paid.
       </p>

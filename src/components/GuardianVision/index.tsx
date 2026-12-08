@@ -20,7 +20,7 @@ export function GuardianVisionCard({
       role="dialog"
       aria-modal="true"
       aria-label="Before you sign — what this does"
-      className="flex flex-col gap-3 rounded-2xl border border-card-edge/40 bg-neutral-900/95 p-4 text-neutral-100 shadow-lg"
+      className="flex min-w-0 flex-col gap-3 overflow-hidden rounded-2xl border border-card-edge/40 bg-neutral-900/95 p-4 text-neutral-100 shadow-lg"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm font-semibold text-neutral-100">Before you sign — in plain words</p>
@@ -48,23 +48,23 @@ export function GuardianVisionCard({
           {card.eip712 && (
             <details
               data-testid="guardian-eip712-disclosure"
-              className="rounded-xl border border-neutral-800 bg-neutral-950/80 px-3 py-2 text-xs text-neutral-300"
+              className="min-w-0 overflow-hidden rounded-xl border border-neutral-800 bg-neutral-950/80 px-3 py-2 text-xs text-neutral-300"
             >
               <summary className="cursor-pointer font-medium text-sky-300">
                 Technical Permit2 details
               </summary>
               <dl
                 data-testid="guardian-eip712"
-                className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 tabular-nums"
+                className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 tabular-nums"
               >
                 <dt className="text-neutral-400">Token</dt>
-                <dd className="font-mono">{card.eip712.symbol}{card.eip712.token ? ` (${card.eip712.token})` : ""}</dd>
+                <dd className="min-w-0 break-all font-mono">{card.eip712.symbol}{card.eip712.token ? ` (${card.eip712.token})` : ""}</dd>
                 <dt className="text-neutral-400">Amount ceiling</dt>
                 <dd>{card.eip712.amountCeiling} {card.eip712.symbol}</dd>
                 <dt className="text-neutral-400">Expiration</dt>
-                <dd>{card.eip712.expirationSec !== null ? new Date(card.eip712.expirationSec * 1000).toISOString() : "none"}</dd>
+                <dd className="min-w-0 break-all">{card.eip712.expirationSec !== null ? new Date(card.eip712.expirationSec * 1000).toISOString() : "none"}</dd>
                 <dt className="text-neutral-400">Spender</dt>
-                <dd className="font-mono break-all">{card.eip712.spender}</dd>
+                <dd className="min-w-0 break-all font-mono">{card.eip712.spender}</dd>
               </dl>
             </details>
           )}
