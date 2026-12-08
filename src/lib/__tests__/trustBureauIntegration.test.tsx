@@ -1,0 +1,334 @@
+// @vitest-environment jsdom
+import "@testing-library/jest-dom/vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { getAddress } from "viem";
+import type { NextRequest } from "next/server";
+
+const OWNER = "0x31509269cFD3c227f5a7b2640bc03Bd1dA44084F";
+const HARRY = "0xb94da2a9cf4aee2be9efa8bfe8a6e781576154c5";
+
+vi.mock("@worldcoin/minikit-js", () => ({
+  MiniKit: { isInstalled: vi.fn(() => true), share: vi.fn(), sendHapticFeedback: vi.fn() },
+}));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
+}));
+vi.mock("next-auth/react", () => ({
+  useSession: () => ({
+    status: "authenticated",
+    data: { user: { walletAddress: OWNER } },
+  }),
+}));
+
+import { GET as getHbsStanding } from "@/app/api/hbs-standing/route";
+import { resetStandingQuotaForTests } from "@/lib/standingQuota";
+import { HbsTrustCard } from "@/components/HbsTrustCard";
+import { CreateBillForm } from "@/components/CreateBillForm";
+
+function makeReq(params: string, headersInit?: Record<string, string>): NextRequest {
+  return {
+    nextUrl: { searchParams: new URLSearchParams(params) },
+    headers: new Headers(headersInit),
+  } as unknown as NextRequest;
+}
+
+function buildStandingPayload(opts: {
+  address: string;
+  worldUsername?: string | null;
+  worldHandle?: string | null;
+  used24h: number;
+  dailyLimit: number;
+  selfLookupExempt: boolean;
+}) {
+  const checksummed = getAddress(opts.address);
+  return {
+    schema: "tanda-hbs-standing/v1",
+    address: checksummed,
+    worldUsername: opts.worldUsername ?? null,
+    worldHandle: opts.worldHandle ?? null,
+    chainId: 480,
+    txCount480: 18,
+    isContract: false,
+    verified: true,
+    founderExcluded: false,
+    degraded: false,
+    metrics: {
+      settledBills: 1,
+      distinctCounterparties: 1,
+      refundedSelfRescues: 0,
+      openBills: 0,
+    },
+    band: {
+      id: "B1",
+      label: "Starter",
+      humanCapUsdc: 50,
+      guestCapUsdc: 25,
+      hbaCapUsdc: 0,
+      effectiveCapUsdc: 50,
+      standaloneCapUsdc: 250,
+      nextBandId: "B2",
+      nextBandLabel: "Regular",
+      progressPct: 25,
+    },
+    fairEscrowGuideline: {
+      verifiedHumanCapUsdc: 50,
+      guestBistanderCapUsdc: 25,
+      sponsoredAgentCapUsdc: 0,
+      standaloneBotCeilingUsdc: 250,
+      firstSplitSuggestionUsdc: 25,
+      verdict:
+        "KBB Fair Escrow Guideline: 50 USDC Verified Human / 25 USDC BiStander · Start safely <= 25 USDC.",
+    },
+    backgroundCheck: {
+      entityType: "wallet",
+      entityLabel: "Verified World App wallet (EOA)",
+      isContract: false,
+      activityMaturity: "Active wallet on Chain 480",
+      washCycleNetted: 0,
+      adverseFlags: [],
+    },
+    swarmEvaluation: {
+      adjudicator: "FluxNimbusAI Multi-Agent Swarm",
+      paywall: false,
+      evidenceSha256: "a".repeat(64),
+    },
+    trustBureauUrl: `https://fluxnimbusai.com/tandabill/trust/?q=${encodeURIComponent(
+      opts.worldHandle ?? checksummed,
+    )}`,
+    quota: {
+      model: "zero_paywall_hbs_give_and_take",
+      requesterTier: "B1",
+      dailyLimit: opts.dailyLimit,
+      used24h: opts.used24h,
+      remaining24h: Math.max(0, opts.dailyLimit - opts.used24h),
+      selfLookupExempt: opts.selfLookupExempt,
+    },
+    pillars: [
+      { id: "identity", label: "Identity & Proof", status: "Good", detail: "World ID verified." },
+      { id: "settlement", label: "Settled Bills", status: "Starter", detail: "1 settled bill." },
+      { id: "breadth", label: "Counterparty Breadth", status: "Starter", detail: "1 distinct peer." },
+      { id: "disputes", label: "Self-Rescues & Drops", status: "Clean", detail: "0 self-rescues." },
+      { id: "chain", label: "Chain-480 History", status: "Active", detail: "18 confirmed txs." },
+    ],
+    nextSteps: ["Complete another multi-peer split to climb toward Regular (B2)."],
+    governanceNote:
+      "TandaHBS scoring rules remain proprietary to the AI Swarm so sybil rings cannot farm caps.",
+  };
+}
+
+afterEach(() => {
+  cleanup();
+  resetStandingQuotaForTests();
+  vi.unstubAllGlobals();
+  vi.clearAllMocks();
+});
+
+describe("TandaHBS Wallet Trust Bureau & Pre-Split Integration", () => {
+  it("returns fairEscrowGuideline, backgroundCheck, sha256, and enforces guest 15/day + B1 40/day + self-check exemption", async () => {
+    resetStandingQuotaForTests();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_input: unknown, init?: RequestInit) => {
+        const rawBody = typeof init?.body === "string" ? init.body : "";
+        let parsed: unknown = null;
+        try {
+          parsed = rawBody ? JSON.parse(rawBody) : null;
+        } catch {
+          parsed = null;
+        }
+        if (Array.isArray(parsed)) {
+          return new Response(
+            JSON.stringify(
+              parsed.map((item: { id?: number; method?: string }) => ({
+                jsonrpc: "2.0",
+                id: item.id ?? 1,
+                result: item.method === "eth_getTransactionCount" ? "0x12" : "0x",
+              })),
+            ),
+            { status: 200, headers: { "content-type": "application/json" } },
+          );
+        }
+        if (parsed && typeof parsed === "object" && "method" in parsed) {
+          const item = parsed as { id?: number; method?: string };
+          return new Response(
+            JSON.stringify({
+              jsonrpc: "2.0",
+              id: item.id ?? 1,
+              result: item.method === "eth_getTransactionCount" ? "0x12" : "0x",
+            }),
+            { status: 200, headers: { "content-type": "application/json" } },
+          );
+        }
+        return new Response(JSON.stringify({}), { status: 404 });
+      }),
+    );
+
+    const selfRes = await getHbsStanding(
+      makeReq(`address=${OWNER}&verified=1&requester=${OWNER}`, {
+        "x-forwarded-for": "203.0.113.99",
+      }),
+    );
+    expect(selfRes.status).toBe(200);
+    const selfBody = await selfRes.json();
+    expect(selfBody.fairEscrowGuideline).toBeDefined();
+    expect(selfBody.fairEscrowGuideline.verdict).toBeTruthy();
+    expect(selfBody.backgroundCheck).toBeDefined();
+    expect(selfBody.backgroundCheck.entityLabel).toBeTruthy();
+    expect(selfBody.swarmEvaluation?.evidenceSha256).toMatch(/^[0-9a-f]{64}$/);
+    expect(selfBody.swarmEvaluation?.paywall).toBe(false);
+    expect(selfBody.trustBureauUrl).toContain("https://fluxnimbusai.com/tandabill/trust/");
+    expect(selfBody.quota?.selfLookupExempt).toBe(true);
+
+    for (let i = 1; i <= 15; i += 1) {
+      const hexSuffix = i.toString(16).padStart(4, "0");
+      const peerAddr = `0x100000000000000000000000000000000000${hexSuffix}`;
+      const guestRes = await getHbsStanding(
+        makeReq(`address=${peerAddr}`, { "x-forwarded-for": "203.0.113.99" }),
+      );
+      expect(guestRes.status).toBe(200);
+      const guestBody = await guestRes.json();
+      expect(guestBody.quota?.requesterTier).toBe("open_guest");
+      expect(guestBody.quota?.dailyLimit).toBe(15);
+      expect(guestBody.quota?.remaining24h).toBe(15 - i);
+    }
+
+    const blockedRes = await getHbsStanding(
+      makeReq("address=0x1000000000000000000000000000000000000010", {
+        "x-forwarded-for": "203.0.113.99",
+      }),
+    );
+    expect(blockedRes.status).toBe(429);
+    const blockedBody = await blockedRes.json();
+    expect(blockedBody.code).toBe("hbs_daily_quota_reached");
+    expect(blockedBody.quota?.remaining24h).toBe(0);
+
+    const b1Res = await getHbsStanding(
+      makeReq(`address=0x2000000000000000000000000000000000000001&requester=${OWNER}`),
+    );
+    expect(b1Res.status).toBe(200);
+    const b1Body = await b1Res.json();
+    expect(b1Body.quota?.requesterTier).toBe("B1");
+    expect(b1Body.quota?.dailyLimit).toBe(40);
+    expect(b1Body.quota?.remaining24h).toBe(39);
+    expect(b1Body.quota?.selfLookupExempt).toBe(false);
+  });
+
+  it("distinguishes Your Personal Standing vs Public Counterparty Check and links Trust Bureau in HbsTrustCard", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: unknown) => {
+        const url = String(input);
+        if (url.startsWith("/api/hbs-standing")) {
+          const parsed = new URL(url, "https://app.tandabill.world");
+          const qAddr = (parsed.searchParams.get("address") ?? "").toLowerCase();
+          if (qAddr.includes("harry") || qAddr === HARRY) {
+            return new Response(
+              JSON.stringify(
+                buildStandingPayload({
+                  address: HARRY,
+                  worldUsername: "harry",
+                  worldHandle: "@harry",
+                  used24h: 1,
+                  dailyLimit: 40,
+                  selfLookupExempt: false,
+                }),
+              ),
+              { status: 200, headers: { "content-type": "application/json" } },
+            );
+          }
+          return new Response(
+            JSON.stringify(
+              buildStandingPayload({
+                address: OWNER,
+                used24h: 0,
+                dailyLimit: 40,
+                selfLookupExempt: true,
+              }),
+            ),
+            { status: 200, headers: { "content-type": "application/json" } },
+          );
+        }
+        return new Response(JSON.stringify({}), { status: 404 });
+      }),
+    );
+
+    render(<HbsTrustCard variant="profile" verified={true} walletAddress={OWNER} />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("hbs-subject-context-pill").textContent).toContain(
+        "Your Personal Standing",
+      );
+    });
+    expect(screen.getByTestId("hbs-full-report-link").getAttribute("href")).toContain("self=1");
+
+    const lookupInput = screen.getByTestId("hbs-lookup-input") as HTMLInputElement;
+    fireEvent.change(lookupInput, { target: { value: "@harry" } });
+    fireEvent.submit(screen.getByTestId("hbs-lookup-form"));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("hbs-subject-context-pill").textContent).toContain(
+        "Public Counterparty Check",
+      );
+    });
+    expect(screen.getByTestId("hbs-quota-pill").textContent).toContain(
+      "39/40 daily checks left · 0 paywall",
+    );
+    expect(screen.getByTestId("hbs-trust-bureau-link").getAttribute("href")).toBe(
+      "https://fluxnimbusai.com/tandabill/trust/?q=%40harry",
+    );
+    const fullHref = screen.getByTestId("hbs-full-report-link").getAttribute("href") ?? "";
+    expect(fullHref).not.toContain("self=1");
+    expect(fullHref.toLowerCase()).toContain(`requester=${OWNER.toLowerCase()}`);
+  });
+
+  it("surfaces non-blocking AI Swarm counterparty check pill when entering a payee in CreateBillForm", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: unknown) => {
+        const url = String(input);
+        if (url.startsWith("/api/hbs-standing")) {
+          const parsed = new URL(url, "https://app.tandabill.world");
+          const qAddr = (parsed.searchParams.get("address") ?? "").toLowerCase();
+          if (qAddr === HARRY) {
+            return new Response(
+              JSON.stringify(
+                buildStandingPayload({
+                  address: HARRY,
+                  worldUsername: "harry",
+                  worldHandle: "@harry",
+                  used24h: 1,
+                  dailyLimit: 40,
+                  selfLookupExempt: false,
+                }),
+              ),
+              { status: 200, headers: { "content-type": "application/json" } },
+            );
+          }
+          return new Response(
+            JSON.stringify(
+              buildStandingPayload({
+                address: OWNER,
+                used24h: 0,
+                dailyLimit: 40,
+                selfLookupExempt: true,
+              }),
+            ),
+            { status: 200, headers: { "content-type": "application/json" } },
+          );
+        }
+        return new Response(JSON.stringify({}), { status: 404 });
+      }),
+    );
+
+    render(<CreateBillForm />);
+
+    const payeeInput = screen.getByTestId("create-payee") as HTMLInputElement;
+    fireEvent.change(payeeInput, { target: { value: HARRY } });
+
+    const trustPill = await screen.findByTestId("create-counterparty-trust");
+    expect(trustPill.textContent).toContain("AI Swarm Check:");
+    expect(trustPill.textContent).toContain("B1");
+    expect(trustPill.textContent).toContain("Trust Report ↗");
+  });
+});

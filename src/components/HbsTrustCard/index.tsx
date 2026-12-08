@@ -44,6 +44,36 @@ type LiveStandingResponse = {
     nextBandLabel: string;
     progressPct: number;
   };
+  fairEscrowGuideline?: {
+    verifiedHumanCapUsdc: number;
+    guestBistanderCapUsdc: number;
+    sponsoredAgentCapUsdc: number;
+    standaloneBotCeilingUsdc: number;
+    firstSplitSuggestionUsdc: number;
+    verdict: string;
+  };
+  backgroundCheck?: {
+    entityType: string;
+    entityLabel: string;
+    isContract: boolean | null;
+    activityMaturity: string;
+    washCycleNetted: boolean;
+    adverseFlags: string[];
+  };
+  swarmEvaluation?: {
+    adjudicator: string;
+    paywall: boolean;
+    evidenceSha256: string;
+  };
+  trustBureauUrl?: string;
+  quota?: {
+    model: string;
+    requesterTier: string;
+    dailyLimit: number;
+    used24h: number;
+    remaining24h: number;
+    selfLookupExempt: boolean;
+  };
   pillars: Array<{
     id: string;
     label: string;
@@ -156,6 +186,7 @@ export function HbsTrustCard({
   const [activeLookup, setActiveLookup] = useState<string | null>(null);
   const [lookupErr, setLookupErr] = useState<string | null>(null);
   const [lookingUp, setLookingUp] = useState(false);
+  const [copiedTrustLink, setCopiedTrustLink] = useState<"" | "Copied" | "Copy failed">("");
 
   const effectiveTarget = activeLookup ?? walletAddress;
   const isOwnTarget =
@@ -176,8 +207,12 @@ export function HbsTrustCard({
     let cancelled = false;
     setLookupErr(null);
     setLookingUp(true);
+    const requesterQ =
+      walletAddress && /^0x[a-fA-F0-9]{40}$/.test(walletAddress)
+        ? `&requester=${encodeURIComponent(walletAddress)}`
+        : "";
     fetch(
-      `/api/hbs-standing?address=${encodeURIComponent(effectiveTarget.trim())}&verified=${isOwnTarget && verified ? 1 : 0}`,
+      `/api/hbs-standing?address=${encodeURIComponent(effectiveTarget.trim())}&verified=${isOwnTarget && verified ? 1 : 0}${requesterQ}`,
       { cache: "no-store" },
     )
       .then(async (r) => {
@@ -210,7 +245,7 @@ export function HbsTrustCard({
     return () => {
       cancelled = true;
     };
-  }, [variant, effectiveTarget, activeLookup, isOwnTarget, verified]);
+  }, [variant, effectiveTarget, activeLookup, isOwnTarget, verified, walletAddress]);
 
   useEffect(() => {
     if (variant !== "create" || typeof window === "undefined") return;
@@ -291,12 +326,22 @@ export function HbsTrustCard({
   const reportTarget = activeLookup
     ? (liveStanding?.address ?? activeLookup)
     : walletAddress;
+  const requesterParam =
+    !isOwnTarget && walletAddress && /^0x[a-fA-F0-9]{40}$/.test(walletAddress)
+      ? `&requester=${encodeURIComponent(walletAddress)}`
+      : "";
+  const selfParam = isOwnTarget ? "&self=1" : "";
   const reportHref =
     reportTarget && /^0x[a-fA-F0-9]{40}$/.test(reportTarget)
-      ? `${CONFIG.rewardsGuideUrl}?address=${encodeURIComponent(reportTarget)}`
+      ? `${CONFIG.rewardsGuideUrl}?address=${encodeURIComponent(reportTarget)}${selfParam}${requesterParam}`
       : reportTarget
-        ? `${CONFIG.rewardsGuideUrl}?username=${encodeURIComponent(reportTarget)}`
+        ? `${CONFIG.rewardsGuideUrl}?username=${encodeURIComponent(reportTarget)}${selfParam}${requesterParam}`
         : CONFIG.rewardsGuideUrl;
+  const trustBureauHref =
+    liveStanding?.trustBureauUrl ??
+    (reportTarget
+      ? `https://fluxnimbusai.com/tandabill/trust/?q=${encodeURIComponent(displayHandle ?? reportTarget)}`
+      : "https://fluxnimbusai.com/tandabill/trust/");
 
   return (
     <article
@@ -516,32 +561,99 @@ export function HbsTrustCard({
           </div>
 
           {liveStanding && (
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              <div className="rounded-lg border border-neutral-800 bg-neutral-900/70 px-2.5 py-2">
-                <span className="block text-[10px] uppercase tracking-wider text-neutral-400">Settled</span>
-                <span className="text-sm font-semibold text-neutral-100 tabular-nums">
-                  {liveStanding.metrics.settledBills}
-                </span>
+            <>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                <div className="rounded-lg border border-neutral-800 bg-neutral-900/70 px-2.5 py-2">
+                  <span className="block text-[10px] uppercase tracking-wider text-neutral-400">Settled</span>
+                  <span className="text-sm font-semibold text-neutral-100 tabular-nums">
+                    {liveStanding.metrics.settledBills}
+                  </span>
+                </div>
+                <div className="rounded-lg border border-neutral-800 bg-neutral-900/70 px-2.5 py-2">
+                  <span className="block text-[10px] uppercase tracking-wider text-neutral-400">Peers</span>
+                  <span className="text-sm font-semibold text-neutral-100 tabular-nums">
+                    {liveStanding.metrics.distinctCounterparties}
+                  </span>
+                </div>
+                <div className="rounded-lg border border-neutral-800 bg-neutral-900/70 px-2.5 py-2">
+                  <span className="block text-[10px] uppercase tracking-wider text-neutral-400">72h Rescues</span>
+                  <span className="text-sm font-semibold text-emerald-300 tabular-nums">
+                    {liveStanding.metrics.refundedSelfRescues} (0 pen.)
+                  </span>
+                </div>
+                <div className="rounded-lg border border-neutral-800 bg-neutral-900/70 px-2.5 py-2">
+                  <span className="block text-[10px] uppercase tracking-wider text-neutral-400">480 Tx</span>
+                  <span className="text-sm font-semibold text-neutral-100 tabular-nums">
+                    {liveStanding.txCount480 ?? "—"}
+                  </span>
+                </div>
               </div>
-              <div className="rounded-lg border border-neutral-800 bg-neutral-900/70 px-2.5 py-2">
-                <span className="block text-[10px] uppercase tracking-wider text-neutral-400">Peers</span>
-                <span className="text-sm font-semibold text-neutral-100 tabular-nums">
-                  {liveStanding.metrics.distinctCounterparties}
-                </span>
+
+              <div
+                data-testid="hbs-bureau-summary"
+                className="rounded-lg border border-[#1E6FD9]/35 bg-[#1E6FD9]/10 p-2.5"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span
+                    data-testid="hbs-subject-context-pill"
+                    className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                      activeLookup && !isOwnTarget
+                        ? "border-amber-400/40 bg-amber-500/10 text-amber-200"
+                        : "border-emerald-400/40 bg-emerald-500/10 text-emerald-200"
+                    }`}
+                  >
+                    {activeLookup && !isOwnTarget ? "Public Counterparty Check" : "Your Personal Standing"}
+                  </span>
+                  {liveStanding.quota && (
+                    <span data-testid="hbs-quota-pill" className="text-[10px] font-medium text-neutral-300 tabular-nums">
+                      {liveStanding.quota.selfLookupExempt
+                        ? "Own wallet · unlimited"
+                        : `${liveStanding.quota.remaining24h}/${liveStanding.quota.dailyLimit} daily checks left · 0 paywall`}
+                    </span>
+                  )}
+                </div>
+                {liveStanding.fairEscrowGuideline?.verdict && (
+                  <p className="mt-1.5 text-[11px] leading-relaxed text-neutral-200">
+                    {liveStanding.fairEscrowGuideline.verdict}
+                  </p>
+                )}
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <a
+                    href={trustBureauHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid="hbs-trust-bureau-link"
+                    className="inline-flex min-h-[36px] items-center rounded-full border border-[#1E6FD9]/50 bg-[#1E6FD9]/20 px-3 text-[11px] font-semibold text-sky-200 hover:bg-[#1E6FD9]/30"
+                  >
+                    Open AI Trust Bureau &amp; Share Card ↗
+                  </a>
+                  <button
+                    type="button"
+                    data-testid="hbs-copy-trust-link"
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(trustBureauHref);
+                        setCopiedTrustLink("Copied");
+                      } catch {
+                        setCopiedTrustLink("Copy failed");
+                      }
+                      setTimeout(() => setCopiedTrustLink(""), 2000);
+                    }}
+                    className="inline-flex min-h-[36px] items-center rounded-full border border-neutral-700 bg-neutral-900 px-3 text-[11px] font-medium text-neutral-200 hover:border-neutral-500"
+                  >
+                    Copy Trust Link
+                  </button>
+                  <span
+                    role="status"
+                    className={`text-[11px] font-semibold transition-opacity ${
+                      copiedTrustLink ? "opacity-100 text-emerald-300" : "opacity-0"
+                    }`}
+                  >
+                    {copiedTrustLink}
+                  </span>
+                </div>
               </div>
-              <div className="rounded-lg border border-neutral-800 bg-neutral-900/70 px-2.5 py-2">
-                <span className="block text-[10px] uppercase tracking-wider text-neutral-400">72h Rescues</span>
-                <span className="text-sm font-semibold text-emerald-300 tabular-nums">
-                  {liveStanding.metrics.refundedSelfRescues} (0 pen.)
-                </span>
-              </div>
-              <div className="rounded-lg border border-neutral-800 bg-neutral-900/70 px-2.5 py-2">
-                <span className="block text-[10px] uppercase tracking-wider text-neutral-400">480 Tx</span>
-                <span className="text-sm font-semibold text-neutral-100 tabular-nums">
-                  {liveStanding.txCount480 ?? "—"}
-                </span>
-              </div>
-            </div>
+            </>
           )}
 
           <details data-testid="hbs-standing-pillars" className="rounded-lg border border-neutral-800/80 bg-neutral-900/50 px-3 py-1">
