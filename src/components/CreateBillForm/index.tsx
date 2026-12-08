@@ -116,16 +116,6 @@ export function CreateBillForm() {
   const [chipActive, setChipActive] = useState(false);
   useEffect(() => { setChipActive(false); }, [payee]);
   const [resolvedChips, setResolvedChips] = useState<Record<string, boolean>>({});
-  const intentDraft = useMemo(() => {
-    if (!note.trim()) return null;
-    const parsed = parseIntent(note, { defaultAsset: tokenInfo.label });
-    const entries = Object.keys(resolvedChips);
-    if (entries.length === 0) return parsed;
-    return {
-      ...parsed,
-      ambiguities: parsed.ambiguities.filter((chip) => !resolvedChips[chip]),
-    };
-  }, [note, tokenInfo.label, resolvedChips]);
 
   // M4 TRUE MULTI-SEAT CIRCLES (t_fb046b3a Part 2, owner directive 2026-12-02):
   // the resolved chip is now ADDABLE to a roster of up to 5 seats. Contract
@@ -293,7 +283,39 @@ export function CreateBillForm() {
       : null);
   const amountOk = amountPattern(tDec).test(amount) && Number(amount) > 0;
   const rosterOk = circle.length > 0 || !!resolved?.address;
+  const hasValidCounterparty = circle.length > 0 || (!!resolved?.address && !isSelfPayee);
   const ready = rosterOk && seatAddrs.length > 0 && amountOk && !inflight;
+
+  const intentDraft = useMemo(() => {
+    if (!note.trim()) return null;
+    const parsed = parseIntent(note, { defaultAsset: tokenInfo.label });
+    const filteredAmbiguities = parsed.ambiguities.filter((chip) => {
+      if (resolvedChips[chip]) return false;
+      if (amountOk && (chip === 'amount not stated' || chip.startsWith('currency not named'))) {
+        return false;
+      }
+      if (hasValidCounterparty && chip.startsWith('who is splitting')) {
+        return false;
+      }
+      return true;
+    });
+    const nextSaidWhat =
+      amountOk && parsed.perShareMinor === null
+        ? `${amount} ${tokenInfo.label} split${seatsView >= 2 ? ` (${seatsView} seats)` : ''}`
+        : parsed.saidWhat;
+    const nextConfidence: 'high' | 'medium' | 'low' =
+      filteredAmbiguities.length === 0
+        ? 'high'
+        : filteredAmbiguities.length === 1
+          ? 'medium'
+          : 'low';
+    return {
+      ...parsed,
+      saidWhat: nextSaidWhat,
+      ambiguities: filteredAmbiguities,
+      confidence: nextConfidence,
+    };
+  }, [note, tokenInfo.label, resolvedChips, amountOk, amount, hasValidCounterparty, seatsView]);
 
   // VIRAL SPRINT-1 (owner ruling 2026-12-01): live Split Evenly calculator —
   // Total ÷ People = Per-seat USDC. Pure display math on the raw string input,
@@ -439,10 +461,10 @@ export function CreateBillForm() {
           })()
         : {
             actorClass: 'guest_bistander',
-            settledBills: 25,
-            cleanEpochs: 8,
-            distinctCounterparties: 8,
-            earnedStandingUsdc: 2500,
+            settledBills: 0,
+            cleanEpochs: 0,
+            distinctCounterparties: 0,
+            earnedStandingUsdc: 0,
           },
     );
     return assessBillComfort(profile, liveUsdcTotal);
