@@ -68,4 +68,13 @@ describe('txErrorNarrator — sentences', () => {
     expect(narrateTxError(undefined)).toBe(narrateTxError(''));
     expect(narrateTxError(null)).toMatch(/returned no error/i);
   });
+
+  it('simulation_failed and contract revert selectors translate to calm plain English', () => {
+    expect(classifyTxError('simulation_failed: Transaction failed: simulation_failed')).toBe('simulation_failed');
+    expect(narrateTxError('simulation_failed: Transaction failed: simulation_failed')).toMatch(/before any funds or gas moved/i);
+    expect(classifyTxError('execution reverted: 0x1ce5c661')).toBe('already_confirmed');
+    expect(narrateTxError('0x1ce5c661')).toMatch(/already confirmed/i);
+    expect(classifyTxError('execution reverted: 0x0b4d6981')).toBe('refund_locked');
+    expect(narrateTxError('0x0b4d6981')).toMatch(/72-hour hold/i);
+  });
 });

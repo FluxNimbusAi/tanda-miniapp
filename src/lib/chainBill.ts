@@ -44,10 +44,24 @@ export function chainClient(): ReturnType<typeof createPublicClient> {
   });
 }
 
+export class ChainBillNotFoundError extends Error {
+  constructor(message = "no bill contract deployed at address") {
+    super(message);
+    this.name = "ChainBillNotFoundError";
+  }
+}
+
 export const billAbi = [
   {
     type: "function",
     name: "owner",
+    stateMutability: "view",
+    inputs: [],
+    outputs: [{ type: "address" }],
+  },
+  {
+    type: "function",
+    name: "router",
     stateMutability: "view",
     inputs: [],
     outputs: [{ type: "address" }],
@@ -296,8 +310,10 @@ export type ChainFeedEvent = {
 export type ChainBill = {
   core: {
     owner: Address;
+    router?: Address | null;
     token: Address | null;
     escrow_balance: string;
+    total_expenses?: string;
     active_seats: number;
     seat_count: number;
   };
@@ -389,13 +405,22 @@ export async function readChainBill(
   try {
     const client = chainClient();
     const addr = bill;
-    const [owner, token, escrowBalance, activeSeatCount, asOf] =
+    if (typeof (client as { getCode?: unknown }).getCode === "function") {
+      const code = await client.getCode({ address: addr }).catch(() => undefined);
+      if (code === "0x" || code === "0x0") {
+        throw new ChainBillNotFoundError();
+      }
+    }
+    const [owner, router, token, escrowBalance, totalExpenses, activeSeatCount, asOf] =
       await Promise.all([
         client.readContract({
           address: addr,
           abi: billAbi,
           functionName: "owner",
         }) as Promise<Address>,
+        client
+          .readContract({ address: addr, abi: billAbi, functionName: "router" })
+          .catch(() => null) as Promise<Address | null>,
         client
           .readContract({ address: addr, abi: billAbi, functionName: "token" })
           .catch(() => null) as Promise<Address | null>,
@@ -404,6 +429,13 @@ export async function readChainBill(
           abi: billAbi,
           functionName: "escrowBalance",
         }) as Promise<bigint>,
+        client
+          .readContract({
+            address: addr,
+            abi: billAbi,
+            functionName: "totalExpenses",
+          })
+          .catch(() => BigInt(0)) as Promise<bigint>,
         client.readContract({
           address: addr,
           abi: billAbi,
@@ -617,8 +649,10 @@ export async function readChainBill(
     return {
       core: {
         owner,
+        router,
         token,
         escrow_balance: escrowBalance.toString(),
+        total_expenses: totalExpenses.toString(),
         active_seats: Number(activeSeatCount),
         seat_count: seats.length,
       },
@@ -629,6 +663,7 @@ export async function readChainBill(
       as_of_block: Number(asOf),
     };
   } catch (err) {
+    if (err instanceof ChainBillNotFoundError) throw err;
     throw new Error(sanitizeRpcError(err));
   }
 }

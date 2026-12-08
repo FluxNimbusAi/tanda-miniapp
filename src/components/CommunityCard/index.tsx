@@ -22,11 +22,19 @@ import { useEffect, useState } from "react";
  * out of the WebView for review safety — the guide is an article, not a
  * exchange. Logged-out web: guide primary, "$TANDA on Fusion" secondary.
  */
-export const CommunityCard = () => {
+export const CommunityCard = ({
+  walletAddress,
+}: {
+  walletAddress?: string | null;
+} = {}) => {
   const [inWorldApp, setInWorldApp] = useState(false);
   useEffect(() => {
     setInWorldApp(probeCapability() === "worldapp");
   }, []);
+  const guideHref =
+    walletAddress && /^0x[a-fA-F0-9]{40}$/.test(walletAddress)
+      ? `${CONFIG.rewardsGuideUrl}?address=${encodeURIComponent(walletAddress)}`
+      : CONFIG.rewardsGuideUrl;
   return (
     <section
       data-testid="profile-community"
@@ -81,7 +89,7 @@ export const CommunityCard = () => {
             outside World App it is the primary rewards action and the Fusion
             row drops to secondary below. */}
         <a
-          href={CONFIG.rewardsGuideUrl}
+          href={guideHref}
           target="_blank"
           rel="noreferrer"
           data-testid="community-rewards-guide"

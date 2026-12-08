@@ -65,6 +65,21 @@ export function laneCreateBill(
 }
 
 /**
+ * Clone-level routing check: only forward lifecycle/deposit legs through
+ * TandaRouter when the clone itself is bound to TANDA_ROUTER. Clones deployed
+ * directly by TandaBillFactory have router() == address(0) (or revert), so
+ * routing them through TandaRouter hits ForeignRouter() (0x6366073a); they must
+ * use the factory.callBill / direct escrow lane instead. If `billRouter` is
+ * omitted (`undefined`), keep router preference when TANDA_ROUTER is active.
+ */
+export function cloneUsesRouter(billRouter?: string | null): boolean {
+  if (!TANDA_ROUTER) return false;
+  if (billRouter === undefined) return true;
+  if (!billRouter || /^0x0+$/i.test(billRouter)) return false;
+  return billRouter.toLowerCase() === TANDA_ROUTER.toLowerCase();
+}
+
+/**
  * Deposit bundle. Router lane: conditional 3/4-leg Permit2 bundle (arm +
  * fundFrom + SC2 clear, plus the token-approve leg when the pre-check says
  * the wallet is virgin to Permit2 for this token). Factory lane: the frozen
@@ -79,8 +94,10 @@ export function laneDeposit(args: {
   /** Best-known chain clock (block timestamp; wall clock fallback). */
   nowSec: number;
   ttlSeconds?: number;
+  /** Clone's bound bill.router() address, if known from bill-status oracle. */
+  billRouter?: string | null;
 }): { lane: Lane; ops: WriteOp[] } {
-  if (TANDA_ROUTER) {
+  if (TANDA_ROUTER && cloneUsesRouter(args.billRouter)) {
     const bundle = buildDepositBundle({
       router: TANDA_ROUTER,
       bill: args.bill,
@@ -105,16 +122,17 @@ const ROUTED: Partial<Record<LiveFn, RoutedAction>> = {
 
 /**
  * Lifecycle action. Router lane: static-router verb for settlement lifecycle
- * operations (confirm/execute/claim/refund), and static factory.callBill
- * forwarder for the two owner-only clone verbs (initiateSettlement, addExpense)
- * verified live on Chain 480 clones (no custody, _caller() authenticated).
+ * operations (confirm/execute/claim/refund) on router-bound clones, and static
+ * factory.callBill forwarder for factory-era clones and the two owner-only clone
+ * verbs (initiateSettlement, addExpense).
  */
 export function laneAction(
   bill: Address,
   fn: LiveFn,
   arg?: bigint,
+  billRouter?: string | null,
 ): { lane: Lane; ops: WriteOp[] } | { lane: Lane; ops: null; error: string } {
-  if (TANDA_ROUTER) {
+  if (TANDA_ROUTER && cloneUsesRouter(billRouter)) {
     const routed = ROUTED[fn];
     if (routed) {
       return { lane: 'router', ops: [routedActionLeg(TANDA_ROUTER, bill, routed, arg ?? BigInt(0))] };
@@ -124,11 +142,11 @@ export function laneAction(
   return { lane: 'factory', ops: [billActionData(bill, fn, arg)] };
 }
 
-/** Permissionless post-MAX_HOLD rescue (A10). Router lane: routed leg; Factory
- *  lane: wraps bill.refundExpired() through the allowlisted factory.callBill
- *  forwarder so D1 post-expiry rescue remains live without a router stamp. */
-export function laneRefundExpired(bill: Address): BundleLeg {
-  if (TANDA_ROUTER) return refundExpiredLeg(TANDA_ROUTER, bill);
+/** Permissionless post-MAX_HOLD rescue (A10). Router lane: routed leg on
+ *  router-bound clones; Factory lane: wraps bill.refundExpired() through the
+ *  allowlisted factory.callBill forwarder for factory-era clones and rehearsal. */
+export function laneRefundExpired(bill: Address, billRouter?: string | null): BundleLeg {
+  if (TANDA_ROUTER && cloneUsesRouter(billRouter)) return refundExpiredLeg(TANDA_ROUTER, bill);
   const op = refundExpiredCallBillData(bill);
   return { to: op.to as Address, data: op.data as `0x${string}` };
 }

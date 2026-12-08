@@ -23,6 +23,8 @@ import { useSession } from "next-auth/react";
 // World App, or the public proof explorer.
 export default function ProfilePage() {
   const session = useSession();
+  const myWallet =
+    (session.data?.user as { walletAddress?: string } | undefined)?.walletAddress ?? null;
   return (
     <Page>
       <Page.Header className="p-0">
@@ -75,7 +77,11 @@ export default function ProfilePage() {
             )}
           </div>
         )}
-        <HbsTrustCard variant="profile" verified={session.status === "authenticated"} />
+        <HbsTrustCard
+          variant="profile"
+          verified={session.status === "authenticated"}
+          walletAddress={myWallet}
+        />
         <NotificationConsent />
         <ViewPermissions />
         {/* OG-POLISH (owner phone check 2026-12-04): the outlined FIX-4
@@ -85,7 +91,7 @@ export default function ProfilePage() {
             (signed-out) and UserInfo's primary CTA (signed-in). The FIX-4
             absence law for /proofs stands; fix4Cta.golden.test.ts updated to
             pin profile as a no-mount route. */}
-        <CommunityCard />
+        <CommunityCard walletAddress={myWallet} />
         {/* M6B: WA strip tagline self-suppresses — the credit lives here. */}
         <CreditLine />
       </Page.Main>

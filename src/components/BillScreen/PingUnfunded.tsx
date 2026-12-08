@@ -56,16 +56,16 @@ export function PingUnfundedSeat({
             setStatusNote(`Nudge sent to ${seatLabel}`);
           } else {
             setShowShareFallback(true);
-            setStatusNote(`Push queued — share invite link if ${seatLabel} muted alerts`);
+            setStatusNote(`Push queued — tap Share link if ${seatLabel} muted alerts`);
           }
         } else {
           setShowShareFallback(true);
-          setStatusNote("Could not push in World App — share the bill link directly.");
+          setStatusNote("Direct World App push isn't enabled for this seat yet — tap Share link to send the invite directly.");
         }
       }
     } catch {
       setShowShareFallback(true);
-      setStatusNote("Could not push in World App — share the bill link directly.");
+      setStatusNote("Direct World App push isn't enabled for this seat yet — tap Share link to send the invite directly.");
     } finally {
       setSending(false);
     }
@@ -98,15 +98,17 @@ export function PingUnfundedSeat({
   };
 
   return (
-    <div className="flex flex-col gap-1.5 py-1">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-xs opacity-80">Still waiting on {seatLabel} to fund their share</span>
-        <div className="flex items-center gap-1.5">
+    <div className="flex flex-col gap-2 py-1">
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+        <span className="text-xs leading-relaxed text-neutral-300">
+          Still waiting on {seatLabel} to fund their share
+        </span>
+        <div className="flex flex-wrap items-center gap-2">
           {showShareFallback && billAddress && (
             <button
               type="button"
               onClick={() => void handleShareFallback()}
-              className="rounded-lg border border-sky-500/50 px-2.5 py-1 text-xs text-sky-300"
+              className="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-xl border border-sky-500/50 bg-sky-500/10 px-3.5 text-xs font-semibold text-sky-300"
               data-testid="ping-share-fallback"
             >
               Share link
@@ -117,7 +119,7 @@ export function PingUnfundedSeat({
             disabled={!v.allowed || sending}
             onClick={() => void handleClick()}
             title={v.allowed ? "One tap — they get a nudge in World App" : v.reason}
-            className="btn-secondary text-xs"
+            className="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-xl border border-neutral-700 bg-neutral-950/70 px-3.5 text-xs font-semibold text-neutral-100 disabled:opacity-50"
             data-testid="ping-seat"
           >
             {sending ? "Sending…" : v.allowed ? "Ping unfunded seat" : v.reason}
@@ -125,7 +127,7 @@ export function PingUnfundedSeat({
         </div>
       </div>
       {statusNote && (
-        <p role="status" data-testid="ping-seat-status" className="text-[11px] text-neutral-400">
+        <p role="status" data-testid="ping-seat-status" className="text-xs leading-relaxed text-neutral-400">
           {statusNote}
         </p>
       )}
