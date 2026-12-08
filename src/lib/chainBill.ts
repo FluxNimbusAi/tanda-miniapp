@@ -21,6 +21,7 @@ export const CHAIN_RPC_URL =
   process.env.CHAIN_READ_RPC_URL ?? CHAIN.rpcUrl;
 const MAINNET_FALLBACK_RPCS = [
   "https://worldchain.drpc.org",
+  "https://worldchain-mainnet.gateway.tenderly.co",
 ];
 const LOG_WINDOW = BigInt(process.env.CHAIN_READ_LOG_WINDOW ?? "500");
 const MAX_LOG_CHUNK = BigInt(100); // public RPC eth_getLogs width cap (100 blocks)
@@ -34,12 +35,12 @@ export function chainClient(): ReturnType<typeof createPublicClient> {
     : [CHAIN_RPC_URL];
   const urls = Array.from(new Set(candidates.filter(Boolean)));
   const transports = urls.map((u) =>
-    http(u, { timeout: CALL_TIMEOUT_MS, retryCount: 0 }),
+    http(u, { timeout: CALL_TIMEOUT_MS, retryCount: 1, retryDelay: 150 }),
   );
   return createPublicClient({
     transport:
       transports.length > 1
-        ? fallback(transports, { rank: false, retryCount: 0 })
+        ? fallback(transports, { rank: false, retryCount: 1 })
         : transports[0],
   });
 }

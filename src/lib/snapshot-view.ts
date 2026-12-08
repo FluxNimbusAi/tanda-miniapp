@@ -52,9 +52,12 @@ export function billsForPayee(snapshot: Snapshot, wallet: string): Array<ViewRow
         b.creator.toLowerCase() !== want
           ? b.creator.toLowerCase()
           : b.legs.map((l) => l.who.toLowerCase()).find((w) => w !== want);
-      // No settlement rows: the seat-join rung stands (granted-but-unsettled).
-      if (settlements.length === 0)
-        return { bill_id: billId, status: "joined", block: dateKey(b.created_at), counterparty: other };
+      // When no settlement row exists, preserve `refunded` parent state
+      // (`success` deploy receipts still represent the seat-join rung `joined`).
+      if (settlements.length === 0) {
+        const status = normalizeStatus(b.status) === "refunded" ? "refunded" : "joined";
+        return { bill_id: billId, status, block: dateKey(b.created_at), counterparty: other };
+      }
       let status = normalizeStatus(b.status);
       if (settlements.some((s) => s.refunded)) status = "refunded";
       else status = "executed";
