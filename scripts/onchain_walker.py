@@ -29,14 +29,16 @@ assert WALK_CHAIN in _RPC_LANE, f"unsupported TANDA_CHAIN_ID={WALK_CHAIN}"
 RPC = os.environ.get("TANDA_RPC", _RPC_LANE[WALK_CHAIN])
 SNAP = os.environ.get("TANDA_SNAPSHOT", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "snapshots", "bill_snapshot.json"))
 CHAIN_ID, HEAD_FLOOR, CAP, MAX_LOOK = WALK_CHAIN, _FLOOR_LANE[WALK_CHAIN], 100, 20_000
-T_BILL, T_SEAT, T_CLAIM, T_SETTLE, T_REFUND = (
+T_BILL, T_SEAT, T_CLAIM, T_SETTLE, T_REFUND, T_EXPIRED_RESCUE = (
     "0x24dc5ada2b726791fa145e2059c857f0f3aa97c5e7664e54cb7b9e3400e49bb4",
     "0x4e34be871d3ffa1fdc889b38ccb79e29da6f3b573837f27b3c4910b87fc7f2c0",
     "0x3c62290af710b13d2a5be8d22033b19a3207a05f49798c28b402d4bd484c0dea",
     "0x6e15c64adb1391003365f3c4b622f5e671638baa46af47c046068a9154f37858",
-    "0xf0ac96da4056bba49f666d0f71d3af8a1a294cabef05ab4ab32c17a82f0b3da7")
+    "0xf0ac96da4056bba49f666d0f71d3af8a1a294cabef05ab4ab32c17a82f0b3da7",
+    "0x621cdceccffee978fe44dfcc547d1c06ea911d6eee5281e57d64e3edf40f263b")
 NAMES = {T_BILL: "BillInitialized", T_SEAT: "SeatAdded", T_CLAIM: "SeatPayoutClaimed",
-         T_SETTLE: "SettlementExecuted", T_REFUND: "SettlementRefunded"}
+         T_SETTLE: "SettlementExecuted", T_REFUND: "SettlementRefunded",
+         T_EXPIRED_RESCUE: "ExpiredRescueCompleted"}
 
 def rpc(m, p):
     body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": m, "params": p}).encode()
@@ -124,7 +126,7 @@ def main():
     # logs. A seeded bill is skipped ONLY when it is terminal (refunded, or settled
     # with every payout claimed and escrow drained) AND emitted nothing in the window.
     window_ev = {}
-    for lg in logs_chunks(lo_hist, hi, {"topics": [[T_SEAT, T_CLAIM, T_SETTLE, T_REFUND]]}):
+    for lg in logs_chunks(lo_hist, hi, {"topics": [[T_SEAT, T_CLAIM, T_SETTLE, T_REFUND, T_EXPIRED_RESCUE]]}):
         window_ev.setdefault(lg["address"].lower(), []).append(lg)
 
     def escrow_drained(b):
@@ -137,8 +139,11 @@ def main():
     for ba, b in bills.items():
         ev_w = window_ev.get(ba, [])
         srows = {k: v for k, v in settlements.items() if k[0] == ba}
-        terminal = any(r.get("refunded") for r in srows.values()) or (
-            any(r.get("settled_at") for r in srows.values()) and escrow_drained(b))
+        terminal = (
+            b.get("status") == "refunded"
+            or any(r.get("refunded") for r in srows.values())
+            or (any(r.get("settled_at") for r in srows.values()) and escrow_drained(b))
+        )
         if b.get("legs") and ba in {x["bill_address"].lower() for x in seed["bills"]} and (terminal and not ev_w):
             continue  # terminal + window-silent: seed rows verbatim
         if not ev_w and b.get("legs") and ba in {x["bill_address"].lower() for x in seed["bills"]}:
@@ -157,7 +162,7 @@ def main():
                 who = addr(lg["topics"][2])
                 if not any(l["who"].lower() == who for l in b["legs"]):
                     b["legs"].append({"who": who, "what": f"seat {int(lg['topics'][1], 16)}", "amount_units": None})
-                b["seat_count"] = max(b.get("seat_count", 0), int(lg["topics"][1], 16) + 1)
+                b["seat_count"] = max(b.get("seat_count", 0), int(lg['topics'][1], 16) + 1)
                 seat_grants.setdefault(lg["transactionHash"] + ":" + lg["topics"][1],
                                        {"bill_address": b["bill_address"], "nullifier": lg["transactionHash"] + ":" + lg["topics"][1],
                                         "signal": None, "wallet_address": who, "verified_at": None})
@@ -182,6 +187,12 @@ def main():
                 sid = int(lg["topics"][1], 16)
                 row = settlements.get((ba, sid)) or next((v for k, v in settlements.items() if k[0] == ba), None)
                 if row is not None:
+                    row["refunded"] = True
+                b["status"] = "refunded"
+            elif t0 == T_EXPIRED_RESCUE:
+                # refundExpired() topics[1] is address triggerer (not settlementId); uninitiated
+                # expired bills have no settlements row — update any existing rows + mark bill refunded.
+                for row in srows.values():
                     row["refunded"] = True
                 b["status"] = "refunded"
         # Settlement payout counters derived per-run from the UNIQUE claim logs of

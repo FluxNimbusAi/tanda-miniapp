@@ -28,6 +28,8 @@ afterEach(() => vi.unstubAllGlobals());
 afterAll(() => {
   delete process.env.BILL_INDEX_URL;
   delete process.env.WORLDCHAIN_RPC_URL;
+  delete process.env.WORLDCHAIN_RPC_URLS;
+  vi.useRealTimers();
 });
 
 describe('GET /api/live-status', () => {
@@ -67,6 +69,7 @@ describe('GET /api/live-status', () => {
   // before any :8096 call; a healthy indexer merely ENRICHES (indexer_live).
   it('chain primary: RPC tip lands envelope blockNumber, indexer only enriches', async () => {
     process.env.WORLDCHAIN_RPC_URL = 'http://rpc.test';
+    delete process.env.WORLDCHAIN_RPC_URLS;
     process.env.BILL_INDEX_URL = 'http://idx.test';
     vi.resetModules();
     const { GET } = await import('../route');
@@ -91,6 +94,7 @@ describe('GET /api/live-status', () => {
   });
 
   it('upstream non-200 degrades to indexed:false at 200', async () => {
+    delete process.env.WORLDCHAIN_RPC_URLS;
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => new Response('boom', { status: 503 })),
@@ -102,6 +106,7 @@ describe('GET /api/live-status', () => {
   });
 
   it('indexer-down (fetch throw) degrades to indexed:false at 200', async () => {
+    delete process.env.WORLDCHAIN_RPC_URLS;
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => {
@@ -115,6 +120,7 @@ describe('GET /api/live-status', () => {
   });
 
   it('warm instance replays last-known-good tagged + timestamped when the indexer dies', async () => {
+    delete process.env.WORLDCHAIN_RPC_URLS;
     process.env.BILL_INDEX_URL = 'http://idx.test';
     vi.resetModules();
     const { GET } = await import('../route');
@@ -153,5 +159,113 @@ describe('GET /api/live-status', () => {
       indexedAt: expect.any(String),
       note: 'indexer unreachable; showing last-known-good',
     });
+  });
+
+  it('fails over across fallback RPCs when primary returns 429', async () => {
+    process.env.WORLDCHAIN_RPC_URL = 'http://rpc1.test';
+    process.env.WORLDCHAIN_RPC_URLS = 'http://rpc2.test';
+    process.env.BILL_INDEX_URL = 'http://idx.test';
+    vi.resetModules();
+    const { GET } = await import('../route');
+    const rpcCalls: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: { body?: string }) => {
+        if (url === 'http://rpc1.test') {
+          rpcCalls.push(url);
+          return new Response('rate limited', { status: 429 });
+        }
+        if (url === 'http://rpc2.test') {
+          rpcCalls.push(url);
+          const m = (JSON.parse(String(init?.body)) as { method: string }).method;
+          return new Response(
+            JSON.stringify(m === 'eth_blockNumber' ? { result: '0x2711' } : { result: [] }),
+            { status: 200 },
+          );
+        }
+        return new Response('unavailable', { status: 503 });
+      }),
+    );
+    const res = await GET();
+    const body = (await res.json()) as Body;
+    expect(res.status).toBe(200);
+    expect(body.source).toBe('chain');
+    expect(body.indexed).toBe(true);
+    expect(body.blockNumber).toBe(10001);
+    expect(rpcCalls[0]).toBe('http://rpc1.test');
+    expect(rpcCalls).toContain('http://rpc2.test');
+  });
+
+  it('serves 20s chainMemo without re-hitting RPC or indexer inside TTL', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-08T00:00:00Z'));
+    process.env.WORLDCHAIN_RPC_URL = 'http://rpc.test';
+    delete process.env.WORLDCHAIN_RPC_URLS;
+    process.env.BILL_INDEX_URL = 'http://idx.test';
+    vi.resetModules();
+    const { GET } = await import('../route');
+    const fetchMock = vi.fn(async (url: string, init?: { body?: string }) => {
+      if (url === 'http://rpc.test') {
+        const m = (JSON.parse(String(init?.body)) as { method: string }).method;
+        return new Response(
+          JSON.stringify(m === 'eth_blockNumber' ? { result: '0x2710' } : { result: [] }),
+          { status: 200 },
+        );
+      }
+      return new Response('unavailable', { status: 503 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const first = (await (await GET()).json()) as Body;
+    expect(first.source).toBe('chain');
+    const callsAfterFirst = fetchMock.mock.calls.length;
+
+    vi.advanceTimersByTime(5_000);
+    const second = (await (await GET()).json()) as Body;
+    expect(second).toEqual(first);
+    expect(fetchMock.mock.calls.length).toBe(callsAfterFirst);
+    vi.useRealTimers();
+  });
+
+  it('populates lkg from healthy chain reads and replays stale cache when both planes die post-TTL', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-08T00:00:00Z'));
+    process.env.WORLDCHAIN_RPC_URL = 'http://rpc.test';
+    delete process.env.WORLDCHAIN_RPC_URLS;
+    process.env.BILL_INDEX_URL = 'http://idx.test';
+    vi.resetModules();
+    const { GET } = await import('../route');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: { body?: string }) => {
+        if (url === 'http://rpc.test') {
+          const m = (JSON.parse(String(init?.body)) as { method: string }).method;
+          return new Response(
+            JSON.stringify(m === 'eth_blockNumber' ? { result: '0x2712' } : { result: [] }),
+            { status: 200 },
+          );
+        }
+        // Loopback indexer unreachable on Vercel
+        throw new TypeError('fetch failed');
+      }),
+    );
+    const first = (await (await GET()).json()) as Body;
+    expect(first.source).toBe('chain');
+    expect(first.indexed).toBe(true);
+
+    // Expire 20s chainMemo, then take both RPC and indexer offline
+    vi.advanceTimersByTime(25_000);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new TypeError('fetch failed');
+      }),
+    );
+    const stale = (await (await GET()).json()) as Body;
+    expect(stale.source).toBe('cache');
+    expect(stale.stale).toBe(true);
+    expect(stale.indexed).toBe(false);
+    expect(stale.bills_indexed).toBe(first.bills_indexed);
+    expect(stale.as_of).toBe(first.as_of);
+    vi.useRealTimers();
   });
 });
