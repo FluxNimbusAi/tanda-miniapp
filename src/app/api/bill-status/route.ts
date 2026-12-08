@@ -12,7 +12,12 @@ export const dynamic = 'force-dynamic';
 
 import { NextRequest, NextResponse } from 'next/server';
 import { isAddress, type Address } from 'viem';
-import { chainClient, readChainBill } from '@/lib/chainBill';
+import {
+  chainClient,
+  clearExpiredRescueMemo,
+  findExpiredRescueOnChain,
+  readChainBill,
+} from '@/lib/chainBill';
 import { CHAIN } from '@/config/chainProfile';
 import { planeEnvelope } from '@/lib/plane';
 import { PERMIT2, tokenDecimals } from '@/config/router2a';
@@ -141,11 +146,16 @@ export async function GET(req: NextRequest) {
       fullyConfirmed && window !== BigInt(0) && confirmAt > 0 && confirmAt + Number(window) <= nowSec;
 
     // Expired uninitiated bills drained via refundExpired() (e.g. D1) leave
-    // escrow_balance=0 and settlements=[]. Check live chain events if present
-    // or the chain-guarded snapshot only when both live counters are empty so
-    // re-funded recurring bills never inherit stale refunded state.
+    // escrow_balance=0 and settlements=[]. Check live chain events if present,
+    // the chain-guarded snapshot, or a bounded reverse rescue-log scan when
+    // expired so re-funded recurring bills never inherit stale refunded state.
+    const escrowZero = BigInt(chain.core.escrow_balance || '0') === BigInt(0);
+    if (!escrowZero || chain.settlements.length > 0) {
+      clearExpiredRescueMemo?.(addr);
+    }
     let expiredRescueRefunded = false;
-    if (BigInt(chain.core.escrow_balance || '0') === BigInt(0) && chain.settlements.length === 0) {
+    let rescueClosed = false;
+    if (escrowZero && chain.settlements.length === 0) {
       if (chain.events?.some((ev) => ev.event === 'ExpiredRescueCompleted')) {
         expiredRescueRefunded = true;
       } else {
@@ -153,6 +163,23 @@ export async function GET(req: NextRequest) {
         const snapBill = snap?.bills?.find((b) => b.bill_address.toLowerCase() === addr);
         if (snapBill?.status === 'refunded') {
           expiredRescueRefunded = true;
+        } else if (
+          Number(expiresAt) > 0 &&
+          nowSec >= Number(expiresAt) &&
+          typeof findExpiredRescueOnChain === 'function'
+        ) {
+          const probe = await findExpiredRescueOnChain(
+            addr,
+            chain.as_of_block,
+            snap?.as_of_block ?? null,
+          );
+          if (probe.found) {
+            if (probe.hasPulledRefund || probe.paidTotal > BigInt(0)) {
+              expiredRescueRefunded = true;
+            } else {
+              rescueClosed = true;
+            }
+          }
         }
       }
     }
@@ -242,6 +269,7 @@ export async function GET(req: NextRequest) {
       max_hold: Number(maxHold),
       settled,
       refunded,
+      rescue_closed: rescueClosed,
       ...planeEnvelope({
         chainId: CHAIN.chainId,
         blockNumber: Number(block.number),

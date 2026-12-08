@@ -49,6 +49,14 @@ vi.mock('@/lib/chainBill', () => ({
     return { rows: cfg.probe, chain_more: false };
   }),
   compareIndexChain: vi.fn(() => cfg.diffs),
+  findExpiredRescueOnChain: vi.fn(async () => ({
+    found: false,
+    hasPulledRefund: false,
+    paidTotal: BigInt(0),
+    block: null,
+    txHash: null,
+  })),
+  clearExpiredRescueMemo: vi.fn(),
 }));
 
 async function get(query: string): Promise<{ status: number; body: FeedBody }> {

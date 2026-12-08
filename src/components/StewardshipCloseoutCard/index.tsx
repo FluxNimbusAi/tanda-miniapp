@@ -52,6 +52,7 @@ interface LiveBillProbe {
   max_hold?: number | null;
   token?: string | null;
   decimals?: number | null;
+  rescue_closed?: boolean;
 }
 
 type ClassifiedItem =
@@ -71,7 +72,7 @@ function classifyBill(
   st: LiveBillProbe,
   nowSec: number,
 ): ClassifiedItem | null {
-  if (!st || st.missing || st.degraded || st.settled || st.refunded) return null;
+  if (!st || st.missing || st.degraded || st.settled || st.refunded || st.rescue_closed) return null;
 
   const au = Number(st.amount_units ?? 0);
   const cu = Number(st.committed_units ?? 0);
