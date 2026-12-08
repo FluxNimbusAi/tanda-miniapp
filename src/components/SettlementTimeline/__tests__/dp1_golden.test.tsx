@@ -93,3 +93,29 @@ describe("dp1 settlement-timeline card rhythm", () => {
     expect(cta.textContent).not.toContain("›");
   });
 });
+
+// #316 receipt-truth (Nimbus, live glass catch on D1 refunded bill): a self-rescued
+// bill is CLOSED, not "1/4 stuck". The progress counter + incomplete step list must
+// not contradict the "Closed via self-rescue" CTA note. Positive+negative pair so the
+// terminal branch is proven non-vacuous (active bills keep numeric progress).
+describe("#316 refunded bill reads Closed, not stuck 1/4", () => {
+  const REFUNDED_EVENTS = [
+    { event: "EscrowFunded", block: 38666600 },
+    { event: "ExpiredRescueCompleted", block: 38666680, synthetic: true },
+  ];
+  it("self-rescued bill -> 'Closed ✓' + closure row, incomplete 1/4 list suppressed", async () => {
+    const card = await renderSettled(REFUNDED_EVENTS, { [BILL]: true });
+    expect(card.querySelector("[data-testid='timeline-progress']")).toHaveTextContent("Closed ✓");
+    const closed = card.querySelector("[data-testid='timeline-closed']");
+    expect(closed).not.toBeNull();
+    expect(closed!.textContent).toContain("Closed via 72h self-rescue");
+    expect(card.querySelector("ol")).toBeNull();
+    expect(card.textContent).not.toMatch(/\b1\/4\b/);
+  });
+  it("active funded-only bill still reads numeric progress (no false closure)", async () => {
+    const card = await renderSettled([{ event: "EscrowFunded", block: 38666600 }], { [BILL]: true });
+    expect(card.querySelector("[data-testid='timeline-progress']")).toHaveTextContent("1/4");
+    expect(card.querySelector("[data-testid='timeline-closed']")).toBeNull();
+    expect(card.querySelector("ol")).not.toBeNull();
+  });
+});
