@@ -7,9 +7,16 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
+import { getAddress } from "viem";
 import { CHAIN } from "@/config/chainProfile";
 import { loadSnapshot } from "@/lib/snapshot";
 import { billsForPayee } from "@/lib/snapshot-view";
+import {
+  lookupUsernamesForWallets,
+  normalizeHandle,
+  resolveHandle,
+  UsernameServiceError,
+} from "@/lib/worldUsernames";
 import {
   HBS_BANDS,
   STANDALONE_BOT_CEILING_USDC,
@@ -30,6 +37,21 @@ export interface StandingPillar {
   tier: StandingPillarTier;
   fillPct: number;
   summary: string;
+}
+
+async function reverseLookupUsername(lower: string): Promise<string | null> {
+  try {
+    const checksummed = getAddress(lower);
+    const map = await Promise.race([
+      lookupUsernamesForWallets([checksummed]),
+      new Promise<Map<string, { username: string }>>((resolve) =>
+        setTimeout(() => resolve(new Map()), 1800),
+      ),
+    ]);
+    return map.get(lower)?.username ?? null;
+  } catch {
+    return null;
+  }
 }
 
 async function fetchChainMetrics(lower: string): Promise<{
@@ -67,11 +89,48 @@ async function fetchChainMetrics(lower: string): Promise<{
 }
 
 export async function GET(req: NextRequest) {
-  const raw = req.nextUrl.searchParams.get("address") ?? "";
-  if (!ADDR_RE.test(raw)) {
-    return NextResponse.json({ error: "address must be 0x + 40 hex" }, { status: 400 });
+  const raw = (
+    req.nextUrl.searchParams.get("address") ??
+    req.nextUrl.searchParams.get("username") ??
+    req.nextUrl.searchParams.get("q") ??
+    ""
+  ).trim();
+
+  let lower = "";
+  let worldUsername: string | null = null;
+
+  if (ADDR_RE.test(raw)) {
+    lower = raw.toLowerCase();
+  } else {
+    const handle = /^0x[0-9a-f]{2,}$/i.test(raw) ? null : normalizeHandle(raw);
+    if (!handle) {
+      return NextResponse.json(
+        { error: "address must be 0x + 40 hex or World @username" },
+        { status: 400 },
+      );
+    }
+    try {
+      const rec = await resolveHandle(handle);
+      if (rec === null) {
+        return NextResponse.json(
+          { error: `No World @username matches @${handle}`, code: "username_not_found" },
+          { status: 404 },
+        );
+      }
+      lower = rec.address.toLowerCase();
+      worldUsername = rec.username;
+    } catch (err) {
+      const msg =
+        err instanceof UsernameServiceError
+          ? "World username service unavailable; try a 0x address"
+          : "World username lookup failed";
+      return NextResponse.json(
+        { error: msg, code: "username_service_unavailable" },
+        { status: 502 },
+      );
+    }
   }
-  const lower = raw.toLowerCase();
+
   const verified = req.nextUrl.searchParams.get("verified") === "1";
 
   let billsList: Array<{
@@ -128,7 +187,11 @@ export async function GET(req: NextRequest) {
     /* non-fatal */
   }
 
-  const rpc = await fetchChainMetrics(lower);
+  const [rpc, reverseName] = await Promise.all([
+    fetchChainMetrics(lower),
+    worldUsername === null ? reverseLookupUsername(lower) : Promise.resolve(worldUsername),
+  ]);
+  if (!worldUsername && reverseName) worldUsername = reverseName;
 
   let settledBills = 0;
   let refundedSelfRescues = 0;
@@ -263,6 +326,8 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({
     schema: "tanda-hbs-standing/v1",
     address: lower,
+    worldUsername: worldUsername ?? null,
+    worldHandle: worldUsername ? `@${worldUsername}` : null,
     chainId: CHAIN.chainId,
     txCount480: rpc.txCount,
     isContract: rpc.isContract,

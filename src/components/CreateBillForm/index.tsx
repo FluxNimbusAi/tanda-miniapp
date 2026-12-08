@@ -92,6 +92,7 @@ export function CreateBillForm() {
   // submit, never a signature. Draft is untrusted URL input: every field is
   // validated fail-closed (same gates as the manual lane).
   const [draftLoaded, setDraftLoaded] = useState(false);
+  const [practiceLoaded, setPracticeLoaded] = useState(false);
   // S29B-4 (t_64696f38): the failure line is per-reason (cancel / chain /
   // limit / unreachable), never the old single generic collapse.
   const [deadEnd, setDeadEnd] = useState<string | null>(null);
@@ -217,19 +218,34 @@ export function CreateBillForm() {
     });
   }, [myWallet]);
 
-  // G4 draft lane (reads window.location directly — NO useSearchParams, so
+  // G4 draft & practice micro-bill prefill lane (reads window.location directly — NO useSearchParams, so
   // /create stays static-prerender-safe without an added Suspense boundary).
   const draftApplied = useRef(false);
   useEffect(() => {
     if (draftApplied.current) return;
     draftApplied.current = true;
-    let raw: string | null = null;
+    let params: URLSearchParams;
     try {
-      raw = new URLSearchParams(window.location.search).get('draft');
+      params = new URLSearchParams(window.location.search);
     } catch {
       return; // no URL surface: plain empty form
     }
-    if (!raw) return;
+    const raw = params.get('draft');
+    if (!raw) {
+      if (params.get('preset') === 'micro') {
+        const persona = params.get('persona');
+        setAmount('0.02');
+        setNote(
+          persona === 'agent'
+            ? 'Agent rail micro-check'
+            : persona === 'venture'
+              ? 'Milestone escrow rehearsal'
+              : 'First Handshake micro-split',
+        );
+        setPracticeLoaded(true);
+      }
+      return;
+    }
     try {
       const j = JSON.parse(raw) as { amount?: unknown; seats?: unknown; token?: unknown };
       let applied = false;
@@ -404,6 +420,18 @@ export function CreateBillForm() {
           Draft from your last receipt. The amount and circle are pre-filled;
           nothing is charged until you tap create and fund it yourself. Only
           people in this circle can see your splits.
+        </p>
+      )}
+      {practiceLoaded && (
+        <p
+          data-testid="create-practice-banner"
+          className="rounded-xl border border-emerald-600/40 bg-emerald-950/30 px-3 py-2 text-xs leading-relaxed text-emerald-200"
+        >
+          Practice Micro-Bill pre-filled (0.02 USDC · $0.00 protocol fee). Add a
+          trusted friend by @username or 0x address — every seat pulls 100% of
+          its share via <code>claimSettlement()</code>, or exits{" "}
+          {refundAfter} via <code>refundExpired()</code> with zero TandaHBS
+          penalty.
         </p>
       )}
       <label className="flex flex-col gap-1 text-sm text-neutral-300">

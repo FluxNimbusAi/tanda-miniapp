@@ -8,6 +8,7 @@ import { HomeLive } from "@/components/HomeLive";
 import { HomeProofBar } from "@/components/HomeLive/proofBar";
 import { HomeHero } from "@/components/Home/Hero";
 import { HowItWorks } from "@/components/Home/HowItWorks";
+import { AdventureJourney } from "@/components/AdventureJourney";
 import { BottomStrip } from "@/components/BottomStrip";
 import { TopBar } from "@worldcoin/mini-apps-ui-kit-react";
 
@@ -71,14 +72,28 @@ export default async function Home() {
         {openBills === 0 && <HomeProofBar />}
         {/* §3 scroll cue: anchors viewport 1 to the walkthrough WITHOUT being
             a hero button, clear of the persistent 5-tab bar (BottomStrip). */}
-        <a
-          href="#how-it-works"
-          data-testid="home-scroll-cue"
-          className="inline-flex min-h-[44px] items-center justify-center gap-1 text-sm font-medium text-slate-400 underline-offset-4 active:underline"
-        >
-          How it works ↓
-        </a>
+        <div className="flex flex-wrap items-center justify-center gap-4">
+          <a
+            href="#how-it-works"
+            data-testid="home-scroll-cue"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1 text-sm font-medium text-slate-400 underline-offset-4 active:underline"
+          >
+            How it works ↓
+          </a>
+          <a
+            href="#adventure-journey"
+            data-testid="home-adventure-cue"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1 text-sm font-semibold text-sky-400 underline-offset-4 active:underline"
+          >
+            Try interactive journey ↓
+          </a>
+        </div>
         <HowItWorks />
+        <AdventureJourney
+          signedIn={!!session}
+          userHandle={greeting}
+          walletAddress={user?.walletAddress ?? null}
+        />
       </Page.Main>
       <BottomStrip />
     </Page>
