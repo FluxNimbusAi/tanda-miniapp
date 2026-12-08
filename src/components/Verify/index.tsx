@@ -58,8 +58,9 @@ export const Verify = ({
     'pending' | 'success' | 'failed' | undefined
   >(undefined);
   const [errorNote, setErrorNote] = useState<string | null>(null);
+  const [showLegacyFallback, setShowLegacyFallback] = useState(false);
 
-  const onClickVerify = async () => {
+  const runVerify = async (mode: 'default' | 'legacy') => {
     setButtonState('pending');
     setErrorNote(null);
     try {
@@ -111,7 +112,9 @@ export const Verify = ({
         allow_legacy_proofs: true,
       }).preset(
         seat
-          ? proofOfHuman({ signal: signal as string })
+          ? mode === 'legacy'
+            ? orbLegacy({ signal: signal as string })
+            : proofOfHuman({ signal: signal as string })
           : orbLegacy({ signal: '' }),
       );
 
@@ -119,16 +122,25 @@ export const Verify = ({
 
       if (!completion.success) {
         setButtonState('failed');
-        setErrorNote(
-          'World ID check did not finish (optional). You can continue settling USDC/WLD normally.',
-        );
+        const errCode = String((completion as { error?: unknown }).error ?? '');
+        if (/cancel|reject|dismiss/i.test(errCode)) {
+          setErrorNote(
+            'World ID check cancelled (optional). Escrow funding and settlement continue normally.',
+          );
+          setShowLegacyFallback(false);
+        } else {
+          setErrorNote(
+            'World ID check did not finish in World App (optional — never blocks funding or settlement). If World ID 4.0 is still syncing, retry in Compatibility Mode below.',
+          );
+          setShowLegacyFallback(Boolean(seat));
+        }
         setTimeout(() => setButtonState(undefined), 2000);
         onVerified?.(false);
         return;
       }
 
       // Verify the proof on the server — seat join carries the bill+wallet
-      // legs so verify-proof can enforce keccak256(bill:wallet) == signal_hash
+      // legs so verify-proof can enforce signal_hash binding
       // and write the seat_grants row through the indexer.
       const response = await fetch('/api/verify-proof', {
         method: 'POST',
@@ -152,6 +164,8 @@ export const Verify = ({
         : data.success === true;
       if (granted) {
         setButtonState('success');
+        setErrorNote(null);
+        setShowLegacyFallback(false);
       } else {
         setButtonState('failed');
         setErrorNote(
@@ -169,6 +183,8 @@ export const Verify = ({
       onVerified?.(false);
     }
   };
+
+  const onClickVerify = () => runVerify('default');
 
   return (
     <div className="grid w-full gap-3">
@@ -196,6 +212,18 @@ export const Verify = ({
         <p role="status" className="text-xs leading-relaxed text-neutral-400">
           {errorNote}
         </p>
+      )}
+      {showLegacyFallback && seat && (
+        <button
+          type="button"
+          data-testid="verify-legacy-fallback"
+          data-tap-tight
+          disabled={buttonState === 'pending'}
+          onClick={() => void runVerify('legacy')}
+          className="min-h-[40px] self-start rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 py-2 text-xs font-semibold text-sky-300 disabled:opacity-40"
+        >
+          Retry with World ID Compatibility Mode
+        </button>
       )}
     </div>
   );

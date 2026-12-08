@@ -126,8 +126,8 @@ export function billActionData(bill: Address, fn: LiveFn, arg?: bigint): WriteOp
  *   1. USDC.approve(PERMIT2, MAX_UINT160)          — token-level; World App auto-grants,
  *      the leg stays for browser-fallback wallets and is idempotent (skip to save gas in-app)
  *   2. PERMIT2.approve(USDC, bill, amount, exp)    — internal allowance for the clone as
- *      spender; expiration MUST be 0 for same-batch consumption (docs law); >0 only for
- *      split single-tx flows (CLI deployer recipe used +30d)
+ *      spender; defaults to 120s batch expiry (`now + 120`) so live Permit2 never reverts
+ *      AllowanceExpired(0); pass explicit opts.expiration to override (e.g. +30d for split flows)
  *   3. Factory.callBill(bill, fundEscrowFromPermit2(amount))  — V2 L323-329 pull
  * Portal allowlist: PERMIT2 is called DIRECTLY in leg 2 -> must be a Contract Entrypoint
  * alongside factory, else invalid_contract. Legacy approve(clone)+fundEscrow stays retired
@@ -154,7 +154,7 @@ export function fundEscrowBatch(
   }
   legs.push({
     to: PERMIT2,
-    data: `${PERMIT2_APPROVE}${addrArg(USDC)}${addrArg(bill)}${uintArg(amount)}${uintArg(opts.expiration ?? 0)}` as `0x${string}`,
+    data: `${PERMIT2_APPROVE}${addrArg(USDC)}${addrArg(bill)}${uintArg(amount)}${uintArg(opts.expiration ?? Math.floor(Date.now() / 1000) + 120)}` as `0x${string}`,
   });
   legs.push(callBillData(bill, inner("fundEscrowFromPermit2(uint256)", uintArg(amount))));
   return legs;

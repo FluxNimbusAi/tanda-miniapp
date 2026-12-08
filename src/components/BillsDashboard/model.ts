@@ -5,6 +5,7 @@
 // the DISPLAY routes through the single canonical formatUnits formatter at
 // bill.decimals — never a hardcoded /1e6. Cross-token totals are a deferred
 // money claim (zero fiat-oracle law §3.5): rows share one decimal space today.
+import { getAddress, isAddress } from 'viem';
 import { billDecimals, fixedAmount } from '@/lib/tokenFormat';
 
 export type BillRow = {
@@ -62,7 +63,8 @@ export function humanStatusLabel(
 }
 
 export function short(addr: string): string {
-  return `${addr.slice(0, 6)}…${addr.slice(-4)}`;
+  const c = isAddress(addr) ? getAddress(addr) : addr;
+  return c.length > 12 ? `${c.slice(0, 6)}…${c.slice(-4)}` : c;
 }
 
 export function summarize(bills: BillRow[]): {

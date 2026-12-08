@@ -2,7 +2,7 @@
 // Stores planned amounts/notes locally across the Step 1 -> Step 2 gap and derives
 // counterparty prefills from Chain-480 /api/bills-for history so transactions
 // auto-populate relevant amounts instead of falling back to hardcoded $25 defaults.
-import { isAddress } from "viem";
+import { getAddress, isAddress } from "viem";
 import { AMOUNT_RE } from "@/lib/inviteLink";
 import { splitEvenly } from "@/lib/splitMath";
 import {
@@ -86,7 +86,8 @@ export function normalizeDisplayDecimal(raw: string): string {
 }
 
 function shortAddr(addr: string): string {
-  return addr.length > 12 ? `${addr.slice(0, 6)}…${addr.slice(-4)}` : addr;
+  const c = isAddress(addr) ? getAddress(addr) : addr;
+  return c.length > 12 ? `${c.slice(0, 6)}…${c.slice(-4)}` : c;
 }
 
 function readJsonStorage<T>(key: string): T | null {
@@ -431,13 +432,33 @@ export function buildSmartFundSuggestions(opts: {
   // Priority 3: Contact-specific split history
   if (contactProfile?.lastAmount) {
     const histAmt = contactProfile.lastAmount;
-    if (!autoFillAmount) {
-      autoFillAmount = histAmt;
-      autoFillSource = `Suggested from your last split with ${contactProfile.displayLabel} (${histAmt} ${sym})`;
+    let perSeatFromHistory: string | null = null;
+    if (seatCount >= 2) {
+      const split = splitEvenly(histAmt, seatCount, dec);
+      const candidate = split ? unitsToCleanDecimal(split.payouts[0], dec) : null;
+      if (candidate && Number(candidate) >= 0.01 && candidate !== histAmt) {
+        perSeatFromHistory = candidate;
+      }
+    } else if (contactProfile.halfAmount) {
+      perSeatFromHistory = contactProfile.halfAmount;
     }
-    addChip(histAmt, `Last w/ ${contactProfile.displayLabel} (${histAmt} ${sym})`);
-    if (contactProfile.halfAmount) {
-      addChip(contactProfile.halfAmount, `1-seat (${contactProfile.halfAmount} ${sym})`);
+
+    if (seatCount >= 2 && perSeatFromHistory) {
+      if (!autoFillAmount) {
+        autoFillAmount = perSeatFromHistory;
+        autoFillSource = `Suggested your 1-seat share (${perSeatFromHistory} ${sym}) from last ${histAmt} ${sym} split with ${contactProfile.displayLabel}`;
+      }
+      addChip(perSeatFromHistory, `My 1-seat share (${perSeatFromHistory} ${sym})`);
+      addChip(histAmt, `Last w/ ${contactProfile.displayLabel} (${histAmt} ${sym})`);
+    } else {
+      if (!autoFillAmount) {
+        autoFillAmount = histAmt;
+        autoFillSource = `Suggested from your last split with ${contactProfile.displayLabel} (${histAmt} ${sym})`;
+      }
+      addChip(histAmt, `Last w/ ${contactProfile.displayLabel} (${histAmt} ${sym})`);
+      if (perSeatFromHistory) {
+        addChip(perSeatFromHistory, `1-seat (${perSeatFromHistory} ${sym})`);
+      }
     }
   }
 
