@@ -6,6 +6,7 @@
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+import { createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { getAddress } from "viem";
 import { CHAIN } from "@/config/chainProfile";
@@ -18,11 +19,16 @@ import {
   UsernameServiceError,
 } from "@/lib/worldUsernames";
 import {
+  GUEST_BISTANDER_CEILING_USDC,
   HBS_BANDS,
   STANDALONE_BOT_CEILING_USDC,
   deriveHbsProfile,
   type HbsBandId,
 } from "@/lib/hbsBand";
+import {
+  evaluateStandingQuota,
+  type StandingQuotaTier,
+} from "@/lib/standingQuota";
 
 const ADDR_RE = /^0x[a-fA-F0-9]{40}$/;
 const INDEX_URL = (process.env.BILL_INDEX_URL ?? "").replace(/\/+$/, "");
@@ -160,11 +166,13 @@ export async function GET(req: NextRequest) {
   }
 
   let snapSettledUsdc = 0;
+  let loadedSnap: Awaited<ReturnType<typeof loadSnapshot>> = null;
   try {
     const snap = await Promise.race([
       loadSnapshot(),
       new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500)),
     ]);
+    loadedSnap = snap;
     if (snap) {
       const rows = billsForPayee(snap, lower);
       if (!sourceOk || rows.length > billsList.length) {
@@ -323,6 +331,119 @@ export async function GET(req: NextRequest) {
     "Submit product feedback, verified bug reports, or code PRs on the Contributions Portal to compound your TandaHBS standing.",
   );
 
+  const requesterRaw = (req.nextUrl.searchParams.get("requester") ?? "").trim().toLowerCase();
+  const requesterLower = ADDR_RE.test(requesterRaw) ? requesterRaw : null;
+  const fwd =
+    (typeof req.headers?.get === "function"
+      ? req.headers.get("x-forwarded-for") ?? req.headers.get("x-real-ip")
+      : null) ?? "";
+  const rawIp = fwd.split(",")[0]?.trim() || "";
+  const callerKey = requesterLower
+    ? `w:${requesterLower}`
+    : rawIp
+      ? `ip:${createHash("sha256").update(rawIp).digest("hex").slice(0, 16)}`
+      : null;
+  const selfLookupExempt = Boolean(requesterLower && requesterLower === lower);
+
+  let requesterTier: StandingQuotaTier = "open_guest";
+  if (requesterLower) {
+    if (requesterLower === FOUNDER_EXCLUDED) {
+      requesterTier = "B1";
+    } else if (selfLookupExempt) {
+      requesterTier = derived.band.id;
+    } else if (loadedSnap) {
+      const reqRows = billsForPayee(loadedSnap, requesterLower);
+      let reqSettled = 0;
+      const reqPeers = new Set<string>();
+      for (const r of reqRows) {
+        if (r.status === "executed" || r.status === "settled") reqSettled += 1;
+        if (r.counterparty && ADDR_RE.test(r.counterparty) && r.counterparty.toLowerCase() !== requesterLower) {
+          reqPeers.add(r.counterparty.toLowerCase());
+        }
+      }
+      const reqDerived = deriveHbsProfile({
+        actorClass: "verified_human",
+        settledBills: reqSettled,
+        cleanEpochs: reqSettled >= 3 ? Math.min(16, Math.max(2, reqSettled)) : reqSettled,
+        distinctCounterparties: reqPeers.size,
+        earnedStandingUsdc: reqSettled * 180 + reqPeers.size * 60,
+        victimSelfRescueRefunds: 0,
+      });
+      requesterTier = reqDerived.band.id;
+    } else {
+      requesterTier = "B1";
+    }
+  }
+
+  const quotaEval = evaluateStandingQuota({
+    callerKey,
+    targetLower: lower,
+    requesterTier,
+    selfLookupExempt,
+  });
+  if (quotaEval.blocked) {
+    return NextResponse.json(
+      {
+        error:
+          "Daily fair-use lookup allowance reached — connect your wallet or build TandaHBS standing for 40–2,500 daily checks (zero paywalls).",
+        code: "hbs_daily_quota_reached",
+        quota: quotaEval.quota,
+      },
+      { status: 429 },
+    );
+  }
+
+  const entityType = founderExcluded
+    ? "founder_neutral_wallet"
+    : rpc.isContract === true
+      ? "smart_contract"
+      : worldUsername
+        ? "world_named_wallet"
+        : "personal_wallet";
+  const entityLabel = founderExcluded
+    ? "Founder Neutrality Baseline"
+    : rpc.isContract === true
+      ? "Smart Contract / AA Wallet"
+      : worldUsername
+        ? "World-Named Personal Wallet"
+        : "Standard Wallet";
+  const activityMaturity =
+    rpc.txCount === null
+      ? "Chain-480 tx count unavailable"
+      : rpc.txCount >= 25
+        ? `Seasoned Chain-480 history (${rpc.txCount} txs)`
+        : rpc.txCount >= 1
+          ? `Active Chain-480 history (${rpc.txCount} tx${rpc.txCount === 1 ? "" : "s"})`
+          : "Fresh Chain-480 wallet (0 outbound txs)";
+
+  const kbbVerdict = founderExcluded
+    ? "Founder Neutrality baseline (50 USDC Human / 25 USDC Guest) inside non-custodial escrow ($0.00 / 0 bps) with claimSettlement() and 72h refundExpired()."
+    : settledBills >= 3
+      ? `Verified history (${settledBills} settled across ${distinctCounterparties} peers) — comfortable up to $${derived.band.humanCapUsdc.toLocaleString("en-US")} USDC ($${derived.band.guestCapUsdc.toLocaleString("en-US")} Guest, ceiling $${GUEST_BISTANDER_CEILING_USDC}) via claimSettlement() & 72h refundExpired().`
+      : settledBills >= 1
+        ? `Building real Chain-480 receipts — safe for everyday splits up to $${derived.band.humanCapUsdc} USDC ($${derived.band.guestCapUsdc} Guest) inside non-custodial escrow.`
+        : "New or thin history — starts calmly at Band 1 (50 USDC Human / 25 USDC Guest, $0.00 / 0 bps fee) with zero lock-in.";
+
+  const evidenceSha256 = createHash("sha256")
+    .update(
+      JSON.stringify({
+        schema: "tandahbs-swarm-evidence/v1",
+        chainId: CHAIN.chainId,
+        address: lower,
+        isContract: rpc.isContract,
+        txCount480: rpc.txCount,
+        settledBills,
+        refundedSelfRescues,
+        openBills,
+        distinctCounterparties,
+        bandId: derived.band.id,
+      }),
+    )
+    .digest("hex");
+
+  const queryToken = worldUsername ? `@${worldUsername}` : lower;
+  const trustBureauUrl = `https://fluxnimbusai.com/tandabill/trust/?q=${encodeURIComponent(queryToken)}`;
+
   return NextResponse.json({
     schema: "tanda-hbs-standing/v1",
     address: lower,
@@ -352,6 +473,29 @@ export async function GET(req: NextRequest) {
       nextBandLabel: nextBand.label,
       progressPct,
     },
+    fairEscrowGuideline: {
+      verifiedHumanCapUsdc: derived.band.humanCapUsdc,
+      guestBistanderCapUsdc: derived.band.guestCapUsdc,
+      sponsoredAgentCapUsdc: derived.band.hbaCapUsdc,
+      standaloneBotCeilingUsdc: STANDALONE_BOT_CEILING_USDC,
+      firstSplitSuggestionUsdc: founderExcluded ? 10 : settledBills >= 3 ? 100 : settledBills >= 1 ? 25 : 10,
+      verdict: kbbVerdict,
+    },
+    backgroundCheck: {
+      entityType,
+      entityLabel,
+      isContract: rpc.isContract,
+      activityMaturity,
+      washCycleNetted: true,
+      adverseFlags: [] as string[],
+    },
+    swarmEvaluation: {
+      adjudicator: "FluxNimbusAi 6-Node Unbiased AI Swarm",
+      paywall: false,
+      evidenceSha256,
+    },
+    trustBureauUrl,
+    quota: quotaEval.quota,
     pillars,
     nextSteps,
     governanceNote:

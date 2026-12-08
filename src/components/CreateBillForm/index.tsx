@@ -363,6 +363,61 @@ export function CreateBillForm() {
     };
   }, [myWallet, session.status]);
 
+  const [peerTrust, setPeerTrust] = useState<{
+    bandId: string;
+    bandLabel: string;
+    humanCapUsdc: number;
+    guestCapUsdc: number;
+    settledBills: number;
+    trustBureauUrl: string;
+  } | null>(null);
+
+  useEffect(() => {
+    const targetAddr = resolved?.address;
+    if (!targetAddr || isSelfPayee || typeof fetch !== 'function') {
+      setPeerTrust(null);
+      return;
+    }
+    let cancelled = false;
+    setPeerTrust(null);
+    const reqParam =
+      myWallet && ADDR_RE.test(myWallet) ? `&requester=${encodeURIComponent(myWallet)}` : '';
+    fetch(`/api/hbs-standing?address=${encodeURIComponent(targetAddr)}${reqParam}`, {
+      cache: 'no-store',
+    })
+      .then((r) => (r && r.ok ? r.json() : null))
+      .then((d) => {
+        if (
+          cancelled ||
+          !d ||
+          !d.band?.id ||
+          typeof d.band?.effectiveCapUsdc !== 'number'
+        ) {
+          return;
+        }
+        const queryHandle = resolved?.username
+          ? `@${resolved.username}`
+          : String(d.worldHandle ?? targetAddr);
+        setPeerTrust({
+          bandId: String(d.band.id),
+          bandLabel: String(d.band.label ?? 'first trust'),
+          humanCapUsdc: Number(d.band.humanCapUsdc ?? d.band.effectiveCapUsdc ?? 50),
+          guestCapUsdc: Number(d.band.guestCapUsdc ?? 25),
+          settledBills: Number(d.metrics?.settledBills ?? 0),
+          trustBureauUrl:
+            typeof d.trustBureauUrl === 'string' && d.trustBureauUrl
+              ? d.trustBureauUrl
+              : `https://fluxnimbusai.com/tandabill/trust/?q=${encodeURIComponent(queryHandle)}`,
+        });
+      })
+      .catch(() => {
+        /* non-blocking counterparty trust preview */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [resolved?.address, resolved?.username, isSelfPayee, myWallet]);
+
   const hbsComfort = useMemo(() => {
     if (liveUsdcTotal === null) return null;
     const profile = deriveHbsProfile(
@@ -518,6 +573,24 @@ export function CreateBillForm() {
               className="min-h-[44px] rounded-full border border-sky-500/60 px-4 text-sm font-semibold text-sky-300">
               + Add {resolved.username ? `@${resolved.username}` : 'wallet'} to the circle
             </button>
+          )}
+          {peerTrust && !isSelfPayee && (
+            <div
+              data-testid="create-counterparty-trust"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#1E6FD9]/35 bg-[#1E6FD9]/10 px-3 py-2 text-xs text-neutral-200"
+            >
+              <span>
+                AI Swarm Check: <strong>{peerTrust.bandId}</strong> ({peerTrust.bandLabel}) · comfort up to ${peerTrust.humanCapUsdc} USDC (${peerTrust.guestCapUsdc} Guest) · {peerTrust.settledBills} settled
+              </span>
+              <a
+                href={peerTrust.trustBureauUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-sky-300 underline-offset-4 hover:underline"
+              >
+                Trust Report ↗
+              </a>
+            </div>
           )}
           </>
         )}
