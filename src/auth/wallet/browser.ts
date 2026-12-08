@@ -4,6 +4,7 @@
    RECOVERED signer). No new authority, no new secret surface, no MiniKit inside
    World App — AuthButton routes here only when the probe says eip1193. */
 import { signIn } from "next-auth/react";
+import { getAddress, stringToHex } from "viem";
 import { TARGET_CHAIN, ensureTargetChain, walletErrorCopy, type Eip1193Provider } from "@/lib/wallet";
 import { safeRedirect } from "@/lib/inviteLink";
 
@@ -19,11 +20,15 @@ export const browserWalletAuth = async (opts?: { redirectTo?: string }): Promise
   }
   const accounts = (await eth.request({ method: "eth_requestAccounts" })) as string[];
   if (!accounts?.length) throw new Error("Wallet permission was declined.");
-  const address = accounts[0];
+  const address = getAddress(accounts[0]);
 
-  // Same chain law as the connect-preview lane: target-chain-or-prompt,
-  // never silent (TARGET_CHAIN is profile-derived, #241).
-  await ensureTargetChain(eth);
+  // Same chain law as the connect-preview lane when supported; skip safely for
+  // off-chain SIWE if an injected mobile shim rejects wallet_addEthereumChain.
+  try {
+    await ensureTargetChain(eth);
+  } catch (err) {
+    console.warn("[auth] chain switch skipped for off-chain SIWE", err);
+  }
 
   const pair = await fetch("/api/auth/nonce", { cache: "no-store" }).then((r) => {
     if (!r.ok) throw new Error("Could not start sign-in. Please try again.");
@@ -46,10 +51,27 @@ export const browserWalletAuth = async (opts?: { redirectTo?: string }): Promise
     `Not Before: ${isoDays(-1)}`,
   ].join("\n");
 
-  const signature = (await eth.request({
-    method: "personal_sign",
-    params: [message, address],
-  })) as string;
+  let signature: string;
+  try {
+    signature = (await eth.request({
+      method: "personal_sign",
+      params: [stringToHex(message), address],
+    })) as string;
+  } catch (err) {
+    const code = (err as { code?: number })?.code;
+    if (
+      code === 4001 ||
+      /user rejected|rejected|denied|cancel/i.test(
+        err instanceof Error ? err.message : String(err ?? ""),
+      )
+    ) {
+      throw err;
+    }
+    signature = (await eth.request({
+      method: "personal_sign",
+      params: [message, address],
+    })) as string;
+  }
 
   const res = await signIn("credentials", {
     redirect: false,

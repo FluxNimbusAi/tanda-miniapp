@@ -11,6 +11,7 @@ const MiniKitProvider = dynamic(() => import('@worldcoin/minikit-js/minikit-prov
 import { Session } from 'next-auth';
 import { SessionProvider } from 'next-auth/react';
 import type { ReactNode } from 'react';
+import { resolveLaunchAppId } from '@/lib/worldAppLaunch';
 
 
 
@@ -37,7 +38,7 @@ export default function ClientProviders({
   session,
 }: ClientProvidersProps) {
   return (
-    <MiniKitProvider>
+    <MiniKitProvider props={{ appId: resolveLaunchAppId() }}>
       <SessionProvider session={session}>{children}</SessionProvider>
     </MiniKitProvider>
   );
