@@ -17,6 +17,8 @@ export interface AdventureJourneyProps {
   userHandle?: string | null;
   walletAddress?: string | null;
   defaultOpen?: boolean;
+  compactOnHome?: boolean;
+  steppedScreens?: boolean;
 }
 
 interface SimStep {
@@ -318,12 +320,17 @@ export function AdventureJourney({
   userHandle = null,
   walletAddress = null,
   defaultOpen = false,
+  compactOnHome = false,
+  steppedScreens = false,
 }: AdventureJourneyProps) {
   const router = useRouter();
   const baseId = useId();
   const [track, setTrack] = useState<AdventureTrack>("quick");
   const [persona, setPersona] = useState<AdventurePersona>("everyday");
   const [mission, setMission] = useState<AdventureMission>("escrow");
+  const [activeScreen, setActiveScreen] = useState<1 | 2 | 3>(1);
+  const [invitedTester, setInvitedTester] = useState<boolean>(false);
+  const [shareStatus, setShareStatus] = useState<string | null>(null);
   const [bossChoice, setBossChoice] = useState<BossChoice>(null);
   const [simStep, setSimStep] = useState<number>(0);
   const [rescuePreview, setRescuePreview] = useState<boolean>(false);
@@ -380,8 +387,11 @@ export function AdventureJourney({
       const sp = new URLSearchParams(window.location.search);
       const t = sp.get("track");
       const p = sp.get("persona");
+      const inv = sp.get("invited");
+      const tst = sp.get("tester");
       if (t === "epic" || t === "quick") setTrack(t);
       if (p === "everyday" || p === "venture" || p === "agent") setPersona(p);
+      if (inv === "1" || inv === "true" || tst === "1") setInvitedTester(true);
     } catch {
       /* ignore URL read failure */
     }
@@ -473,6 +483,45 @@ export function AdventureJourney({
     }
   }
 
+  async function inviteTester() {
+    const shareUrl = `https://app.tandabill.world/try?invited=1&persona=${encodeURIComponent(persona)}`;
+    const inviteText = `Can you test this 60-second TandaBill escrow walkthrough on mobile and drop one UX note? No wallet needed: ${shareUrl}`;
+    try {
+      const mkMod = await import("@worldcoin/minikit-js").catch(() => null);
+      const mk = mkMod?.MiniKit;
+      if (mk?.isInstalled?.() && typeof mk.share === "function") {
+        await mk.share({
+          title: "Test TandaBill · 60s Escrow Quest",
+          text: "Can you test this 60-second TandaBill walkthrough and drop one UX note? No wallet needed.",
+          url: shareUrl,
+        });
+        setShareStatus("Tester invite link ready to share ✓");
+        return;
+      }
+    } catch {
+      /* fall through to Web Share / Clipboard */
+    }
+    try {
+      if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+        await navigator.share({
+          title: "Test TandaBill · 60s Escrow Quest",
+          text: "Can you test this 60-second TandaBill walkthrough and drop one UX note? No wallet needed.",
+          url: shareUrl,
+        });
+        setShareStatus("Tester invite link ready to share ✓");
+        return;
+      }
+    } catch {
+      /* fall through to clipboard */
+    }
+    try {
+      await navigator.clipboard?.writeText(inviteText);
+    } catch {
+      /* ignore clipboard refusal */
+    }
+    setShareStatus(`Tester invite link ready to share ✓ (${shareUrl})`);
+  }
+
   async function launchMicroPractice() {
     const dest = `/create?preset=micro&persona=${encodeURIComponent(persona)}`;
     if (signedIn) {
@@ -480,6 +529,68 @@ export function AdventureJourney({
       return;
     }
     await signInAtIntent(dest);
+  }
+
+  if (compactOnHome) {
+    return (
+      <section
+        id="adventure-journey"
+        data-testid="adventure-journey"
+        aria-labelledby={`${baseId}-heading`}
+        className="shield-rim w-full rounded-2xl bg-neutral-900/70 p-4 text-neutral-100"
+      >
+        <header className="flex flex-col gap-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id={`${baseId}-heading`} className="text-base font-bold text-neutral-50">
+              Choose Your Own Adventure
+            </h2>
+            <span className="rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
+              3 Interactive Screens · $0.00 Fee
+            </span>
+          </div>
+          <p className="text-xs leading-relaxed text-neutral-300">
+            Pick your role (Human, Guest / BiStander, or AI Agent), test 72h self-rescue &amp; our Ungameable Value shield, and drop a 1-tap UX pulse — zero wallet required.
+          </p>
+        </header>
+        <div className="mt-3 grid grid-cols-3 gap-2">
+          {(["everyday", "venture", "agent"] as const).map((key) => {
+            const label =
+              key === "everyday"
+                ? "Human & BiStander"
+                : key === "venture"
+                  ? "Venture & Milestones"
+                  : "AI Agent HBA";
+            return (
+              <Link
+                key={key}
+                href={`/try?persona=${key}`}
+                data-testid={`home-cyoa-chip-${key}`}
+                className="flex min-h-[44px] flex-col items-center justify-center gap-1 rounded-xl border border-line bg-surface-2/80 px-2 py-2 text-center text-[11px] font-semibold text-sky-200 hover:border-sky-400"
+              >
+                <PersonaEmblem persona={key} />
+                <span>{label}</span>
+              </Link>
+            );
+          })}
+        </div>
+        <div className="mt-3 flex flex-col gap-2">
+          <Link
+            href="/try"
+            data-testid="home-launch-try"
+            className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-sky-500 px-4 text-xs font-bold text-slate-950 hover:bg-sky-400"
+          >
+            Play 3-Level Quest Arcade →
+          </Link>
+          <Link
+            href="/create?preset=micro"
+            data-testid="home-launch-micro"
+            className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-neutral-700 bg-neutral-900/70 px-4 text-xs font-semibold text-emerald-300 hover:border-emerald-400"
+          >
+            Or try 0.01 USDC Practice Split
+          </Link>
+        </div>
+      </section>
+    );
   }
 
   return (
@@ -499,9 +610,18 @@ export function AdventureJourney({
           </span>
         </div>
         <p className="text-xs leading-relaxed text-neutral-300">
-          Screen 1: pick your character class. Screen 2: classify your mission. Screen 3: play through contract levels, test our Ungameable Value shield, try an unscammable 0.01 USDC split, and shape Kaizen.
+          Screen 1: pick your character class. Screen 2: classify your mission. Screen 3: play through contract levels, test our Ungameable Value shield, try a 0.01 USDC split, and shape Kaizen.
         </p>
       </header>
+
+      {invitedTester && (
+        <p
+          data-testid="cyoa-invited-banner"
+          className="mt-2.5 rounded-xl border border-emerald-500/35 bg-emerald-950/25 px-3 py-2 text-[11px] leading-relaxed text-emerald-200"
+        >
+          Friendly Tester Mode · Walk through 3 quick screens (~60s) and tap a reaction below. No wallet or login required.
+        </p>
+      )}
 
       <div
         data-testid="ce-progress-strip"
@@ -557,73 +677,133 @@ export function AdventureJourney({
         </button>
       </div>
 
-      {/* Level 1: Graphical Character Select Arcade */}
-      <div className="mt-3" data-testid="cyoa-avatar-arcade">
-        <div className="mb-1.5 flex items-center justify-between gap-2">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-sky-300">
-            Level 1 · Character Select
-          </p>
-          <span className="font-mono text-[10px] text-neutral-400">
-            Shield Integrity {currentPersona.shieldBar}%
-          </span>
-        </div>
+      {steppedScreens && track === "quick" && (
         <div
-          role="radiogroup"
-          aria-label="Choose your scenario"
-          className="grid grid-cols-1 gap-2 sm:grid-cols-3"
+          data-testid="cyoa-screen-stepper"
+          role="group"
+          aria-label="Quest screens"
+          className="mt-3 grid grid-cols-3 gap-1.5"
         >
-          {(["everyday", "venture", "agent"] as const).map((key) => {
-            const meta = PERSONA_META[key];
-            const selected = persona === key;
-            return (
-              <button
-                key={key}
-                type="button"
-                role="radio"
-                aria-checked={selected}
-                data-testid={`persona-${key}`}
-                data-arcade-card="true"
-                data-arcade-selected={selected ? "true" : "false"}
-                onClick={() => setPersona(key)}
-                className="flex min-h-[44px] flex-col gap-1.5 rounded-xl p-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-sky-400 focus-visible:outline-offset-2"
-              >
-                <span className="flex items-start justify-between gap-2">
-                  <span className="flex items-center gap-2 min-w-0">
-                    <PersonaEmblem persona={key} />
-                    <span className="min-w-0">
-                      <span className="block font-mono text-[9px] font-bold uppercase tracking-wider text-sky-300">
-                        {meta.classTag}
+          {[
+            { n: 1 as const, label: "1 · Character" },
+            { n: 2 as const, label: "2 · Mission" },
+            { n: 3 as const, label: "3 · Play & Pulse" },
+          ].map((s) => (
+            <button
+              key={s.n}
+              type="button"
+              data-testid={`cyoa-step-btn-${s.n}`}
+              aria-pressed={activeScreen === s.n}
+              onClick={() => setActiveScreen(s.n)}
+              className="min-h-[44px] rounded-xl px-2 text-center text-[11px] font-semibold transition-colors"
+            >
+              {s.label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Level 1: Graphical Character Select Arcade */}
+      {(() => {
+        const avatarArcade = (
+          <div className={steppedScreens ? "pt-2" : "mt-3"} data-testid="cyoa-avatar-arcade">
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-sky-300">
+                Level 1 · Character Select
+              </p>
+              <span className="font-mono text-[10px] text-neutral-400">
+                Shield Integrity {currentPersona.shieldBar}%
+              </span>
+            </div>
+            <div
+              role="radiogroup"
+              aria-label="Choose your scenario"
+              className="grid grid-cols-1 gap-2 sm:grid-cols-3"
+            >
+              {(["everyday", "venture", "agent"] as const).map((key) => {
+                const meta = PERSONA_META[key];
+                const selected = persona === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    data-testid={`persona-${key}`}
+                    data-arcade-card="true"
+                    data-arcade-selected={selected ? "true" : "false"}
+                    onClick={() => {
+                      setPersona(key);
+                      if (steppedScreens && track === "quick") setActiveScreen(2);
+                    }}
+                    className="flex min-h-[44px] flex-col gap-1.5 rounded-xl p-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-sky-400 focus-visible:outline-offset-2"
+                  >
+                    <span className="flex items-start justify-between gap-2">
+                      <span className="flex items-center gap-2 min-w-0">
+                        <PersonaEmblem persona={key} />
+                        <span className="min-w-0">
+                          <span className="block font-mono text-[9px] font-bold uppercase tracking-wider text-sky-300">
+                            {meta.classTag}
+                          </span>
+                          <span className="block text-xs font-bold text-neutral-50">
+                            {meta.title}
+                          </span>
+                        </span>
                       </span>
-                      <span className="block text-xs font-bold text-neutral-50">
-                        {meta.title}
+                      <span aria-hidden className={selected ? "text-sky-300" : "text-neutral-600"}>
+                        {selected ? "●" : "○"}
                       </span>
                     </span>
-                  </span>
-                  <span aria-hidden className={selected ? "text-sky-300" : "text-neutral-600"}>
-                    {selected ? "●" : "○"}
-                  </span>
+                    <span className="block text-[11px] leading-snug text-neutral-300">
+                      {meta.subtitle}
+                    </span>
+                    <span className="inline-flex w-fit rounded-full border border-neutral-700/80 bg-neutral-950/70 px-2 py-0.5 font-mono text-[10px] text-emerald-300">
+                      {meta.statLine}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        );
+
+        if (steppedScreens) {
+          return (
+            <details
+              data-testid="cyoa-screen-1"
+              open={track === "epic" || activeScreen === 1}
+              className="mt-3 rounded-xl border border-neutral-800 bg-neutral-950/60 px-3 py-1"
+            >
+              <summary
+                onClick={(e) => {
+                  e.preventDefault();
+                  setActiveScreen(1);
+                }}
+                className="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 text-xs font-semibold text-sky-300"
+              >
+                <span>Screen 1 · Character: {currentPersona.title} ✓</span>
+                <span className="font-mono text-[10px] text-neutral-400">
+                  {activeScreen === 1 ? "Open" : "Tap to change"}
                 </span>
-                <span className="block text-[11px] leading-snug text-neutral-300">
-                  {meta.subtitle}
-                </span>
-                <span className="inline-flex w-fit rounded-full border border-neutral-700/80 bg-neutral-950/70 px-2 py-0.5 font-mono text-[10px] text-emerald-300">
-                  {meta.statLine}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
+              </summary>
+              <div className="pb-3">{avatarArcade}</div>
+            </details>
+          );
+        }
+        return avatarArcade;
+      })()}
 
       {/* Level 2 + Level 3: Quick Mission Classification & Interactive Quest Stage */}
-      {track === "quick" && (
-        <div
-          role="tabpanel"
-          aria-labelledby={`${baseId}-tab-quick`}
-          data-testid="panel-quick"
-          className="mt-3 flex flex-col gap-3 rounded-xl border border-neutral-800 bg-neutral-950/75 p-3"
-        >
-          <div data-testid="cyoa-mission-grid">
+      {track === "quick" && (() => {
+        const missionTitle =
+          mission === "rescue"
+            ? "72h Ghosted Peer Rescue"
+            : mission === "boss"
+              ? "Ungameable Shield Check"
+              : "Standard Escrow Run";
+
+        const missionGrid = (
+          <div data-testid="cyoa-mission-grid" className={steppedScreens ? "pt-1" : undefined}>
             <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
               Level 2 · Tap a Mission Classification
             </p>
@@ -666,11 +846,10 @@ export function AdventureJourney({
                       setMission(m.id);
                       if (m.id === "rescue") {
                         setRescuePreview(true);
-                      } else if (m.id === "escrow") {
-                        setRescuePreview(false);
                       } else {
                         setRescuePreview(false);
                       }
+                      if (steppedScreens) setActiveScreen(3);
                     }}
                     className="flex min-h-[44px] items-center gap-2.5 rounded-xl p-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-sky-400 focus-visible:outline-offset-2"
                   >
@@ -684,8 +863,9 @@ export function AdventureJourney({
               })}
             </div>
           </div>
+        );
 
-          {/* Level 3: Deep Interactive Quest Stage */}
+        const questStage = (
           <div data-testid="cyoa-quest-screen" className="flex flex-col gap-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
               <span className="font-semibold text-sky-300">
@@ -822,6 +1002,7 @@ export function AdventureJourney({
               <button
                 type="button"
                 data-testid="adventure-sim-next"
+                data-btn-tone="sky"
                 onClick={() => {
                   setMission("escrow");
                   setRescuePreview(false);
@@ -850,8 +1031,65 @@ export function AdventureJourney({
               </button>
             </div>
           </div>
-        </div>
-      )}
+        );
+
+        return (
+          <div
+            role="tabpanel"
+            aria-labelledby={`${baseId}-tab-quick`}
+            data-testid="panel-quick"
+            className="mt-3 flex flex-col gap-3 rounded-xl border border-neutral-800 bg-neutral-950/75 p-3"
+          >
+            {steppedScreens ? (
+              <>
+                <details
+                  data-testid="cyoa-screen-2"
+                  open={activeScreen === 2}
+                  className="rounded-xl border border-neutral-800 bg-neutral-950/60 px-3 py-1"
+                >
+                  <summary
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setActiveScreen(2);
+                    }}
+                    className="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 text-xs font-semibold text-sky-300"
+                  >
+                    <span>Screen 2 · Mission: {missionTitle} ✓</span>
+                    <span className="font-mono text-[10px] text-neutral-400">
+                      {activeScreen === 2 ? "Open" : "Tap to change"}
+                    </span>
+                  </summary>
+                  <div className="pb-3">{missionGrid}</div>
+                </details>
+                <details
+                  data-testid="cyoa-screen-3"
+                  open={activeScreen === 3}
+                  className="rounded-xl border border-neutral-800 bg-neutral-950/60 px-3 py-1"
+                >
+                  <summary
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setActiveScreen(3);
+                    }}
+                    className="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 text-xs font-semibold text-sky-300"
+                  >
+                    <span>Screen 3 · Play &amp; Test Outcomes</span>
+                    <span className="font-mono text-[10px] text-neutral-400">
+                      {activeScreen === 3 ? "Open" : "Tap to open"}
+                    </span>
+                  </summary>
+                  <div className="pb-3 pt-1">{questStage}</div>
+                </details>
+              </>
+            ) : (
+              <>
+                {missionGrid}
+                {questStage}
+              </>
+            )}
+          </div>
+        );
+      })()}
 
       {/* Track B: 5-Chapter Epic Journey */}
       {track === "epic" && (
@@ -893,6 +1131,7 @@ export function AdventureJourney({
             <button
               type="button"
               data-testid="epic-next"
+              data-btn-tone="sky"
               onClick={() => setChapterIdx((c) => (c + 1) % EPIC_CHAPTERS.length)}
               className="min-h-[44px] flex-1 rounded-full bg-sky-500 px-4 text-xs font-bold text-slate-950 transition-colors hover:bg-sky-400"
             >
@@ -913,29 +1152,32 @@ export function AdventureJourney({
           Pre-fills a 0.02 USDC split (0.01 USDC each · $0.00 / 0 bps fee) so you can verify exact approvals, claim 100% back via{" "}
           <code>claimSettlement()</code>, or unwind via <code>refundExpired()</code>. Concave Sybil weights stop bots from farming standing by looping pennies.
         </p>
-        <div className="mt-2 flex flex-wrap gap-2">
+        <div className="mt-2.5 flex flex-col gap-2">
           <button
             type="button"
             data-testid="adventure-try-micro"
+            data-btn-tone="emerald"
             onClick={() => void launchMicroPractice()}
-            className="min-h-[44px] flex-1 rounded-full bg-emerald-500 px-4 text-xs font-bold text-slate-950 transition-colors hover:bg-emerald-400 focus-visible:outline-2 focus-visible:outline-emerald-300 focus-visible:outline-offset-2"
+            className="min-h-[44px] w-full rounded-xl bg-emerald-500 px-4 text-xs font-bold text-slate-950 transition-colors hover:bg-emerald-400 focus-visible:outline-2 focus-visible:outline-emerald-300 focus-visible:outline-offset-2"
           >
             Try 0.01 USDC Practice Split →
           </button>
-          <Link
-            href="/profile"
-            data-testid="adventure-standing-link"
-            className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-neutral-700 bg-neutral-900 px-3 text-xs font-semibold text-sky-300 hover:border-sky-400"
-          >
-            Lookup @name Standing
-          </Link>
-          <Link
-            href="/bills"
-            data-testid="cyoa-stewardship-quest"
-            className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-sky-500/40 bg-sky-500/10 px-3 text-xs font-semibold text-sky-200 hover:border-sky-400"
-          >
-            Stewardship Quests (/bills)
-          </Link>
+          <div className="grid grid-cols-2 gap-2">
+            <Link
+              href="/profile"
+              data-testid="adventure-standing-link"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-neutral-700 bg-neutral-900 px-3 text-center text-xs font-semibold text-sky-300 hover:border-sky-400"
+            >
+              Lookup @name Standing
+            </Link>
+            <Link
+              href="/bills"
+              data-testid="cyoa-stewardship-quest"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 text-center text-xs font-semibold text-sky-200 hover:border-sky-400"
+            >
+              Stewardship Quests (/bills)
+            </Link>
+          </div>
         </div>
       </div>
 
@@ -1016,6 +1258,7 @@ export function AdventureJourney({
             <button
               type="button"
               data-testid="kaizen-submit-direct"
+              data-btn-tone="emerald"
               aria-busy={submittingDirect}
               onClick={() => void submitCeDirect()}
               className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-emerald-500 px-4 text-xs font-bold text-slate-950 hover:bg-emerald-400 focus-visible:outline-2 focus-visible:outline-emerald-300 focus-visible:outline-offset-2"
@@ -1100,6 +1343,31 @@ export function AdventureJourney({
           ))}
         </ul>
       </details>
+
+      <div
+        data-testid="cyoa-tester-invite"
+        className="mt-2.5 flex flex-col gap-2 rounded-xl border border-neutral-800 bg-neutral-950/65 p-3"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs font-semibold text-sky-200">
+            Grow the Community · Invite a Friendly Tester
+          </span>
+          <span className="text-[10px] text-neutral-400">60s check · No wallet needed</span>
+        </div>
+        <button
+          type="button"
+          data-testid="cyoa-share-tester"
+          onClick={() => void inviteTester()}
+          className="min-h-[44px] w-full rounded-xl border border-sky-500/40 bg-sky-500/10 px-4 text-xs font-semibold text-sky-200 hover:border-sky-400"
+        >
+          Invite a Friend to Test &amp; Review ↗
+        </button>
+        {shareStatus && (
+          <p data-testid="cyoa-share-status" role="status" className="font-mono text-[10px] text-emerald-300 break-all">
+            {shareStatus}
+          </p>
+        )}
+      </div>
     </section>
   );
 }

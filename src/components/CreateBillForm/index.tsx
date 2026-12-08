@@ -688,6 +688,7 @@ export function CreateBillForm() {
               key={q}
               type="button"
               data-testid={`create-quick-${q}`}
+              aria-pressed={Number(amount) === q}
               className="rounded-lg border border-neutral-700 px-3 py-1.5 text-sm text-neutral-200 hover:border-rose-500"
               onClick={() => setAmount(String(q))}
             >

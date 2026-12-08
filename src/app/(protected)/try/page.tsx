@@ -37,6 +37,7 @@ export default async function TryAdventurePage() {
           userHandle={user?.username ?? null}
           walletAddress={user?.walletAddress ?? null}
           defaultOpen
+          steppedScreens
         />
       </Page.Main>
     </Page>

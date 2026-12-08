@@ -421,3 +421,30 @@ progress.hbs-meter::-moz-progress-bar {
   border-color: #FF3B9A;
 }
 
+/* Night Ledger cohesive active pill/tab & secondary action tones (unlayered to pair cleanly with FIX-1 button baseline) */
+button:not([data-tap-tight]):not([data-cta]):not([data-state]):is(
+  [aria-pressed="true"],
+  [aria-selected="true"],
+  [aria-checked="true"]:not([data-arcade-card])
+) {
+  background: rgba(86, 204, 242, 0.16);
+  border-color: var(--color-sky-500);
+  color: var(--foreground);
+  box-shadow: 0 0 0 1px rgba(86, 204, 242, 0.24);
+}
+button[data-btn-tone="sky"]:not(:disabled) {
+  background-color: var(--color-sky-500);
+  border-color: transparent;
+  color: var(--background);
+}
+button[data-btn-tone="sky"]:hover:not(:disabled) {
+  background-color: var(--color-sky-600);
+}
+button[data-btn-tone="emerald"]:not(:disabled) {
+  background-color: var(--color-emerald-400);
+  border-color: transparent;
+  color: var(--background);
+}
+button[data-btn-tone="emerald"]:hover:not(:disabled) {
+  background-color: var(--color-emerald-500);
+}

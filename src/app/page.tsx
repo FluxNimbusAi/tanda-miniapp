@@ -93,6 +93,7 @@ export default async function Home() {
           signedIn={!!session}
           userHandle={greeting}
           walletAddress={user?.walletAddress ?? null}
+          compactOnHome
         />
       </Page.Main>
       <BottomStrip />
