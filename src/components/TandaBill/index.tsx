@@ -222,23 +222,26 @@ async function probeBill(bill: Address): Promise<BillSnapshot> {
     snap.maxHold = await read<bigint>("MAX_HOLD");
     snap.owner = await read<Address>("owner");
     try {
-      // tuple order (frozen ABI): totalAmount, settledAt, initiatedAt,
-      // expectedMask, confirmedMask, fullyConfirmedAt, refunded
-      const s = await read<
-        [bigint, bigint, bigint, bigint, bigint, bigint, boolean]
-      >("settlements", [0]);
+      // TandaBillV2 ABI returns 8 outputs:
+      //   [totalAmount, settledAt, initiatedAt, expectedMask, confirmedMask, claimedMask, fullyConfirmedAt, refunded]
+      // Fast-twin / 7-tuple mocks omit claimedMask:
+      //   [totalAmount, settledAt, initiatedAt, expectedMask, confirmedMask, fullyConfirmedAt, refunded]
+      const s = await read<readonly unknown[]>("settlements", [0]);
       const payouts = await read<bigint[]>("settlementPayouts", [0]);
-      snap.settledAt = s[1];
-      snap.initiatedAt = s[2];
-      snap.confirmedMask = s[4];
-      snap.settlementTotal = s[0];
-      snap.expectedMask = s[3];
-      snap.fullyConfirmedAt = s[5];
-      snap.refunded = s[6];
+      const is8Tuple = s.length >= 8;
+      const fullyConfirmedAt = (is8Tuple ? s[6] : s[5]) as bigint;
+      const refundedFlag = Boolean(is8Tuple ? s[7] : s[6]);
+      snap.settledAt = s[1] as bigint;
+      snap.initiatedAt = s[2] as bigint;
+      snap.confirmedMask = s[4] as bigint;
+      snap.settlementTotal = s[0] as bigint;
+      snap.expectedMask = s[3] as bigint;
+      snap.fullyConfirmedAt = fullyConfirmedAt;
+      snap.refunded = refundedFlag;
       snap.lastSettlement =
-        `set#0 7-tuple total=${s[0]} initiatedAt=${s[2]} fullyConfirmedAt=${s[5]} ` +
+        `set#0 ${is8Tuple ? "8" : "7"}-tuple total=${s[0]} initiatedAt=${s[2]} fullyConfirmedAt=${fullyConfirmedAt} ` +
         `(V2 execute gate=fullyConfirmedAt+WINDOW; refund escape=initiatedAt+MAX_HOLD; settled=${s[1]}) ` +
-        `mask=${s[4]}/${s[3]} refunded=${s[6]} payouts=${payouts.length}`;
+        `mask=${s[4]}/${s[3]} refunded=${refundedFlag} payouts=${payouts.length}`;
     } catch {
       /* no settlements yet */
     }

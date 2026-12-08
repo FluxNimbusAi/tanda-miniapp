@@ -189,6 +189,7 @@ describe("/api/usernames batch GET route & TandaBill closed-receipt truth", () =
             BigInt(1796510223),
             BigInt(3),
             BigInt(3),
+            BigInt(3),
             BigInt(1796510271),
             false,
           ];
@@ -242,6 +243,7 @@ describe("/api/usernames batch GET route & TandaBill closed-receipt truth", () =
     });
     expect(screen.queryByText(/Invite your bill/i)).toBeNull();
     expect(screen.getByTestId("bill-terminal-receipt-link").textContent).toContain("Bill settled ✓");
+    expect(screen.getByTestId("bill-terminal-receipt-link").textContent).not.toContain("72h self-rescue");
     expect(mockGetLogs).not.toHaveBeenCalled();
   });
 });
