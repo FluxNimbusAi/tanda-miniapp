@@ -411,6 +411,15 @@ export function BillScreen({ billId }: { billId: string }) {
   const au = Number(status?.amount_units ?? 0);
   const su = Number(status?.settled_units ?? 0);
   const hasEscrowedFunds = au > 0 || committedUnits > 0;
+  const expiredUnfundedDraft =
+    !!status &&
+    !dead &&
+    !status.settled &&
+    !status.refunded &&
+    !status.initiated &&
+    !hasEscrowedFunds &&
+    su === 0 &&
+    hold?.kind === 'open';
   const STAGES: Array<{ key: string; label: string; done: boolean }> = [
     { key: "created", label: "Created", done: !!status && !dead && !degraded },
     { key: "funded", label: "Funded", done: au > 0 || su > 0 }, // LATCH: drained escrow still proves funding
@@ -490,6 +499,13 @@ export function BillScreen({ billId }: { billId: string }) {
     (a) => a !== primary && !(status && !dead && a.available && !a.available(status)),
   ).filter((a) => viewerCanRun(a.id));
 
+  const showStewardshipCallout =
+    !!status &&
+    !closed &&
+    !dead &&
+    !degraded &&
+    (!!status.executable || (hold?.kind === 'open' && !STAGES[2].done && hasEscrowedFunds));
+
   return (
     <div className="flex flex-col gap-4" data-testid="bill-screen">
       <section className="rounded-2xl border border-neutral-800 bg-neutral-900 p-4" data-testid="bill-header">
@@ -550,6 +566,14 @@ export function BillScreen({ billId }: { billId: string }) {
         <p data-testid="bill-what-next" className="mt-2 rounded-xl border border-sky-700/40 bg-sky-950/30 px-3 py-2 text-xs font-semibold text-sky-200">
           {NEXT_LINE}
         </p>
+        {showStewardshipCallout && (
+          <p
+            data-testid="bill-stewardship-callout"
+            className="mt-2 rounded-xl border border-emerald-500/30 bg-emerald-950/20 px-3 py-2 text-[11px] leading-relaxed text-emerald-200"
+          >
+            Community Stewardship: this step is permissionless on World Chain — any participant or Steward can complete it ($0.00 protocol fee, 0 TandaHBS penalty, eligible for Spring-4 Stewardship recognition).
+          </p>
+        )}
         {status?.fully_confirmed && !status?.executable && !closed && safetyRemainingSec !== null && (
           <div
             data-testid="bill-safety-window"
@@ -572,20 +596,25 @@ export function BillScreen({ billId }: { billId: string }) {
           >
             <p role="status" className="text-xs font-semibold text-amber-200 tabular-nums">
               {hold.kind === 'countdown'
-                ? `Refund door opens in ${formatHoldClock(hold.remainingSec)}. Until then, cancel-early returns the escrow in full.`
+                ? !hasEscrowedFunds
+                  ? `Unfunded $0.00 draft (zero funds locked). Draft expires in ${formatHoldClock(hold.remainingSec)} if nobody funds.`
+                  : `Refund door opens in ${formatHoldClock(hold.remainingSec)}. Until then, cancel-early returns the escrow in full.`
                 : "Refund door is open. The escrow is refundable now."}
             </p>
             {hold.kind === 'open' && (
               <button
                 type="button"
                 data-testid="refund-1tap"
+                data-cta={signedOut ? undefined : true}
                 disabled={pending !== null || signedOut}
                 onClick={() => {
                   const targetId = status?.initiated ? 'refund' : 'refundExpired';
                   const spec = ACTIONS.find((a) => a.id === targetId);
                   if (spec) click(spec);
                 }}
-                className="rounded-xl bg-rose-500 px-3 py-1.5 text-xs font-bold text-[#0a0b10] disabled:opacity-40"
+                className={`rounded-xl px-3 py-1.5 text-xs font-bold disabled:opacity-40 ${
+                  signedOut ? "bg-neutral-800 text-neutral-500" : "bg-rose-500 hover:bg-rose-600 text-[#0a0b10]"
+                }`}
               >
                 {pending === 'refund' || pending === 'refundExpired' ? 'Confirming…' : 'Refund now'}
               </button>
@@ -793,7 +822,7 @@ export function BillScreen({ billId }: { billId: string }) {
         </section>
       )}
 
-      {(STAGES[3].done || status?.refunded || status?.settled) && !dead && status && isAddress(billId) && (() => {
+      {(STAGES[3].done || status?.refunded || status?.settled || expiredUnfundedDraft) && !dead && status && isAddress(billId) && (() => {
         const explorerHref = `${CHAIN.explorerBase}/address/${getAddress(billId)}`;
         const receiptQr = qrSvg(explorerHref, { modulePx: 3 });
         return (
@@ -810,7 +839,9 @@ export function BillScreen({ billId }: { billId: string }) {
                 <p className="text-xs leading-relaxed text-neutral-300">
                   {status.refunded
                     ? "Returned to funders via permissionless 72h refundExpired(). Zero TandaHBS penalty."
-                    : "Settled on-chain per seat via claimSettlement(). Zero custody."}
+                    : expiredUnfundedDraft
+                      ? "Expired with 0.00 USDC funded — zero funds moved, zero TandaHBS penalty."
+                      : "Settled on-chain per seat via claimSettlement(). Zero custody."}
                 </p>
               </div>
               <div

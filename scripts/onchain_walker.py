@@ -138,11 +138,37 @@ def main():
         except Exception:
             return False
 
+    try:
+        head_blk = rpc("eth_getBlockByNumber", [hex(head), False]) or {}
+        head_ts = int(head_blk.get("timestamp") or "0x0", 16) if isinstance(head_blk, dict) else 0
+    except Exception:
+        head_ts = 0
+
+    def is_expired_unfunded_factory_draft(b):
+        if head_ts <= 0 or not escrow_drained(b):
+            return False
+        to_bill = {"to": b["bill_address"]}
+        try:
+            router_hex = rpc("eth_call", [dict(to_bill, data="0xf887ea40"), "latest"]) or "0x0"
+            if int(router_hex, 16) != 0:
+                return False
+            scount_hex = rpc("eth_call", [dict(to_bill, data="0x8e56cf79"), "latest"]) or "0x0"
+            if int(scount_hex, 16) != 0:
+                return False
+            comm_hex = rpc("eth_call", [dict(to_bill, data="0x6b2f4632"), "latest"]) or "0x0"
+            if int(comm_hex, 16) != 0:
+                return False
+            exp_hex = rpc("eth_call", [dict(to_bill, data="0x3a66f901"), "latest"]) or "0x0"
+            exp_ts = int(exp_hex, 16)
+            return 0 < exp_ts <= head_ts
+        except Exception:
+            return False
+
     for ba, b in bills.items():
         ev_w = window_ev.get(ba, [])
         srows = {k: v for k, v in settlements.items() if k[0] == ba}
         terminal = (
-            b.get("status") == "refunded"
+            b.get("status") in ("refunded", "expired_unfunded")
             or any(r.get("refunded") for r in srows.values())
             or (any(r.get("settled_at") for r in srows.values()) and escrow_drained(b))
         )
@@ -211,6 +237,8 @@ def main():
                 tot = sum((words(c.get("data", "0x")) or [0])[0] for c in cl)
                 if tot:
                     row["claimed_amount"] = tot
+        if b.get("status") == "open" and not srows and is_expired_unfunded_factory_draft(b):
+            b["status"] = "expired_unfunded"
 
     assert len(bills) >= len(seed["bills"]), f"GUARD: bills {len(bills)} < seed {len(seed['bills'])}"
     assert len(settlements) >= len(seed.get("settlements", [])), "GUARD: settlements shrank"

@@ -25,8 +25,8 @@ export default function ProofsPage() {
             (C-17), href is the universal world.org/mini-app form (not the
             worldapp:// scheme, which dead-ends in external browsers).
             Golden: src/app/__tests__/fix4Cta.golden.test.ts */}
-        {/* clearance band: rows must scroll fully past the sticky CTA (t_e5c00001 probe) */}
-      <div aria-hidden className="h-16 shrink-0" />
+        {/* clearance band: rows must scroll fully past the fixed BottomStrip (t_e5c00001 probe) */}
+      <div aria-hidden className="h-24 shrink-0" />
       </Page.Main>
     </Page>
   );

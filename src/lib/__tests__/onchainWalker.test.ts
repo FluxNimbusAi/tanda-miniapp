@@ -136,3 +136,95 @@ test("onchain_walker folds ExpiredRescueCompleted (D1 refundExpired) into status
     rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+test("onchain_walker marks expired $0.00 unfunded router=0x0 clones as 'expired_unfunded'", async () => {
+  const tmp = mkdtempSync(path.join(os.tmpdir(), "tanda-walker-unfunded-"));
+  const snapPath = path.join(tmp, "bill_snapshot.json");
+  const UNFUNDED_BILL = "0x5dbda2c3270377fa6b2552c8d09a51dcc67112ca";
+
+  writeFileSync(
+    snapPath,
+    JSON.stringify({
+      schema: "tanda-bill-snapshot/v1",
+      chain_id: 480,
+      as_of_block: 38666600,
+      generated_at: "2026-12-08T00:00:00Z",
+      factory: "0x0eb13774afc2583bb75126a8f7edbd53b9eb3691",
+      bills: [
+        {
+          bill_address: UNFUNDED_BILL,
+          creator: CREATOR,
+          status: "open",
+          user_op_hash: null,
+          tx_hash: "0x" + "22".repeat(32),
+          token: USDC_480,
+          seat_count: 2,
+          created_at: null,
+          legs: [{ who: CREATOR, what: "created", amount_units: null }],
+          settled_at: null,
+          settlement_id: null,
+        },
+      ],
+      settlements: [],
+      seat_grants: [],
+    }),
+    "utf8",
+  );
+
+  const server = http.createServer((req, res) => {
+    let body = "";
+    req.on("data", (chunk) => {
+      body += chunk;
+    });
+    req.on("end", () => {
+      const rpc = JSON.parse(body) as {
+        id: number;
+        method: string;
+        params: Array<{ data?: string }>;
+      };
+      let result: unknown = [];
+      if (rpc.method === "eth_blockNumber") {
+        result = "0x" + (38666700).toString(16);
+      } else if (rpc.method === "eth_chainId") {
+        result = "0x1e0";
+      } else if (rpc.method === "eth_getBlockByNumber") {
+        result = { timestamp: "0x" + (1796800000).toString(16) };
+      } else if (rpc.method === "eth_getLogs") {
+        result = [];
+      } else if (rpc.method === "eth_call") {
+        const d = rpc.params?.[0]?.data || "";
+        if (d.startsWith("0x3a66f901")) {
+          // expiresAt() = past timestamp
+          result = "0x" + (1796700000).toString(16).padStart(64, "0");
+        } else {
+          result = "0x" + "0".repeat(64);
+        }
+      }
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ jsonrpc: "2.0", id: rpc.id, result }));
+    });
+  });
+
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const addr = server.address();
+  expect(addr && typeof addr === "object").toBe(true);
+  if (!addr || typeof addr !== "object") throw new Error("server addr missing");
+
+  try {
+    const run = await runPython(SCRIPT, {
+      ...process.env,
+      TANDA_CHAIN_ID: "480",
+      TANDA_RPC: `http://127.0.0.1:${addr.port}`,
+      TANDA_SNAPSHOT: snapPath,
+    });
+    expect(run.status, `walker failed: ${run.stderr}\n${run.stdout}`).toBe(0);
+    const out = JSON.parse(readFileSync(snapPath, "utf8")) as {
+      bills: Array<{ bill_address: string; status: string }>;
+    };
+    const row = out.bills.find((b) => b.bill_address.toLowerCase() === UNFUNDED_BILL);
+    expect(row?.status).toBe("expired_unfunded");
+  } finally {
+    server.close();
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
