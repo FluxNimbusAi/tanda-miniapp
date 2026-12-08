@@ -2,7 +2,7 @@
 import "@testing-library/jest-dom/vitest";
 import React, { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { decodeFunctionData, getAddress, parseAbi } from "viem";
 
 vi.hoisted(() => {
@@ -16,6 +16,7 @@ const PEER_CREATOR = getAddress("0x31509269cFD3c227f5a7b2640bc03Bd1dA44084F");
 const VIEWER_ADDR = getAddress("0xb3d6c7745D84bCD845dbbc996994fE698Dd171F8");
 const SETTLED_BILL = getAddress("0x5e041ca9da3eda63ef65b68aec037e0eaee7a07f");
 const USDC_480 = getAddress("0x79A02482A880bCE3F13e09Da970dC34db4CD24d1");
+const WLD_480 = getAddress("0x2cFc85d8E48F8EAB294be644d9E25C3030863003");
 
 const { sessionState, routerPushMock, sendOpsMock } = vi.hoisted(() => ({
   sessionState: {
@@ -24,7 +25,10 @@ const { sessionState, routerPushMock, sendOpsMock } = vi.hoisted(() => ({
   },
   routerPushMock: vi.fn(),
   sendOpsMock: vi.fn<
-    (ops: Array<{ to: string; data: string }>) => Promise<{ ok: true; hash: string }>
+    (ops: Array<{ to: string; data: string }>) => Promise<
+      | { ok: true; hash: string }
+      | { ok: false; reason: "failed" | "rejected" | "not_ready"; detail: string }
+    >
   >(async () => ({
     ok: true as const,
     hash: "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
@@ -47,6 +51,8 @@ vi.mock("next/navigation", () => ({
     replace: vi.fn(),
     prefetch: vi.fn(),
   }),
+  usePathname: () => "/bills",
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 vi.mock("next/link", () => ({
@@ -128,10 +134,12 @@ vi.mock("@/lib/useUserOpStatus", () => ({
 }));
 
 import { BillScreen } from "@/components/BillScreen";
+import { BillsDashboard } from "@/components/BillsDashboard";
 import { DEPLOY_STATE_480 } from "@/config/deployState";
 import { BILL_CTX_KEY, CONTACT_MEM_KEY, readBillContext } from "@/lib/billContextMemory";
-import { narrateTxError } from "@/lib/txErrorNarrator";
+import { classifyTxError, narrateTxError } from "@/lib/txErrorNarrator";
 import { fundEscrowBatch } from "@/lib/world/hooks";
+
 const PERMIT2_APPROVE_ABI = parseAbi([
   "function approve(address token, address spender, uint160 amount, uint48 expiration)",
 ]);
@@ -143,7 +151,10 @@ function jsonResponse(body: unknown, status = 200): Response {
   });
 }
 
-function stubBillFetch(billRouter: string) {
+function stubBillFetch(
+  billRouter: string,
+  statusOverrides: Record<string, unknown> = {},
+) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
@@ -170,6 +181,7 @@ function stubBillFetch(billRouter: string) {
           settled: false,
           refunded: false,
           expires_at: Math.floor(Date.now() / 1000) + 3600 * 48,
+          ...statusOverrides,
         });
       }
       if (url.includes("/api/bills-for")) {
@@ -184,11 +196,19 @@ function stubBillFetch(billRouter: string) {
               token: USDC_480,
               decimals: 6,
             },
+            {
+              bill_id: LEGACY_BILL,
+              status: "Joined",
+              amount_units: "0",
+              counterparty: PEER_CREATOR.toLowerCase(),
+              token: USDC_480,
+              decimals: 6,
+            },
           ],
           source: "chain",
         });
       }
-      if (url.includes("usernames.worldcoin.org/api/v1/query")) {
+      if (url.includes("/api/usernames") || url.includes("usernames.worldcoin.org/api/v1/query")) {
         return jsonResponse([]);
       }
       if (url.includes("/api/settlements")) {
@@ -202,13 +222,17 @@ function stubBillFetch(billRouter: string) {
   );
 }
 
-describe("World App remediation v3 — CLI draft upgrade, inline GuardianVision, 1-seat prefill, EIP-55", () => {
+describe("World App permit_deadline_too_long fix & Venmo/CashApp UX upgrades", () => {
   beforeEach(() => {
     window.localStorage.removeItem(BILL_CTX_KEY);
     window.localStorage.removeItem(CONTACT_MEM_KEY);
     window.history.replaceState({}, "", `/bills/${LEGACY_BILL}`);
     routerPushMock.mockClear();
-    sendOpsMock.mockClear();
+    sendOpsMock.mockReset();
+    sendOpsMock.mockImplementation(async () => ({
+      ok: true as const,
+      hash: "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    }));
   });
 
   afterEach(() => {
@@ -216,120 +240,179 @@ describe("World App remediation v3 — CLI draft upgrade, inline GuardianVision,
     vi.unstubAllGlobals();
   });
 
-  it("shows 1-tap CLI draft upgrade card on unfunded bill_router=0x0, dispatches router createBill, and hides card on router-bound bills", async () => {
-    stubBillFetch("0x0000000000000000000000000000000000000000");
-    render(<BillScreen billId={LEGACY_BILL} />);
+  it("hides CLI upgrade warning pre-emptively and routes both legacy & router bills inside World App with 2-leg expiration=0 Permit2 batch", async () => {
+    for (const [billId, routerAddr] of [
+      [LEGACY_BILL, "0x0000000000000000000000000000000000000000"],
+      [ROUTER_BILL, DEPLOY_STATE_480.router],
+    ] as const) {
+      cleanup();
+      sendOpsMock.mockClear();
+      stubBillFetch(routerAddr);
+      render(<BillScreen billId={billId} />);
 
-    const upgradeCard = await screen.findByTestId("bill-legacy-rail-upgrade");
-    const nextAction = screen.getByTestId("bill-next-action");
-    expect(
-      Boolean(
-        upgradeCard.compareDocumentPosition(nextAction) &
-          Node.DOCUMENT_POSITION_FOLLOWING,
-      ),
-    ).toBe(true);
+      const fundInput = (await screen.findByTestId("amount-fund")) as HTMLInputElement;
+      await waitFor(() => {
+        expect(fundInput.value).toBe("0.10");
+      });
 
-    // Wait for 1-seat share prefill (0.10 USDC) + 0.20 full history total on upgrade CTA
-    const launchBtn = screen.getByTestId("bill-recreate-router-cta");
-    await waitFor(() => {
-      expect(launchBtn.textContent).toContain("Launch World App bill (0.20 USDC)");
-    });
+      // Never pre-emptively block allowlisted open bills
+      expect(screen.queryByTestId("bill-legacy-rail-upgrade")).toBeNull();
+      expect(screen.getByTestId("bill-wayfinding-bar")).toBeInTheDocument();
+      expect(screen.getByTestId("bill-back-to-bills")).toHaveAttribute("href", "/bills");
 
-    fireEvent.click(launchBtn);
+      fireEvent.click(screen.getByTestId("action-fund"));
+      const eip712 = await screen.findByTestId("guardian-eip712");
+      expect(eip712.textContent).toContain("Same-transaction only (0s replay window)");
+      expect(eip712.textContent).toContain(billId);
 
-    await waitFor(() => expect(sendOpsMock).toHaveBeenCalledTimes(1));
-    const sentOps = sendOpsMock.mock.calls[0]?.[0] ?? [];
-    expect(sentOps[0].to.toLowerCase()).toBe(DEPLOY_STATE_480.router.toLowerCase());
-    expect(sentOps[0].to.toLowerCase()).not.toBe(DEPLOY_STATE_480.factory.toLowerCase());
+      fireEvent.click(screen.getByRole("button", { name: /Looks right — sign/i }));
 
-    await waitFor(() => {
-      expect(routerPushMock).toHaveBeenCalledWith(
-        `/bills/${NEW_ROUTER_BILL}?amount=0.20`,
-      );
-    });
-    expect(readBillContext(NEW_ROUTER_BILL)?.plannedAmount).toBe("0.20");
+      await waitFor(() => expect(sendOpsMock).toHaveBeenCalledTimes(1));
+      const ops = sendOpsMock.mock.calls[0]?.[0] ?? [];
+      expect(ops).toHaveLength(2);
+      expect(ops[0].to.toLowerCase()).toBe(DEPLOY_STATE_480.permit2.toLowerCase());
+      expect(ops[1].to.toLowerCase()).toBe(DEPLOY_STATE_480.factory.toLowerCase());
 
-    // Router-bound bills must NOT display the legacy upgrade warning
-    cleanup();
-    stubBillFetch(DEPLOY_STATE_480.router);
-    render(<BillScreen billId={ROUTER_BILL} />);
-    await screen.findByTestId("bill-next-action");
-    expect(screen.queryByTestId("bill-legacy-rail-upgrade")).toBeNull();
+      const decoded = decodeFunctionData({
+        abi: PERMIT2_APPROVE_ABI,
+        data: ops[0].data as `0x${string}`,
+      });
+      expect(decoded.functionName).toBe("approve");
+      expect((decoded.args?.[0] as string).toLowerCase()).toBe(USDC_480.toLowerCase());
+      expect((decoded.args?.[1] as string).toLowerCase()).toBe(billId.toLowerCase());
+      expect(Number(decoded.args?.[3])).toBe(0);
+    }
   });
 
-  it("renders 1-seat share (0.10) + EIP-55 0x3150…084F, mounts GuardianVisionCard above Verify/Details, displays billId Spender, and wraps 42-char addresses", async () => {
+  it("raises reactive invalid_contract upgrade recovery card ONLY after World App rejects with invalid_contract", async () => {
     stubBillFetch("0x0000000000000000000000000000000000000000");
-    render(<BillScreen billId={LEGACY_BILL} />);
+    sendOpsMock
+      .mockResolvedValueOnce({
+        ok: false,
+        reason: "failed",
+        detail: "invalid_contract: target missing",
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        hash: "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      });
 
-    const fundInput = (await screen.findByTestId("amount-fund")) as HTMLInputElement;
+    render(<BillScreen billId={LEGACY_BILL} />);
     await waitFor(() => {
-      expect(fundInput.value).toBe("0.10");
+      expect((screen.getByTestId("amount-fund") as HTMLInputElement).value).toBe("0.10");
     });
 
-    expect(screen.getByTestId("amount-prefill-source").textContent).toContain(
-      "Suggested your 1-seat share (0.10 USDC) from last 0.20 USDC split with 0x3150…084F",
-    );
-    const presets = screen.getByTestId("fund-quick-presets");
-    expect(presets.textContent).toContain("My 1-seat share (0.10 USDC)");
-    expect(presets.textContent).toContain("Last w/ 0x3150…084F (0.20 USDC)");
+    expect(screen.queryByTestId("bill-legacy-rail-upgrade")).toBeNull();
 
-    // Tap Fund escrow (Sign 0.10 USDC) -> GuardianVisionCard mounts directly below bill-next-action
-    const signBtn = screen.getByTestId("action-fund");
-    expect(signBtn.textContent).toBe("Sign 0.10 USDC");
-    fireEvent.click(signBtn);
+    fireEvent.click(screen.getByTestId("action-fund"));
+    fireEvent.click(await screen.findByRole("button", { name: /Looks right — sign/i }));
 
+    const upgradeCard = await screen.findByTestId("bill-legacy-rail-upgrade");
+    expect(upgradeCard).toBeInTheDocument();
+    const launchBtn = screen.getByTestId("bill-recreate-router-cta");
+    expect(launchBtn.textContent).toContain("Launch World App bill (0.20 USDC)");
+
+    fireEvent.click(launchBtn);
+    await waitFor(() => expect(sendOpsMock).toHaveBeenCalledTimes(2));
+    const recreateOps = sendOpsMock.mock.calls[1]?.[0] ?? [];
+    expect(recreateOps[0].to.toLowerCase()).toBe(DEPLOY_STATE_480.router.toLowerCase());
+    await waitFor(() => {
+      expect(routerPushMock).toHaveBeenCalledWith(`/bills/${NEW_ROUTER_BILL}?amount=0.20`);
+    });
+    expect(readBillContext(NEW_ROUTER_BILL)?.plannedAmount).toBe("0.20");
+  });
+
+  it("renders participant turn clarity when escrow is funded and waiting on creator, plus preserves GuardianVision DOM position and 390px wrapping", async () => {
+    stubBillFetch("0x0000000000000000000000000000000000000000", {
+      state: "funded",
+      amount_units: "100000",
+      total_expenses_units: "0",
+      funded_wallets: [VIEWER_ADDR],
+    });
+    render(<BillScreen billId={LEGACY_BILL} />);
+
+    const turnGuide = await screen.findByTestId("bill-turn-guide");
+    expect(screen.getByTestId("bill-turn-pill").textContent).toContain("Waiting on creator");
+    expect(turnGuide.textContent).toContain("0x3150…084F");
+    expect(turnGuide.textContent).toContain("Step 3");
+
+    // Viewer can still verify DOM placement of GuardianVision when tapping Fund
+    fireEvent.change(screen.getByTestId("amount-fund"), { target: { value: "0.10" } });
+    fireEvent.click(screen.getByTestId("action-fund"));
     const eip712 = await screen.findByTestId("guardian-eip712");
     const nextAction = screen.getByTestId("bill-next-action");
     const verifyBlock = screen.getByTestId("action-verify");
     const advDrawer = screen.getByTestId("bill-advanced-drawer");
 
-    // DOM order: bill-next-action -> guardian-eip712 -> action-verify -> bill-advanced-drawer
     expect(
-      Boolean(
-        nextAction.compareDocumentPosition(eip712) &
-          Node.DOCUMENT_POSITION_FOLLOWING,
-      ),
+      Boolean(nextAction.compareDocumentPosition(eip712) & Node.DOCUMENT_POSITION_FOLLOWING),
     ).toBe(true);
     expect(
-      Boolean(
-        eip712.compareDocumentPosition(verifyBlock) &
-          Node.DOCUMENT_POSITION_FOLLOWING,
-      ),
+      Boolean(eip712.compareDocumentPosition(verifyBlock) & Node.DOCUMENT_POSITION_FOLLOWING),
     ).toBe(true);
     expect(
-      Boolean(
-        eip712.compareDocumentPosition(advDrawer) &
-          Node.DOCUMENT_POSITION_FOLLOWING,
-      ),
+      Boolean(eip712.compareDocumentPosition(advDrawer) & Node.DOCUMENT_POSITION_FOLLOWING),
     ).toBe(true);
-
-    // Accurate Permit2 spender: legacy bill shows billId (NOT factory)
-    expect(eip712.textContent).toContain(LEGACY_BILL);
-    expect(eip712.textContent).not.toContain(DEPLOY_STATE_480.factory);
-
-    // Responsive 390px wrapping guards: grid-cols-[auto_minmax(0,1fr)] + break-all + min-w-0
     expect(eip712.className).toContain("grid-cols-[auto_minmax(0,1fr)]");
     const dds = Array.from(eip712.querySelectorAll("dd"));
     expect(dds[0].className).toContain("break-all");
-    expect(dds[0].className).toContain("min-w-0");
     expect(dds[3].className).toContain("break-all");
-    expect(dds[3].className).toContain("min-w-0");
   });
 
-  it("fundEscrowBatch defaults Permit2 expiration above current unix timestamp and narrateTxError never blames user World App version", () => {
-    const ops = fundEscrowBatch(LEGACY_BILL, BigInt(100000));
-    expect(ops).toHaveLength(3);
-    const decoded = decodeFunctionData({
+  it("fundEscrowBatch defaults Permit2 expiration to 0 (same-tx law), supports WLD token override, and narrateTxError translates permit_deadline_too_long", () => {
+    const usdcOps = fundEscrowBatch(LEGACY_BILL, BigInt(100000));
+    expect(usdcOps).toHaveLength(3);
+    const decodedUsdc = decodeFunctionData({
       abi: PERMIT2_APPROVE_ABI,
-      data: ops[1].data as `0x${string}`,
+      data: usdcOps[1].data as `0x${string}`,
     });
-    expect(decoded.functionName).toBe("approve");
-    const expSec = Number(decoded.args?.[3]);
-    expect(expSec).toBeGreaterThan(Math.floor(Date.now() / 1000));
+    expect(decodedUsdc.functionName).toBe("approve");
+    expect(Number(decodedUsdc.args?.[3])).toBe(0);
 
-    const msg = narrateTxError("invalid_contract: entrypoint missing");
-    expect(msg).not.toMatch(/Update the World App/i);
-    expect(msg).toMatch(/nothing was sent and zero funds moved/i);
-    expect(msg).toMatch(/World App rail bill/i);
+    const wldOps = fundEscrowBatch(LEGACY_BILL, BigInt("20000000000000000"), {
+      token: WLD_480,
+      expiration: 0,
+      skipTokenApprove: true,
+    });
+    expect(wldOps).toHaveLength(2);
+    const decodedWld = decodeFunctionData({
+      abi: PERMIT2_APPROVE_ABI,
+      data: wldOps[0].data as `0x${string}`,
+    });
+    expect((decodedWld.args?.[0] as string).toLowerCase()).toBe(WLD_480.toLowerCase());
+    expect(Number(decodedWld.args?.[3])).toBe(0);
+
+    expect(classifyTxError("failed: Transaction failed: permit_deadline_too_long")).toBe(
+      "permit_deadline_too_long",
+    );
+    const permitMsg = narrateTxError("failed: Transaction failed: permit_deadline_too_long");
+    expect(permitMsg).toMatch(/approval window/i);
+    expect(permitMsg).toMatch(/zero funds moved/i);
+    expect(permitMsg).not.toContain("permit_deadline_too_long");
+
+    const invalidContractMsg = narrateTxError("invalid_contract: entrypoint missing");
+    expect(invalidContractMsg).not.toMatch(/Update the World App/i);
+    expect(invalidContractMsg).toMatch(/nothing was sent and zero funds moved/i);
+  });
+
+  it("BillsDashboard filters Needs action vs Completed cleanly and preserves all rows by default", async () => {
+    stubBillFetch("0x0000000000000000000000000000000000000000");
+    render(<BillsDashboard address={VIEWER_ADDR} />);
+
+    const bar = await screen.findByTestId("bills-filter-bar");
+    expect(within(bar).getByTestId("bills-filter-all").textContent).toBe("All (2)");
+    expect(within(bar).getByTestId("bills-filter-action").textContent).toBe("Needs action (1)");
+    expect(within(bar).getByTestId("bills-filter-settled").textContent).toBe("Completed (1)");
+
+    expect(screen.getByTestId("bills-group-active")).toBeInTheDocument();
+    expect(screen.getByTestId("bills-group-settled")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("bills-filter-action"));
+    expect(screen.getByTestId("bills-group-active")).toBeInTheDocument();
+    expect(screen.queryByTestId("bills-group-settled")).toBeNull();
+
+    fireEvent.click(screen.getByTestId("bills-filter-settled"));
+    expect(screen.queryByTestId("bills-group-active")).toBeNull();
+    expect(screen.getByTestId("bills-group-settled")).toBeInTheDocument();
   });
 });

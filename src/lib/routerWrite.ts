@@ -80,10 +80,12 @@ export function cloneUsesRouter(billRouter?: string | null): boolean {
 }
 
 /**
- * Deposit bundle. Router lane: conditional 3/4-leg Permit2 bundle (arm +
- * fundFrom + SC2 clear, plus the token-approve leg when the pre-check says
- * the wallet is virgin to Permit2 for this token). Factory lane: the frozen
- * fundEscrowBatch — same bytes as every merged golden pins today.
+ * Deposit bundle. Inside World App (`inWorldApp === true`), World App validates
+ * every Permit2 approval and requires `expiration = 0` (same-transaction fuse)
+ * while auto-approving ERC-20 tokens to Permit2, so all clones — both legacy
+ * and router-bound — deposit via the 2-leg factory escrow batch (`expiration=0`,
+ * `skipTokenApprove=true`). Outside World App, router-bound clones ride the
+ * conditional 3/4-leg Permit2 bundle and factory clones use `fundEscrowBatch`.
  */
 export function laneDeposit(args: {
   bill: Address;
@@ -96,7 +98,19 @@ export function laneDeposit(args: {
   ttlSeconds?: number;
   /** Clone's bound bill.router() address, if known from bill-status oracle. */
   billRouter?: string | null;
+  /** True when executing inside World App MiniKit (enforces expiration=0 + auto ERC20 approve). */
+  inWorldApp?: boolean;
 }): { lane: Lane; ops: WriteOp[] } {
+  if (args.inWorldApp) {
+    return {
+      lane: 'factory',
+      ops: fundEscrowBatch(args.bill, args.amount, {
+        token: args.token,
+        expiration: 0,
+        skipTokenApprove: true,
+      }),
+    };
+  }
   if (TANDA_ROUTER && cloneUsesRouter(args.billRouter)) {
     const bundle = buildDepositBundle({
       router: TANDA_ROUTER,

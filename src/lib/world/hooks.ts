@@ -123,11 +123,13 @@ export function billActionData(bill: Address, fn: LiveFn, arg?: bigint): WriteOp
  * Permit2.transferFrom consumes its OWN internal allowance [payer][token][spender=bill],
  * so the ERC-20 approve alone reverts AllowanceExpired(0) 0xd81b2f2e).
  * Batch per docs.world.org/mini-apps/commands/send-transaction (MiniKit v2):
- *   1. USDC.approve(PERMIT2, MAX_UINT160)          — token-level; World App auto-grants,
- *      the leg stays for browser-fallback wallets and is idempotent (skip to save gas in-app)
- *   2. PERMIT2.approve(USDC, bill, amount, exp)    — internal allowance for the clone as
- *      spender; defaults to 120s batch expiry (`now + 120`) so live Permit2 never reverts
- *      AllowanceExpired(0); pass explicit opts.expiration to override (e.g. +30d for split flows)
+ *   1. ERC20.approve(PERMIT2, MAX_UINT160)         — token-level; World App auto-grants
+ *      and forbids raw ERC20 approvals inside sendTransaction (pass skipTokenApprove: true),
+ *      kept for browser wallets.
+ *   2. PERMIT2.approve(token, bill, amount, exp)   — internal allowance for the clone as
+ *      spender; defaults to `0` (World App same-tx requirement to prevent
+ *      `permit_deadline_too_long`; Uniswap Permit2 converts expiration=0 to a same-block
+ *      `uint48(block.timestamp)` fuse where `block.timestamp > expiration` is false).
  *   3. Factory.callBill(bill, fundEscrowFromPermit2(amount))  — V2 L323-329 pull
  * Portal allowlist: PERMIT2 is called DIRECTLY in leg 2 -> must be a Contract Entrypoint
  * alongside factory, else invalid_contract. Legacy approve(clone)+fundEscrow stays retired
@@ -136,7 +138,7 @@ export function billActionData(bill: Address, fn: LiveFn, arg?: bigint): WriteOp
 export function fundEscrowBatch(
   bill: Address,
   amount: bigint,
-  opts: { skipTokenApprove?: boolean; expiration?: number } = {},
+  opts: { skipTokenApprove?: boolean; expiration?: number; token?: Address } = {},
 ): WriteOp[] {
   // S29B-3-FIX (P0-1): a zero-amount fund batch is ALWAYS a bug — Permit2 leg 2
   // grants nothing and fundEscrowFromPermit2(0) reverts EscrowEmpty. The pre-fix
@@ -148,13 +150,14 @@ export function fundEscrowBatch(
   if (amount > MAX_UINT160) {
     throw new RangeError("fund amount exceeds uint160 Permit2 bound (V2 L325 Permit2AmountTooLarge)");
   }
+  const tok = opts.token ?? USDC;
   const legs: WriteOp[] = [];
   if (!opts.skipTokenApprove) {
-    legs.push({ to: USDC, data: `${APPROVE}${addrArg(PERMIT2)}${uintArg(MAX_UINT160)}` as `0x${string}` });
+    legs.push({ to: tok, data: `${APPROVE}${addrArg(PERMIT2)}${uintArg(MAX_UINT160)}` as `0x${string}` });
   }
   legs.push({
     to: PERMIT2,
-    data: `${PERMIT2_APPROVE}${addrArg(USDC)}${addrArg(bill)}${uintArg(amount)}${uintArg(opts.expiration ?? Math.floor(Date.now() / 1000) + 120)}` as `0x${string}`,
+    data: `${PERMIT2_APPROVE}${addrArg(tok)}${addrArg(bill)}${uintArg(amount)}${uintArg(opts.expiration ?? 0)}` as `0x${string}`,
   });
   legs.push(callBillData(bill, inner("fundEscrowFromPermit2(uint256)", uintArg(amount))));
   return legs;

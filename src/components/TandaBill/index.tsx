@@ -1045,12 +1045,25 @@ export const TandaBill = ({
             })
             .catch(() => null);
         }
+        const inWorldApp =
+          typeof window !== "undefined" &&
+          (() => {
+            try {
+              return Boolean(
+                (window as Window & { WorldApp?: unknown }).WorldApp ||
+                  (typeof MiniKit?.isInstalled === "function" && MiniKit.isInstalled()),
+              );
+            } catch {
+              return false;
+            }
+          })();
         ops = laneDeposit({
           bill: billAddr,
           token: billToken,
           amount: amt,
           permit2Allowance,
           nowSec: Math.floor(Date.now() / 1000),
+          inWorldApp,
         }).ops;
       } catch (e) {
         setStatus(`fund: ${(e as Error).message.slice(0, 160)}`);

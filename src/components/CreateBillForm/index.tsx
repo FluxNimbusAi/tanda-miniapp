@@ -697,6 +697,31 @@ export function CreateBillForm() {
         Funds stay locked in a neutral contract until everyone confirms, or
         refund in full {refundAfter}.
       </p>
+      <div
+        data-testid="create-step-strip"
+        role="list"
+        aria-label="Split creation steps"
+        className="grid grid-cols-3 gap-1.5 rounded-xl border border-neutral-800 bg-neutral-900/70 p-2 text-xs"
+      >
+        {[
+          { label: '1. Circle', done: seatsView > 0 },
+          { label: '2. Amount', done: amountOk },
+          { label: '3. Share link', done: created !== null },
+        ].map((step) => (
+          <div
+            key={step.label}
+            role="listitem"
+            data-done={step.done ? 'yes' : 'no'}
+            className={`rounded-lg px-2 py-1 text-center font-semibold ${
+              step.done
+                ? 'bg-sky-500/15 text-sky-300'
+                : 'bg-neutral-950/60 text-neutral-500'
+            }`}
+          >
+            {step.done ? `✓ ${step.label}` : step.label}
+          </div>
+        ))}
+      </div>
       {/* G4/G8 (t_d803f4b6): the draft banner is DRAFT-only truth + the circle
           privacy line, in plain English, on every prefilled open. */}
       {draftLoaded && (
@@ -1011,6 +1036,16 @@ export function CreateBillForm() {
         {prefillSource && (
           <p data-testid="create-contact-prefill-note" className="text-xs text-sky-300/90">
             {prefillSource}
+          </p>
+        )}
+        {perSeatUsdc !== null && seatsView >= 1 && (
+          <p
+            data-testid="create-per-person-pill"
+            className="inline-flex w-fit flex-wrap items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-300 tabular-nums"
+          >
+            {circle.length > 0 && shareLine !== null
+              ? `Split ${seatsView} ways · ${shareLine}`
+              : `1-to-1 escrow · $${perSeatUsdc.toFixed(2)} ${tokenInfo.label}`}
           </p>
         )}
         <span data-testid="create-amount-note" className="text-xs text-neutral-500">

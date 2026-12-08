@@ -29,6 +29,7 @@ export type WitnessPermit2 = {
   token?: string;       // what the signature actually moves
   amountMinor?: bigint | number | string; // exact allowance in native token base units
   expirationSec?: number; // Permit2 signature deadline (epoch seconds)
+  sameTxOnly?: boolean; // World App expiration=0 same-transaction fuse (0s replay window)
   spender?: string;     // must be the router leg we expect
 };
 
@@ -159,7 +160,7 @@ export function deriveWitnessCard(
     amountCeiling: unknownBadge
       ? `${(pkRaw ?? shareRaw)?.toString() ?? "0"} raw (?)`
       : (pkAmt ?? amt ?? "0.00"),
-    expirationSec: pk?.expirationSec ?? ev.windowEndSec ?? null,
+    expirationSec: pk?.sameTxOnly ? null : (pk?.expirationSec ?? ev.windowEndSec ?? null),
     spender: pk?.spender ?? "TandaRouter",
   };
 
