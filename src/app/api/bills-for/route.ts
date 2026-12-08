@@ -25,7 +25,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { billsForPayee } from "../../../lib/snapshot-view";
-import { loadSnapshot } from "../../../lib/snapshot";
+import { loadSnapshot, type Snapshot } from "../../../lib/snapshot";
 
 const INDEX_URL = (process.env.BILL_INDEX_URL ?? "").replace(/\/+$/, "");
 const PROXY_TIMEOUT_MS = 4000;
@@ -46,6 +46,42 @@ type Row = {
   // PHASE 2A §3.5: bill token identity joins from bill_index (USDC 6 / WLD 18).
   token?: string | null;
 };
+
+function enrichSnapshotRows(snap: Snapshot, rows: ReturnType<typeof billsForPayee>) {
+  const billByAddr = new Map(
+    snap.bills.map((b) => [b.bill_address.toLowerCase(), b]),
+  );
+  const settleByBill = new Map<string, Snapshot["settlements"][number]>();
+  for (const s of snap.settlements ?? []) {
+    const id = String(s.bill_id ?? "").toLowerCase();
+    const prev = settleByBill.get(id);
+    const sStamp = Number(s.settled_at ?? s.block ?? 0);
+    const pStamp = Number(prev?.settled_at ?? prev?.block ?? 0);
+    if (!prev || sStamp >= pStamp) settleByBill.set(id, s);
+  }
+  return rows.map((r) => {
+    const id = r.bill_id.toLowerCase();
+    const parent = billByAddr.get(id);
+    const settle = settleByBill.get(id);
+    let amountUnits: string | undefined;
+    const rawSettleAmt = settle?.total_amount ?? settle?.amount_units;
+    if (rawSettleAmt != null && Number(rawSettleAmt) > 0) {
+      amountUnits = String(rawSettleAmt);
+    } else if (parent?.legs?.length) {
+      const legSum = parent.legs.reduce(
+        (acc, l) => acc + (typeof l.amount_units === "number" && l.amount_units > 0 ? l.amount_units : 0),
+        0,
+      );
+      if (legSum > 0) amountUnits = String(legSum);
+    }
+    return {
+      ...r,
+      ...(amountUnits ? { amount_units: amountUnits } : {}),
+      ...(parent?.token ? { token: parent.token } : {}),
+      ...(settle?.tx_hash ? { tx_hash: settle.tx_hash } : {}),
+    };
+  });
+}
 
 function statusOf(r: Row): string {
   if (r.refunded) return "refunded";
@@ -85,7 +121,7 @@ export async function GET(req: NextRequest) {
 
   const snap = await loadSnapshot();
   if (snap) {
-    const bills = billsForPayee(snap, want);
+    const bills = enrichSnapshotRows(snap, billsForPayee(snap, want));
     if (bills.length > 0) {
       return NextResponse.json({ address: want, bills, count: bills.length, via: "chain" });
     }

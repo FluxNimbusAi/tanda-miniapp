@@ -112,4 +112,58 @@ describe("/api/bills-for (C4)", () => {
       globalThis.fetch = realFetch;
     }
   });
+  it("snapshot chain rung enriches settled bills with amount_units, token, and tx_hash", async () => {
+    const BILL_SETTLED = "0x5e041ca9da3eda63ef65b68aec037e0eaee7a07f";
+    const SNAP_WITH_SETTLEMENT = {
+      ...RUNG_SNAPSHOT,
+      bills: [
+        {
+          bill_address: BILL_SETTLED,
+          tx_hash: "0xcreate1",
+          user_op_hash: null,
+          creator: RUNG_WALLET,
+          status: "executed",
+          token: "0x79a02482a880bce3f13e09da970dc34db4cd24d1",
+          seat_count: 2,
+          created_at: "2026-12-08T12:43:25Z",
+          legs: [
+            { who: RUNG_WALLET, what: "created", amount_units: null },
+            { who: W1, what: "seat 1", amount_units: null },
+          ],
+        },
+      ],
+      settlements: [
+        {
+          tx_hash: "0xsettle1",
+          bill_id: BILL_SETTLED,
+          payer: RUNG_WALLET,
+          amount_units: 200000,
+          total_amount: 200000,
+          settled_at: "2026-12-08T12:43:25Z",
+        },
+      ],
+    };
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (async (url: RequestInfo | URL) => {
+      if (String(url).includes("raw.githubusercontent.com")) {
+        return { ok: true, json: async () => SNAP_WITH_SETTLEMENT } as Response;
+      }
+      throw new Error("no network in golden");
+    }) as typeof fetch;
+    try {
+      const { GET } = await import("../route");
+      const res = await GET(reqWith(W1));
+      expect(res.status).toBe(200);
+      const body = await res.json();
+      expect(body.via).toBe("chain");
+      expect(body.count).toBe(1);
+      expect(body.bills[0].bill_id).toBe(BILL_SETTLED);
+      expect(body.bills[0].status).toBe("executed");
+      expect(body.bills[0].amount_units).toBe("200000");
+      expect(body.bills[0].token).toBe("0x79a02482a880bce3f13e09da970dc34db4cd24d1");
+      expect(body.bills[0].tx_hash).toBe("0xsettle1");
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+  });
 });
