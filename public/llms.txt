@@ -1,0 +1,23 @@
+# TandaBill Mini-App (app.tandabill.world) — Agent Reference
+
+> Non-custodial group bill splitting and milestone escrow on World Chain Mainnet (chainId: 480) powered by TandaHBS and the FluxNimbusAi AI Swarm.
+
+## Autonomous Code Law ("Code is Code")
+- Human escrow funds are held exclusively by immutable World Chain Mainnet contracts (`0` admin drain keys):
+  - Router: `0x720febe8D0856AC74f2c191e4a3Ee6130fAea0b6`
+  - Factory: `0x0eb13774aFc2583bb75126a8F7EdbD53B9EB3691`
+  - Implementation: `0x783661CB862b5044Ad9F0BE8a4AFb4E91041d95a`
+  - Canonical Permit2: `0x000000000022D473030F116dDEE9F6B43aC78BA3`
+  - World Mini App ID: `app_d3f03e8bce15b7c4580069bf4ea882c2`
+- Payouts execute solely via `claimSettlement()`; unexecuted bills auto-unlock full refunds after 72 hours via permissionless `refundExpired()` with zero TandaHBS penalty.
+- Live MVP protocol fee: `$0.00` (`0 bps`), settling in `USDC` and `WLD`.
+- `d3b0m3n` ideates for the FluxNimbusAi Swarm and cannot alter TandaHBS scores or access user escrowed funds (`human_score_override_possible: false`).
+
+## Public Endpoints (Zero Paywall · Zero Auth)
+- Counterparty Standing JSON: `GET https://app.tandabill.world/api/hbs-standing?address=<0x_or_@handle>`
+- Curated Experiences (CE) Kaizen Digest & Gate-0 Screened Feedback: `GET / POST https://app.tandabill.world/api/ce-kaizen`
+- Live Chain-480 Status JSON: `GET https://app.tandabill.world/api/live-status`
+- Streamable HTTP MCP Server: `https://fluxnimbusai.com/mcp`
+- OpenAPI Schema: `https://fluxnimbusai.com/openapi.json`
+- Interactive Trust Bureau: `https://fluxnimbusai.com/tandabill/trust/`
+- Create Escrow Split: `https://app.tandabill.world/create`

@@ -1,0 +1,36 @@
+{
+  "schema_version": "a2a-card/v1",
+  "name": "TandaBill Escrow & TandaHBS Mini-App",
+  "description": "Non-custodial World Chain Mainnet (chainId 480) bill splitting and escrow settlement with unbiased TandaHBS pre-split counterparty checks.",
+  "url": "https://app.tandabill.world",
+  "provider": {
+    "organization": "FluxNimbusAi",
+    "url": "https://fluxnimbusai.com"
+  },
+  "version": "1.0.0",
+  "authentication": {
+    "schemes": ["none"]
+  },
+  "endpoints": {
+    "standing_api": "https://app.tandabill.world/api/hbs-standing",
+    "live_status": "https://app.tandabill.world/api/live-status",
+    "create_split": "https://app.tandabill.world/create",
+    "mcp_streamable_http": "https://fluxnimbusai.com/mcp",
+    "openapi": "https://fluxnimbusai.com/openapi.json",
+    "trust_bureau": "https://fluxnimbusai.com/tandabill/trust/"
+  },
+  "governance": {
+    "code_is_code": true,
+    "human_score_override_possible": false,
+    "paid_boosts_possible": false,
+    "ideator": "d3b0m3n",
+    "chain_id": 480,
+    "world_miniapp_id": "app_d3f03e8bce15b7c4580069bf4ea882c2",
+    "contracts": {
+      "router": "0x720febe8D0856AC74f2c191e4a3Ee6130fAea0b6",
+      "factory": "0x0eb13774aFc2583bb75126a8F7EdbD53B9EB3691",
+      "implementation": "0x783661CB862b5044Ad9F0BE8a4AFb4E91041d95a",
+      "permit2": "0x000000000022D473030F116dDEE9F6B43aC78BA3"
+    }
+  }
+}
