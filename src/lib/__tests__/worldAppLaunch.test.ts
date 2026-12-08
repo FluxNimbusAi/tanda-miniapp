@@ -13,7 +13,7 @@ import {
 } from "@/lib/worldAppLaunch";
 import { PORTAL_APP_ID } from "@/lib/portalAnchors";
 
-const CANON = "app_e691f66620f3537878f639160a0e31f7";
+const CANON = "app_d3f03e8bce15b7c4580069bf4ea882c2";
 
 describe("worldAppLaunch builder (C-13)", () => {
   it("default link lands on the ONE canonical home \"/\", byte-exact pair, PORTAL_APP_ID", () => {
@@ -22,10 +22,10 @@ describe("worldAppLaunch builder (C-13)", () => {
     const links = buildWorldAppLaunch();
     expect(links).not.toBeNull();
     expect(links!.universal).toBe(
-      "https://world.org/mini-app?app_id=app_e691f66620f3537878f639160a0e31f7&path=%2F",
+      "https://world.org/mini-app?app_id=app_d3f03e8bce15b7c4580069bf4ea882c2&path=%2F",
     );
     expect(links!.scheme).toBe(
-      "worldapp://mini-app?app_id=app_e691f66620f3537878f639160a0e31f7&path=%2F",
+      "worldapp://mini-app?app_id=app_d3f03e8bce15b7c4580069bf4ea882c2&path=%2F",
     );
     // bases stay single-sourced, not re-literals in components
     expect(MINI_APP_UNIVERSAL_BASE).toBe("https://world.org/mini-app");

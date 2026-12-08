@@ -104,11 +104,10 @@ const ROUTED: Partial<Record<LiveFn, RoutedAction>> = {
 };
 
 /**
- * Lifecycle action. Router lane: static-router verb. For the two clone ops
- * the merged router does NOT route yet (initiateSettlement, addExpense) the
- * factory lane keeps serving them — on the router chain that is a hard null
- * with honest copy, flagged to the contract lane (PR #263 follow-up), never
- * a silently dead button.
+ * Lifecycle action. Router lane: static-router verb for settlement lifecycle
+ * operations (confirm/execute/claim/refund), and static factory.callBill
+ * forwarder for the two owner-only clone verbs (initiateSettlement, addExpense)
+ * verified live on Chain 480 clones (no custody, _caller() authenticated).
  */
 export function laneAction(
   bill: Address,
@@ -120,13 +119,7 @@ export function laneAction(
     if (routed) {
       return { lane: 'router', ops: [routedActionLeg(TANDA_ROUTER, bill, routed, arg ?? BigInt(0))] };
     }
-    return {
-      lane: 'router',
-      ops: null,
-      // #247 (L2 gate): no internal component names in user copy — the old
-      // sentence shipped the word "TandaRouter" into served chunks.
-      error: `${fn} is not available on this network yet.`,
-    };
+    return { lane: 'factory', ops: [billActionData(bill, fn, arg)] };
   }
   return { lane: 'factory', ops: [billActionData(bill, fn, arg)] };
 }

@@ -56,6 +56,7 @@ import { holdConstantsFor } from '@/config/holdConstants';
 import { deriveWitnessCard } from '@/lib/guardianCard';
 import { GuardianVisionCard } from '@/components/GuardianVision';
 import { PingUnfundedSeat } from '@/components/BillScreen/PingUnfunded';
+import { qrSvg } from '@/lib/qrSvg';
 
 type Status = {
   state?: string;
@@ -176,6 +177,7 @@ export function BillScreen({ billId }: { billId: string }) {
   // PHASE 1C: 1s ticker powering the MAX_HOLD expiry countdown; the timer only
   // runs while a settlement is in flight (no phantom ticks on terminal bills).
   const [holdNow, setHoldNow] = useState(0);
+  const [proofCopied, setProofCopied] = useState(false);
   const lifecycle = useUserOpStatus();
   const handledSeq = useRef(0);
   const lastAction = useRef<string | null>(null);
@@ -562,42 +564,77 @@ export function BillScreen({ billId }: { billId: string }) {
         </section>
       )}
 
-      {(STAGES[3].done || status?.refunded || status?.settled) && !dead && status && isAddress(billId) && (
-        <section
-          data-testid="closed-receipt-proof"
-          aria-label="Living receipt proof"
-          className="flex flex-col gap-2 rounded-2xl border border-neutral-800 bg-neutral-900/70 p-4"
-        >
-          <p className="text-xs font-bold uppercase tracking-wider text-sky-400">
-            Living receipt &amp; public proof
-          </p>
-          <p className="text-xs leading-relaxed text-neutral-300">
-            {status.refunded
-              ? "Returned to funders via permissionless 72h refundExpired(). Zero TandaHBS penalty."
-              : "Settled on-chain per seat via claimSettlement(). Zero custody."}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <a
-              href={`${CHAIN.explorerBase}/address/${getAddress(billId)}`}
-              target="_blank"
-              rel="noreferrer"
-              data-testid="closed-receipt-explorer"
-              className="inline-flex min-h-[44px] items-center rounded-xl border border-sky-500/40 px-3 text-xs font-semibold text-sky-300"
-            >
-              Verify on Worldscan ↗
-            </a>
-            <a
-              href={`/api/og?bill=${encodeURIComponent(getAddress(billId))}`}
-              target="_blank"
-              rel="noreferrer"
-              data-testid="closed-receipt-og"
-              className="inline-flex min-h-[44px] items-center rounded-xl border border-neutral-700 px-3 text-xs font-semibold text-neutral-200"
-            >
-              Living Receipt PNG ↗
-            </a>
-          </div>
-        </section>
-      )}
+      {(STAGES[3].done || status?.refunded || status?.settled) && !dead && status && isAddress(billId) && (() => {
+        const explorerHref = `${CHAIN.explorerBase}/address/${getAddress(billId)}`;
+        const receiptQr = qrSvg(explorerHref, { modulePx: 3 });
+        return (
+          <section
+            data-testid="closed-receipt-proof"
+            aria-label="Living receipt proof"
+            className="flex flex-col gap-3 rounded-2xl border border-neutral-800 bg-neutral-900/70 p-4"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex flex-col gap-1">
+                <p className="text-xs font-bold uppercase tracking-wider text-sky-400">
+                  Living receipt &amp; public proof
+                </p>
+                <p className="text-xs leading-relaxed text-neutral-300">
+                  {status.refunded
+                    ? "Returned to funders via permissionless 72h refundExpired(). Zero TandaHBS penalty."
+                    : "Settled on-chain per seat via claimSettlement(). Zero custody."}
+                </p>
+              </div>
+              <div
+                data-testid="closed-receipt-qr"
+                style={{ background: "#ffffff", padding: 8, borderRadius: 12 }}
+                className="shrink-0 self-start"
+              >
+                <svg
+                  width={88}
+                  height={88}
+                  viewBox={`0 0 ${receiptQr.size} ${receiptQr.size}`}
+                  role="img"
+                  aria-label="Worldscan proof QR"
+                >
+                  <rect width={receiptQr.size} height={receiptQr.size} fill="#ffffff" />
+                  <path d={receiptQr.d} fill="#0a0b10" />
+                </svg>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <a
+                href={explorerHref}
+                target="_blank"
+                rel="noreferrer"
+                data-testid="closed-receipt-explorer"
+                className="inline-flex min-h-[44px] items-center rounded-xl border border-sky-500/40 px-3 text-xs font-semibold text-sky-300"
+              >
+                Verify on Worldscan ↗
+              </a>
+              <a
+                href={`/api/og?bill=${encodeURIComponent(getAddress(billId))}`}
+                target="_blank"
+                rel="noreferrer"
+                data-testid="closed-receipt-og"
+                className="inline-flex min-h-[44px] items-center rounded-xl border border-neutral-700 px-3 text-xs font-semibold text-neutral-200"
+              >
+                Living Receipt PNG ↗
+              </a>
+              <button
+                type="button"
+                data-testid="closed-receipt-copy"
+                onClick={() => {
+                  void navigator.clipboard?.writeText(explorerHref).catch(() => {});
+                  setProofCopied(true);
+                }}
+                className="inline-flex min-h-[44px] items-center rounded-xl border border-neutral-700 px-3 text-xs font-semibold text-neutral-200"
+              >
+                {proofCopied ? "Proof link copied ✓" : "Copy proof link"}
+              </button>
+            </div>
+          </section>
+        );
+      })()}
 
       {/* M3 specialist catch #3: a settled bill shows no open identity CTA — verification is history here, not a task.
           #247 DEFECT-1: extended to closed (settled/refunded-flagged) receipts, not just painted-paid-out. */}

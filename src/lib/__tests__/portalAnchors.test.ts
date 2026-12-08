@@ -26,7 +26,7 @@ describe('portal anchors — single source (ruling 4)', () => {
   });
 
   it('pins the portal-recorded app_id byte-exact and well-formed', () => {
-    expect(PORTAL_APP_ID).toBe('app_e691f66620f3537878f639160a0e31f7');
+    expect(PORTAL_APP_ID).toBe('app_d3f03e8bce15b7c4580069bf4ea882c2');
     expect(WORLD_APP_ID_RE.test(PORTAL_APP_ID)).toBe(true);
   });
 });

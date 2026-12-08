@@ -2,6 +2,7 @@ import { ImageResponse } from 'next/og';
 import { NextRequest, NextResponse } from 'next/server';
 import { loadSnapshot, type Snapshot } from '@/lib/snapshot';
 import { billDecimals, billTokenLabel, tokenValue } from '@/lib/tokenFormat';
+import { qrSvg } from '@/lib/qrSvg';
 
 export const runtime = 'nodejs';
 
@@ -146,6 +147,7 @@ export async function GET(req: NextRequest) {
   if (!spec) {
     return NextResponse.json({ error: 'no settled bill by that id' }, { status: 404 });
   }
+  const qr = qrSvg(`https://worldscan.org/address/${spec.address}`, { modulePx: 3 });
 
   return new ImageResponse(
     (
@@ -207,19 +209,49 @@ export async function GET(req: NextRequest) {
           </div>
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 28,
+          }}
+        >
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14, maxWidth: 880 }}>
+            <div
+              style={{
+                fontSize: 48,
+                fontWeight: 800,
+                lineHeight: 1.15,
+                color: '#e8eaf2',
+              }}
+            >
+              {spec.headline}
+            </div>
+            <div style={{ fontSize: 26, color: '#a7adc0', lineHeight: 1.3 }}>
+              {spec.sub}
+            </div>
+          </div>
           <div
             style={{
-              fontSize: 48,
-              fontWeight: 800,
-              lineHeight: 1.15,
-              color: '#e8eaf2',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: 12,
+              borderRadius: 16,
+              background: '#ffffff',
             }}
           >
-            {spec.headline}
-          </div>
-          <div style={{ fontSize: 26, color: '#a7adc0', lineHeight: 1.3 }}>
-            {spec.sub}
+            <svg
+              width={qr.size}
+              height={qr.size}
+              viewBox={`0 0 ${qr.size} ${qr.size}`}
+            >
+              <rect width={qr.size} height={qr.size} fill="#ffffff" />
+              <path d={qr.d} fill="#0a0b10" />
+            </svg>
           </div>
         </div>
 
