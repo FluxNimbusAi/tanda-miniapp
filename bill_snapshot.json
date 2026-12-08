@@ -1,5 +1,5 @@
 {
- "as_of_block": 38674614,
+ "as_of_block": 38677705,
  "bills": [
   {
    "bill_address": "0x409553ad09660a2b500be7bef563158e0d714f7f",
@@ -188,15 +188,15 @@
    "seat_count": 2,
    "settled_at": null,
    "settlement_id": null,
-   "status": "open",
+   "status": "refunded",
    "token": "0x79a02482a880bce3f13e09da970dc34db4cd24d1",
    "tx_hash": "0xe562b43fe061ff66fda688e30e0a8d960c2c3df9cd40d1e293e7478c8a76e6b5",
    "user_op_hash": null
   }
  ],
- "census_note": "walker: window 38666749-38674614, new_clones=0, bills=8",
+ "census_note": "walker: window 38674615-38677705, new_clones=0, bills=8",
  "chain_id": 480,
- "generated_at": "2026-12-07T23:07:59Z",
+ "generated_at": "2026-12-08T00:50:59Z",
  "schema": "tanda-bill-snapshot/v1",
  "seat_grants": [
   {
