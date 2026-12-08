@@ -136,6 +136,7 @@ describe("Crown Jewel B: GuardianVision EIP-712 witness fields + fail-closed ref
         onDismiss={vi.fn()}
       />,
     );
+    expect(screen.getByTestId("guardian-plain-ttl").textContent).toContain("Exact-amount approval");
     const dl = screen.getByTestId("guardian-eip712");
     expect(dl.textContent).toContain("10.00 USDC");
     expect(dl.textContent).toContain(D1_ROUTER);
@@ -143,6 +144,8 @@ describe("Crown Jewel B: GuardianVision EIP-712 witness fields + fail-closed ref
     const buttons = Array.from(document.querySelectorAll("button")).map((b) => b.textContent ?? "");
     expect(buttons.some((t) => t.includes(forbiddenLabel))).toBe(false);
     expect(buttons).toContain("Looks right — sign");
+    const signBtn = screen.getByText("Looks right — sign");
+    expect(signBtn.getAttribute("data-cta")).not.toBeNull();
   });
 
   it("refuses expired Permit2 signature and disables signing", () => {
@@ -480,6 +483,10 @@ describe("V3Guru Post-Freeze Wiring: WLD 18-dec + Mounted Crown Jewels", () => {
     expect(screen.getByTestId("closed-receipt-og").getAttribute("href")).toContain(
       `/api/og?bill=${getAddress(D1_BILL)}`,
     );
+    expect(screen.getByTestId("closed-receipt-qr").innerHTML).toContain("<svg");
+    const copyBtn = screen.getByTestId("closed-receipt-copy");
+    fireEvent.click(copyBtn);
+    expect(copyBtn.textContent).toContain("Proof link copied");
   });
 
   it("CreateBillForm applies parsed LiveReceipt USDC amount in 1 tap and displays live TandaHBS comfort", async () => {

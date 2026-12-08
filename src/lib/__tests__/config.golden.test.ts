@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 
 describe("config SSOT [t_e2e1f9a1]", () => {
   it("pins the ratified identity + chains", () => {
-    expect(CONFIG.miniApp.appId).toBe("app_e691f66620f3537878f639160a0e31f7");
+    expect(CONFIG.miniApp.appId).toBe("app_d3f03e8bce15b7c4580069bf4ea882c2");
     // #247 BUNDLE-CLEAN: chains.testnetId and the worldId router/verifier block
     // are DELETED from the SSOT (dead config whose 4801 literals shipped in
     // every env=480 chunk) — the anchors live, folded, in config/worldChainAnchors.ts.

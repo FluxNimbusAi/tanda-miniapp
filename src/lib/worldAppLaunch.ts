@@ -38,9 +38,9 @@ export const WA_LAUNCH_DEFAULT_PATH = "/";
  *  precedence order); anything malformed falls back to the canonical
  *  PORTAL_APP_ID — never past it through (WORLD_APP_ID_RE gate). */
 export function resolveLaunchAppId(
-  env: Record<string, string | undefined> = process.env,
+  env?: Record<string, string | undefined>,
 ): `app_${string}` {
-  const raw = env.NEXT_PUBLIC_APP_ID;
+  const raw = env ? env.NEXT_PUBLIC_APP_ID : process.env.NEXT_PUBLIC_APP_ID;
   return typeof raw === "string" && WORLD_APP_ID_RE.test(raw)
     ? (raw as `app_${string}`)
     : PORTAL_APP_ID;
@@ -58,7 +58,7 @@ export type WorldAppLaunchLinks = {
  *  resolveLaunchAppId only emits gated-or-canonical values. */
 export function buildWorldAppLaunch(
   path: string = WA_LAUNCH_DEFAULT_PATH,
-  env: Record<string, string | undefined> = process.env,
+  env?: Record<string, string | undefined>,
 ): WorldAppLaunchLinks | null {
   if (!safeRedirect(path)) return null;
   const appId = resolveLaunchAppId(env);

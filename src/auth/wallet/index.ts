@@ -2,6 +2,7 @@ import { MiniKit } from '@worldcoin/minikit-js';
 import { signIn } from 'next-auth/react';
 import { getNewNonces } from './server-helpers';
 import { safeRedirect } from '@/lib/inviteLink';
+import { resolveLaunchAppId } from '@/lib/worldAppLaunch';
 
 /**
  * Authenticates a user via their wallet using a nonce-based challenge-response mechanism.
@@ -28,6 +29,16 @@ import { safeRedirect } from '@/lib/inviteLink';
  * @throws {Error} If wallet authentication fails at any step.
  */
 export const walletAuth = async (opts?: { redirectTo?: string }) => {
+  if (
+    typeof window !== 'undefined' &&
+    (window as { WorldApp?: unknown }).WorldApp != null &&
+    typeof MiniKit.isInstalled === 'function' &&
+    !MiniKit.isInstalled() &&
+    typeof MiniKit.install === 'function'
+  ) {
+    MiniKit.install(resolveLaunchAppId());
+  }
+
   const { nonce, signedNonce } = await getNewNonces();
 
   const result = await MiniKit.walletAuth({

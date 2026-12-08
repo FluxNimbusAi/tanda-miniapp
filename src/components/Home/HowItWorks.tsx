@@ -298,6 +298,15 @@ export const HowItWorks = () => (
       >
         Security &amp; Technical FAQ ↗
       </a>
+      <a
+        href={CONFIG.supportUrl}
+        target="_blank"
+        rel="noreferrer"
+        data-testid="hiw-cta-support"
+        className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-sky-500/20 bg-neutral-900/60 px-4 text-sm font-medium text-sky-300 active:bg-sky-500/10"
+      >
+        Support &amp; 72h Self-Rescue Guide ↗
+      </a>
     </div>
   </section>
 );

@@ -17,7 +17,7 @@ export const CONFIG = {
   miniApp: {
     // TandaBill's own portal app — powers the worldapp:// / world.org launch
     // links (src/lib/worldAppLaunch.ts reads this; do not re-hardcode).
-    appId: "app_e691f66620f3537878f639160a0e31f7",
+    appId: "app_d3f03e8bce15b7c4580069bf4ea882c2",
   },
   chains: {
     /** Production chain id; the mainnet era is LIVE (cutover #241, 12-03). */
@@ -48,6 +48,7 @@ export const CONFIG = {
     email: "support@fluxnimbusai.com",
   },
   faqUrl: "https://fluxnimbusai.com/tandabill/faq",
+  supportUrl: "https://fluxnimbusai.com/tandabill/support",
   // Track C item 2 follow-up (Flux decision rule): once /tandabill/rewards
   // shipped (fluxnimbusai-web #5, live 2026-12-04), the CommunityCard guide
   // points at the dedicated Rewards Guide; faqUrl stays the Security FAQ.

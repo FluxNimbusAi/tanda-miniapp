@@ -89,6 +89,15 @@ export const CommunityCard = () => {
         >
           <span aria-hidden>★</span> $TANDA Rewards Guide
         </a>
+        <a
+          href={CONFIG.supportUrl}
+          target="_blank"
+          rel="noreferrer"
+          data-testid="community-support"
+          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-sky-500/40 bg-sky-500/10 px-3.5 font-medium text-sky-300 active:bg-sky-500/20"
+        >
+          <span aria-hidden>?</span> Support Center
+        </a>
       </div>
     </section>
   );

@@ -5,33 +5,42 @@ import { Button, LiveFeedback } from '@worldcoin/mini-apps-ui-kit-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { probeCapability, type AuthCapability } from '@/lib/capability';
 import { OpenInWorldApp } from '@/components/OpenInWorldApp';
+import { safeRedirect } from '@/lib/inviteLink';
+import { walletErrorCopy } from '@/lib/wallet';
 
 type AuthState = 'pending' | 'success' | 'failed' | undefined;
 
 /**
- * M6 P1 capability matrix (owner phone catch 12-03) — replaces the pre-fix
- * AuthButton whose onClick early-returned outside World App (dead tap, zero
- * effect) and whose browser users had NO sign-in lane at all:
+ * M6 P1 capability matrix (owner phone catch 12-03 + P0 login fix 12-08):
  *   worldapp -> MiniKit walletAuth (native no-friction; auto-attempt once)
- *   eip1193  -> browser SIWE lane (/api/auth/nonce + personal_sign + the same
- *               credentials contract authorizeWallet already verifies)
  *   plain    -> "Open in World App ↗" deep link as the PRIMARY action plus one
- *               line of truth. A tap on anything rendered here does something.
- * S29B-1 law preserved: LiveFeedback reflects the real outcome; walletAuth/
- * browserWalletAuth throw on decline -> 'failed', never a silent no-op.
- * The probe resolves in ONE effect after mount (SSR renders the inert probing
- * button — no hydration race, no wrong-button promise).
+ *               line of truth.
+ *   eip1193  -> "Open in World App ↗" stays PRIMARY (so injected Edge/MetaMask
+ *               wallets never hijack World ID login), with browser SIWE
+ *               ("Sign in with browser wallet") offered cleanly underneath.
+ * LiveFeedback NEVER hides the action button after a failure (`state='failed'`
+ * would set `invisible` on the child button and strand the user); errors
+ * surface in an inline `role="alert"` message so every CTA stays tappable.
  */
 export const AuthButton = ({ redirectTo }: { redirectTo?: string }) => {
   const [cap, setCap] = useState<AuthCapability | null>(null);
+  const [currentPath, setCurrentPath] = useState<string>('/');
   const [authState, setAuthState] = useState<AuthState>(undefined);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const hasAttemptedAuth = useRef(false);
 
   useEffect(() => {
     setCap(probeCapability());
+    const candidate = `${window.location.pathname}${window.location.search}`;
+    if (safeRedirect(candidate)) {
+      setCurrentPath(candidate);
+    }
   }, []);
 
+  const targetPath = redirectTo ?? currentPath;
+
   const run = useCallback(async (leg: () => Promise<unknown>) => {
+    setErrorMsg(null);
     setAuthState('pending');
     try {
       await leg();
@@ -40,6 +49,7 @@ export const AuthButton = ({ redirectTo }: { redirectTo?: string }) => {
     } catch (error) {
       console.error('Wallet authentication error', error);
       setAuthState('failed');
+      setErrorMsg(walletErrorCopy(error));
     }
   }, []);
 
@@ -48,9 +58,9 @@ export const AuthButton = ({ redirectTo }: { redirectTo?: string }) => {
   useEffect(() => {
     if (cap === 'worldapp' && !hasAttemptedAuth.current) {
       hasAttemptedAuth.current = true;
-      void run(() => walletAuth(redirectTo ? { redirectTo } : undefined));
+      void run(() => walletAuth({ redirectTo: targetPath }));
     }
-  }, [cap, run, redirectTo]);
+  }, [cap, run, targetPath]);
 
   if (cap === null) {
     return (
@@ -65,54 +75,97 @@ export const AuthButton = ({ redirectTo }: { redirectTo?: string }) => {
     );
   }
 
-  if (cap === 'plain') {
+  const liveFeedbackState = authState === 'failed' ? undefined : authState;
+
+  if (cap === 'worldapp') {
     return (
-      <div className="w-full" data-testid="auth-plain">
-        <OpenInWorldApp
-          path={redirectTo ?? '/'}
-          testId="auth-open-in-worldapp"
-          className="w-full rounded-xl"
-        />
-        <p
-          className="mt-2 text-center text-xs text-neutral-400"
-          data-testid="auth-plain-note"
+      <div className="w-full" data-testid="auth-worldapp">
+        <LiveFeedback
+          label={{
+            failed: 'Failed to login',
+            pending: 'Logging in',
+            success: 'Logged in',
+          }}
+          state={liveFeedbackState}
         >
-          TandaBill signs you in with your World ID wallet — one tap to continue
-          in the World App.
-        </p>
+          {/* P2A-DEVICE-2: ONE clean, full-width sign-in button that stays
+              visible for instant retry if World App sign-in is dismissed. */}
+          <Button
+            onClick={() =>
+              void run(() => walletAuth({ redirectTo: targetPath }))
+            }
+            disabled={authState === 'pending'}
+            size="lg"
+            variant="primary"
+            fullWidth
+            data-testid="auth-signin-worldapp"
+          >
+            Sign in with World App
+          </Button>
+        </LiveFeedback>
+        {authState === 'failed' && (
+          <p
+            role="alert"
+            data-testid="auth-error"
+            className="mt-2 text-center text-xs text-amber-300"
+          >
+            {errorMsg ?? 'Sign-in did not complete — tap above to try again.'}
+          </p>
+        )}
       </div>
     );
   }
 
-  const isWorldApp = cap === 'worldapp';
   return (
-    <LiveFeedback
-      label={{
-        failed: 'Failed to login',
-        pending: 'Logging in',
-        success: 'Logged in',
-      }}
-      state={authState}
-    >
-      {/* P2A-DEVICE-2 (owner phone catch 12-15): ONE clean, correctly-sized
-          sign-in button — fullWidth so the capsule fills the row instead of
-          collapsing into a half-bar next to other chrome. */}
-      <Button
-        onClick={() =>
-          void run(() =>
-            isWorldApp
-              ? walletAuth(redirectTo ? { redirectTo } : undefined)
-              : browserWalletAuth(redirectTo ? { redirectTo } : undefined),
-          )
-        }
-        disabled={authState === 'pending'}
-        size="lg"
-        variant="primary"
-        fullWidth
-        data-testid={isWorldApp ? 'auth-signin-worldapp' : 'auth-connect-wallet'}
+    <div className="w-full" data-testid="auth-plain">
+      <OpenInWorldApp
+        path={targetPath}
+        testId="auth-open-in-worldapp"
+        className="w-full rounded-xl font-semibold"
+      />
+      <p
+        className="mt-2 text-center text-xs text-neutral-400"
+        data-testid="auth-plain-note"
       >
-        {isWorldApp ? 'Sign in with World App' : 'Connect wallet'}
-      </Button>
-    </LiveFeedback>
+        TandaBill signs you in with your World ID wallet — one tap to continue
+        in the World App.
+      </p>
+      {cap === 'eip1193' && (
+        <div
+          className="mt-3 border-t border-neutral-800 pt-3"
+          data-testid="auth-browser-secondary"
+        >
+          <LiveFeedback
+            label={{
+              failed: 'Failed to login',
+              pending: 'Logging in',
+              success: 'Logged in',
+            }}
+            state={liveFeedbackState}
+          >
+            <button
+              type="button"
+              onClick={() =>
+                void run(() => browserWalletAuth({ redirectTo: targetPath }))
+              }
+              disabled={authState === 'pending'}
+              data-testid="auth-connect-wallet"
+              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-neutral-700 bg-neutral-800/80 px-4 py-2 text-sm font-medium text-neutral-100 hover:bg-neutral-800 disabled:opacity-60"
+            >
+              Sign in with browser wallet
+            </button>
+          </LiveFeedback>
+          {authState === 'failed' && (
+            <p
+              role="alert"
+              data-testid="auth-error"
+              className="mt-2 text-center text-xs text-amber-300"
+            >
+              {errorMsg ?? 'Sign-in did not complete — tap above to try again.'}
+            </p>
+          )}
+        </div>
+      )}
+    </div>
   );
 };

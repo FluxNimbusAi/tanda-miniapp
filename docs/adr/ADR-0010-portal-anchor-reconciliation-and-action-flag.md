@@ -12,7 +12,7 @@ unresolved naming conflict:
 1. `DEFAULT_RP_ID` in `src/app/api/rp-signature/route.ts` was
    `rp_e87d44dbb7b76d91` — a value with **no portal record**. The portal-recorded
    relying party is `rp_a779c304e4f624ce`.
-2. The portal-recorded app_id `app_e691f66620f3537878f639160a0e31f7` was carried
+2. The historical (subsequently retired) app_id `app_e691f66620f3537878f639160a0e31f7` was carried
    as copied literals in the #27 deep-link goldens and empty-string/env-only
    defaults in components.
 3. **Action-name flag:** an earlier portal record lists the registered action as
