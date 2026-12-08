@@ -25,6 +25,8 @@ type UiClassChoice = "verified_human" | "guest_bistander" | "hba_sponsored";
 
 type LiveStandingResponse = {
   address: string;
+  worldUsername?: string | null;
+  worldHandle?: string | null;
   txCount480: number | null;
   verified: boolean;
   founderExcluded: boolean;
@@ -150,31 +152,65 @@ export function HbsTrustCard({
   const [livePreviewTotal, setLivePreviewTotal] = useState<number | null>(null);
   const [userPickedClass, setUserPickedClass] = useState(false);
   const [liveStanding, setLiveStanding] = useState<LiveStandingResponse | null>(null);
+  const [lookupInput, setLookupInput] = useState("");
+  const [activeLookup, setActiveLookup] = useState<string | null>(null);
+  const [lookupErr, setLookupErr] = useState<string | null>(null);
+  const [lookingUp, setLookingUp] = useState(false);
+
+  const effectiveTarget = activeLookup ?? walletAddress;
+  const isOwnTarget =
+    !!walletAddress &&
+    !!effectiveTarget &&
+    effectiveTarget.toLowerCase() === walletAddress.toLowerCase();
 
   useEffect(() => {
     if (variant !== "profile") return;
-    if (!walletAddress || !/^0x[a-fA-F0-9]{40}$/.test(walletAddress)) {
+    if (!effectiveTarget || !effectiveTarget.trim()) {
+      setLiveStanding(null);
+      return;
+    }
+    if (!activeLookup && !/^0x[a-fA-F0-9]{40}$/.test(effectiveTarget)) {
       setLiveStanding(null);
       return;
     }
     let cancelled = false;
+    setLookupErr(null);
+    setLookingUp(true);
     fetch(
-      `/api/hbs-standing?address=${encodeURIComponent(walletAddress)}&verified=${verified ? 1 : 0}`,
+      `/api/hbs-standing?address=${encodeURIComponent(effectiveTarget.trim())}&verified=${isOwnTarget && verified ? 1 : 0}`,
       { cache: "no-store" },
     )
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d: LiveStandingResponse | null) => {
+      .then(async (r) => {
+        const body = (await r.json().catch(() => null)) as
+          | (LiveStandingResponse & { error?: string })
+          | null;
+        if (!r.ok) {
+          throw new Error(body?.error || "Could not look up that @username or address.");
+        }
+        return body;
+      })
+      .then((d) => {
         if (!cancelled && d?.band && Array.isArray(d?.pillars)) {
           setLiveStanding(d);
+          setLookupErr(null);
         }
       })
-      .catch(() => {
-        /* keep calm baseline fallback */
+      .catch((err: unknown) => {
+        if (!cancelled && activeLookup) {
+          setLookupErr(
+            err instanceof Error
+              ? err.message
+              : "No World @username matched that handle — check spelling or paste a 0x address.",
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLookingUp(false);
       });
     return () => {
       cancelled = true;
     };
-  }, [variant, walletAddress, verified]);
+  }, [variant, effectiveTarget, activeLookup, isOwnTarget, verified]);
 
   useEffect(() => {
     if (variant !== "create" || typeof window === "undefined") return;
@@ -247,10 +283,20 @@ export function HbsTrustCard({
   const nextSteps = liveStanding?.nextSteps ?? DEFAULT_NEXT_STEPS;
   const bandProgressPct = liveStanding?.band?.progressPct ?? (profile.band.id === "B5" ? 100 : 18);
   const nextBandSpec = HBS_BANDS[Math.min(HBS_BANDS.length - 1, profile.band.order)] ?? profile.band;
+  const displayAddr =
+    activeLookup && liveStanding?.address
+      ? liveStanding.address
+      : walletAddress ?? liveStanding?.address ?? null;
+  const displayHandle = liveStanding?.worldHandle ?? null;
+  const reportTarget = activeLookup
+    ? (liveStanding?.address ?? activeLookup)
+    : walletAddress;
   const reportHref =
-    walletAddress && /^0x[a-fA-F0-9]{40}$/.test(walletAddress)
-      ? `${CONFIG.rewardsGuideUrl}?address=${encodeURIComponent(walletAddress)}`
-      : CONFIG.rewardsGuideUrl;
+    reportTarget && /^0x[a-fA-F0-9]{40}$/.test(reportTarget)
+      ? `${CONFIG.rewardsGuideUrl}?address=${encodeURIComponent(reportTarget)}`
+      : reportTarget
+        ? `${CONFIG.rewardsGuideUrl}?username=${encodeURIComponent(reportTarget)}`
+        : CONFIG.rewardsGuideUrl;
 
   return (
     <article
@@ -264,9 +310,10 @@ export function HbsTrustCard({
               ? "TandaHBS Personal Standing Statement"
               : "TandaHBS comfort & safety caps"}
           </h2>
-          {variant === "profile" && walletAddress && (
-            <p className="mt-0.5 font-mono text-[11px] text-neutral-400">
-              Wallet {walletAddress.slice(0, 6)}…{walletAddress.slice(-4)} · Proprietary AI Calibration
+          {variant === "profile" && (displayAddr || displayHandle) && (
+            <p data-testid="hbs-wallet-subtitle" className="mt-0.5 font-mono text-[11px] text-neutral-400">
+              {displayHandle ? `${displayHandle} · ` : "Wallet "}
+              {displayAddr ? `${displayAddr.slice(0, 6)}…${displayAddr.slice(-4)}` : ""} · Proprietary AI Calibration
             </p>
           )}
         </div>
@@ -384,6 +431,75 @@ export function HbsTrustCard({
           data-testid="hbs-standing-report"
           className="mt-3 flex flex-col gap-3 rounded-xl border border-neutral-800 bg-neutral-950/65 p-3.5"
         >
+          <form
+            data-testid="hbs-lookup-form"
+            className="flex flex-col gap-1.5"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const cleaned = lookupInput.trim();
+              if (!cleaned) {
+                setLookupErr("Enter a World @username or 42-character 0x address.");
+                return;
+              }
+              setLookupErr(null);
+              setActiveLookup(cleaned);
+            }}
+          >
+            <label
+              htmlFor="hbs-lookup-input"
+              className="text-[11px] font-medium text-neutral-300"
+            >
+              Inspect any World @username or 0x address
+            </label>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                id="hbs-lookup-input"
+                data-testid="hbs-lookup-input"
+                type="text"
+                value={lookupInput}
+                onChange={(e) => {
+                  setLookupInput(e.target.value);
+                  if (lookupErr) setLookupErr(null);
+                }}
+                placeholder="Inspect @username or 0x…"
+                autoComplete="off"
+                spellCheck={false}
+                className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-neutral-700 bg-neutral-900 px-3 font-mono text-xs text-neutral-100 placeholder:text-neutral-500 focus:border-[#1E6FD9] focus:outline-none"
+              />
+              <button
+                type="submit"
+                data-testid="hbs-lookup-submit"
+                disabled={lookingUp && !!activeLookup}
+                className="min-h-[44px] shrink-0 rounded-full border border-[#1E6FD9]/60 bg-[#1E6FD9]/20 px-4 text-xs font-semibold text-sky-200 transition-colors hover:bg-[#1E6FD9]/30 disabled:opacity-60"
+              >
+                {lookingUp && activeLookup ? "Resolving…" : "Inspect"}
+              </button>
+              {activeLookup !== null && (
+                <button
+                  type="button"
+                  data-testid="hbs-lookup-reset"
+                  onClick={() => {
+                    setActiveLookup(null);
+                    setLookupInput("");
+                    setLookupErr(null);
+                  }}
+                  className="min-h-[44px] shrink-0 rounded-full border border-neutral-700 bg-neutral-900 px-3 text-xs font-medium text-neutral-300"
+                >
+                  My wallet
+                </button>
+              )}
+            </div>
+            {lookupErr && (
+              <p
+                data-testid="hbs-lookup-error"
+                role="alert"
+                className="text-[11px] text-rose-300"
+              >
+                {lookupErr}
+              </p>
+            )}
+          </form>
+
           <div>
             <div className="mb-1.5 flex items-center justify-between gap-2 text-xs">
               <span className="font-semibold text-neutral-200">
