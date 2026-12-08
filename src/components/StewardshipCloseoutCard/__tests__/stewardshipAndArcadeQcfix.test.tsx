@@ -297,4 +297,88 @@ describe("AdventureJourney 3-Level Graphical Arcade & 10min QCFix API", () => {
     expect(b0.offer.surface.id).not.toBe(b1.offer.surface.id);
     expect(b0.offer.qcNode.id).not.toBe(b0.offer.fixNode.id);
   });
+
+  it("StewardshipCloseoutCard stays collapsed on $0.00 drafts only and opens when funded action exists", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify({
+            exists: true,
+            initiated: false,
+            settled: false,
+            refunded: false,
+            amount_units: "0",
+            committed_units: "0",
+            expires_at: Math.floor(Date.now() / 1000) + 36000,
+            bill_router: "0x0000000000000000000000000000000000000000",
+            token: DEPLOY_STATE.usdc,
+            decimals: 6,
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        ),
+      ),
+    );
+
+    render(
+      <StewardshipCloseoutCard
+        candidates={[{ address: BILL_5D, label: "Bill 0x5dbd…12ca", subtitle: "Draft" }]}
+      />,
+    );
+    await screen.findByTestId("stewardship-row-0x5dbda2c3");
+    const details = screen.getByTestId("stewardship-closeout-card") as HTMLDetailsElement;
+    expect(details.open).toBe(false);
+    expect(details.textContent).toContain("All Funded Escrows Clear ✓");
+  });
+
+  it("AdventureJourney supports compactOnHome, progressive steppedScreens flow, and 1-tap friendly tester share", async () => {
+    const { MiniKit } = await import("@worldcoin/minikit-js");
+    vi.mocked(MiniKit.share).mockClear();
+    const writeText = vi.fn(async () => {});
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText },
+    });
+
+    const { unmount } = render(<AdventureJourney signedIn compactOnHome />);
+    expect(screen.getByTestId("home-launch-try")).toHaveAttribute("href", "/try");
+    expect(screen.queryByTestId("cyoa-screen-stepper")).toBeNull();
+    unmount();
+
+    window.history.replaceState({}, "", "/try?invited=1&persona=venture");
+    render(<AdventureJourney signedIn userHandle="tester" walletAddress={OWNER} defaultOpen steppedScreens />);
+
+    expect(screen.getByTestId("cyoa-invited-banner")).toBeInTheDocument();
+    expect(screen.getByTestId("cyoa-screen-stepper")).toBeInTheDocument();
+
+    const s1 = screen.getByTestId("cyoa-screen-1") as HTMLDetailsElement;
+    const s2 = screen.getByTestId("cyoa-screen-2") as HTMLDetailsElement;
+    const s3 = screen.getByTestId("cyoa-screen-3") as HTMLDetailsElement;
+    expect(s1.open).toBe(true);
+    expect(s2.open).toBe(false);
+    expect(s3.open).toBe(false);
+
+    fireEvent.click(screen.getByTestId("persona-agent"));
+    expect(s1.open).toBe(false);
+    expect(s2.open).toBe(true);
+
+    fireEvent.click(screen.getByTestId("cyoa-mission-2"));
+    expect(s2.open).toBe(false);
+    expect(s3.open).toBe(true);
+    expect(screen.getByTestId("cyoa-boss-fork")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("cyoa-share-tester"));
+    await waitFor(() => expect(screen.getByTestId("cyoa-share-status")).toHaveTextContent("Tester invite link ready to share ✓"));
+    expect(MiniKit.share).toHaveBeenCalledWith(
+      expect.objectContaining({
+        url: "https://app.tandabill.world/try?invited=1&persona=agent",
+      }),
+    );
+
+    vi.mocked(MiniKit.isInstalled).mockReturnValueOnce(false);
+    fireEvent.click(screen.getByTestId("cyoa-share-tester"));
+    await waitFor(() => expect(writeText).toHaveBeenCalled());
+    const sharedText = String((writeText.mock.calls[0] as unknown[])[0] ?? "");
+    expect(sharedText).toContain("https://app.tandabill.world/try?invited=1&persona=agent");
+  });
 });

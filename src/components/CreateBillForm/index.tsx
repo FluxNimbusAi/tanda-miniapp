@@ -26,7 +26,7 @@ import { sendOps } from '@/components/TxLane';
 import { laneCreateBill } from '@/lib/routerWrite';
 import { tokensForChain, type TokenSymbol } from '@/config/router2a';
 import { amountPattern } from '@/lib/tokenFormat';
-import { normalizeHandle, resolveHandle } from '@/lib/worldUsernames';
+import { normalizeHandle, resolveHandle, lookupUsernamesForWallets } from '@/lib/worldUsernames';
 import { useUserOpStatus } from '@/lib/useUserOpStatus';
 import { stageCaption } from '@/lib/userOpStatus';
 import { billInvitePath, buildBillInviteUrl } from '@/lib/inviteLink';
@@ -42,6 +42,12 @@ import type { InvitedContact } from '@/lib/worldInvite';
 import { parseIntent } from '@/lib/intentParser';
 import { LiveReceipt } from '@/components/LiveReceipt';
 import { assessBillComfort, deriveHbsProfile } from '@/lib/hbsBand';
+import {
+  deriveContactProfiles,
+  readLocalContacts,
+  saveBillContext,
+  type ContactPrefillProfile,
+} from '@/lib/billContextMemory';
 
 const ADDR_RE = /^0x[0-9a-fA-F]{40}$/;
 type Resolved = { kind: 'address' | 'username'; address: string; username?: string } | null;
@@ -65,6 +71,21 @@ export function CreateBillForm() {
   const [resolveErr, setResolveErr] = useState<ResolveErr>(null);
   const [resolving, setResolving] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const userEditedAmount = useRef(false);
+  const prefilledContactRef = useRef<{ payee: string; resolved: NonNullable<Resolved> } | null>(null);
+  const [prefillSource, setPrefillSource] = useState<string | null>(null);
+  const [historyBills, setHistoryBills] = useState<
+    Array<{
+      bill_id?: string;
+      status?: string;
+      amount_units?: string | number | null;
+      counterparty?: string;
+      counterparty_name?: string;
+      token?: string | null;
+      decimals?: number | null;
+    }>
+  >([]);
+  const [handles, setHandles] = useState<Map<string, string>>(() => new Map());
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
   // PHASE 2A §3.5 token selector: USDC default, WLD opt-in. The available
@@ -160,9 +181,13 @@ export function CreateBillForm() {
   // list (and FastTandaBillV2 would DuplicateSeat-revert anyway).
   const isSelfPayee =
     !!myWallet && !!resolved?.address && resolved.address.toLowerCase() === myWallet.toLowerCase();
-  const seatAddrs: Address[] = circle.length
-    ? myWallet ? [myWallet as Address, ...circle.map((c) => c.address as Address)] : []
-    : resolved?.address && !isSelfPayee ? [resolved.address as Address] : [];
+  const seatAddrs: Address[] = useMemo(
+    () =>
+      circle.length
+        ? myWallet ? [myWallet as Address, ...circle.map((c) => c.address as Address)] : []
+        : resolved?.address && !isSelfPayee ? [resolved.address as Address] : [],
+    [circle, myWallet, resolved?.address, isSelfPayee],
+  );
   // DISPLAY count: the circle always conceptually includes the creator, even before a
   // session wallet lands (dev/preview states). Wire math stays seatAddrs — never this.
   const seatsView = circle.length ? 1 + circle.length : resolved?.address ? 1 : 0;
@@ -177,6 +202,12 @@ export function CreateBillForm() {
     // after a valid 1-char prefix started a lookup.
     const gen = ++resolveGen.current;
     if (!payee) { setResolved(null); setResolveErr(null); setResolving(false); return; }
+    if (prefilledContactRef.current && prefilledContactRef.current.payee === payee) {
+      setResolved(prefilledContactRef.current.resolved);
+      setResolveErr(null);
+      setResolving(false);
+      return;
+    }
     if (ADDR_RE.test(payee)) { setResolved({ kind: 'address', address: getAddress(payee) }); setResolveErr(null); setResolving(false); return; }
     const handle = normalizeHandle(payee); // hyphen-tolerant, canonical lowercase (matches lib goldens)
     if (handle === null) { setResolved(null); setResolveErr('invalid'); setResolving(false); return; }
@@ -285,6 +316,133 @@ export function CreateBillForm() {
   const rosterOk = circle.length > 0 || !!resolved?.address;
   const hasValidCounterparty = circle.length > 0 || (!!resolved?.address && !isSelfPayee);
   const ready = rosterOk && seatAddrs.length > 0 && amountOk && !inflight;
+
+  useEffect(() => {
+    if (!myWallet || !ADDR_RE.test(myWallet) || typeof fetch !== 'function') {
+      setHistoryBills([]);
+      return;
+    }
+    let cancelled = false;
+    fetch(`/api/bills-for?address=${encodeURIComponent(myWallet)}&live=1`, {
+      cache: 'no-store',
+    })
+      .then((r) => (r && r.ok ? r.json() : null))
+      .then((d) => {
+        if (!cancelled && Array.isArray(d?.bills)) {
+          setHistoryBills(d.bills);
+        }
+      })
+      .catch(() => {
+        /* fail-soft: recent contacts remain optional */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [myWallet]);
+
+  const lookupWallets = useMemo(() => {
+    const seen = new Set<string>();
+    const out: Address[] = [];
+    for (const b of historyBills) {
+      if (!b.counterparty || !isAddress(b.counterparty)) continue;
+      const lower = b.counterparty.toLowerCase();
+      if (myWallet && lower === myWallet.toLowerCase()) continue;
+      if (seen.has(lower)) continue;
+      seen.add(lower);
+      out.push(b.counterparty as Address);
+    }
+    for (const lc of readLocalContacts(myWallet)) {
+      if (!isAddress(lc.address)) continue;
+      const lower = lc.address.toLowerCase();
+      if (seen.has(lower)) continue;
+      seen.add(lower);
+      out.push(lc.address as Address);
+    }
+    for (const c of circle) {
+      if (!c.address || !isAddress(c.address)) continue;
+      const lower = c.address.toLowerCase();
+      if (seen.has(lower)) continue;
+      seen.add(lower);
+      out.push(c.address as Address);
+    }
+    return out;
+  }, [historyBills, myWallet, circle]);
+
+  useEffect(() => {
+    if (lookupWallets.length === 0) return;
+    let cancelled = false;
+    lookupUsernamesForWallets(lookupWallets)
+      .then((byWallet) => {
+        if (cancelled) return;
+        setHandles(
+          new Map([...byWallet].map(([w, rec]) => [w.toLowerCase(), rec.username])),
+        );
+      })
+      .catch(() => {
+        /* fail-soft: keep short addresses */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [lookupWallets]);
+
+  const contactProfiles = useMemo(() => {
+    if (!myWallet) return [] as ContactPrefillProfile[];
+    return deriveContactProfiles({
+      bills: historyBills,
+      localContacts: readLocalContacts(myWallet),
+      handles,
+      excludeWallet: myWallet,
+    });
+  }, [historyBills, handles, myWallet]);
+
+  const activeContactAddr = (resolved?.address ?? circle[0]?.address)?.toLowerCase();
+  const activeContact = activeContactAddr
+    ? contactProfiles.find((cp) => cp.address.toLowerCase() === activeContactAddr) ?? null
+    : null;
+
+  useEffect(() => {
+    if (
+      activeContact?.lastAmount &&
+      !amount &&
+      !userEditedAmount.current &&
+      !draftLoaded &&
+      !practiceLoaded
+    ) {
+      setAmount(activeContact.lastAmount);
+      setPrefillSource(`Suggested from your last split with ${activeContact.displayLabel}`);
+    }
+  }, [activeContact, amount, draftLoaded, practiceLoaded]);
+
+  const savedBillRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!created) {
+      savedBillRef.current = null;
+      return;
+    }
+    if (savedBillRef.current === created.toLowerCase()) return;
+    const planned = amountOk ? amount : (activeContact?.lastAmount ?? '');
+    if (!planned) return;
+    savedBillRef.current = created.toLowerCase();
+    const handlesRecord: Record<string, string> = {};
+    for (const [k, v] of handles.entries()) {
+      handlesRecord[k.toLowerCase()] = v;
+    }
+    for (const c of circle) {
+      if (c.username) handlesRecord[c.address.toLowerCase()] = c.username;
+    }
+    if (resolved?.address && resolved.username) {
+      handlesRecord[resolved.address.toLowerCase()] = resolved.username;
+    }
+    saveBillContext({
+      billId: created,
+      plannedAmount: planned,
+      tokenSym,
+      note,
+      seats: seatAddrs,
+      handles: handlesRecord,
+    });
+  }, [created, amountOk, amount, activeContact?.lastAmount, tokenSym, note, seatAddrs, handles, circle, resolved]);
 
   const intentDraft = useMemo(() => {
     if (!note.trim()) return null;
@@ -485,11 +643,18 @@ export function CreateBillForm() {
   const invite = useMemo(() => {
     if (!created) return null;
     try {
-      return buildBillInviteUrl(created, PORTAL_APP_ID, {
+      const url = buildBillInviteUrl(created, PORTAL_APP_ID, {
         route: 'bills',
         amount: amountOk ? amount : undefined,
-        redirect: billInvitePath(created, { route: 'bills' }),
+        redirect: billInvitePath(created, {
+          route: 'bills',
+          amount: amountOk ? amount : undefined,
+        }),
       });
+      if (amountOk && !url.includes('amount')) {
+        return `${url}${url.includes('?') ? '&' : '?'}amount=${encodeURIComponent(amount)}`;
+      }
+      return url;
     } catch {
       return null;
     }
@@ -562,7 +727,10 @@ export function CreateBillForm() {
           data-testid="create-payee"
           inputMode="text"
           value={payee}
-          onChange={(e) => setPayee(e.target.value.trim())}
+          onChange={(e) => {
+            prefilledContactRef.current = null;
+            setPayee(e.target.value.trim());
+          }}
           placeholder="@username or 0x…"
           className="rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-3 font-mono text-sm text-neutral-100"
         />
@@ -620,19 +788,95 @@ export function CreateBillForm() {
             clear — it is the circle's own surface, not the chip's child. */}
         {circle.length > 0 && (
           <div data-testid="create-circle-roster" className="flex flex-wrap gap-2" role="list" aria-label="Split circle">
-            {circle.map((c, i) => (
-              <button key={c.address} type="button" role="listitem" data-testid={`create-seat-${i}`}
-                onClick={() => removeFromCircle(i)} aria-label={`Remove ${c.username ?? c.address}`}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-sky-500/15 px-4 text-sm font-semibold text-sky-200">
-                @{c.username ?? `${c.address.slice(0, 6)}…`}<span aria-hidden className="text-neutral-400">×</span>
-              </button>
-            ))}
+            {circle.map((c, i) => {
+              const labelName = c.username ?? handles.get(c.address.toLowerCase());
+              return (
+                <button key={c.address} type="button" role="listitem" data-testid={`create-seat-${i}`}
+                  onClick={() => removeFromCircle(i)} aria-label={`Remove ${c.username ?? labelName ?? c.address}`}
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-sky-500/15 px-4 text-sm font-semibold text-sky-200">
+                  @{labelName ?? `${c.address.slice(0, 6)}…`}<span aria-hidden className="text-neutral-400">×</span>
+                </button>
+              );
+            })}
           </div>
         )}
         {payee && !resolved?.address && !resolving && resolveErr && (
           <span data-testid="create-payee-error" className="text-xs text-red-400">{RESOLVE_ERR_COPY[resolveErr]}</span>
         )}
       </label>
+
+      {contactProfiles.length > 0 && !created && (
+        <div data-testid="create-recent-contacts" className="flex flex-col gap-1.5">
+          <span className="text-xs font-semibold uppercase tracking-wider text-neutral-400">
+            Recent contacts
+          </span>
+          <div className="flex flex-wrap gap-1.5">
+            {contactProfiles.slice(0, 6).map((c) => {
+              const isSelected =
+                resolved?.address.toLowerCase() === c.address.toLowerCase() ||
+                circle.some((x) => x.address.toLowerCase() === c.address.toLowerCase());
+              return (
+                <button
+                  key={c.address}
+                  type="button"
+                  data-tap-tight
+                  aria-pressed={isSelected}
+                  className="min-h-[36px] rounded-full px-3 text-xs font-semibold"
+                  onClick={() => {
+                    if (!payee && circle.length === 0) {
+                      const checksummed = getAddress(c.address);
+                      const nextPayee = c.username ? `@${c.username}` : checksummed;
+                      const nextResolved: NonNullable<Resolved> = {
+                        kind: c.username ? 'username' : 'address',
+                        address: checksummed,
+                        username: c.username,
+                      };
+                      prefilledContactRef.current = {
+                        payee: nextPayee,
+                        resolved: nextResolved,
+                      };
+                      setPayee(nextPayee);
+                      setResolved(nextResolved);
+                      setResolveErr(null);
+                      setResolving(false);
+                      if (c.tokenSym === 'WLD' && wldAvailable) {
+                        setTokenSym('WLD');
+                      }
+                      if (!amount && c.lastAmount) {
+                        setAmount(c.lastAmount);
+                        setPrefillSource(`Auto-filled from last split with ${c.displayLabel}`);
+                      }
+                      if (!note && c.lastNote) {
+                        setNote(c.lastNote);
+                      }
+                    } else if (
+                      !circle.some((x) => x.address.toLowerCase() === c.address.toLowerCase()) &&
+                      circle.length < MAX_SEATS &&
+                      (!myWallet || c.address.toLowerCase() !== myWallet.toLowerCase())
+                    ) {
+                      setCircle((cs) => [
+                        ...cs,
+                        {
+                          kind: c.username ? 'username' : 'address',
+                          address: getAddress(c.address),
+                          username: c.username,
+                        },
+                      ]);
+                      if (!amount && c.lastAmount) {
+                        setAmount(c.lastAmount);
+                        setPrefillSource(`Auto-filled from last split with ${c.displayLabel}`);
+                      }
+                    }
+                  }}
+                >
+                  {c.displayLabel}
+                  {c.lastAmount ? ` · ${c.lastAmount} ${c.tokenSym}` : ''}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* M6B: 1-tap shareContacts circle + chat() invite — renders ONLY in
           World App (zero-dead-button law), invisible everywhere else. */}
@@ -682,14 +926,68 @@ export function CreateBillForm() {
           </p>
         )}
         Amount ({tokenInfo.label})
+        {activeContact?.lastAmount && (
+          <div data-testid="create-context-chips" className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              data-tap-tight
+              aria-pressed={amount === activeContact.lastAmount}
+              className="min-h-[36px] rounded-full px-3 text-xs font-semibold"
+              onClick={() => {
+                userEditedAmount.current = true;
+                setAmount(activeContact.lastAmount!);
+                setPrefillSource(`Auto-filled from last split with ${activeContact.displayLabel}`);
+              }}
+            >
+              {`Last w/ ${activeContact.displayLabel}: ${activeContact.lastAmount}`}
+            </button>
+            {activeContact.halfAmount && (
+              <button
+                type="button"
+                data-tap-tight
+                aria-pressed={amount === activeContact.halfAmount}
+                className="min-h-[36px] rounded-full px-3 text-xs font-semibold"
+                onClick={() => {
+                  userEditedAmount.current = true;
+                  setAmount(activeContact.halfAmount!);
+                  setPrefillSource(`Half of last split with ${activeContact.displayLabel}`);
+                }}
+              >
+                {`Half: ${activeContact.halfAmount}`}
+              </button>
+            )}
+          </div>
+        )}
         <div data-testid="create-quick-chips" className="flex flex-wrap gap-2">
+          {['0.02', '1', '5'].map((val) => (
+            <button
+              key={val}
+              type="button"
+              data-tap-tight
+              data-testid={`create-quick-${val.replace('.', '_')}`}
+              aria-pressed={amount === val}
+              className="min-h-[36px] rounded-full px-3 text-xs font-semibold"
+              onClick={() => {
+                userEditedAmount.current = true;
+                setPrefillSource(null);
+                setAmount(val);
+              }}
+            >
+              {tokenInfo.symbol === 'USDC' ? `$${val}` : `${val} ${tokenInfo.label}`}
+            </button>
+          ))}
           {[10, 25, 50, 100].map((q) => (
             <button
               key={q}
               type="button"
               data-testid={`create-quick-${q}`}
+              aria-pressed={Number(amount) === q}
               className="rounded-lg border border-neutral-700 px-3 py-1.5 text-sm text-neutral-200 hover:border-rose-500"
-              onClick={() => setAmount(String(q))}
+              onClick={() => {
+                userEditedAmount.current = true;
+                setPrefillSource(null);
+                setAmount(String(q));
+              }}
             >
               {tokenInfo.symbol === 'USDC' ? `$${q}` : `${q} WLD`}
             </button>
@@ -699,10 +997,22 @@ export function CreateBillForm() {
           data-testid="create-amount"
           inputMode="decimal"
           value={amount}
-          onChange={(e) => setAmount(e.target.value.trim())}
-          placeholder="25.00"
+          onChange={(e) => {
+            userEditedAmount.current = true;
+            setPrefillSource(null);
+            setAmount(e.target.value.trim());
+          }}
+          placeholder={
+            activeContact?.lastAmount ??
+            (tokenInfo.symbol === 'USDC' ? '0.02 or 12.50' : '0.20')
+          }
           className="resize-none rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-3 text-sm text-neutral-100"
         />
+        {prefillSource && (
+          <p data-testid="create-contact-prefill-note" className="text-xs text-sky-300/90">
+            {prefillSource}
+          </p>
+        )}
         <span data-testid="create-amount-note" className="text-xs text-neutral-500">
           {/* §5 copy table: two-step truth, no decimals lecture; the error line
               already carries the numeric rule when a value is actually wrong. */}
@@ -746,6 +1056,8 @@ export function CreateBillForm() {
           setResolvedChips((prev) => ({ ...prev, [chip]: true }))
         }
         onApplyDraft={({ amountStr, tokenSym: nextTok }) => {
+          userEditedAmount.current = true;
+          setPrefillSource(null);
           setTokenSym(nextTok);
           setAmount(amountStr);
         }}
@@ -797,7 +1109,7 @@ export function CreateBillForm() {
           </p>
           <p data-testid="create-receipt-roster" className="mt-1 text-neutral-500">
             {circle.length > 0
-              ? `Circle: you, ${circle.map((c) => `@${c.username ?? `${c.address.slice(0, 6)}…`}`).join(', ')} · ${chainDenom} seats on-chain · you fund the escrow next`
+              ? `Circle: you, ${circle.map((c) => `@${c.username ?? handles.get(c.address.toLowerCase()) ?? `${c.address.slice(0, 6)}…`}`).join(', ')} · ${chainDenom} seats on-chain · you fund the escrow next`
               : `Pays out to ${payeeLabel} · ${chainDenom} seat${chainDenom === 1 ? '' : 's'} on-chain · you fund the escrow next`}
           </p>
         </div>
@@ -855,7 +1167,11 @@ export function CreateBillForm() {
       )}
 
       {created && (
-        <a href={`/bills/${encodeURIComponent(created)}`} data-testid="create-open-bill" className="text-center text-sm text-cyan-400">
+        <a
+          href={`/bills/${encodeURIComponent(created)}${amountOk ? `?amount=${encodeURIComponent(amount)}` : ''}`}
+          data-testid="create-open-bill"
+          className="text-center text-sm text-cyan-400"
+        >
           Open your bill →
         </a>
       )}
