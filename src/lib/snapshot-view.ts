@@ -25,12 +25,30 @@ export function normalizeStatus(status: string): string {
 export type ViewRow = { bill_id: string; status: string; block?: number; counterparty?: string }; // L1b: recency key rides the row
 
 export function billRows(snapshot: Snapshot): Array<ViewRow & { creator: string }> {
-  return snapshot.bills.map((b) => ({
-    bill_id: b.bill_address.toLowerCase(),
-    status: normalizeStatus(b.status),
-    creator: b.creator.toLowerCase(),
-    block: dateKey(b.created_at), // L1b: render window sorts on this, not on hex
-  }));
+  const settleKeyByBill = new Map<string, number>();
+  for (const s of snapshot.settlements ?? []) {
+    const raw = s as { bill_id: string; settled_at?: string | null; block?: number | string | null };
+    const billId = raw.bill_id.toLowerCase();
+    const key = dateKey(raw.settled_at) || (Number(raw.block ?? 0) || 0);
+    const prev = settleKeyByBill.get(billId) ?? 0;
+    if (key > prev) settleKeyByBill.set(billId, key);
+  }
+  return snapshot.bills.map((b) => {
+    const raw = b as typeof b & { settled_at?: string | null };
+    const billId = b.bill_address.toLowerCase();
+    const status = normalizeStatus(b.status);
+    const block =
+      dateKey(b.created_at) ||
+      dateKey(raw.settled_at) ||
+      (settleKeyByBill.get(billId) ?? 0) ||
+      (status === "refunded" ? 1 : 0);
+    return {
+      bill_id: billId,
+      status,
+      creator: b.creator.toLowerCase(),
+      block, // L1b: render window sorts on this, not on hex
+    };
+  });
 }
 
 // Payee decode: legs[] is the only place a payee appears on the snapshot lane.
