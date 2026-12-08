@@ -14,6 +14,7 @@
 export type TxErrorKind =
   | 'transfer_failed'
   | 'allowance_expired'
+  | 'permit_deadline_too_long'
   | 'selector_missing'
   | 'invalid_contract'
   | 'simulation_failed'
@@ -46,6 +47,9 @@ export function classifyTxError(raw: string): TxErrorKind {
     /AllowanceExpired/i.test(s)
   ) {
     return 'allowance_expired';
+  }
+  if (/permit_deadline_too_long|permitted_amount_exceeds_slippage|permitted_amount_not_found/i.test(s)) {
+    return 'permit_deadline_too_long';
   }
   if (s.includes(TRANSFER_FROM_FAILED_MASK) || /transferFrom failed/i.test(s)) {
     return 'transfer_failed';
@@ -94,6 +98,8 @@ export function narrateTxError(raw: string | undefined | null): string {
       return 'The bill could not pull your USDC — the payment allowance is missing or expired. Tap Fund again: the escrow batch grants a fresh allowance in the same signature.';
     case 'allowance_expired':
       return "The time-limited grant letting this bill move your USDC expired before the money leg ran. Send Fund again — the batch sets a new grant and pulls in one go.";
+    case 'permit_deadline_too_long':
+      return 'World App rejected the payment approval window — nothing was sent and zero funds moved. Refresh and tap Sign again.';
     case 'selector_missing':
       return "That action isn't in the contract version deployed on-chain today. It arrives with the next TandaBill upgrade — nothing was sent and nothing was lost.";
     case 'invalid_contract':

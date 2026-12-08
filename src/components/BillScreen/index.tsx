@@ -40,6 +40,8 @@ import { InvitePanel } from '@/components/InvitePanel';
 import { parseInviteParams } from '@/lib/inviteLink';
 import { fireHaptic } from '@/lib/haptics';
 
+import { MiniKit } from '@worldcoin/minikit-js';
+import { probeCapability } from '@/lib/capability';
 import { SEAT_JOIN_ACTION } from '@/lib/seatJoin';
 import Link from 'next/link';
 // PHASE 2A §3.5: single canonical formatter (formatUnits at bill.decimals) +
@@ -71,6 +73,16 @@ import {
   saveBillContext,
   type BillContextEntry,
 } from '@/lib/billContextMemory';
+
+function isWorldAppRuntime(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (probeCapability() === 'worldapp') return true;
+  try {
+    return typeof MiniKit?.isInstalled === 'function' && MiniKit.isInstalled();
+  } catch {
+    return false;
+  }
+}
 
 function shortChecksumAddr(addr: string): string {
   const c = isAddress(addr) ? getAddress(addr) : addr;
@@ -259,6 +271,7 @@ export function BillScreen({ billId }: { billId: string }) {
   >([]);
   const [intent, setIntent] = useState<{ spec: ActionSpec; ops: WriteOp[]; amount?: string } | null>(null);
   const [intentOrigin, setIntentOrigin] = useState<'primary' | 'advanced'>('primary');
+  const [hitInvalidContract, setHitInvalidContract] = useState(false);
   const [recreateErr, setRecreateErr] = useState<string | null>(null);
   const [recreatedBill, setRecreatedBill] = useState<Address | null>(null);
   // PHASE 1C: 1s ticker powering the MAX_HOLD expiry and safety window countdowns.
@@ -364,6 +377,7 @@ export function BillScreen({ billId }: { billId: string }) {
               permit2Allowance: allowance,
               nowSec: Math.floor(Date.now() / 1000),
               billRouter: status?.bill_router,
+              inWorldApp: isWorldAppRuntime(),
             });
           } catch (e) {
             return { ops: null, error: `${spec.label}: ${(e as Error).message}` } as const;
@@ -406,7 +420,11 @@ export function BillScreen({ billId }: { billId: string }) {
     const r = await sendOps(i.ops);
     if (!r.ok) {
       setPending(null);
-      setTxState(narrateTxError(`${r.reason}: ${r.detail}`));
+      const rawErr = `${r.reason}: ${r.detail}`;
+      if (/invalid_contract/i.test(rawErr)) {
+        setHitInvalidContract(true);
+      }
+      setTxState(narrateTxError(rawErr));
       return;
     }
     const hash = r.hash ?? '';
@@ -785,12 +803,6 @@ export function BillScreen({ billId }: { billId: string }) {
     contactProfile,
   });
 
-  const isLegacyUnfundedDraft =
-    TANDA_ROUTER !== null &&
-    Boolean(status && !dead && !degraded && !closed && !expiredUnfundedDraft) &&
-    !hasEscrowedFunds &&
-    Boolean(status?.bill_router && /^0x0+$/i.test(status.bill_router));
-
   const upgradeSeats: Address[] = (() => {
     const rawSeats = (status?.seat_wallets ?? []).filter((w): w is Address => isAddress(w));
     if (rawSeats.length > 0) return rawSeats.map((w) => getAddress(w) as Address);
@@ -861,8 +873,12 @@ export function BillScreen({ billId }: { billId: string }) {
             (status?.token && addr.toLowerCase() === status.token.toLowerCase()
               ? sym
               : undefined);
-          const spenderAddr =
-            cloneUsesRouter(status?.bill_router) && TANDA_ROUTER
+          const inWorldApp = isWorldAppRuntime();
+          const spenderAddr = inWorldApp
+            ? isAddress(billId)
+              ? getAddress(billId)
+              : DEPLOY_STATE.factory
+            : cloneUsesRouter(status?.bill_router) && TANDA_ROUTER
               ? TANDA_ROUTER
               : isAddress(billId)
                 ? getAddress(billId)
@@ -880,12 +896,19 @@ export function BillScreen({ billId }: { billId: string }) {
                   windowEndSec,
                 }
               : null,
-            {
-              token: billTokenAddr,
-              amountMinor: amtMinor ?? undefined,
-              expirationSec: nowSec + DEFAULT_DEPOSIT_TTL,
-              spender: spenderAddr,
-            },
+            inWorldApp
+              ? {
+                  token: billTokenAddr,
+                  amountMinor: amtMinor ?? undefined,
+                  sameTxOnly: true,
+                  spender: spenderAddr,
+                }
+              : {
+                  token: billTokenAddr,
+                  amountMinor: amtMinor ?? undefined,
+                  expirationSec: nowSec + DEFAULT_DEPOSIT_TTL,
+                  spender: spenderAddr,
+                },
             nowSec,
             symbolFor,
           );
@@ -934,6 +957,37 @@ export function BillScreen({ billId }: { billId: string }) {
 
   return (
     <div className="flex flex-col gap-4" data-testid="bill-screen">
+      <nav
+        data-testid="bill-wayfinding-bar"
+        aria-label="Bill navigation"
+        className="flex flex-wrap items-center justify-between gap-2"
+      >
+        <Link
+          href="/bills"
+          data-testid="bill-back-to-bills"
+          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-neutral-800 bg-neutral-900/80 px-3 text-xs font-semibold text-sky-300 hover:border-sky-500/40"
+        >
+          ← Your Bills
+        </Link>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            data-tap-tight
+            data-testid="bill-refresh-btn"
+            onClick={() => void fetchStatus()}
+            className="min-h-[36px] rounded-xl border border-neutral-800 bg-neutral-900/80 px-3 text-xs font-semibold text-neutral-300 hover:border-neutral-600"
+          >
+            ↻ Refresh
+          </button>
+          <Link
+            href="/create"
+            data-testid="bill-new-split-link"
+            className="inline-flex min-h-[36px] items-center rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 text-xs font-semibold text-sky-300 hover:border-sky-400"
+          >
+            + New Split
+          </Link>
+        </div>
+      </nav>
       <section className="rounded-2xl border border-neutral-800 bg-neutral-900 p-4" data-testid="bill-header">
         <p data-testid="bill-title" className="text-lg font-bold tracking-tight text-neutral-50">{sym} bill receipt</p>
         <details className="mt-0.5" data-testid="bill-address-details">
@@ -1187,17 +1241,17 @@ export function BillScreen({ billId }: { billId: string }) {
         </section>
       )}
 
-      {isLegacyUnfundedDraft && upgradeSeats.length > 0 && (
+      {hitInvalidContract && upgradeSeats.length > 0 && !closed && !dead && !degraded && (
         <section
           data-testid="bill-legacy-rail-upgrade"
           aria-label="World App contract rail upgrade"
           className="flex flex-col gap-2.5 rounded-2xl border border-amber-500/40 bg-amber-950/20 p-4"
         >
           <p className="text-sm font-semibold text-amber-200">
-            CLI draft detected — launch on World App rail
+            World App blocked that contract call — switch to a fresh bill
           </p>
           <p className="text-xs leading-relaxed text-neutral-300">
-            This 0.00 {sym} draft was created outside the World App contract rail, so World App blocks direct deposits here. Zero funds are locked — launch a fresh World App bill for this exact {upgradeSeats.length}-seat circle in one tap.
+            This bill contract needs a newer World App allowlist entry. Zero funds moved — launch a fresh World App bill for this exact {upgradeSeats.length}-seat circle in one tap.
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -1253,6 +1307,139 @@ export function BillScreen({ billId }: { billId: string }) {
           )}
         </section>
       )}
+
+      {status && !dead && !degraded && !closed && hold?.kind !== 'open' && (() => {
+        const creatorLabel = ownerHandle
+          ? `@${ownerHandle.replace(/^@+/, '')}`
+          : status.bill_owner && isAddress(status.bill_owner)
+            ? shortChecksumAddr(status.bill_owner)
+            : 'the bill creator';
+        const turnInfo = (() => {
+          if (status.claimable && !viewerClaimed) {
+            return {
+              step: 4,
+              badge: 'Your turn · Payout ready',
+              badgeCls: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300',
+              title: 'Step 4 of 4 — Claim your share to your wallet',
+              detail: 'Settlement executed on-chain. Tap Claim payout to pull your share directly out of escrow ($0.00 fee).',
+            };
+          }
+          if (status.executable) {
+            return {
+              step: 4,
+              badge: 'Your turn · Anyone can finish',
+              badgeCls: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300',
+              title: 'Step 4 of 4 — Safety timer complete, release payouts',
+              detail: 'All seats confirmed and the safety window elapsed. Tap Execute below to unlock payouts for every seat.',
+            };
+          }
+          if (STAGES[2].done && status.fully_confirmed) {
+            return {
+              step: 3,
+              badge: 'Safety timer active',
+              badgeCls: 'border-sky-500/40 bg-sky-500/15 text-sky-300',
+              title: 'Step 3 of 4 — Everyone confirmed, waiting on timer',
+              detail: 'When the countdown hits 0:00, anyone in the circle can tap Execute to unlock claims.',
+            };
+          }
+          if (STAGES[2].done) {
+            if (!viewerConfirmed && viewerCanRun('confirm')) {
+              return {
+                step: 3,
+                badge: 'Your turn · Confirm split',
+                badgeCls: 'border-rose-500/40 bg-rose-500/15 text-rose-300',
+                title: 'Step 3 of 4 — Confirm the final split amount',
+                detail: 'Tap Confirm settlement below to agree on the total and start the safety release timer.',
+              };
+            }
+            return {
+              step: 3,
+              badge: 'Waiting on remaining seats',
+              badgeCls: 'border-amber-500/40 bg-amber-500/15 text-amber-300',
+              title: 'Step 3 of 4 — Your confirmation is locked',
+              detail: 'Waiting on the remaining seat(s) to confirm from their wallet before payouts can unlock.',
+            };
+          }
+          if (STAGES[1].done) {
+            const hasTotal = Number(status.total_expenses_units ?? 0) > 0;
+            if (viewerIsOwner !== false) {
+              return {
+                step: 2,
+                badge: 'Your turn · Creator step',
+                badgeCls: 'border-rose-500/40 bg-rose-500/15 text-rose-300',
+                title: hasTotal
+                  ? 'Step 2 of 4 — Open confirmations for everyone'
+                  : 'Step 2 of 4 — Confirm final total & start settlement',
+                detail: hasTotal
+                  ? 'Tap Start settlement below to freeze the split so every seat can confirm.'
+                  : 'Escrow is funded. Tap Log expense (pre-filled to match escrow), then tap Start settlement so your circle can confirm.',
+              };
+            }
+            return {
+              step: 2,
+              badge: 'Waiting on creator',
+              badgeCls: 'border-amber-500/40 bg-amber-500/15 text-amber-300',
+              title: `Step 2 of 4 — Waiting on ${creatorLabel} to lock the split`,
+              detail: hasTotal
+                ? `The final total is set. Once ${creatorLabel} taps Start settlement, your Confirm button appears right here.`
+                : `Escrow holds funds. Only bill creator ${creatorLabel} can lock the expense total and open confirmations — you are up next in Step 3.`,
+            };
+          }
+          return {
+            step: 1,
+            badge: 'Your turn · Fund share',
+            badgeCls: 'border-sky-500/40 bg-sky-500/15 text-sky-300',
+            title: 'Step 1 of 4 — Deposit your share into escrow',
+            detail: 'Review or adjust your amount below and tap Sign. Funds sit in neutral escrow until every seat confirms (or refund after the 72h hold).',
+          };
+        })();
+        return (
+          <section
+            data-testid="bill-turn-guide"
+            aria-label="How to complete this bill"
+            className="flex flex-col gap-2 rounded-2xl border border-neutral-800 bg-neutral-900/80 p-3.5"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span
+                data-testid="bill-turn-pill"
+                className={`rounded-full border px-2.5 py-0.5 text-[0.7rem] font-semibold ${turnInfo.badgeCls}`}
+              >
+                {turnInfo.badge}
+              </span>
+              <span className="text-[0.7rem] text-neutral-400">
+                $0.00 fee · self-custody escrow
+              </span>
+            </div>
+            <p className="text-xs font-semibold text-neutral-100">{turnInfo.title}</p>
+            <p className="text-xs leading-relaxed text-neutral-400">{turnInfo.detail}</p>
+            <div className="grid grid-cols-4 gap-1 pt-0.5 text-[0.65rem] font-semibold">
+              {[
+                { n: 1, label: '1. Fund' },
+                { n: 2, label: '2. Lock split' },
+                { n: 3, label: '3. Confirm' },
+                { n: 4, label: '4. Payout' },
+              ].map((s) => {
+                const done = s.n < turnInfo.step;
+                const current = s.n === turnInfo.step;
+                return (
+                  <span
+                    key={s.n}
+                    className={`rounded-lg px-1.5 py-1 text-center ${
+                      done
+                        ? 'bg-emerald-500/15 text-emerald-300'
+                        : current
+                          ? 'bg-sky-500/20 text-sky-200 ring-1 ring-sky-500/40'
+                          : 'bg-neutral-950/70 text-neutral-500'
+                    }`}
+                  >
+                    {done ? `✓ ${s.label.slice(3)}` : s.label}
+                  </span>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })()}
 
       {primary && (
         <section className="flex flex-col gap-2" data-testid="bill-next-action" aria-label="Next action">

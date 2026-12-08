@@ -177,5 +177,8 @@ describe("/bill/[address] KAIZEN-1 invite context (amount/who/redirect)", () => 
     render(ui as never);
     expect(screen.queryByTestId("invite-context")).toBeNull();
     expect(screen.getByTestId("open-tandabill").getAttribute("href")).toBe("/");
+    expect(screen.getByTestId("open-interactive-bill").getAttribute("href")).toBe(
+      `/bills/${A}`,
+    );
   });
 });

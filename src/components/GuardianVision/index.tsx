@@ -62,7 +62,7 @@ export function GuardianVisionCard({
                 <dt className="text-neutral-400">Amount ceiling</dt>
                 <dd>{card.eip712.amountCeiling} {card.eip712.symbol}</dd>
                 <dt className="text-neutral-400">Expiration</dt>
-                <dd className="min-w-0 break-all">{card.eip712.expirationSec !== null ? new Date(card.eip712.expirationSec * 1000).toISOString() : "none"}</dd>
+                <dd className="min-w-0 break-all">{card.eip712.expirationSec !== null ? new Date(card.eip712.expirationSec * 1000).toISOString() : "Same-transaction only (0s replay window)"}</dd>
                 <dt className="text-neutral-400">Spender</dt>
                 <dd className="min-w-0 break-all font-mono">{card.eip712.spender}</dd>
               </dl>

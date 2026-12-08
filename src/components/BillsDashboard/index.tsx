@@ -41,6 +41,9 @@ export function BillsDashboard({ address }: { address: string | null }) {
   const [bills, setBills] = useState<BillRow[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [handles, setHandles] = useState<Map<string, string>>(() => new Map());
+  const [inboxFilter, setInboxFilter] = useState<
+    "all" | "action" | "claimable" | "settled"
+  >("all");
 
   useEffect(() => {
     if (!address) return;
@@ -202,9 +205,117 @@ export function BillsDashboard({ address }: { address: string | null }) {
     );
   }
 
+  const claimableCount = bills.filter(
+    (b) => groupOf(b.status) === "claimable",
+  ).length;
+  const actionCount = bills.filter((b) => {
+    const g = groupOf(b.status);
+    return g === "active" || g === "pending" || g === "claimable";
+  }).length;
+  const settledCount = bills.filter(
+    (b) => groupOf(b.status) === "settled",
+  ).length;
+
+  const visibleGroups = GROUPS.filter((g) => {
+    if (inboxFilter === "all") return true;
+    if (inboxFilter === "action") {
+      return g.key === "active" || g.key === "pending" || g.key === "claimable";
+    }
+    return g.key === inboxFilter;
+  });
+  const anyVisibleRows = visibleGroups.some((g) =>
+    bills.some((b) => groupOf(b.status) === g.key),
+  );
+
+  const actionCueFor = (
+    groupKey: string,
+    statusText: string,
+    hasPositiveChainAmt: boolean,
+  ): string => {
+    if (groupKey === "claimable") return "Tap to claim payout →";
+    if (groupKey === "pending") return "Tap to confirm or release →";
+    if (groupKey === "settled") return "View proof receipt →";
+    if (hasPositiveChainAmt || statusText === "Funded") {
+      return "Funded · tap for next step →";
+    }
+    return "Tap to fund share →";
+  };
+
   return (
     <div className="flex flex-col gap-5" data-testid="bills-groups">
       <StatChips bills={bills} />
+      <div
+        data-testid="bills-filter-bar"
+        className="flex flex-wrap items-center gap-2"
+        role="toolbar"
+        aria-label="Filter bills"
+      >
+        <button
+          type="button"
+          data-tap-tight
+          data-testid="bills-filter-all"
+          aria-pressed={inboxFilter === "all"}
+          onClick={() => setInboxFilter("all")}
+          className={`min-h-[36px] rounded-full border px-3 py-1 text-label font-semibold ${
+            inboxFilter === "all"
+              ? "border-sky-500 bg-sky-500/15 text-sky-300"
+              : "border-line bg-surface text-slate-400"
+          }`}
+        >
+          {`All (${bills.length})`}
+        </button>
+        <button
+          type="button"
+          data-tap-tight
+          data-testid="bills-filter-action"
+          aria-pressed={inboxFilter === "action"}
+          onClick={() => setInboxFilter("action")}
+          className={`min-h-[36px] rounded-full border px-3 py-1 text-label font-semibold ${
+            inboxFilter === "action"
+              ? "border-sky-500 bg-sky-500/15 text-sky-300"
+              : "border-line bg-surface text-slate-400"
+          }`}
+        >
+          {`Needs action (${actionCount})`}
+        </button>
+        {claimableCount > 0 && (
+          <button
+            type="button"
+            data-tap-tight
+            data-testid="bills-filter-claimable"
+            aria-pressed={inboxFilter === "claimable"}
+            onClick={() => setInboxFilter("claimable")}
+            className={`min-h-[36px] rounded-full border px-3 py-1 text-label font-semibold ${
+              inboxFilter === "claimable"
+                ? "border-emerald-500 bg-emerald-500/15 text-emerald-300"
+                : "border-line bg-surface text-slate-400"
+            }`}
+          >
+            {`Ready to claim (${claimableCount})`}
+          </button>
+        )}
+        <button
+          type="button"
+          data-tap-tight
+          data-testid="bills-filter-settled"
+          aria-pressed={inboxFilter === "settled"}
+          onClick={() => setInboxFilter("settled")}
+          className={`min-h-[36px] rounded-full border px-3 py-1 text-label font-semibold ${
+            inboxFilter === "settled"
+              ? "border-emerald-500 bg-emerald-500/15 text-emerald-300"
+              : "border-line bg-surface text-slate-400"
+          }`}
+        >
+          {`Completed (${settledCount})`}
+        </button>
+        <Link
+          href="/create"
+          data-testid="bills-new-split-cta"
+          className="ml-auto inline-flex min-h-[36px] items-center rounded-full border border-rose-500/40 bg-rose-500/15 px-3 py-1 text-label font-semibold text-rose-300"
+        >
+          + New Split
+        </Link>
+      </div>
       {contactProfiles.length > 0 && (
         <div data-testid="bills-contact-quickbar" className="flex flex-col gap-2">
           <h2 className="text-label font-bold uppercase tracking-wider text-slate-500">
@@ -247,7 +358,25 @@ export function BillsDashboard({ address }: { address: string | null }) {
           Showing last known state — live trail unreachable.
         </p>
       )}
-      {GROUPS.map((g) => {
+      {!anyVisibleRows && (
+        <div
+          data-testid="bills-filter-empty"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-surface p-4"
+        >
+          <span className="text-label text-slate-400">
+            Nothing in this view right now.
+          </span>
+          <button
+            type="button"
+            data-tap-tight
+            onClick={() => setInboxFilter("all")}
+            className="min-h-[36px] rounded-full border border-sky-500/40 bg-sky-500/10 px-3 text-label font-semibold text-sky-300"
+          >
+            Show all bills
+          </button>
+        </div>
+      )}
+      {visibleGroups.map((g) => {
         const rows = bills.filter((b) => groupOf(b.status) === g.key);
         if (!rows.length) return null;
         return (
@@ -285,6 +414,7 @@ export function BillsDashboard({ address }: { address: string | null }) {
                     : b.amount_units
                       ? `${fixedAmount(b.amount_units, billDecimals(b), 2, "0.00")} ${billTokenLabel(b)}`
                       : null;
+                const rowCue = actionCueFor(g.key, statusText, hasPositiveChainAmt);
                 return (
                   <a
                     key={b.bill_id ?? i}
@@ -311,16 +441,19 @@ export function BillsDashboard({ address }: { address: string | null }) {
                         {moneyDisplay}
                       </p>
                     )}
-                    {(b.bill_id || savedCtx?.note) && (
-                      <div className="mt-1 flex flex-wrap items-center gap-2 text-micro text-slate-500">
+                    <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-micro text-slate-500">
+                      <span className="flex min-w-0 flex-wrap items-center gap-2">
                         {b.bill_id && (
                           <span className="font-mono">{`Bill ${short(b.bill_id)}`}</span>
                         )}
                         {savedCtx?.note && (
                           <span className="truncate">{`· ${savedCtx.note}`}</span>
                         )}
-                      </div>
-                    )}
+                      </span>
+                      <span className="shrink-0 font-semibold text-sky-400">
+                        {rowCue}
+                      </span>
+                    </div>
                   </a>
                 );
               })}
