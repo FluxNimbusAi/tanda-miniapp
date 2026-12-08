@@ -14,6 +14,8 @@
   "endpoints": {
     "standing_api": "https://app.tandabill.world/api/hbs-standing",
     "live_status": "https://app.tandabill.world/api/live-status",
+    "cyoa_quest": "https://app.tandabill.world/try?invited=1",
+    "ce_kaizen_feedback": "https://app.tandabill.world/api/ce-kaizen",
     "create_split": "https://app.tandabill.world/create",
     "mcp_streamable_http": "https://fluxnimbusai.com/mcp",
     "openapi": "https://fluxnimbusai.com/openapi.json",

@@ -126,7 +126,7 @@ function classifyBill(
       badge: "Expired $0.00 Draft · Zero Funds At Risk",
       cta: "View Draft →",
       description:
-        "72h window closed with 0.00 USDC escrowed. Zero wallet action needed from you — Swarm keepers close the router record cleanly on #345.",
+        "72h window closed with 0.00 USDC escrowed. Zero wallet action needed from you — Swarm keepers close expired router records cleanly in the background.",
       href: `/bills/${cand.address}`,
       tone: "slate",
     };
@@ -186,16 +186,20 @@ export function StewardshipCloseoutCard({
     return null;
   }
 
+  const hasFundedAction =
+    items !== null && items.some((i) => i.kind === "execute" || i.kind === "rescue");
+
   return (
     <details
-      open
+      key={hasFundedAction ? "open" : "quiet"}
+      open={hasFundedAction}
       data-testid="stewardship-closeout-card"
       className="rounded-2xl border border-card-edge bg-surface p-4 text-foreground"
     >
       <summary className="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 text-xs font-bold uppercase tracking-wider text-sky-400">
-        <span>Community Stewardship · Chain-480 Closeouts</span>
+        <span>Community Stewardship · Chain-480</span>
         <span className="rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
-          Spring-4 · $0.00 Fee
+          {hasFundedAction ? "Action Ready · $0.00 Fee" : "All Funded Escrows Clear ✓"}
         </span>
       </summary>
       <p className="mt-2 text-xs leading-relaxed text-slate-400">

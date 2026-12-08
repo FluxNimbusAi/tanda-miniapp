@@ -20,4 +20,5 @@
 - Streamable HTTP MCP Server: `https://fluxnimbusai.com/mcp`
 - OpenAPI Schema: `https://fluxnimbusai.com/openapi.json`
 - Interactive Trust Bureau: `https://fluxnimbusai.com/tandabill/trust/`
+- Interactive CYOA Quest Walkthrough (Humans, BiStanders & Bots): `https://app.tandabill.world/try?invited=1`
 - Create Escrow Split: `https://app.tandabill.world/create`

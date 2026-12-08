@@ -515,6 +515,7 @@ export function HbsTrustCard({
               <button
                 type="submit"
                 data-testid="hbs-lookup-submit"
+                data-btn-tone="sky"
                 disabled={lookingUp && !!activeLookup}
                 className="min-h-[44px] shrink-0 rounded-full border border-[#1E6FD9]/60 bg-[#1E6FD9]/20 px-4 text-xs font-semibold text-sky-200 transition-colors hover:bg-[#1E6FD9]/30 disabled:opacity-60"
               >
