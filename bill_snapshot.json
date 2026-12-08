@@ -1,5 +1,5 @@
 {
- "as_of_block": 38690910,
+ "as_of_block": 38700137,
  "bills": [
   {
    "bill_address": "0x409553ad09660a2b500be7bef563158e0d714f7f",
@@ -20,7 +20,7 @@
    "seat_count": 2,
    "settled_at": null,
    "settlement_id": null,
-   "status": "open",
+   "status": "refunded",
    "token": "0x79a02482a880bce3f13e09da970dc34db4cd24d1",
    "tx_hash": "0xbbc092a9bf378f2ce5dd622be76516332ad2741c6171e3a37de75d098c15f4cc",
    "user_op_hash": null
@@ -66,9 +66,9 @@
     }
    ],
    "seat_count": 2,
-   "settled_at": null,
-   "settlement_id": null,
-   "status": "open",
+   "settled_at": "2026-12-08T12:43:25Z",
+   "settlement_id": 0,
+   "status": "executed",
    "token": "0x79a02482a880bce3f13e09da970dc34db4cd24d1",
    "tx_hash": "0x821e2ebf5124b3c689359463fe1f44ce72c9e1593b041aa9ca088ffcd06c730f",
    "user_op_hash": null
@@ -164,7 +164,7 @@
    "seat_count": 2,
    "settled_at": null,
    "settlement_id": null,
-   "status": "open",
+   "status": "refunded",
    "token": "0x79a02482a880bce3f13e09da970dc34db4cd24d1",
    "tx_hash": "0x1656932a520dff7697d6e75ea4809299e5c8c2263a198260f82f797f36ff6ecf",
    "user_op_hash": null
@@ -194,9 +194,9 @@
    "user_op_hash": null
   }
  ],
- "census_note": "walker: window 38678601-38690910, new_clones=0, bills=8",
+ "census_note": "walker: window 38690911-38700137, new_clones=0, bills=8",
  "chain_id": 480,
- "generated_at": "2026-12-08T08:11:11Z",
+ "generated_at": "2026-12-08T13:19:24Z",
  "schema": "tanda-bill-snapshot/v1",
  "seat_grants": [
   {
@@ -356,6 +356,21 @@
    "settlement_id": 0,
    "total_amount": 500000,
    "tx_hash": "0x614bab7e966061056b2f985753558a86f3a7ebc5a2655200fd51ea00406454f8",
+   "user_op_hash": null
+  },
+  {
+   "bill_id": "0x5e041ca9da3eda63ef65b68aec037e0eaee7a07f",
+   "block": 38699083,
+   "claimed_amount": null,
+   "claimed_count": null,
+   "confirmed_at": null,
+   "fully_confirmed_at": null,
+   "initiated_block": null,
+   "refunded": false,
+   "settled_at": "2026-12-08T12:43:25Z",
+   "settlement_id": 0,
+   "total_amount": 200000,
+   "tx_hash": "0x47a4bd617172d5dceaf1074948790e2e063972a26d685f3686022f02b2d6730b",
    "user_op_hash": null
   }
  ],
