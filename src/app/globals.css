@@ -448,3 +448,15 @@ button[data-btn-tone="emerald"]:not(:disabled) {
 button[data-btn-tone="emerald"]:hover:not(:disabled) {
   background-color: var(--color-emerald-500);
 }
+button[data-tap-tight] {
+  padding-inline: 0.75rem;
+  background-color: rgba(86, 204, 242, 0.12);
+  border: 1px solid rgba(86, 204, 242, 0.42);
+  color: var(--color-sky-500);
+}
+button[data-tap-tight][aria-pressed="true"] {
+  background-color: rgba(86, 204, 242, 0.24);
+  border-color: var(--color-sky-500);
+  color: var(--foreground);
+  box-shadow: 0 0 0 1px rgba(86, 204, 242, 0.28);
+}

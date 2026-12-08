@@ -16,7 +16,7 @@
 //  - errors narrate via txErrorNarrator, raw stage strings pass through.
 // Every leg targets the SINGLE allowlisted factory (clones are never called
 // directly — World App fixed-address allowlist law).
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CHAIN } from "@/config/chainProfile";
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
@@ -37,6 +37,7 @@ import { StaleBanner } from '@/components/StaleBanner';
 import { holdCountdown, formatHoldClock } from '@/lib/plane';
 
 import { InvitePanel } from '@/components/InvitePanel';
+import { parseInviteParams } from '@/lib/inviteLink';
 import { fireHaptic } from '@/lib/haptics';
 
 import { SEAT_JOIN_ACTION } from '@/lib/seatJoin';
@@ -58,6 +59,16 @@ import { deriveWitnessCard } from '@/lib/guardianCard';
 import { GuardianVisionCard } from '@/components/GuardianVision';
 import { PingUnfundedSeat } from '@/components/BillScreen/PingUnfunded';
 import { qrSvg } from '@/lib/qrSvg';
+import { lookupUsernamesForWallets } from '@/lib/worldUsernames';
+import {
+  buildSmartFundSuggestions,
+  deriveContactProfiles,
+  isValidDraftDecimal,
+  normalizeDisplayDecimal,
+  readBillContext,
+  readLocalContacts,
+  type BillContextEntry,
+} from '@/lib/billContextMemory';
 
 type Status = {
   state?: string;
@@ -220,6 +231,25 @@ export function BillScreen({ billId }: { billId: string }) {
   const [txState, setTxState] = useState<string | null>(null);
   const [expenseAmt, setExpenseAmt] = useState('');
   const [fundAmt, setFundAmt] = useState('');
+  const userEditedExpense = useRef(false);
+  const userEditedFund = useRef(false);
+  const [urlContext, setUrlContext] = useState<{ amount: string | null; who: string | null }>({
+    amount: null,
+    who: null,
+  });
+  const [savedCtx, setSavedCtx] = useState<BillContextEntry | null>(null);
+  const [seatHandles, setSeatHandles] = useState<Map<string, string>>(() => new Map());
+  const [historyBills, setHistoryBills] = useState<
+    Array<{
+      bill_id?: string;
+      status?: string;
+      amount_units?: string | number | null;
+      counterparty?: string;
+      counterparty_name?: string;
+      token?: string | null;
+      decimals?: number | null;
+    }>
+  >([]);
   const [intent, setIntent] = useState<{ spec: ActionSpec; ops: WriteOp[]; amount?: string } | null>(null);
   // PHASE 1C: 1s ticker powering the MAX_HOLD expiry and safety window countdowns.
   const [holdNow, setHoldNow] = useState(0);
@@ -231,6 +261,22 @@ export function BillScreen({ billId }: { billId: string }) {
   const router = useRouter();
   const session = useSession();
   const myWallet = (session.data?.user as { walletAddress?: string } | undefined)?.walletAddress;
+
+  useEffect(() => {
+    setSavedCtx(readBillContext(billId));
+    if (typeof window === 'undefined') return;
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      const parsed = parseInviteParams({
+        amount: sp.get('amount') ?? undefined,
+        who: sp.get('who') ?? undefined,
+        redirect: sp.get('redirect') ?? undefined,
+      });
+      setUrlContext({ amount: parsed.amount, who: parsed.who });
+    } catch {
+      /* ignore malformed search */
+    }
+  }, [billId]);
   // W3-T9: only an EXPLICIT unauthenticated session locks money buttons —
   // loading/unknown stays optimistic (same law as `available`: unknown = enabled).
   const signedOut = session.status === 'unauthenticated' && !myWallet;
@@ -506,6 +552,165 @@ export function BillScreen({ billId }: { billId: string }) {
     !degraded &&
     (!!status.executable || (hold?.kind === 'open' && !STAGES[2].done && hasEscrowedFunds));
 
+  const rosterWalletsKey = [
+    ...(status?.seat_wallets ?? []),
+    ...(status?.bill_owner ? [status.bill_owner] : []),
+    ...(myWallet ? [myWallet] : []),
+  ]
+    .filter((w) => isAddress(w))
+    .map((w) => w.toLowerCase())
+    .filter((w, i, arr) => arr.indexOf(w) === i)
+    .sort()
+    .join(',');
+
+  useEffect(() => {
+    if (!rosterWalletsKey) return;
+    const addrs = rosterWalletsKey
+      .split(',')
+      .filter((w): w is Address => isAddress(w));
+    if (addrs.length === 0) return;
+    let cancelled = false;
+    lookupUsernamesForWallets(addrs)
+      .then((byWallet) => {
+        if (cancelled) return;
+        setSeatHandles(
+          new Map([...byWallet].map(([w, rec]) => [w.toLowerCase(), rec.username])),
+        );
+      })
+      .catch(() => {
+        /* fail-soft: short addresses stay rendered */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [rosterWalletsKey]);
+
+  const historyLookupAddr = useMemo(() => {
+    const candidate = myWallet || status?.bill_owner || '';
+    return isAddress(candidate) ? candidate.toLowerCase() : '';
+  }, [myWallet, status?.bill_owner]);
+
+  useEffect(() => {
+    if (
+      !status ||
+      dead ||
+      degraded ||
+      closed ||
+      hasEscrowedFunds ||
+      expiredUnfundedDraft ||
+      !isAddress(historyLookupAddr) ||
+      typeof fetch !== 'function'
+    ) {
+      return;
+    }
+    let cancelled = false;
+    fetch(`/api/bills-for?address=${encodeURIComponent(historyLookupAddr)}&live=1`, {
+      cache: 'no-store',
+    })
+      .then((r) => (r && r.ok ? r.json() : null))
+      .then((d) => {
+        if (!cancelled && Array.isArray(d?.bills)) {
+          setHistoryBills(d.bills);
+        }
+      })
+      .catch(() => {
+        /* fail-soft: history suggestions remain optional */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    status,
+    dead,
+    degraded,
+    closed,
+    hasEscrowedFunds,
+    expiredUnfundedDraft,
+    historyLookupAddr,
+  ]);
+
+  const urlAmount = urlContext.amount;
+  const urlWho = urlContext.who;
+  const rawPlanned = urlAmount ?? savedCtx?.plannedAmount ?? null;
+  const plannedAmount =
+    rawPlanned && isValidDraftDecimal(rawPlanned, sym === 'WLD' ? 'WLD' : 'USDC')
+      ? normalizeDisplayDecimal(rawPlanned)
+      : null;
+  const showPlannedDraft =
+    Boolean(plannedAmount) &&
+    !hasEscrowedFunds &&
+    !closed &&
+    !expiredUnfundedDraft &&
+    !degraded;
+
+  const myHandle = myWallet
+    ? seatHandles.get(myWallet.toLowerCase()) ??
+      savedCtx?.handles?.[myWallet.toLowerCase()]
+    : undefined;
+  const ownerHandle = status?.bill_owner
+    ? seatHandles.get(status.bill_owner.toLowerCase()) ??
+      savedCtx?.handles?.[status.bill_owner.toLowerCase()] ??
+      urlWho ??
+      undefined
+    : urlWho ?? undefined;
+
+  const viewerRefLower = (myWallet || status?.bill_owner || '').toLowerCase() || null;
+  const peerSeatSet = new Set(
+    (status?.seat_wallets ?? [])
+      .filter((w) => isAddress(w))
+      .map((w) => w.toLowerCase())
+      .filter((w) => !viewerRefLower || w !== viewerRefLower),
+  );
+  if (
+    status?.bill_owner &&
+    isAddress(status.bill_owner) &&
+    (!viewerRefLower || status.bill_owner.toLowerCase() !== viewerRefLower)
+  ) {
+    peerSeatSet.add(status.bill_owner.toLowerCase());
+  }
+  const contactProfile =
+    deriveContactProfiles({
+      bills: historyBills.filter(
+        (b) => b.bill_id?.toLowerCase() !== billId.toLowerCase(),
+      ),
+      localContacts: readLocalContacts(myWallet ?? status?.bill_owner ?? null),
+      handles: seatHandles,
+      excludeWallet: myWallet ?? status?.bill_owner ?? null,
+    }).find((cp) => peerSeatSet.has(cp.address.toLowerCase())) ?? null;
+
+  const totalExp = Number(status?.total_expenses_units ?? 0);
+  const seatCnt = Number(status?.active_seats ?? status?.seat_wallets?.length ?? 0);
+  const fundSuggestions = buildSmartFundSuggestions({
+    dec,
+    sym,
+    seatCount: seatCnt,
+    onChainExpenseUnits: totalExp,
+    urlAmount,
+    savedCtx,
+    contactProfile,
+  });
+
+  useEffect(() => {
+    if (userEditedFund.current) return;
+    if (fundAmt !== '') return;
+    if (!status || dead || degraded || closed) return;
+    if (fundSuggestions.autoFillAmount) {
+      setFundAmt(fundSuggestions.autoFillAmount);
+    }
+  }, [fundAmt, fundSuggestions.autoFillAmount, status, dead, degraded, closed]);
+
+  useEffect(() => {
+    if (userEditedExpense.current) return;
+    if (expenseAmt !== '') return;
+    if (!status || dead || degraded || closed) return;
+    if (au > 0) {
+      const matched = fixedAmount(status.amount_units, dec, 2, '');
+      if (matched && Number(matched) > 0) {
+        setExpenseAmt(matched);
+      }
+    }
+  }, [expenseAmt, au, status, dec, dead, degraded, closed]);
+
   return (
     <div className="flex flex-col gap-4" data-testid="bill-screen">
       <section className="rounded-2xl border border-neutral-800 bg-neutral-900 p-4" data-testid="bill-header">
@@ -544,6 +749,18 @@ export function BillScreen({ billId }: { billId: string }) {
                   : status.refunded
                     ? "Returned in full via 72h self-rescue"
                     : `0.00 ${sym} escrowed`}
+          </p>
+        )}
+        {showPlannedDraft && plannedAmount && (
+          <p
+            data-testid="bill-planned-badge"
+            className="mt-1 inline-flex flex-wrap items-center gap-1.5 rounded-full border border-sky-500/40 bg-sky-500/10 px-2.5 py-0.5 text-[0.7rem] font-semibold text-sky-200 tabular-nums"
+          >
+            <span>{`Planned split: ${plannedAmount} ${sym}`}</span>
+            {savedCtx?.note && <span className="text-sky-300/90">{`· ${savedCtx.note}`}</span>}
+            {!savedCtx?.note && urlWho && (
+              <span className="text-sky-300/90">{`· from @${urlWho}`}</span>
+            )}
           </p>
         )}
         <p data-testid="bill-source-badge" className="mt-2 inline-flex items-center gap-1 rounded-full border border-neutral-700 bg-neutral-950 px-2.5 py-1 text-[0.65rem] text-neutral-400">
@@ -597,7 +814,9 @@ export function BillScreen({ billId }: { billId: string }) {
             <p role="status" className="text-xs font-semibold text-amber-200 tabular-nums">
               {hold.kind === 'countdown'
                 ? !hasEscrowedFunds
-                  ? `Unfunded $0.00 draft (zero funds locked). Draft expires in ${formatHoldClock(hold.remainingSec)} if nobody funds.`
+                  ? plannedAmount
+                    ? `Awaiting ${plannedAmount} ${sym} deposit (0.00 locked so far). Draft expires in ${formatHoldClock(hold.remainingSec)} if nobody funds.`
+                    : `Unfunded $0.00 draft (zero funds locked). Draft expires in ${formatHoldClock(hold.remainingSec)} if nobody funds.`
                   : `Refund door opens in ${formatHoldClock(hold.remainingSec)}. Until then, cancel-early returns the escrow in full.`
                 : "Refund door is open. The escrow is refundable now."}
             </p>
@@ -637,9 +856,25 @@ export function BillScreen({ billId }: { billId: string }) {
               $0.00 fee · 0 bps · {status.refunded ? 'Returned via refundExpired()' : 'Settles via claimSettlement()'}
             </span>
           </div>
+          {myWallet && (
+            <p data-testid="bill-viewer-role" className="text-[0.7rem] text-slate-400">
+              Signed in as{' '}
+              <span className="font-semibold text-neutral-200">
+                {myHandle
+                  ? `@${myHandle.replace(/^@+/, '')}`
+                  : `${myWallet.slice(0, 6)}…${myWallet.slice(-4)}`}
+              </span>
+              {viewerSeatIdx >= 0
+                ? ` · You are Seat ${viewerSeatIdx + 1} of ${status.seat_wallets.length}`
+                : viewerIsOwner
+                  ? ' · Bill creator'
+                  : ' · Viewing receipt'}
+            </p>
+          )}
           <ul className="flex flex-col gap-1.5">
             {status.seat_wallets.map((w, idx) => {
               const lower = w.toLowerCase();
+              const seatHandle = seatHandles.get(lower) ?? savedCtx?.handles?.[lower];
               const isYou = !!myWallet && lower === myWallet.toLowerCase();
               const isCreator = !!status.bill_owner && lower === status.bill_owner.toLowerCase();
               const hasFundedList = Array.isArray(status.funded_wallets) && status.funded_wallets.length > 0;
@@ -678,6 +913,11 @@ export function BillScreen({ billId }: { billId: string }) {
                   className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-neutral-800 bg-neutral-950/60 px-3 py-2 text-xs"
                 >
                   <div className="flex items-center gap-2 min-w-0">
+                    {seatHandle && (
+                      <span className="truncate font-semibold text-sky-200">
+                        @{seatHandle.replace(/^@+/, '')}
+                      </span>
+                    )}
                     <span className="font-mono text-neutral-200">{w.slice(0, 6)}…{w.slice(-4)}</span>
                     {isCreator && <span className="text-[0.65rem] text-neutral-400">· Creator</span>}
                     {isYou && (
@@ -725,18 +965,123 @@ export function BillScreen({ billId }: { billId: string }) {
         </section>
       )}
 
-      <SettlementTimeline bill={billId} />
-
-      {/* M6-QR-AND-1TAP-SHARE (t_b6e1d2f4): the /bills/<id> receipt owns the
-          canonical link + client QR + G7 share lane. No invite token is
-          plumbed client-side — issuance/revocation is server-side law
-          (lib/shareCanonical), so the param stays omitted until handed one.
-          P2A-DEVICE-1: hidden once the bill is settled or expired. */}
-      {!dead && isAddress(billId) && !inviteSuppressed && (
-        <InvitePanel
-          bill={getAddress(billId)}
-          usdc={au > 0 || su > 0 ? fixedAmount(au > 0 ? au : su, dec, 6, undefined) : undefined}
-        />
+      {primary && (
+        <section className="flex flex-col gap-2" data-testid="bill-next-action" aria-label="Next action">
+        {[primary].map((a) => {
+          // #247 DEFECT-1: a closed receipt blocks every write, whatever the
+          // per-action availability says.
+          const locked = signedOut && !!a.money;
+          const escrowedText =
+            a.amountField === 'expense' && Number(status?.amount_units ?? 0) > 0
+              ? fixedAmount(status?.amount_units, dec, 2, undefined)
+              : undefined;
+          const activeInput =
+            a.amountField === 'expense'
+              ? expenseAmt.trim()
+              : a.amountField === 'fund'
+                ? fundAmt.trim()
+                : '';
+          return (
+            <div key={a.id} className="flex flex-col gap-2 rounded-2xl border border-neutral-800 bg-neutral-900 p-4">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-sm font-medium text-neutral-100">{a.label}</span>
+                <button
+                  type="button"
+                  data-testid={`action-${a.id}`}
+                  data-cta={locked || degraded ? undefined : true}
+                  disabled={pending !== null || intent !== null || locked || degraded}
+                  onClick={() => click(a)}
+                  className={`rounded-xl px-4 py-2 text-xs font-bold disabled:opacity-40 ${
+                    locked ? "bg-neutral-800 text-neutral-500" : "bg-rose-500 hover:bg-rose-600 text-[#0a0b10]"
+                  }`}
+                >
+                  {locked
+                    ? a.signLabel
+                    : pending === a.id
+                      ? "Confirming…"
+                      : a.amountField && activeInput && Number(activeInput) > 0
+                        ? `Sign ${activeInput} ${sym}`
+                        : "Sign"}
+                </button>
+              </div>
+              {/* ONE helper line per control (§5): the locked sentence replaces
+                  the hint, it never stacks under it. */}
+              <p className="text-xs text-neutral-500">
+                {locked
+                  ? "Nothing was sent, nothing can be charged. Sign in inside World App to begin."
+                  : a.hint}
+              </p>
+              {a.amountField === 'fund' && fundSuggestions.chips.length > 0 && (
+                <div className="flex flex-wrap gap-1.5" data-testid="fund-quick-presets">
+                  {fundSuggestions.chips.map((chip) => (
+                    <button
+                      key={chip.amount}
+                      type="button"
+                      data-tap-tight
+                      aria-pressed={fundAmt === chip.amount}
+                      onClick={() => {
+                        userEditedFund.current = true;
+                        setFundAmt(chip.amount);
+                      }}
+                      className="min-h-[36px] rounded-full border border-sky-500/40 bg-sky-500/10 px-3 text-xs font-semibold text-sky-300 tabular-nums"
+                    >
+                      {chip.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {a.amountField === 'expense' && escrowedText && (
+                <div className="flex flex-wrap gap-1.5" data-testid="expense-quick-presets">
+                  {[escrowedText].map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      data-tap-tight
+                      aria-pressed={expenseAmt === preset}
+                      onClick={() => {
+                        userEditedExpense.current = true;
+                        setExpenseAmt(preset);
+                      }}
+                      className="min-h-[36px] rounded-full border border-sky-500/40 bg-sky-500/10 px-3 text-xs font-semibold text-sky-300 tabular-nums"
+                    >
+                      {`Match escrowed (${preset} ${sym})`}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {a.amountField && (
+                <input
+                  data-testid={`amount-${a.amountField}`}
+                  inputMode="decimal"
+                  placeholder={
+                    a.amountField === 'fund'
+                      ? fundSuggestions.placeholder
+                      : escrowedText
+                        ? `${escrowedText} ${sym}`
+                        : `0.02 or 5.00 ${sym}`
+                  }
+                  value={a.amountField === 'expense' ? expenseAmt : fundAmt}
+                  onChange={(e) => {
+                    if (a.amountField === 'expense') {
+                      userEditedExpense.current = true;
+                      setExpenseAmt(e.target.value);
+                    } else {
+                      userEditedFund.current = true;
+                      setFundAmt(e.target.value);
+                    }
+                  }}
+                  className="rounded-xl border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm text-neutral-100"
+                />
+              )}
+              {a.amountField === 'fund' && fundSuggestions.autoFillSource && (
+                <p data-testid="amount-prefill-source" className="text-[0.7rem] text-sky-300/90">
+                  {fundSuggestions.autoFillSource}
+                </p>
+              )}
+            </div>
+          );
+        })}
+      </section>
       )}
 
       {!closed && !dead && !degraded && !inviteSuppressed && status && !status.initiated && isAddress(billId) && (() => {
@@ -767,22 +1112,48 @@ export function BillScreen({ billId }: { billId: string }) {
             <p className="text-xs font-bold uppercase tracking-wider text-neutral-400">
               Waiting to fund
             </p>
-            {unfundedPeers.map((w) => (
-              <PingUnfundedSeat
-                key={w}
-                seatLabel={`${w.slice(0, 6)}…${w.slice(-4)}`}
-                billAddress={getAddress(billId)}
-                seatWallet={getAddress(w)}
-                state={pingState}
-                seatFunded={false}
-                isSelf={false}
-                viewerIsMember={viewerIsMember}
-                lastPingMs={null}
-              />
-            ))}
+            {unfundedPeers.map((w) => {
+              const peerHandle =
+                seatHandles.get(w.toLowerCase()) ??
+                savedCtx?.handles?.[w.toLowerCase()];
+              const seatLabel = peerHandle
+                ? `@${peerHandle.replace(/^@+/, '')}`
+                : `${w.slice(0, 6)}…${w.slice(-4)}`;
+              return (
+                <PingUnfundedSeat
+                  key={w}
+                  seatLabel={seatLabel}
+                  billAddress={getAddress(billId)}
+                  seatWallet={getAddress(w)}
+                  state={pingState}
+                  seatFunded={false}
+                  isSelf={false}
+                  viewerIsMember={viewerIsMember}
+                  lastPingMs={null}
+                />
+              );
+            })}
           </section>
         );
       })()}
+
+      {/* M6-QR-AND-1TAP-SHARE (t_b6e1d2f4): the /bills/<id> receipt owns the
+          canonical link + client QR + G7 share lane. Issuance/revocation is
+          server-side law (lib/shareCanonical).
+          P2A-DEVICE-1: hidden once the bill is settled or expired. */}
+      {!dead && isAddress(billId) && !inviteSuppressed && (
+        <InvitePanel
+          bill={getAddress(billId)}
+          ownerUsername={ownerHandle ? ownerHandle.replace(/^@+/, '') : undefined}
+          usdc={
+            au > 0 || su > 0
+              ? fixedAmount(au > 0 ? au : su, dec, 6, undefined)
+              : plannedAmount ?? undefined
+          }
+        />
+      )}
+
+      <SettlementTimeline bill={billId} />
 
       {/* M6-REPEAT-GROUP-SPLIT-AGAIN (t_d803f4b6) G4/G8: settled receipts offer
           a DRAFT-ONLY restart. This click touches no signer, no TxLane import,
@@ -930,101 +1301,22 @@ export function BillScreen({ billId }: { billId: string }) {
       </section>
       )}
 
-      {primary && (
-        <section className="flex flex-col gap-2" data-testid="bill-next-action" aria-label="Next action">
-        {[primary].map((a) => {
-          // #247 DEFECT-1: a closed receipt blocks every write, whatever the
-          // per-action availability says.
-          const locked = signedOut && !!a.money;
-          const totalExp = Number(status?.total_expenses_units ?? 0);
-          const seatCnt = Number(status?.active_seats ?? status?.seat_wallets?.length ?? 0);
-          const suggestedShareText =
-            a.amountField === 'fund' && totalExp > 0 && seatCnt > 0
-              ? fixedAmount(Math.ceil(totalExp / seatCnt), dec, 2, undefined)
-              : undefined;
-          const escrowedText =
-            a.amountField === 'expense' && Number(status?.amount_units ?? 0) > 0
-              ? fixedAmount(status?.amount_units, dec, 2, undefined)
-              : undefined;
-          const quickPresets =
-            a.amountField === 'fund'
-              ? Array.from(
-                  new Set([
-                    ...(suggestedShareText ? [suggestedShareText] : []),
-                    '5',
-                    '10',
-                    '25',
-                  ]),
-                )
-              : a.amountField === 'expense' && escrowedText
-                ? [escrowedText]
-                : [];
-          return (
-            <div key={a.id} className="flex flex-col gap-2 rounded-2xl border border-neutral-800 bg-neutral-900 p-4">
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-sm font-medium text-neutral-100">{a.label}</span>
-                <button
-                  type="button"
-                  data-testid={`action-${a.id}`}
-                  data-cta={locked || degraded ? undefined : true}
-                  disabled={pending !== null || intent !== null || locked || degraded}
-                  onClick={() => click(a)}
-                  className={`rounded-xl px-4 py-2 text-xs font-bold disabled:opacity-40 ${
-                    locked ? "bg-neutral-800 text-neutral-500" : "bg-rose-500 hover:bg-rose-600 text-[#0a0b10]"
-                  }`}
-                >
-                  {locked ? a.signLabel : pending === a.id ? "Confirming…" : "Sign"}
-                </button>
-              </div>
-              {/* ONE helper line per control (§5): the locked sentence replaces
-                  the hint, it never stacks under it. */}
-              <p className="text-xs text-neutral-500">
-                {locked
-                  ? "Nothing was sent, nothing can be charged. Sign in inside World App to begin."
-                  : a.hint}
-              </p>
-              {quickPresets.length > 0 && (
-                <div className="flex flex-wrap gap-1.5" data-testid={a.amountField === 'expense' ? "expense-quick-presets" : "fund-quick-presets"}>
-                  {quickPresets.map((preset) => (
-                    <button
-                      key={preset}
-                      type="button"
-                      data-tap-tight
-                      onClick={() => (a.amountField === 'expense' ? setExpenseAmt(preset) : setFundAmt(preset))}
-                      className="min-h-[36px] rounded-full border border-sky-500/40 bg-sky-500/10 px-3 text-xs font-semibold text-sky-300 tabular-nums"
-                    >
-                      {preset === escrowedText
-                        ? `Match escrowed (${preset} ${sym})`
-                        : preset === suggestedShareText
-                          ? `My share (${preset} ${sym})`
-                          : `${preset} ${sym}`}
-                    </button>
-                  ))}
-                </div>
-              )}
-              {a.amountField && (
-                <input
-                  data-testid={`amount-${a.amountField}`}
-                  inputMode="decimal"
-                  placeholder={`25.00 ${sym}`}
-                  value={a.amountField === 'expense' ? expenseAmt : fundAmt}
-                  onChange={(e) =>
-                    a.amountField === 'expense' ? setExpenseAmt(e.target.value) : setFundAmt(e.target.value)
-                  }
-                  className="rounded-xl border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm text-neutral-100"
-                />
-              )}
-            </div>
-          );
-        })}
-      </section>
-        )}
 {!closed && (
       <details className="rounded-2xl border border-neutral-800 bg-neutral-900/60 p-4" data-testid="bill-advanced-drawer"><summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide text-neutral-400">Details & advanced actions</summary><section className="mt-3 flex flex-col gap-2" data-testid="bill-actions" aria-label="Advanced settlement actions" data-closed="no">
         {advanced.map((a) => {
           // #247 DEFECT-1: a closed receipt blocks every write, whatever the
           // per-action availability says.
           const locked = signedOut && !!a.money;
+          const escrowedTextAdv =
+            a.amountField === 'expense' && Number(status?.amount_units ?? 0) > 0
+              ? fixedAmount(status?.amount_units, dec, 2, undefined)
+              : undefined;
+          const activeInputAdv =
+            a.amountField === 'expense'
+              ? expenseAmt.trim()
+              : a.amountField === 'fund'
+                ? fundAmt.trim()
+                : '';
           return (
             <div key={a.id} className="flex flex-col gap-2 rounded-2xl border border-neutral-800 bg-neutral-900 p-4">
               <div className="flex items-center justify-between gap-3">
@@ -1039,7 +1331,13 @@ export function BillScreen({ billId }: { billId: string }) {
                     locked ? "bg-neutral-800 text-neutral-500" : "bg-rose-500 hover:bg-rose-600 text-[#0a0b10]"
                   }`}
                 >
-                  {locked ? a.signLabel : pending === a.id ? "Confirming…" : "Sign"}
+                  {locked
+                    ? a.signLabel
+                    : pending === a.id
+                      ? "Confirming…"
+                      : a.amountField && activeInputAdv && Number(activeInputAdv) > 0
+                        ? `Sign ${activeInputAdv} ${sym}`
+                        : "Sign"}
                 </button>
               </div>
               {/* ONE helper line per control (§5): the locked sentence replaces
@@ -1053,11 +1351,23 @@ export function BillScreen({ billId }: { billId: string }) {
                 <input
                   data-testid={`amount-${a.amountField}`}
                   inputMode="decimal"
-                  placeholder={`25.00 ${sym}`}
-                  value={a.amountField === 'expense' ? expenseAmt : fundAmt}
-                  onChange={(e) =>
-                    a.amountField === 'expense' ? setExpenseAmt(e.target.value) : setFundAmt(e.target.value)
+                  placeholder={
+                    a.amountField === 'fund'
+                      ? fundSuggestions.placeholder
+                      : escrowedTextAdv
+                        ? `${escrowedTextAdv} ${sym}`
+                        : `0.02 or 5.00 ${sym}`
                   }
+                  value={a.amountField === 'expense' ? expenseAmt : fundAmt}
+                  onChange={(e) => {
+                    if (a.amountField === 'expense') {
+                      userEditedExpense.current = true;
+                      setExpenseAmt(e.target.value);
+                    } else {
+                      userEditedFund.current = true;
+                      setFundAmt(e.target.value);
+                    }
+                  }}
                   className="rounded-xl border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm text-neutral-100"
                 />
               )}

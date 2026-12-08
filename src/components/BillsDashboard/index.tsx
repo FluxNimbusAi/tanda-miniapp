@@ -8,15 +8,23 @@
 // dp2 (#89): stat chips + skeleton loading + Night Ledger token law —
 // no raw-hex utilities (bg-white/text-black exiled), named type scale from
 // globals.css @theme, money figures sky-500 tabular-nums, 44px tap targets.
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AuthButton } from "@/components/AuthButton";
 import { OpenInWorldApp } from "@/components/OpenInWorldApp";
 import Link from "next/link";
+import { isAddress, type Address } from "viem";
 import { BillCardSkeleton } from "./BillCardSkeleton";
 import { StatChips } from "./StatChips";
-import { groupOf, short, type BillRow } from "./model";
+import { groupOf, humanStatusLabel, short, type BillRow } from "./model";
 // PHASE 2A §3.5: canonical formatter at bill.decimals — no /1e6 left on the lane.
 import { billDecimals, billTokenLabel, fixedAmount } from "@/lib/tokenFormat";
+import { lookupUsernamesForWallets } from "@/lib/worldUsernames";
+import {
+  deriveContactProfiles,
+  readBillContext,
+  readLocalContacts,
+  saveContactInteraction,
+} from "@/lib/billContextMemory";
 
 const GROUPS: Array<{ key: string; label: string; testid: string }> = [
   { key: "active", label: "Active", testid: "bills-group-active" },
@@ -26,16 +34,21 @@ const GROUPS: Array<{ key: string; label: string; testid: string }> = [
     testid: "bills-group-pending",
   },
   { key: "claimable", label: "Claimable", testid: "bills-group-claimable" },
+  { key: "settled", label: "Settled & closed", testid: "bills-group-settled" },
 ];
 
 export function BillsDashboard({ address }: { address: string | null }) {
   const [bills, setBills] = useState<BillRow[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const [handles, setHandles] = useState<Map<string, string>>(() => new Map());
 
   useEffect(() => {
     if (!address) return;
     let cancelled = false;
-    fetch(`/api/bills-for?address=${encodeURIComponent(address)}`)
+    setFailed(false);
+    fetch(`/api/bills-for?address=${encodeURIComponent(address)}&live=1`, {
+      cache: "no-store",
+    })
       .then((r) =>
         r.ok ? r.json() : Promise.reject(new Error(String(r.status))),
       )
@@ -52,6 +65,54 @@ export function BillsDashboard({ address }: { address: string | null }) {
       cancelled = true;
     };
   }, [address]);
+
+  const counterpartyWallets = useMemo(() => {
+    const seen = new Set<string>();
+    const out: Address[] = [];
+    for (const b of bills ?? []) {
+      if (!b.counterparty || !isAddress(b.counterparty)) continue;
+      const lower = b.counterparty.toLowerCase();
+      if (address && lower === address.toLowerCase()) continue;
+      if (seen.has(lower)) continue;
+      seen.add(lower);
+      out.push(b.counterparty as Address);
+    }
+    for (const lc of readLocalContacts(address)) {
+      if (!isAddress(lc.address)) continue;
+      const lower = lc.address.toLowerCase();
+      if (seen.has(lower)) continue;
+      seen.add(lower);
+      out.push(lc.address as Address);
+    }
+    return out;
+  }, [bills, address]);
+
+  useEffect(() => {
+    if (counterpartyWallets.length === 0) return;
+    let cancelled = false;
+    lookupUsernamesForWallets(counterpartyWallets)
+      .then((byWallet) => {
+        if (cancelled) return;
+        setHandles(
+          new Map(
+            [...byWallet].map(([w, rec]) => [w.toLowerCase(), rec.username]),
+          ),
+        );
+      })
+      .catch(() => {
+        /* fail-soft: keep short addresses if username service is unreachable */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [counterpartyWallets]);
+
+  const contactProfiles = deriveContactProfiles({
+    bills: bills ?? [],
+    localContacts: readLocalContacts(address),
+    handles,
+    excludeWallet: address,
+  });
 
   if (!address) {
     return (
@@ -144,6 +205,43 @@ export function BillsDashboard({ address }: { address: string | null }) {
   return (
     <div className="flex flex-col gap-5" data-testid="bills-groups">
       <StatChips bills={bills} />
+      {contactProfiles.length > 0 && (
+        <div data-testid="bills-contact-quickbar" className="flex flex-col gap-2">
+          <h2 className="text-label font-bold uppercase tracking-wider text-slate-500">
+            Quick split with recent contacts
+          </h2>
+          <div className="flex flex-wrap gap-2">
+            {contactProfiles.slice(0, 6).map((c) => {
+              const draftPayload = {
+                ...(c.lastAmount ? { amount: c.lastAmount } : {}),
+                ...(c.tokenSym === "WLD" ? { token: "WLD" } : {}),
+                seats: [c.address],
+              };
+              return (
+                <Link
+                  key={c.address}
+                  href={`/create?draft=${encodeURIComponent(JSON.stringify(draftPayload))}`}
+                  onClick={() =>
+                    saveContactInteraction({
+                      address: c.address,
+                      username: c.username,
+                      amount: c.lastAmount ?? undefined,
+                      tokenSym: c.tokenSym,
+                      note: c.lastNote,
+                    })
+                  }
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-sky-500/40 bg-sky-500/10 px-3 py-1.5 text-label font-semibold text-sky-300"
+                >
+                  <span>
+                    {c.displayLabel}
+                    {c.lastAmount ? ` · ${c.lastAmount} ${c.tokenSym}` : ""}
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      )}
       {failed && (
         <p data-testid="bills-stale-note" className="text-label text-amber-400">
           Showing last known state — live trail unreachable.
@@ -158,29 +256,74 @@ export function BillsDashboard({ address }: { address: string | null }) {
               {g.label}
             </h2>
             <div className="flex flex-col gap-2">
-              {rows.map((b, i) => (
-                <a
-                  key={b.bill_id ?? i}
-                  href={`/bills/${encodeURIComponent(b.bill_id ?? "")}`}
-                  data-testid={`bill-row-${b.bill_id ?? i}`}
-                  className="rounded-2xl border border-line bg-surface p-4 active:opacity-70"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-body font-semibold text-foreground">
-                      {b.counterparty_name ||
-                        (b.counterparty ? short(b.counterparty) : "Bill")}
-                    </span>
-                    <span className="rounded-full border border-line px-2 py-0.5 text-micro text-slate-400">
-                      {b.status ?? "—"}
-                    </span>
-                  </div>
-                  {b.amount_units && (
-                    <p className="mt-1 text-title font-semibold text-sky-500 tabular-nums">
-                      {`${fixedAmount(b.amount_units, billDecimals(b), 2, "0.00")} ${billTokenLabel(b)}`}
-                    </p>
-                  )}
-                </a>
-              ))}
+              {rows.map((b, i) => {
+                const savedCtx = b.bill_id ? readBillContext(b.bill_id) : null;
+                const resolvedName =
+                  b.counterparty_name ||
+                  (b.counterparty
+                    ? handles.get(b.counterparty.toLowerCase()) ??
+                      savedCtx?.handles?.[b.counterparty.toLowerCase()]
+                    : undefined);
+                const statusText = humanStatusLabel(b.status, b.amount_units);
+                const pillTone =
+                  g.key === "claimable"
+                    ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-400"
+                    : g.key === "pending"
+                      ? "border-amber-500/40 bg-amber-500/10 text-amber-400"
+                      : g.key === "settled"
+                        ? statusText === "72h self-rescue" ||
+                          statusText === "Expired draft"
+                          ? "border-line text-slate-400"
+                          : "border-emerald-500/40 bg-emerald-500/10 text-emerald-400"
+                        : "border-sky-500/30 bg-sky-500/10 text-sky-300";
+                const hasPositiveChainAmt =
+                  b.amount_units != null && Number(b.amount_units) > 0;
+                const moneyDisplay = hasPositiveChainAmt
+                  ? `${fixedAmount(b.amount_units, billDecimals(b), 2, "0.00")} ${billTokenLabel(b)}`
+                  : savedCtx?.plannedAmount
+                    ? `${savedCtx.plannedAmount} ${savedCtx.tokenSym} · planned`
+                    : b.amount_units
+                      ? `${fixedAmount(b.amount_units, billDecimals(b), 2, "0.00")} ${billTokenLabel(b)}`
+                      : null;
+                return (
+                  <a
+                    key={b.bill_id ?? i}
+                    href={`/bills/${encodeURIComponent(b.bill_id ?? "")}`}
+                    data-testid={`bill-row-${b.bill_id ?? i}`}
+                    className="rounded-2xl border border-line bg-surface p-4 active:opacity-70"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate text-body font-semibold text-foreground">
+                        {resolvedName
+                          ? `@${resolvedName.replace(/^@+/, "")}`
+                          : b.counterparty
+                            ? short(b.counterparty)
+                            : "Bill"}
+                      </span>
+                      <span
+                        className={`shrink-0 rounded-full border px-2 py-0.5 text-micro font-semibold ${pillTone}`}
+                      >
+                        {statusText}
+                      </span>
+                    </div>
+                    {moneyDisplay && (
+                      <p className="mt-1 text-title font-semibold text-sky-500 tabular-nums">
+                        {moneyDisplay}
+                      </p>
+                    )}
+                    {(b.bill_id || savedCtx?.note) && (
+                      <div className="mt-1 flex flex-wrap items-center gap-2 text-micro text-slate-500">
+                        {b.bill_id && (
+                          <span className="font-mono">{`Bill ${short(b.bill_id)}`}</span>
+                        )}
+                        {savedCtx?.note && (
+                          <span className="truncate">{`· ${savedCtx.note}`}</span>
+                        )}
+                      </div>
+                    )}
+                  </a>
+                );
+              })}
             </div>
           </section>
         );
