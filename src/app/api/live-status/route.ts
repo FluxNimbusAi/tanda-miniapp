@@ -30,15 +30,36 @@ const INDEXER = (process.env.BILL_INDEX_URL ?? 'http://127.0.0.1:8096').replace(
 // only ONE rung: the Explorer browser snapshot covers cold instances. Never a
 // standalone freshness claim — every replay is tagged + timestamped.
 let lkg: { body: Record<string, unknown>; asOf: number } | null = null;
+const CHAIN_MEMO_TTL_MS = 20_000;
+let chainMemo: { ts: number; body: Record<string, unknown> } | null = null;
 
 // AUDIENCE-1 RUNG (t_3db7e863 / card P0): indexer unreachable AND warm cache
 // cold — the state every fresh Vercel instance serves to public visitors —
 // read the chain DIRECTLY from the public chain RPC (profile-derived). The chain IS the public
 // read layer: no tunnel, no hosted index required. Only fields this lane can
 // prove honestly are filled (chain_id + bills in the queried window); the rest
-// render '—' per the existing degraded contract. 6s abort cap; any RPC failure
+// render '—' per the existing degraded contract. 4s abort cap; any RPC failure
 // falls through to the old honest 'offline' shape — degrade, never error.
-const RPC = process.env.WORLDCHAIN_RPC_URL ?? CHAIN.rpcUrl;
+const MAINNET_FALLBACK_RPCS = [
+  'https://worldchain-mainnet.g.alchemy.com/public',
+  'https://worldchain.drpc.org',
+  'https://worldchain-mainnet.gateway.tenderly.co',
+] as const;
+
+function resolveRpcs(): string[] {
+  const envList = (process.env.WORLDCHAIN_RPC_URLS ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const primary = process.env.WORLDCHAIN_RPC_URL?.trim() || CHAIN.rpcUrl;
+  const candidates = CHAIN.isMainnet
+    ? [primary, ...envList, ...MAINNET_FALLBACK_RPCS]
+    : envList.length > 0
+      ? [primary, ...envList]
+      : [primary];
+  return Array.from(new Set(candidates.filter(Boolean)));
+}
+
 // #241: profile-resolved from the deployState SSOT — rehearsal pair by
 // default (byte-identical), the LIVE mainnet factory on 480 builds. Same
 // source the UI writes against; never a per-route literal.
@@ -57,20 +78,46 @@ const GETLOGS_CHUNK_BLOCKS = 100; // public-RPC getLogs width cap: a single 10k-
 // never the Mainnet oracle. chainProbe returns {tip, count} or null.
 async function chainProbe(): Promise<{ tip: number; count: number | undefined } | null> {
   try {
+    const rpcs = resolveRpcs();
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), 4000); // owner P0 override 12-07: 4s ceiling
+    let preferredIdx = 0;
     const rpc = async (method: string, params: unknown[]): Promise<unknown> => {
-      const r = (await (
-        await fetch(RPC, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
-          signal: ctl.signal,
-        })
-      ).json()) as { result?: unknown };
-      return r.result ?? null;
+      const body = JSON.stringify({ jsonrpc: '2.0', id: 1, method, params });
+      let sawNullResult = false;
+      for (let offset = 0; offset < rpcs.length; offset++) {
+        if (ctl.signal.aborted) break;
+        const idx = (preferredIdx + offset) % rpcs.length;
+        const url = rpcs[idx];
+        const reqCtl = new AbortController();
+        const onOuterAbort = () => reqCtl.abort();
+        ctl.signal.addEventListener('abort', onOuterAbort, { once: true });
+        const reqTimer = setTimeout(() => reqCtl.abort(), 1500);
+        try {
+          const resp = await fetch(url, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body,
+            signal: reqCtl.signal,
+          });
+          if (!resp.ok) continue;
+          const r = (await resp.json()) as { result?: unknown; error?: unknown };
+          if (r.error !== undefined) continue;
+          if (r.result !== undefined) {
+            preferredIdx = idx;
+            return r.result;
+          }
+          sawNullResult = true;
+        } catch {
+          // try next fallback RPC
+        } finally {
+          clearTimeout(reqTimer);
+          ctl.signal.removeEventListener('abort', onOuterAbort);
+        }
+      }
+      return sawNullResult ? null : undefined;
     };
-    const tipHex = (await rpc('eth_blockNumber', [])) as string | null;
+    const tipHex = (await rpc('eth_blockNumber', [])) as string | null | undefined;
     if (typeof tipHex !== 'string') { clearTimeout(timer); return null; }
     const tip = BigInt(tipHex);
     const from = tip > CHAIN_WINDOW_BLOCKS ? tip - CHAIN_WINDOW_BLOCKS : BigInt(0);
@@ -146,6 +193,9 @@ function cachedResponse(good: { body: Record<string, unknown>; asOf: number }) {
 }
 
 export async function GET() {
+  if (chainMemo && Date.now() - chainMemo.ts < CHAIN_MEMO_TTL_MS) {
+    return NextResponse.json(chainMemo.body, { status: 200 });
+  }
   const nowSec = Math.floor(Date.now() / 1000);
   // OWNER REGRESSION LAW (thread 52402, 2026-12-04): the rolling ~10k-block log
   // window is a TIP DELTA, not a census — once bills age out of it the count
@@ -175,21 +225,24 @@ export async function GET() {
       as_of: nowSec,
       note: 'direct public-RPC chain read (last ~10k blocks) floored by cumulative snapshot',
     };
+    if (base.indexed) {
+      lkg = { body: base, asOf: nowSec };
+    }
     try {
       const res = await fetch(`${INDEXER}/health`, { cache: 'no-store' });
       if (res.ok) {
         const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
         if (body && body.status === 'ok' && sameChain(body)) {
           lkg = { body, asOf: nowSec };
-          return NextResponse.json(
-            { ...base, indexer_live: body },
-            { status: 200 },
-          );
+          const enriched = { ...base, indexer_live: body };
+          if (base.indexed) chainMemo = { ts: Date.now(), body: enriched };
+          return NextResponse.json(enriched, { status: 200 });
         }
       }
     } catch {
       /* loopback-only in production — the expected shape */
     }
+    if (base.indexed) chainMemo = { ts: Date.now(), body: base };
     return NextResponse.json(base, { status: 200 });
   }
   // Chain plane degraded -> warm fallbacks, each honestly envelope-stamped
