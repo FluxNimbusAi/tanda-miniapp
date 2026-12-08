@@ -472,6 +472,15 @@ describe("contact-aware prefills, signed-in bills clarity, and Explorer v2", () 
             source: "chain",
           });
         }
+        if (url.includes("/api/usernames")) {
+          const q = url.split("addresses=")[1]?.split("&")[0] ?? "";
+          const addrs = decodeURIComponent(q).split(",").map((s) => s.toLowerCase());
+          const usernames: Record<string, string> = {};
+          if (addrs.includes(ALEX_ADDR.toLowerCase())) usernames[ALEX_ADDR.toLowerCase()] = "alex";
+          if (addrs.includes(VIEWER_ADDR.toLowerCase())) usernames[VIEWER_ADDR.toLowerCase()] = "viewer";
+          if (addrs.includes(MAYA_ADDR.toLowerCase())) usernames[MAYA_ADDR.toLowerCase()] = "maya";
+          return jsonResponse({ usernames });
+        }
         if (url.includes("usernames.worldcoin.org/api/v1/alex")) {
           return jsonResponse({ address: ALEX_ADDR, username: "alex" });
         }

@@ -321,25 +321,23 @@ export const LiveExplorer = ({
     if (targets.length === 0) return;
 
     let alive = true;
-    void Promise.all(
-      targets.map(async (addr) => {
-        try {
-          const rec = await Promise.resolve(resolveHandle(addr));
-          return rec ? ([addr, rec.username] as const) : null;
-        } catch {
-          return null;
+    void fetch(`/api/usernames?addresses=${encodeURIComponent(targets.join(","))}`)
+      .then((r) => (r.ok ? (r.json() as Promise<{ usernames?: Record<string, string> }>) : null))
+      .then((body) => {
+        if (!alive || !body?.usernames) return;
+        const next: Record<string, string> = {};
+        for (const [k, uname] of Object.entries(body.usernames)) {
+          if (typeof uname === "string" && uname.length > 0) {
+            next[k.toLowerCase()] = uname;
+          }
         }
-      }),
-    ).then((pairs) => {
-      if (!alive) return;
-      const next: Record<string, string> = {};
-      for (const p of pairs) {
-        if (p) next[p[0]] = p[1];
-      }
-      if (Object.keys(next).length > 0) {
-        setHandles((prev) => ({ ...prev, ...next }));
-      }
-    });
+        if (Object.keys(next).length > 0) {
+          setHandles((prev) => ({ ...prev, ...next }));
+        }
+      })
+      .catch(() => {
+        /* fail-soft: roster renders short 0x wallets cleanly */
+      });
     return () => {
       alive = false;
     };
@@ -427,8 +425,10 @@ export const LiveExplorer = ({
           return;
         }
 
-        const [handleRec, standingRes, billsRes] = await Promise.all([
-          Promise.resolve(resolveHandle(a)).catch(() => null),
+        const [unameRes, standingRes, billsRes] = await Promise.all([
+          fetch(`/api/usernames?addresses=${encodeURIComponent(a)}`)
+            .then((r) => (r.ok ? (r.json() as Promise<{ usernames?: Record<string, string> }>) : null))
+            .catch(() => null),
           fetch(`/api/hbs-standing?address=${encodeURIComponent(a)}`)
             .then((r) => (r.ok ? r.json() : null))
             .catch(() => null),
@@ -443,12 +443,13 @@ export const LiveExplorer = ({
         const bills = Array.isArray((billsRes as { bills?: unknown[] } | null)?.bills)
           ? ((billsRes as { bills: DossierBill[] }).bills)
           : [];
-        const resolvedUsername = handleRec?.username ?? standing?.worldUsername ?? null;
+        const resolvedUsername =
+          unameRes?.usernames?.[a] ?? standing?.worldUsername ?? null;
         if (resolvedUsername) {
           setHandles((prev) => ({ ...prev, [a]: resolvedUsername }));
         }
         setWalletDossier({
-          address: handleRec?.address ?? a,
+          address: a,
           username: resolvedUsername,
           standing,
           bills,

@@ -87,6 +87,7 @@ import {
 import { Button, LiveFeedback } from "@worldcoin/mini-apps-ui-kit-react";
 import { MiniKit } from "@worldcoin/minikit-js";
 import { useSession } from "next-auth/react";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
   createPublicClient,
@@ -285,28 +286,27 @@ async function loadAnomalyFlags(
   if (snap.era === "unknown" || snap.era === "legacy") return new Set();
   if (snap.fullyConfirmedAt <= BigInt(0)) return new Set();
   try {
-    // Loose-typed log path mirrors the readContract discipline (artifact JSON
-    // is not const-inferred); avoids any.
-    const getLogsLoose = publicClient.getLogs as unknown as (q: {
-      address: Address;
-      abi: unknown;
-      eventName: string;
-      fromBlock: bigint;
-    }) => Promise<{ args?: unknown; blockNumber: bigint | null }[]>;
-    const logs = await getLogsLoose({
-      address: bill,
-      abi: BillABI,
-      eventName: "SeatWalletRotated",
-      fromBlock: BigInt(0),
-    });
+    const res = await fetch(
+      `/api/settlements?bill=${encodeURIComponent(bill)}&page=1`,
+      { cache: "no-store" },
+    );
+    if (!res.ok) return new Set();
+    const feed = (await res.json().catch(() => null)) as {
+      events?: Array<{
+        event?: string;
+        seat_id?: number | string;
+        block_timestamp?: number;
+      }>;
+    } | null;
     const events: RotationEventLite[] = [];
-    for (const log of logs) {
-      const raw = (log.args as { seatId?: unknown } | undefined)?.seatId;
-      const seatId =
-        typeof raw === "bigint" || typeof raw === "number" ? Number(raw) : -1;
-      if (log.blockNumber === null) continue;
-      const blk = await publicClient.getBlock({ blockNumber: log.blockNumber });
-      events.push({ seatId, blockTimestamp: Number(blk.timestamp) });
+    for (const ev of feed?.events ?? []) {
+      if (ev.event !== "SeatWalletRotated") continue;
+      const seatId = Number(ev.seat_id ?? -1);
+      if (!Number.isInteger(seatId) || seatId < 0) continue;
+      events.push({
+        seatId,
+        blockTimestamp: Number(ev.block_timestamp ?? 0),
+      });
     }
     return computePostConfirmRotations(events, {
       confirmedMask: snap.confirmedMask,
@@ -603,7 +603,25 @@ export const TandaBill = ({
   const mySeat = seats.find((s) => s.wallet.toLowerCase() === myWallet);
 
   const refresh = async (bill: Address) => {
-    const p = await probeBill(bill);
+    const [p, billStatus] = await Promise.all([
+      probeBill(bill),
+      fetch(`/api/bill-status?bill=${encodeURIComponent(bill)}`, {
+        cache: "no-store",
+      })
+        .then((r) =>
+          r.ok
+            ? (r.json() as Promise<{
+                state?: string;
+                refunded?: boolean;
+                settled?: boolean;
+              }>)
+            : null,
+        )
+        .catch(() => null),
+    ]);
+    if (billStatus?.refunded === true || billStatus?.state === "refunded") {
+      p.refunded = true;
+    }
     const [rows, block] = await Promise.all([
       fetchSeatRows(bill, p),
       publicClient.getBlock().catch(() => null),
@@ -640,19 +658,27 @@ export const TandaBill = ({
     void (async () => {
       setStatus("Opening your bill…");
       try {
-        await refresh(initialBill);
-        // Audit item 1 (Flux ruling): a settled bill must show its outcome,
-        // never a perpetual "probing" state.
-        let settled = false;
-        try {
-          const f = await fetch(`/api/settlements?bill=${initialBill}&page=1`, {
-            cache: "no-store",
-          }).then((r) => (r.ok ? r.json() : null));
-          settled = (f?.settlements?.length ?? 0) > 0;
-        } catch {
-          /* status stays outcome-less, never wrong */
+        const probed = await refresh(initialBill);
+        // Audit item 1 (Flux ruling): a settled/refunded bill must show its
+        // terminal outcome, never a perpetual "probing" or live-census state.
+        let settled = probed.settledAt > BigInt(0);
+        if (!settled && !probed.refunded) {
+          try {
+            const f = await fetch(`/api/settlements?bill=${initialBill}&page=1`, {
+              cache: "no-store",
+            }).then((r) => (r.ok ? r.json() : null));
+            settled = (f?.settlements?.length ?? 0) > 0;
+          } catch {
+            /* status stays outcome-less, never wrong */
+          }
         }
-        setStatus(settled ? "Settled — payouts released on-chain" : "");
+        setStatus(
+          probed.refunded
+            ? "Closed via 72h self-rescue ✓ — every funded share returned in full."
+            : settled
+              ? "Settled — payouts released on-chain"
+              : "",
+        );
       } catch (e) {
         setStatus(
           "This invite link did not open — the bill may live on another network, or the link is off. Nothing was sent.",
@@ -1263,15 +1289,34 @@ export const TandaBill = ({
                 stay queued; nothing was lost.
               </p>
             )}
-          {/* W2.5-4 (t_edd4a5e9): one-tap invite — universal deep link onto
-              this bill's /bill/{address} landing inside World App. */}
-          <InvitePanel
-            bill={billAddr}
-            ownerUsername={
-              (session.data?.user as { username?: string })?.username
-            }
-            usdc={escrowUSDC}
-          />
+          {/* W2.5-4 (t_edd4a5e9): one-tap invite on live bills; terminal
+              settled/refunded receipts link to the full Living Receipt view. */}
+          {snap.settledAt > BigInt(0) || snap.refunded ? (
+            <div
+              className="grid gap-1.5 rounded-xl border border-card-edge/60 bg-slate-900/60 p-3"
+              data-testid="bill-terminal-receipt-link"
+            >
+              <p className="text-xs font-semibold text-slate-200">
+                {snap.refunded
+                  ? "Bill closed via 72h self-rescue ✓"
+                  : "Bill settled ✓"}
+              </p>
+              <Link
+                href={`/bills/${billAddr}`}
+                className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-sky-400/50 bg-sky-500/15 px-3 py-2 text-xs font-semibold text-sky-300"
+              >
+                Open full Living Receipt &amp; Worldscan proof →
+              </Link>
+            </div>
+          ) : (
+            <InvitePanel
+              bill={billAddr}
+              ownerUsername={
+                (session.data?.user as { username?: string })?.username
+              }
+              usdc={escrowUSDC}
+            />
+          )}
 
           {/* P1.1b: the cadence-nudge landing state the push promised. */}
           {nudge !== null && (
