@@ -49,7 +49,8 @@ import {
   fixedAmount,
   parseTokenAmount,
 } from '@/lib/tokenFormat';
-import { laneAction, laneDeposit, laneRefundExpired } from '@/lib/routerWrite';
+import { laneAction, laneDeposit, laneRefundExpired, cloneUsesRouter } from '@/lib/routerWrite';
+import { maskBits } from '@/lib/chainBill';
 import { DEPLOY_STATE } from '@/config/deployState';
 import { DEFAULT_DEPOSIT_TTL, TANDA_ROUTER, tokensForChain } from '@/config/router2a';
 import { holdConstantsFor } from '@/config/holdConstants';
@@ -61,8 +62,19 @@ import { qrSvg } from '@/lib/qrSvg';
 type Status = {
   state?: string;
   amount_units?: string | null;
+  committed_units?: string | null;
+  total_expenses_units?: string | null;
+  bill_router?: string | null;
+  bill_owner?: string | null;
+  expected_mask?: string | null;
+  confirmed_mask?: string | null;
+  claimed_mask?: string | null;
+  unclaimed_payouts?: boolean;
+  refund_window_open?: boolean;
+  safety_window_ends_at?: number | null;
   settlement_id?: number | null;
   initiated?: boolean;
+  fully_confirmed?: boolean;
   executable?: boolean;
   refundable?: boolean;
   claimable?: boolean;
@@ -119,38 +131,44 @@ type ActionSpec = {
 const ACTIONS: ActionSpec[] = [
   {
     id: 'expense', label: 'Log expense', verb: 'addExpense', fn: 'addExpense',
-    hint: 'Record a real dollar amount against the bill.', amountField: 'expense',
-    available: (s) => !s.initiated,
+    hint: 'Record the total split amount before locking settlement.', amountField: 'expense',
+    available: (s) => !s.initiated && !s.settled && !s.refunded,
   },
   {
     id: 'fund', label: 'Fund escrow', verb: 'fundEscrow', money: true, signLabel: 'Sign in to fund',
-    hint: 'Money is held by the contract — not the other person — before work starts.',
+    hint: 'Money is held by the contract — not the other person — before settlement releases.',
     amountField: 'fund',
+    available: (s) => !s.initiated && !s.settled && !s.refunded,
   },
   {
     id: 'initiate', label: 'Start settlement', verb: 'initiateSettlement',
-    hint: 'Freeze the split and open confirmations.', fn: 'initiateSettlement',
-    available: (s) => !s.initiated,
+    hint: 'Freeze the split and open confirmations for every seat.', fn: 'initiateSettlement',
+    available: (s) => !s.initiated && !s.settled && !s.refunded && Number(s.amount_units ?? 0) > 0,
   },
   {
     id: 'confirm', label: 'Confirm settlement', verb: 'confirmSettlement', money: true, signLabel: 'Sign in to confirm',
-    hint: 'Confirm everything is complete on your end.', fn: 'confirmSettlement',
-    available: (s) => !!s.initiated,
+    hint: 'Confirm everything looks right on your end so the safety timer starts.', fn: 'confirmSettlement',
+    available: (s) => !!s.initiated && !s.fully_confirmed && !s.settled && !s.refunded,
   },
   {
     id: 'execute', label: 'Execute', verb: 'executeSettlement', money: true, signLabel: 'Sign in to execute',
-    hint: 'Once everyone confirms, the money is released.', fn: 'executeSettlement',
-    available: (s) => !!s.initiated,
+    hint: 'All seats confirmed and the safety window elapsed — release payouts for claiming.', fn: 'executeSettlement',
+    available: (s) => !!s.executable && !s.settled && !s.refunded,
   },
   {
     id: 'claim', label: 'Claim payout', verb: 'claimSettlement', money: true, signLabel: 'Sign in to claim',
-    hint: 'Your money comes to you; we track it until it lands.', fn: 'claimSettlement',
-    available: (s) => !!s.claimable,
+    hint: 'Pull your confirmed share from escrow directly into your wallet.', fn: 'claimSettlement',
+    available: (s) => !!s.claimable && !s.refunded,
   },
   {
     id: 'refund', label: 'Refund escrow', verb: 'refundSettlement',
-    hint: 'Bounded escape: pull the escrow back if the deal dies.', fn: 'refundSettlement',
-    available: (s) => !!s.refundable,
+    hint: 'Bounded 72h escape: return committed funds if seats never finish confirming.', fn: 'refundSettlement',
+    available: (s) =>
+      (s.refund_window_open !== undefined
+        ? s.refund_window_open
+        : !!s.refundable && !s.fully_confirmed) &&
+      !s.settled &&
+      !s.refunded,
   },
   {
     id: 'refundExpired', label: 'Refund expired bill', verb: 'refundExpired',
@@ -174,10 +192,10 @@ export function BillScreen({ billId }: { billId: string }) {
   const [expenseAmt, setExpenseAmt] = useState('');
   const [fundAmt, setFundAmt] = useState('');
   const [intent, setIntent] = useState<{ spec: ActionSpec; ops: WriteOp[]; amount?: string } | null>(null);
-  // PHASE 1C: 1s ticker powering the MAX_HOLD expiry countdown; the timer only
-  // runs while a settlement is in flight (no phantom ticks on terminal bills).
+  // PHASE 1C: 1s ticker powering the MAX_HOLD expiry and safety window countdowns.
   const [holdNow, setHoldNow] = useState(0);
   const [proofCopied, setProofCopied] = useState(false);
+  const [coordsCopied, setCoordsCopied] = useState(false);
   const lifecycle = useUserOpStatus();
   const handledSeq = useRef(0);
   const lastAction = useRef<string | null>(null);
@@ -209,11 +227,12 @@ export function BillScreen({ billId }: { billId: string }) {
   useEffect(() => {
     const hasHold = Boolean(status?.initiated_at && status?.max_hold && status.max_hold > 0);
     const hasExpiry = Boolean(!status?.initiated_at && status?.expires_at && status.expires_at > 0);
-    if ((!hasHold && !hasExpiry) || status?.settled || status?.refunded) return;
+    const hasSafetyWin = Boolean(status?.safety_window_ends_at && status.safety_window_ends_at > 0);
+    if ((!hasHold && !hasExpiry && !hasSafetyWin) || status?.settled || status?.refunded) return;
     setHoldNow(Math.floor(Date.now() / 1000));
     const t = setInterval(() => setHoldNow(Math.floor(Date.now() / 1000)), 1000);
     return () => clearInterval(t);
-  }, [status?.initiated_at, status?.max_hold, status?.expires_at, status?.settled, status?.refunded]);
+  }, [status?.initiated_at, status?.max_hold, status?.expires_at, status?.safety_window_ends_at, status?.settled, status?.refunded]);
 
   // Build the ops for one action AFTER input validation. Returns an ops list
   // or a human error line — never a half-encoded send. fundEscrowBatch throws
@@ -228,9 +247,8 @@ export function BillScreen({ billId }: { billId: string }) {
       if (amt <= BigInt(0)) return `${spec.label}: enter an amount above zero`;
       if (spec.amountField === 'fund') {
         // PHASE 2A §3.1: router lane ships the conditional Permit2 bundle
-        // (arm + fundFrom + SC2 clear leg, token-approve leg iff the oracle
-        // pre-check says the wallet is virgin); the dark lane ships the
-        // byte-identical factory fundEscrowBatch the merged goldens pin.
+        // for router-bound clones; factory-era clones fall back cleanly to
+        // fundEscrowBatch without triggering ForeignRouter reverts.
         const allowance =
           status?.permit2Allowance != null && /^\d+$/.test(String(status.permit2Allowance))
             ? BigInt(String(status.permit2Allowance))
@@ -243,6 +261,7 @@ export function BillScreen({ billId }: { billId: string }) {
               amount: amt,
               permit2Allowance: allowance,
               nowSec: Math.floor(Date.now() / 1000),
+              billRouter: status?.bill_router,
             });
           } catch (e) {
             return { ops: null, error: `${spec.label}: ${(e as Error).message}` } as const;
@@ -251,14 +270,19 @@ export function BillScreen({ billId }: { billId: string }) {
         if (!res.ops) return res.error;
         return { ops: res.ops, amount: raw };
       }
-      const add = laneAction(bill, 'addExpense', amt);
+      const add = laneAction(bill, 'addExpense', amt, status?.bill_router);
       if (!add.ops) return add.error;
       return { ops: add.ops, amount: raw };
     }
-    if (spec.id === 'refundExpired') return { ops: [laneRefundExpired(bill)] };
+    if (spec.id === 'refundExpired') return { ops: [laneRefundExpired(bill, status?.bill_router)] };
     if (!spec.fn) return `${spec.label}: not wired`;
     const sid = BigInt(status?.settlement_id ?? 0);
-    const act = laneAction(bill, spec.fn, spec.fn === 'initiateSettlement' ? undefined : sid);
+    const act = laneAction(
+      bill,
+      spec.fn,
+      spec.fn === 'initiateSettlement' ? undefined : sid,
+      status?.bill_router,
+    );
     if (!act.ops) return act.error;
     return { ops: act.ops };
   }
@@ -323,6 +347,36 @@ export function BillScreen({ billId }: { billId: string }) {
   const degraded = !!status?.degraded;
   const hold = status && !dead ? holdCountdown(status, holdNow) : null;
 
+  // Seat & mask telemetry for viewer-specific action gating & circle status.
+  const committedUnits = Number(status?.committed_units ?? 0);
+  const viewerSeatIdx =
+    myWallet && Array.isArray(status?.seat_wallets)
+      ? status.seat_wallets.findIndex((w) => w.toLowerCase() === myWallet.toLowerCase())
+      : -1;
+  const confirmedMaskBits = maskBits(BigInt(status?.confirmed_mask ?? '0'));
+  const claimedMaskBits = status?.claimed_mask != null ? maskBits(BigInt(status.claimed_mask)) : [];
+  const viewerIsOwner =
+    !myWallet || !status?.bill_owner
+      ? null
+      : myWallet.toLowerCase() === status.bill_owner.toLowerCase();
+  const viewerConfirmed = viewerSeatIdx >= 0 && confirmedMaskBits.includes(viewerSeatIdx);
+  const viewerClaimed =
+    viewerSeatIdx >= 0 && status?.claimed_mask != null && claimedMaskBits.includes(viewerSeatIdx);
+  const safetyRemainingSec =
+    status?.safety_window_ends_at && holdNow > 0
+      ? Math.max(0, status.safety_window_ends_at - holdNow)
+      : null;
+
+  const viewerCanRun = (actionId: string): boolean => {
+    if (!status) return true;
+    if (actionId === 'confirm' && viewerConfirmed) return false;
+    if (actionId === 'claim' && viewerClaimed) return false;
+    if ((actionId === 'expense' || actionId === 'initiate' || actionId === 'refund') && viewerIsOwner === false) {
+      return false;
+    }
+    return true;
+  };
+
   // M3 CONSUMER RECEIPT (owner 2026-12-02): calm lifecycle story, not an ABI wall.
   // Pure function of the chain oracle — stages never paint ahead of truth.
   const au = Number(status?.amount_units ?? 0);
@@ -338,16 +392,22 @@ export function BillScreen({ billId }: { billId: string }) {
     : dead
       ? "This address has no bill on the watched network."
       : STAGES[3].done
-        ? "Settled. Every seat was paid from escrow. No further action."
+        ? status.unclaimed_payouts
+          ? "Settlement executed ✓ — each seat can now claim their payout directly to their wallet."
+          : "Settled. Every seat was paid from escrow. No further action."
         : status.refunded
           ? "Closed via 72h self-rescue. Every funder received 100% back with zero TandaHBS penalty."
           : status.settled
             ? "Closed. Nothing more can be signed on this receipt."
-            : STAGES[2].done
-              ? "What happens next: once the last seat confirms, funds release automatically — nobody can ghost a payout."
-              : STAGES[1].done
-                ? "What happens next: start the settlement to freeze the split and open confirmations."
-                : "What happens next: the payer funds escrow — money sits with the contract, not a person.";
+            : status.executable
+              ? "What happens next: all seats confirmed and the safety window cleared — tap Execute to release payouts."
+              : status.fully_confirmed
+                ? "What happens next: once the last seat confirms, funds release automatically after the safety window — nobody can ghost a payout."
+                : STAGES[2].done
+                  ? "What happens next: once the last seat confirms, funds release automatically — nobody can ghost a payout."
+                  : STAGES[1].done
+                    ? "What happens next: start the settlement to freeze the split and open confirmations."
+                    : "What happens next: the payer funds escrow — money sits with the contract, not a person.";
   // P2A-DEVICE-1 (owner phone catch 12-15): once a bill is SETTLED or EXPIRED
   // (refund door open past MAX_HOLD, or refunded), inviting more seats into
   // this receipt is dead affordance — the whole 'Invite your bill' block hides
@@ -371,20 +431,24 @@ export function BillScreen({ billId }: { billId: string }) {
   // ONE next action on the face of the receipt; the contract wall goes in a drawer.
   const primaryId = dead ? null
     : closed ? null
-      : STAGES[2].done ? "execute"
-        : STAGES[1].done ? "initiate"
-          : "fund";
-  const primary =
+      : status?.claimable && !viewerClaimed ? "claim"
+        : status?.executable ? "execute"
+          : STAGES[2].done && !status?.fully_confirmed && !viewerConfirmed ? "confirm"
+            : status?.refund_window_open && viewerIsOwner !== false ? "refund"
+              : !STAGES[2].done && STAGES[1].done && Number(status?.total_expenses_units ?? 0) > 0 && viewerIsOwner !== false ? "initiate"
+                : "fund";
+  const primaryCandidate =
     ACTIONS.find(
       (a) => a.id === primaryId && !(a.available && status && !a.available(status)),
     ) ?? null;
+  const primary = primaryCandidate && viewerCanRun(primaryCandidate.id) ? primaryCandidate : null;
   // UX-TRUST §5 (owner brief 12-03): an action the bill state does not allow
   // is HIDDEN, not a grayed box with a second explanation line. The oracle
   // answer is the availability truth; unknown status stays optimistic (the
   // contract is the final gate and reverts narrate honestly).
   const advanced = ACTIONS.filter(
     (a) => a !== primary && !(status && !dead && a.available && !a.available(status)),
-  );
+  ).filter((a) => viewerCanRun(a.id));
 
   return (
     <div className="flex flex-col gap-4" data-testid="bill-screen">
@@ -396,8 +460,9 @@ export function BillScreen({ billId }: { billId: string }) {
         </details>
         <p data-testid="bill-state" className="mt-1 text-sm font-semibold text-neutral-100">
           {status ? (status.refunded ? 'Refunded via 72h self-rescue ✓'
-            : STAGES[3].done ? 'Paid out ✓' : STAGES[2].done ? "Confirmed. Releasing on the last payout"
-            : STAGES[1].done ? "Funded. Escrow holds the money" : "Created. Waiting on funding")
+            : STAGES[3].done ? 'Paid out ✓'
+            : STAGES[2].done ? (status.executable ? "Confirmed ✓ Ready to execute payout" : status.fully_confirmed ? "Confirmed ✓ Safety window active" : "Confirmed · awaiting remaining seats")
+            : STAGES[1].done ? "Funded · Escrow holds the money" : "Created · Waiting on funding")
             : 'Reading the chain…'}
         </p>
         {degraded && <StaleBanner kind="degraded" />}
@@ -413,33 +478,51 @@ export function BillScreen({ billId }: { billId: string }) {
           <p data-testid="bill-money" className="mt-0.5 text-xs text-neutral-400">
             {Number(status.amount_units) > 0
               ? `${fixedAmount(status.amount_units, dec, 2, "0.00")} ${sym} escrowed`
-              : Number(status.settled_units ?? 0) > 0
-                ? `${fixedAmount(status.settled_units, dec, 2, "0.00")} ${sym} settled, paid out in full`
-                : status.refunded
-                  ? "Returned in full via 72h self-rescue"
-                  : `0.00 ${sym} escrowed`}
+              : committedUnits > 0 && !STAGES[3].done && !status.refunded
+                ? `${fixedAmount(status.committed_units, dec, 2, "0.00")} ${sym} committed in escrow · awaiting release`
+                : Number(status.settled_units ?? 0) > 0
+                  ? `${fixedAmount(status.settled_units, dec, 2, "0.00")} ${sym} settled, paid out in full`
+                  : status.refunded
+                    ? "Returned in full via 72h self-rescue"
+                    : `0.00 ${sym} escrowed`}
           </p>
         )}
         <p data-testid="bill-source-badge" className="mt-2 inline-flex items-center gap-1 rounded-full border border-neutral-700 bg-neutral-950 px-2.5 py-1 text-[0.65rem] text-neutral-400">
           {!status ? "Reading chain. The first answer can take a few seconds." : degraded ? "Chain read degraded. Retry on refresh." : dead ? "No bill found at this address" : `Live readback · ${CHAIN.shortLabel} · just now`}
         </p>
         <div data-testid="bill-stepper" className="mt-3 flex items-stretch gap-1" role="list" aria-label="Bill lifecycle">
-          {STAGES.map((s) => (
-            <div key={s.key} role="listitem" className="flex flex-1 flex-col items-center gap-1" data-testid={`stage-${s.key}`} data-done={s.done ? "yes" : "no"}>
-              <div className={"h-1.5 w-full rounded-full " + (s.done ? "bg-sky-400" : "bg-neutral-700")} />
-              <span className={"text-[0.6rem] font-semibold uppercase tracking-wide " + (s.done ? "text-sky-300" : "text-neutral-500")}>{s.label}</span>
-            </div>
-          ))}
+          {STAGES.map((s) => {
+            const visualDone =
+              s.done ||
+              (s.key === "funded" && committedUnits > 0) ||
+              (s.key === "confirmed" && !!status?.fully_confirmed);
+            return (
+              <div key={s.key} role="listitem" className="flex flex-1 flex-col items-center gap-1" data-testid={`stage-${s.key}`} data-done={s.done ? "yes" : "no"}>
+                <div className={"h-1.5 w-full rounded-full " + (visualDone ? "bg-sky-400" : "bg-neutral-700")} />
+                <span className={"text-[0.6rem] font-semibold uppercase tracking-wide " + (visualDone ? "text-sky-300" : "text-neutral-500")}>{s.label}</span>
+              </div>
+            );
+          })}
         </div>
         <p data-testid="bill-what-next" className="mt-2 rounded-xl border border-sky-700/40 bg-sky-950/30 px-3 py-2 text-xs font-semibold text-sky-200">
           {NEXT_LINE}
         </p>
+        {status?.fully_confirmed && !status?.executable && !closed && safetyRemainingSec !== null && (
+          <div
+            data-testid="bill-safety-window"
+            className="mt-2 flex items-center justify-between gap-2 rounded-xl border border-sky-700/40 bg-sky-950/30 px-3 py-2"
+          >
+            <p role="status" className="text-xs font-medium text-sky-200 tabular-nums">
+              All seats confirmed ✓ · Payout release unlocks in {formatHoldClock(safetyRemainingSec)}.
+            </p>
+          </div>
+        )}
         {/* PHASE 1C: MAX_HOLD expiry countdown + 1-tap refund once the door opens.
             #247 DEFECT-1: a closed receipt shows no refund door and no 1-tap. */}
         {hold !== null && !closed && (
           <div
             data-testid="hold-countdown"
-            className={`mt-2 flex items-center justify-between gap-3 rounded-xl border px-3 py-2 ${
+            className={`mt-2 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-3 py-2 ${
               hold.kind === 'open' ? 'border-rose-700/60 bg-rose-950/40' : 'border-amber-700/50 bg-amber-950/30'
             }`}
           >
@@ -467,6 +550,88 @@ export function BillScreen({ billId }: { billId: string }) {
         )}
       </section>
 
+      {!dead && status && Array.isArray(status.seat_wallets) && status.seat_wallets.length > 0 && (
+        <section
+          data-testid="bill-roster"
+          aria-label="Circle roster"
+          className="flex flex-col gap-2 rounded-2xl border border-neutral-800 bg-neutral-900/75 p-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs font-bold uppercase tracking-wider text-neutral-400">
+              Circle roster ({status.seat_wallets.length} {status.seat_wallets.length === 1 ? 'seat' : 'seats'})
+            </p>
+            <span className="text-[0.68rem] text-neutral-400">$0.00 fee · 0 bps · Settles via claimSettlement()</span>
+          </div>
+          <ul className="flex flex-col gap-1.5">
+            {status.seat_wallets.map((w, idx) => {
+              const lower = w.toLowerCase();
+              const isYou = !!myWallet && lower === myWallet.toLowerCase();
+              const isCreator = !!status.bill_owner && lower === status.bill_owner.toLowerCase();
+              const isFunded = Array.isArray(status.funded_wallets)
+                ? status.funded_wallets.some((fw) => fw.toLowerCase() === lower)
+                : false;
+              const isConfirmed = confirmedMaskBits.includes(idx);
+              const isClaimed = status.claimed_mask != null && claimedMaskBits.includes(idx);
+              const pill = isClaimed
+                ? { text: 'Claimed ✓', cls: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300' }
+                : isConfirmed
+                  ? { text: 'Confirmed ✓', cls: 'border-sky-500/40 bg-sky-500/10 text-sky-300' }
+                  : isFunded || committedUnits > 0
+                    ? { text: 'Funded', cls: 'border-sky-500/30 bg-sky-500/10 text-sky-200' }
+                    : { text: 'Pending', cls: 'border-neutral-700 bg-neutral-950 text-neutral-400' };
+              return (
+                <li
+                  key={w}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-neutral-800 bg-neutral-950/60 px-3 py-2 text-xs"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="font-mono text-neutral-200">{w.slice(0, 6)}…{w.slice(-4)}</span>
+                    {isCreator && <span className="text-[0.65rem] text-neutral-400">· Creator</span>}
+                    {isYou && (
+                      <span className="rounded-full border border-sky-500/40 bg-sky-500/10 px-2 py-0.5 text-[0.65rem] font-semibold text-sky-300">
+                        You
+                      </span>
+                    )}
+                  </div>
+                  <span className={`rounded-full border px-2 py-0.5 text-[0.65rem] font-semibold ${pill.cls}`}>
+                    {pill.text}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
+      {status?.unclaimed_payouts === true && !viewerClaimed && !status?.refunded && !dead && !degraded && isAddress(billId) && (
+        <section
+          data-testid="bill-unclaimed-payout"
+          className="flex flex-col gap-2 rounded-2xl border border-rose-500/40 bg-neutral-900 p-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-semibold text-neutral-100">Your settlement payout is ready to claim</p>
+              <p className="text-xs text-neutral-400">Executed on-chain — pull your share straight into your wallet via claimSettlement().</p>
+            </div>
+            <button
+              type="button"
+              data-testid="claim-payout-btn"
+              data-cta={signedOut ? undefined : true}
+              disabled={pending !== null || intent !== null || signedOut}
+              onClick={() => {
+                const spec = ACTIONS.find((a) => a.id === 'claim');
+                if (spec) click(spec);
+              }}
+              className={`min-h-[44px] rounded-xl px-4 py-2 text-xs font-bold disabled:opacity-40 ${
+                signedOut ? "bg-neutral-800 text-neutral-500" : "bg-rose-500 hover:bg-rose-600 text-[#0a0b10]"
+              }`}
+            >
+              {signedOut ? "Sign in to claim" : pending === 'claim' ? "Confirming…" : "Claim my payout"}
+            </button>
+          </div>
+        </section>
+      )}
+
       <SettlementTimeline bill={billId} />
 
       {/* M6-QR-AND-1TAP-SHARE (t_b6e1d2f4): the /bills/<id> receipt owns the
@@ -481,7 +646,7 @@ export function BillScreen({ billId }: { billId: string }) {
         />
       )}
 
-      {!closed && !dead && !degraded && !inviteSuppressed && status && isAddress(billId) && (() => {
+      {!closed && !dead && !degraded && !inviteSuppressed && status && !status.initiated && isAddress(billId) && (() => {
         const fundedSet = Array.isArray(status.funded_wallets)
           ? new Set(status.funded_wallets.map((w) => w.toLowerCase()))
           : STAGES[1].done
@@ -499,7 +664,7 @@ export function BillScreen({ billId }: { billId: string }) {
           (status.seat_wallets ?? []).some(
             (w) => w.toLowerCase() === myWallet.toLowerCase(),
           );
-        const pingState = status.initiated ? ('initiating' as const) : ('live' as const);
+        const pingState = 'live' as const;
         return (
           <section
             data-testid="bill-unfunded-seats"
@@ -639,18 +804,33 @@ export function BillScreen({ billId }: { billId: string }) {
       {/* M3 specialist catch #3: a settled bill shows no open identity CTA — verification is history here, not a task.
           #247 DEFECT-1: extended to closed (settled/refunded-flagged) receipts, not just painted-paid-out. */}
       {!closed && (
-      <section data-testid="action-verify" className="rounded-2xl border border-neutral-800 bg-neutral-900 p-4">
-        <p className="mb-2 text-sm font-medium text-neutral-100">Verify with World ID</p>
-        {myWallet ? (
-          <Verify
-            action={SEAT_JOIN_ACTION}
-            seat={{ bill: billId, wallet: myWallet }}
-            onVerified={() => void fetchStatus()}
-          />
-        ) : (
-          <p className="text-xs text-neutral-500" data-testid="verify-honest-label">
-            World ID verification opens inside World App with your wallet connected — here we show the roster status only.
+      <section data-testid="action-verify" className="rounded-2xl border border-neutral-800 bg-neutral-900/75 p-4">
+        {status?.initiated ? (
+          <p className="text-xs leading-relaxed text-neutral-400" data-testid="verify-locked-note">
+            Circle roster locked for active settlement · Escrow actions require no separate World ID check.
           </p>
+        ) : (
+          <details data-testid="verify-optional-disclosure">
+            <summary className="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 text-xs font-semibold text-neutral-200">
+              <span>Optional: Verified Human badge (boosts $TANDA standing)</span>
+              <span aria-hidden className="text-neutral-500">↓</span>
+            </summary>
+            <p className="mb-3 mt-1 text-xs leading-relaxed text-neutral-400">
+              Not required to fund, split, or settle {sym}. Verify once per circle if you want Verified Human $TANDA standing.
+            </p>
+            {myWallet ? (
+              <Verify
+                compact
+                action={SEAT_JOIN_ACTION}
+                seat={{ bill: billId, wallet: myWallet }}
+                onVerified={() => void fetchStatus()}
+              />
+            ) : (
+              <p className="text-xs text-neutral-500" data-testid="verify-honest-label">
+                World ID verification opens inside World App with your wallet connected — here we show the roster status only.
+              </p>
+            )}
+          </details>
         )}
       </section>
       )}
@@ -661,6 +841,23 @@ export function BillScreen({ billId }: { billId: string }) {
           // #247 DEFECT-1: a closed receipt blocks every write, whatever the
           // per-action availability says.
           const locked = signedOut && !!a.money;
+          const totalExp = Number(status?.total_expenses_units ?? 0);
+          const seatCnt = Number(status?.active_seats ?? status?.seat_wallets?.length ?? 0);
+          const suggestedShareText =
+            a.amountField === 'fund' && totalExp > 0 && seatCnt > 0
+              ? fixedAmount(Math.ceil(totalExp / seatCnt), dec, 2, undefined)
+              : undefined;
+          const quickPresets =
+            a.amountField === 'fund'
+              ? Array.from(
+                  new Set([
+                    ...(suggestedShareText ? [suggestedShareText] : []),
+                    '5',
+                    '10',
+                    '25',
+                  ]),
+                )
+              : [];
           return (
             <div key={a.id} className="flex flex-col gap-2 rounded-2xl border border-neutral-800 bg-neutral-900 p-4">
               <div className="flex items-center justify-between gap-3">
@@ -685,11 +882,26 @@ export function BillScreen({ billId }: { billId: string }) {
                   ? "Nothing was sent, nothing can be charged. Sign in inside World App to begin."
                   : a.hint}
               </p>
+              {quickPresets.length > 0 && (
+                <div className="flex flex-wrap gap-1.5" data-testid="fund-quick-presets">
+                  {quickPresets.map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      data-tap-tight
+                      onClick={() => setFundAmt(preset)}
+                      className="min-h-[36px] rounded-full border border-sky-500/40 bg-sky-500/10 px-3 text-xs font-semibold text-sky-300 tabular-nums"
+                    >
+                      {preset === suggestedShareText ? `My share (${preset} ${sym})` : `${preset} ${sym}`}
+                    </button>
+                  ))}
+                </div>
+              )}
               {a.amountField && (
                 <input
                   data-testid={`amount-${a.amountField}`}
                   inputMode="decimal"
-                  placeholder="25.00 USDC"
+                  placeholder={`25.00 ${sym}`}
                   value={a.amountField === 'expense' ? expenseAmt : fundAmt}
                   onChange={(e) =>
                     a.amountField === 'expense' ? setExpenseAmt(e.target.value) : setFundAmt(e.target.value)
@@ -703,7 +915,7 @@ export function BillScreen({ billId }: { billId: string }) {
       </section>
         )}
 {!closed && (
-      <details className="rounded-2xl border border-neutral-800 bg-neutral-900/60 p-4" data-testid="bill-advanced-drawer"><summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide text-neutral-400">Details & advanced actions</summary><section className="flex flex-col gap-2" data-testid="bill-actions" aria-label="Advanced settlement actions" data-closed="no">
+      <details className="rounded-2xl border border-neutral-800 bg-neutral-900/60 p-4" data-testid="bill-advanced-drawer"><summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide text-neutral-400">Details & advanced actions</summary><section className="mt-3 flex flex-col gap-2" data-testid="bill-actions" aria-label="Advanced settlement actions" data-closed="no">
         {advanced.map((a) => {
           // #247 DEFECT-1: a closed receipt blocks every write, whatever the
           // per-action availability says.
@@ -736,7 +948,7 @@ export function BillScreen({ billId }: { billId: string }) {
                 <input
                   data-testid={`amount-${a.amountField}`}
                   inputMode="decimal"
-                  placeholder="25.00 USDC"
+                  placeholder={`25.00 ${sym}`}
                   value={a.amountField === 'expense' ? expenseAmt : fundAmt}
                   onChange={(e) =>
                     a.amountField === 'expense' ? setExpenseAmt(e.target.value) : setFundAmt(e.target.value)
@@ -747,6 +959,51 @@ export function BillScreen({ billId }: { billId: string }) {
             </div>
           );
         })}
+        {advanced.length === 0 && (
+          <p className="text-xs text-neutral-400">
+            No secondary transactions are required in the current settlement stage.
+          </p>
+        )}
+        {!dead && status && (
+          <div
+            data-testid="bill-agent-coords"
+            className="mt-2 rounded-xl border border-neutral-800 bg-neutral-950/70 p-3 text-xs text-neutral-400"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-semibold text-neutral-200">Multisig &amp; Agent Coordinates</span>
+              <button
+                type="button"
+                data-tap-tight
+                onClick={() => {
+                  const entrypoint =
+                    cloneUsesRouter(status.bill_router) && TANDA_ROUTER
+                      ? TANDA_ROUTER
+                      : DEPLOY_STATE.factory;
+                  const payload = {
+                    chainId: CHAIN.chainId,
+                    bill: billId,
+                    entrypoint,
+                    lane: cloneUsesRouter(status.bill_router) ? 'router' : 'factory_callBill',
+                    token: status.token ?? DEPLOY_STATE.usdc,
+                    settlementId: status.settlement_id ?? 0,
+                    expectedMask: status.expected_mask ?? '0',
+                    confirmedMask: status.confirmed_mask ?? '0',
+                    claimedMask: status.claimed_mask ?? null,
+                    feeBps: 0,
+                  };
+                  void navigator.clipboard?.writeText(JSON.stringify(payload, null, 2)).catch(() => {});
+                  setCoordsCopied(true);
+                }}
+                className="min-h-[36px] rounded-lg border border-sky-500/40 bg-sky-500/10 px-2.5 text-[0.7rem] font-semibold text-sky-300"
+              >
+                {coordsCopied ? "Copied JSON ✓" : "Copy Agent JSON"}
+              </button>
+            </div>
+            <p className="mt-1.5 font-mono text-[0.68rem] break-all">
+              chain={CHAIN.chainId} · lane={cloneUsesRouter(status.bill_router) ? 'router' : 'factory.callBill'} · sid={status.settlement_id ?? 0} · masks={status.confirmed_mask ?? '0'}/{status.expected_mask ?? '0'}
+            </p>
+          </div>
+        )}
       </section></details>
       )}
 
@@ -790,7 +1047,10 @@ export function BillScreen({ billId }: { billId: string }) {
             token: tokenAddr,
             amountMinor: amtMinor ?? undefined,
             expirationSec: nowSec + DEFAULT_DEPOSIT_TTL,
-            spender: TANDA_ROUTER ?? DEPLOY_STATE.factory,
+            spender:
+              cloneUsesRouter(status?.bill_router) && TANDA_ROUTER
+                ? TANDA_ROUTER
+                : DEPLOY_STATE.factory,
           },
           nowSec,
           symbolFor,

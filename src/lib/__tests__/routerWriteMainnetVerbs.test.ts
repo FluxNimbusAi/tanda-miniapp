@@ -40,4 +40,40 @@ describe('routerWrite Mainnet 480 verb coverage', () => {
     expect(initRes.ops).not.toBeNull();
     expect(initRes.ops![0].to.toLowerCase()).toBe(DEPLOY_STATE_480.factory.toLowerCase());
   });
+
+  it('routes factory-era Chain 480 clones (bill.router == 0x0 or null) through factory.callBill instead of ForeignRouter', async () => {
+    process.env.NEXT_PUBLIC_TANDA_CHAIN_ID = '480';
+    vi.resetModules();
+
+    const { DEPLOY_STATE_480 } = await import('@/config/deployState');
+    const { laneAction, laneDeposit, laneRefundExpired } = await import('@/lib/routerWrite');
+
+    const ZERO_ROUTER = '0x0000000000000000000000000000000000000000';
+    for (const r of [ZERO_ROUTER, null]) {
+      for (const fn of ['confirmSettlement', 'executeSettlement', 'claimSettlement', 'refundSettlement'] as const) {
+        const res = laneAction(BILL, fn, BigInt(0), r);
+        expect(res.lane).toBe('factory');
+        expect(res.ops).not.toBeNull();
+        expect(res.ops![0].to.toLowerCase()).toBe(DEPLOY_STATE_480.factory.toLowerCase());
+      }
+      const dep = laneDeposit({
+        bill: BILL,
+        token: DEPLOY_STATE_480.usdc,
+        amount: BigInt(200000),
+        permit2Allowance: BigInt(0),
+        nowSec: 1800000000,
+        billRouter: r,
+      });
+      expect(dep.lane).toBe('factory');
+      expect(dep.ops[dep.ops.length - 1].to.toLowerCase()).toBe(DEPLOY_STATE_480.factory.toLowerCase());
+
+      const esc = laneRefundExpired(BILL, r);
+      expect(esc.to.toLowerCase()).toBe(DEPLOY_STATE_480.factory.toLowerCase());
+    }
+
+    // Explicitly router-bound clone still rides TandaRouter
+    const rBound = laneAction(BILL, 'executeSettlement', BigInt(0), DEPLOY_STATE_480.router);
+    expect(rBound.lane).toBe('router');
+    expect(rBound.ops![0].to.toLowerCase()).toBe(DEPLOY_STATE_480.router.toLowerCase());
+  });
 });

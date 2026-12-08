@@ -157,6 +157,33 @@ export async function GET(req: NextRequest) {
       }
     }
     const refunded = !!last?.refunded || expiredRescueRefunded;
+    const committedUnits =
+      initiated && !settled && !refunded && last ? String(last.total_amount) : '0';
+    const claimedMaskStr =
+      last && (last as { claimed_mask?: unknown }).claimed_mask != null
+        ? String((last as { claimed_mask?: unknown }).claimed_mask)
+        : null;
+    const unclaimedPayouts = Boolean(
+      settled &&
+        !refunded &&
+        last &&
+        claimedMaskStr != null &&
+        BigInt(claimedMaskStr) !== expected,
+    );
+    const effectiveMaxHoldSec =
+      Number(maxHold) > 0 ? Number(maxHold) : Number(window) >= 3600 ? 259200 : 120;
+    const refundWindowOpen = Boolean(
+      initiated &&
+        !settled &&
+        !refunded &&
+        !fullyConfirmed &&
+        last &&
+        nowSec >= last.initiated_at + effectiveMaxHoldSec,
+    );
+    const safetyWindowEndsAt =
+      fullyConfirmed && !settled && !refunded && Number(window) > 0 && confirmAt > 0
+        ? confirmAt + Number(window)
+        : null;
 
     return NextResponse.json({
       exists: true,
@@ -169,6 +196,16 @@ export async function GET(req: NextRequest) {
       // settled_units = sum of settled settlement totals; amount_units stays
       // the raw live escrow so nothing downstream silently changes meaning.
       amount_units: chain.core.escrow_balance,
+      committed_units: committedUnits,
+      total_expenses_units: chain.core.total_expenses ?? '0',
+      bill_router: chain.core.router ?? null,
+      bill_owner: chain.core.owner ?? null,
+      expected_mask: expected.toString(),
+      confirmed_mask: confirmed.toString(),
+      claimed_mask: claimedMaskStr,
+      unclaimed_payouts: unclaimedPayouts,
+      refund_window_open: refundWindowOpen,
+      safety_window_ends_at: safetyWindowEndsAt,
       // PHASE 2A §3.5: formatting truth for every money line on the bill page.
       token: chain.core.token,
       decimals: chain.core.token ? tokenDecimals(chain.core.token) : null,
@@ -212,6 +249,14 @@ export async function GET(req: NextRequest) {
       }),
     });
   } catch (err) {
+    if ((err as { name?: string } | null)?.name === 'ChainBillNotFoundError') {
+      return NextResponse.json({
+        bill: addr,
+        exists: false,
+        missing: true,
+        source: 'chain',
+      });
+    }
     // PHASE 1C fail-closed: 503 (plane degraded) — the UI banners honestly
     // instead of gating actions on a stale read.
     return NextResponse.json(

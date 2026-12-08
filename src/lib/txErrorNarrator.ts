@@ -16,6 +16,12 @@ export type TxErrorKind =
   | 'allowance_expired'
   | 'selector_missing'
   | 'invalid_contract'
+  | 'simulation_failed'
+  | 'already_confirmed'
+  | 'window_pending'
+  | 'refund_locked'
+  | 'not_owner'
+  | 'not_claimable'
   | 'user_rejected'
   | 'stuck_relayer'
   | 'stuck_indexer'
@@ -52,6 +58,24 @@ export function classifyTxError(raw: string): TxErrorKind {
   ) {
     return 'selector_missing';
   }
+  if (/AlreadyConfirmed|NotAwaitingConfirmations|0x1ce5c661/i.test(s)) {
+    return 'already_confirmed';
+  }
+  if (/WindowNotElapsed|NotFullyConfirmed/i.test(s)) {
+    return 'window_pending';
+  }
+  if (/RefundNotAvailable|0x0b4d6981|SettlementCommitted/i.test(s)) {
+    return 'refund_locked';
+  }
+  if (/NotOwner|0x30cd7471/i.test(s)) {
+    return 'not_owner';
+  }
+  if (/NotYetClaimable|0xe111d412|PayoutAlreadyClaimed/i.test(s)) {
+    return 'not_claimable';
+  }
+  if (/simulation_failed|ForeignRouter|0x6366073a/i.test(s)) {
+    return 'simulation_failed';
+  }
   if (/user.?reject|rejected the transaction|denied|cancelled|user cancel/i.test(s)) {
     return 'user_rejected';
   }
@@ -74,6 +98,18 @@ export function narrateTxError(raw: string | undefined | null): string {
       return "That action isn't in the contract version deployed on-chain today. It arrives with the next TandaBill upgrade — nothing was sent and nothing was lost.";
     case 'invalid_contract':
       return "World App only signs to TandaBill's registered contracts (factory + token). Update the World App or reopen this page inside it — nothing was sent.";
+    case 'already_confirmed':
+      return 'All required seats have already confirmed on-chain — wait for the safety window to finish before releasing payouts. Nothing was charged.';
+    case 'window_pending':
+      return 'The safety confirmation window is still counting down — wait for the timer to finish before releasing payouts.';
+    case 'refund_locked':
+      return 'Escrow refund is locked because seats have already confirmed or the 72-hour hold has not elapsed yet.';
+    case 'not_owner':
+      return 'Only the bill creator wallet can submit this step — nothing was sent.';
+    case 'not_claimable':
+      return 'No unclaimed payout is waiting for this seat right now — nothing was sent.';
+    case 'simulation_failed':
+      return 'World App pre-check stopped this action before any funds or gas moved — refresh the bill to see the active step.';
     case 'user_rejected':
       return 'You dismissed the sign sheet — nothing was sent.';
     case 'stuck_relayer':

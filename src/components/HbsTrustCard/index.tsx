@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { CONFIG } from "@/lib/config";
 import {
   GUEST_BISTANDER_CEILING_USDC,
   HBS_BANDS,
@@ -14,12 +15,43 @@ import {
 export interface HbsTrustCardProps {
   variant?: "profile" | "create";
   verified?: boolean;
+  walletAddress?: string | null;
   initialClass?: HbsActorClass;
   history?: Partial<HbsHistoryInput>;
   billTotalUsdc?: number | null;
 }
 
 type UiClassChoice = "verified_human" | "guest_bistander" | "hba_sponsored";
+
+type LiveStandingResponse = {
+  address: string;
+  txCount480: number | null;
+  verified: boolean;
+  founderExcluded: boolean;
+  metrics: {
+    settledBills: number;
+    refundedSelfRescues: number;
+    openBills: number;
+    distinctCounterparties: number;
+  };
+  band: {
+    id: string;
+    label: string;
+    effectiveCapUsdc: number;
+    nextBandId: string;
+    nextBandLabel: string;
+    progressPct: number;
+  };
+  pillars: Array<{
+    id: string;
+    label: string;
+    tier: "Exemplary" | "Established" | "Building" | "Baseline";
+    fillPct: number;
+    summary: string;
+  }>;
+  nextSteps: string[];
+  governanceNote: string;
+};
 
 const DEFAULT_HISTORY_BY_CLASS: Record<UiClassChoice, Omit<HbsHistoryInput, "actorClass">> = {
   verified_human: {
@@ -52,9 +84,54 @@ const DEFAULT_HISTORY_BY_CLASS: Record<UiClassChoice, Omit<HbsHistoryInput, "act
   },
 };
 
+const DEFAULT_PILLARS: LiveStandingResponse["pillars"] = [
+  {
+    id: "reliability",
+    label: "Settlement Reliability",
+    tier: "Baseline",
+    fillPct: 20,
+    summary: "Starts calmly at Band 1 — every completed circle via claimSettlement() builds trust.",
+  },
+  {
+    id: "diversity",
+    label: "Circle Diversity",
+    tier: "Baseline",
+    fillPct: 20,
+    summary: "Genuine settlements across distinct peers outweigh repeating single-wallet loops.",
+  },
+  {
+    id: "stewardship",
+    label: "Escrow Integrity & A4 Protection",
+    tier: "Established",
+    fillPct: 92,
+    summary: "Using the 72h refundExpired() self-rescue carries strictly zero TandaHBS penalty.",
+  },
+  {
+    id: "identity",
+    label: "Access & Verification Tier",
+    tier: "Established",
+    fillPct: 70,
+    summary: "Open to every wallet today; World ID unlocks higher Human bands and $TANDA River standing.",
+  },
+  {
+    id: "contribution",
+    label: "Community & Ecosystem Value",
+    tier: "Baseline",
+    fillPct: 25,
+    summary: "Compounded by honest settlement volume, verified feedback, bug reports, and code PRs.",
+  },
+];
+
+const DEFAULT_NEXT_STEPS: string[] = [
+  "Complete clean circle settlements across distinct peers to progress naturally from B1 toward B2 and beyond.",
+  "Use Verified Human status once when ready for higher limits ($50–$15,000) and $TANDA River participation.",
+  "Share verified bug fixes, product suggestions, or community help to strengthen stewardship standing.",
+];
+
 export function HbsTrustCard({
   variant = "profile",
   verified = false,
+  walletAddress = null,
   initialClass,
   history,
   billTotalUsdc = null,
@@ -72,6 +149,32 @@ export function HbsTrustCard({
   const [hbaRevoked, setHbaRevoked] = useState(false);
   const [livePreviewTotal, setLivePreviewTotal] = useState<number | null>(null);
   const [userPickedClass, setUserPickedClass] = useState(false);
+  const [liveStanding, setLiveStanding] = useState<LiveStandingResponse | null>(null);
+
+  useEffect(() => {
+    if (variant !== "profile") return;
+    if (!walletAddress || !/^0x[a-fA-F0-9]{40}$/.test(walletAddress)) {
+      setLiveStanding(null);
+      return;
+    }
+    let cancelled = false;
+    fetch(
+      `/api/hbs-standing?address=${encodeURIComponent(walletAddress)}&verified=${verified ? 1 : 0}`,
+      { cache: "no-store" },
+    )
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: LiveStandingResponse | null) => {
+        if (!cancelled && d?.band && Array.isArray(d?.pillars)) {
+          setLiveStanding(d);
+        }
+      })
+      .catch(() => {
+        /* keep calm baseline fallback */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [variant, walletAddress, verified]);
 
   useEffect(() => {
     if (variant !== "create" || typeof window === "undefined") return;
@@ -97,6 +200,21 @@ export function HbsTrustCard({
 
   const profile = useMemo(() => {
     const base = DEFAULT_HISTORY_BY_CLASS[selectedClass];
+    const hasLiveMetrics = variant === "profile" && !history && liveStanding !== null;
+    const liveSettled = hasLiveMetrics ? liveStanding.metrics.settledBills : base.settledBills;
+    const livePeers = hasLiveMetrics
+      ? liveStanding.metrics.distinctCounterparties
+      : base.distinctCounterparties;
+    const liveRescues = hasLiveMetrics
+      ? liveStanding.metrics.refundedSelfRescues
+      : base.victimSelfRescueRefunds;
+    const liveEpochs = hasLiveMetrics
+      ? Math.min(16, liveSettled >= 3 ? Math.max(2, liveSettled) : liveSettled)
+      : base.cleanEpochs;
+    const liveEarned = hasLiveMetrics
+      ? Math.max(120, liveSettled * 180 + livePeers * 60)
+      : base.earnedStandingUsdc;
+
     const mergedMandate =
       selectedClass === "hba_sponsored"
         ? {
@@ -106,17 +224,15 @@ export function HbsTrustCard({
         : undefined;
     return deriveHbsProfile({
       actorClass: selectedClass,
-      settledBills: history?.settledBills ?? base.settledBills,
-      cleanEpochs: history?.cleanEpochs ?? base.cleanEpochs,
-      distinctCounterparties:
-        history?.distinctCounterparties ?? base.distinctCounterparties,
-      earnedStandingUsdc: history?.earnedStandingUsdc ?? base.earnedStandingUsdc,
-      victimSelfRescueRefunds:
-        history?.victimSelfRescueRefunds ?? base.victimSelfRescueRefunds,
+      settledBills: history?.settledBills ?? liveSettled,
+      cleanEpochs: history?.cleanEpochs ?? liveEpochs,
+      distinctCounterparties: history?.distinctCounterparties ?? livePeers,
+      earnedStandingUsdc: history?.earnedStandingUsdc ?? liveEarned,
+      victimSelfRescueRefunds: history?.victimSelfRescueRefunds ?? liveRescues,
       initiatedDefaults: history?.initiatedDefaults ?? 0,
       mandate: mergedMandate,
     });
-  }, [selectedClass, hbaRevoked, history]);
+  }, [selectedClass, hbaRevoked, history, variant, liveStanding]);
 
   const comfort = useMemo(() => {
     if (effectiveBillTotal === null || !Number.isFinite(effectiveBillTotal) || effectiveBillTotal <= 0) {
@@ -127,6 +243,14 @@ export function HbsTrustCard({
 
   const rootTestId =
     variant === "create" ? "hbs-trust-card-create" : "hbs-trust-card-profile";
+  const pillars = liveStanding?.pillars ?? DEFAULT_PILLARS;
+  const nextSteps = liveStanding?.nextSteps ?? DEFAULT_NEXT_STEPS;
+  const bandProgressPct = liveStanding?.band?.progressPct ?? (profile.band.id === "B5" ? 100 : 18);
+  const nextBandSpec = HBS_BANDS[Math.min(HBS_BANDS.length - 1, profile.band.order)] ?? profile.band;
+  const reportHref =
+    walletAddress && /^0x[a-fA-F0-9]{40}$/.test(walletAddress)
+      ? `${CONFIG.rewardsGuideUrl}?address=${encodeURIComponent(walletAddress)}`
+      : CONFIG.rewardsGuideUrl;
 
   return (
     <article
@@ -134,9 +258,18 @@ export function HbsTrustCard({
       className="shield-rim rounded-2xl bg-neutral-900/60 p-4 text-neutral-200"
     >
       <header className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold text-neutral-100">
-          TandaHBS comfort &amp; safety caps
-        </h2>
+        <div>
+          <h2 className="text-sm font-semibold text-neutral-100">
+            {variant === "profile"
+              ? "TandaHBS Personal Standing Statement"
+              : "TandaHBS comfort & safety caps"}
+          </h2>
+          {variant === "profile" && walletAddress && (
+            <p className="mt-0.5 font-mono text-[11px] text-neutral-400">
+              Wallet {walletAddress.slice(0, 6)}…{walletAddress.slice(-4)} · Proprietary AI Calibration
+            </p>
+          )}
+        </div>
         <span
           data-testid="hbs-active-band"
           className="inline-flex items-center rounded-full border border-[#1E6FD9]/60 bg-[#1E6FD9]/15 px-2.5 py-0.5 text-xs font-medium text-sky-300"
@@ -244,6 +377,115 @@ export function HbsTrustCard({
         <p data-testid="hbs-comfort-line" className="mt-2 text-xs text-sky-300">
           {comfort.summary}
         </p>
+      )}
+
+      {variant === "profile" && (
+        <div
+          data-testid="hbs-standing-report"
+          className="mt-3 flex flex-col gap-3 rounded-xl border border-neutral-800 bg-neutral-950/65 p-3.5"
+        >
+          <div>
+            <div className="mb-1.5 flex items-center justify-between gap-2 text-xs">
+              <span className="font-semibold text-neutral-200">
+                Standing Progression ({profile.band.id} → {profile.band.id === "B5" ? "Max Band" : nextBandSpec.id})
+              </span>
+              <span className="font-mono text-sky-300 tabular-nums">{bandProgressPct}%</span>
+            </div>
+            <progress
+              className="hbs-meter"
+              max={100}
+              value={bandProgressPct}
+              aria-label="Standing progress toward next TandaHBS trust band"
+            />
+          </div>
+
+          {liveStanding && (
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <div className="rounded-lg border border-neutral-800 bg-neutral-900/70 px-2.5 py-2">
+                <span className="block text-[10px] uppercase tracking-wider text-neutral-400">Settled</span>
+                <span className="text-sm font-semibold text-neutral-100 tabular-nums">
+                  {liveStanding.metrics.settledBills}
+                </span>
+              </div>
+              <div className="rounded-lg border border-neutral-800 bg-neutral-900/70 px-2.5 py-2">
+                <span className="block text-[10px] uppercase tracking-wider text-neutral-400">Peers</span>
+                <span className="text-sm font-semibold text-neutral-100 tabular-nums">
+                  {liveStanding.metrics.distinctCounterparties}
+                </span>
+              </div>
+              <div className="rounded-lg border border-neutral-800 bg-neutral-900/70 px-2.5 py-2">
+                <span className="block text-[10px] uppercase tracking-wider text-neutral-400">72h Rescues</span>
+                <span className="text-sm font-semibold text-emerald-300 tabular-nums">
+                  {liveStanding.metrics.refundedSelfRescues} (0 pen.)
+                </span>
+              </div>
+              <div className="rounded-lg border border-neutral-800 bg-neutral-900/70 px-2.5 py-2">
+                <span className="block text-[10px] uppercase tracking-wider text-neutral-400">480 Tx</span>
+                <span className="text-sm font-semibold text-neutral-100 tabular-nums">
+                  {liveStanding.txCount480 ?? "—"}
+                </span>
+              </div>
+            </div>
+          )}
+
+          <details data-testid="hbs-standing-pillars" className="rounded-lg border border-neutral-800/80 bg-neutral-900/50 px-3 py-1">
+            <summary className="flex min-h-[44px] cursor-pointer items-center justify-between text-xs font-semibold text-sky-300">
+              <span>Inspect your 5 Standing Factors &amp; Next Steps</span>
+              <span aria-hidden className="text-neutral-500">↓</span>
+            </summary>
+            <div className="flex flex-col gap-2.5 pb-2 pt-1">
+              {pillars.map((p) => {
+                const badgeCls =
+                  p.tier === "Exemplary"
+                    ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
+                    : p.tier === "Established"
+                      ? "border-sky-500/40 bg-sky-500/10 text-sky-300"
+                      : p.tier === "Building"
+                        ? "border-amber-500/40 bg-amber-500/10 text-amber-300"
+                        : "border-neutral-700 bg-neutral-950 text-neutral-300";
+                return (
+                  <div key={p.id} className="rounded-lg border border-neutral-800 bg-neutral-950/70 p-2.5">
+                    <div className="mb-1 flex items-center justify-between gap-2 text-xs">
+                      <span className="font-semibold text-neutral-100">{p.label}</span>
+                      <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${badgeCls}`}>
+                        {p.tier}
+                      </span>
+                    </div>
+                    <progress
+                      className="hbs-meter"
+                      max={100}
+                      value={p.fillPct}
+                      aria-label={`${p.label} standing level`}
+                    />
+                    <p className="mt-1.5 text-[11px] leading-relaxed text-neutral-400">{p.summary}</p>
+                  </div>
+                );
+              })}
+
+              <div data-testid="hbs-next-steps" className="rounded-lg border border-sky-500/30 bg-sky-950/25 p-2.5">
+                <p className="text-xs font-semibold text-sky-200">How to strengthen your standing next</p>
+                <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[11px] leading-relaxed text-neutral-300">
+                  {nextSteps.map((step, i) => (
+                    <li key={i}>{step}</li>
+                  ))}
+                </ul>
+                <a
+                  href={reportHref}
+                  target="_blank"
+                  rel="noreferrer"
+                  data-testid="hbs-full-report-link"
+                  className="mt-2 inline-flex min-h-[36px] items-center text-xs font-semibold text-sky-300 underline-offset-4 hover:underline"
+                >
+                  Open full wallet report &amp; submit contribution →
+                </a>
+              </div>
+
+              <p className="text-[11px] leading-relaxed text-neutral-500">
+                100% AI-adjudicated proprietary calibration defeats gaming and unwarranted disputes; careful Kaizen improvements honor earned honest standing with zero bait-and-switch.
+              </p>
+            </div>
+          </details>
+        </div>
       )}
 
       <p data-testid="hbs-a4-safety" className="mt-2 text-xs leading-relaxed text-neutral-400">

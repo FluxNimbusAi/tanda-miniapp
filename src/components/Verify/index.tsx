@@ -44,6 +44,7 @@ export const Verify = ({
   action,
   seat,
   onVerified,
+  compact = false,
 }: {
   action: string;
   seat?: SeatContext;
@@ -51,13 +52,16 @@ export const Verify = ({
    *  host panel can refresh badges — a 409 duplicate means the grant already
    *  exists and the badge, not the button, is the source of truth. */
   onVerified?: (granted: boolean) => void;
+  compact?: boolean;
 }) => {
   const [buttonState, setButtonState] = useState<
     'pending' | 'success' | 'failed' | undefined
   >(undefined);
+  const [errorNote, setErrorNote] = useState<string | null>(null);
 
   const onClickVerify = async () => {
     setButtonState('pending');
+    setErrorNote(null);
     try {
       // Resolve the seat binding BEFORE touching IDKit: an invalid
       // bill:wallet pair can never be granted, so never start the proof.
@@ -66,6 +70,7 @@ export const Verify = ({
       const signal = seat ? seatJoinSignal(seat.bill, seat.wallet) : '';
       if (seat && (signal === null || billL === null || walletL === null)) {
         setButtonState('failed');
+        setErrorNote('Connect a valid wallet address first. Escrow actions stay available.');
         setTimeout(() => setButtonState(undefined), 2000);
         onVerified?.(false);
         return;
@@ -114,6 +119,9 @@ export const Verify = ({
 
       if (!completion.success) {
         setButtonState('failed');
+        setErrorNote(
+          'World ID check did not finish (optional). You can continue settling USDC/WLD normally.',
+        );
         setTimeout(() => setButtonState(undefined), 2000);
         onVerified?.(false);
         return;
@@ -146,19 +154,25 @@ export const Verify = ({
         setButtonState('success');
       } else {
         setButtonState('failed');
+        setErrorNote(
+          'Optional World ID proof could not be recorded right now. Escrow funding and settlement still work normally.',
+        );
         setTimeout(() => setButtonState(undefined), 2000);
       }
       onVerified?.(granted);
     } catch {
       setButtonState('failed');
+      setErrorNote(
+        'World ID verification is unavailable right now — escrow funding and settlement still work normally without it.',
+      );
       setTimeout(() => setButtonState(undefined), 2000);
       onVerified?.(false);
     }
   };
 
   return (
-    <div className="grid w-full gap-4">
-      <p className="text-lg font-semibold">Verify</p>
+    <div className="grid w-full gap-3">
+      {!compact && <p className="text-lg font-semibold">Verify</p>}
       <LiveFeedback
         label={{
           failed: 'Failed to verify',
@@ -178,6 +192,11 @@ export const Verify = ({
           Verify with World ID
         </Button>
       </LiveFeedback>
+      {errorNote && (
+        <p role="status" className="text-xs leading-relaxed text-neutral-400">
+          {errorNote}
+        </p>
+      )}
     </div>
   );
 };
