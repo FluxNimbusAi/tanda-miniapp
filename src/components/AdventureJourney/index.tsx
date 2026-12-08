@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { signInAtIntent } from "@/lib/signInIntent";
+import { SHIPPED_CE_LOOPS, type CeDwellBucket } from "@/lib/ceKaizenAirlock";
 
 export type AdventureTrack = "quick" | "epic";
 export type AdventurePersona = "everyday" | "venture" | "agent";
@@ -244,6 +245,40 @@ export function AdventureJourney({
   );
   const [noteInput, setNoteInput] = useState<string>("");
   const [receiptStatus, setReceiptStatus] = useState<string | null>(null);
+  const mountedAtRef = useRef<number>(Date.now());
+  const prevPersonaRef = useRef<AdventurePersona>("everyday");
+  const [visitedSteps, setVisitedSteps] = useState<string[]>(["everyday:0"]);
+  const [visitedChapters, setVisitedChapters] = useState<number[]>([0]);
+  const [testedRescueEver, setTestedRescueEver] = useState<boolean>(false);
+  const [personaSwitches, setPersonaSwitches] = useState<number>(0);
+  const [submittingDirect, setSubmittingDirect] = useState<boolean>(false);
+  const [directResult, setDirectResult] = useState<{
+    ok: boolean;
+    message: string;
+    sha256?: string;
+  } | null>(null);
+
+  useEffect(() => {
+    const key = `${persona}:${simStep}`;
+    setVisitedSteps((prev) => (prev.includes(key) ? prev : [...prev, key]));
+  }, [persona, simStep]);
+
+  useEffect(() => {
+    if (track === "epic") {
+      setVisitedChapters((prev) => (prev.includes(chapterIdx) ? prev : [...prev, chapterIdx]));
+    }
+  }, [track, chapterIdx]);
+
+  useEffect(() => {
+    if (rescuePreview) setTestedRescueEver(true);
+  }, [rescuePreview]);
+
+  useEffect(() => {
+    if (prevPersonaRef.current !== persona) {
+      prevPersonaRef.current = persona;
+      setPersonaSwitches((c) => c + 1);
+    }
+  }, [persona]);
 
   useEffect(() => {
     try {
@@ -265,6 +300,7 @@ export function AdventureJourney({
   const currentPersona = PERSONA_META[persona];
   const activeStep = currentPersona.steps[Math.min(simStep, currentPersona.steps.length - 1)];
   const activeChapter = EPIC_CHAPTERS[Math.min(chapterIdx, EPIC_CHAPTERS.length - 1)];
+  const personaStepsExplored = visitedSteps.filter((s) => s.startsWith(`${persona}:`)).length;
 
   const kaizenPacket = useMemo(() => {
     const cleanHandle = sanitizeFeedback(handleInput, 64) || "anonymous";
@@ -287,6 +323,58 @@ export function AdventureJourney({
     ].join("\n");
     return { receiptId, cleanHandle, cleanNote, body, reactionLabel };
   }, [handleInput, noteInput, reaction, track, persona, currentPersona.title]);
+
+  async function submitCeDirect() {
+    setSubmittingDirect(true);
+    const elapsedMs = Date.now() - mountedAtRef.current;
+    const dwellBucket: CeDwellBucket =
+      elapsedMs >= 45_000 ? "deep" : elapsedMs >= 10_000 || visitedSteps.length >= 2 ? "engaged" : "glance";
+    try {
+      const res = await fetch("/api/ce-kaizen", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          track,
+          persona,
+          reaction,
+          focusStep: track === "epic" ? chapterIdx : simStep,
+          handle: handleInput,
+          note: noteInput,
+          interaction: {
+            stepsVisited: Math.max(1, visitedSteps.length),
+            chaptersVisited: visitedChapters.length,
+            testedRescue: testedRescueEver,
+            personaSwitches,
+            dwellBucket,
+          },
+        }),
+      });
+      const body = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        deduped?: boolean;
+        error?: string;
+        record?: { receiptId?: string; evidenceSha256?: string };
+      } | null;
+      if (!res.ok || !body?.ok) {
+        setDirectResult({
+          ok: false,
+          message: body?.error || "Unable to send CE pulse right now.",
+        });
+      } else {
+        const rid = body.record?.receiptId ?? kaizenPacket.receiptId;
+        const sha = body.record?.evidenceSha256;
+        setDirectResult({
+          ok: true,
+          sha256: sha,
+          message: `${rid} received by Gate-0 Airlock (${body.deduped ? "deduped" : "logged"}, 0 raw pts until shipped).`,
+        });
+      }
+    } catch {
+      setDirectResult({ ok: false, message: "Network error reaching /api/ce-kaizen." });
+    } finally {
+      setSubmittingDirect(false);
+    }
+  }
 
   async function launchMicroPractice() {
     const dest = `/create?preset=micro&persona=${encodeURIComponent(persona)}`;
@@ -317,6 +405,21 @@ export function AdventureJourney({
           Pick a 60-second realistic walkthrough or explore the full Epic Journey, try an unscammable 0.01 USDC-share starter split, and shape our Kaizen roadmap.
         </p>
       </header>
+
+      <div
+        data-testid="ce-progress-strip"
+        className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-500/25 bg-neutral-950/60 px-3 py-2 text-[11px]"
+      >
+        <span className="font-semibold text-sky-200 tabular-nums">
+          {track === "epic"
+            ? `${visitedChapters.length}/${EPIC_CHAPTERS.length} chapters read`
+            : `${personaStepsExplored}/${currentPersona.steps.length} steps explored`}
+          {testedRescueEver ? " · 72h rescue tested ✓" : ""}
+        </span>
+        <span className="text-neutral-400">
+          Earn-to-Burn: 0 raw click pts · Shipped fixes &amp; settled splits earn HBS
+        </span>
+      </div>
 
       {/* Track Tabs following Modern Web Guidance (aria-selected + border-b-2 shape indicator) */}
       <div
@@ -639,6 +742,15 @@ export function AdventureJourney({
           </p>
 
           <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              data-testid="kaizen-submit-direct"
+              aria-busy={submittingDirect}
+              onClick={() => void submitCeDirect()}
+              className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-emerald-500 px-4 text-xs font-bold text-slate-950 hover:bg-emerald-400 focus-visible:outline-2 focus-visible:outline-emerald-300 focus-visible:outline-offset-2"
+            >
+              {submittingDirect ? "Screening & Sending…" : "Submit Instant CE Pulse"}
+            </button>
             <a
               href={`https://github.com/FluxNimbusAi/tanda/issues/new?title=${encodeURIComponent(`[KAIZEN] ${kaizenPacket.receiptId}: ${kaizenPacket.reactionLabel}`)}&body=${encodeURIComponent(kaizenPacket.body)}`}
               target="_blank"
@@ -667,12 +779,55 @@ export function AdventureJourney({
               Email Swarm
             </a>
           </div>
+          {directResult && (
+            <div
+              data-testid="ce-direct-receipt"
+              role="status"
+              className={`rounded-xl border px-3 py-2 text-[11px] leading-relaxed ${
+                directResult.ok
+                  ? "border-emerald-500/40 bg-emerald-950/30 text-emerald-200"
+                  : "border-amber-500/40 bg-amber-950/30 text-amber-200"
+              }`}
+            >
+              <p>{directResult.message}</p>
+              {directResult.sha256 && (
+                <p className="mt-0.5 font-mono text-[10px] text-emerald-300">
+                  SHA-256: {directResult.sha256.slice(0, 16)}…
+                </p>
+              )}
+            </div>
+          )}
           {receiptStatus && (
             <p data-testid="kaizen-copy-status" role="status" className="text-[11px] text-emerald-300">
               {receiptStatus}
             </p>
           )}
         </div>
+      </details>
+
+      <details
+        data-testid="ce-shipped-loop"
+        className="mt-2.5 rounded-xl border border-neutral-800 bg-neutral-950/65 px-3 py-1"
+      >
+        <summary className="flex min-h-[44px] cursor-pointer items-center justify-between text-xs font-semibold text-emerald-300">
+          <span>Recently Shipped From Community CEs 🥑</span>
+          <span aria-hidden className="text-neutral-500">↓</span>
+        </summary>
+        <ul className="flex flex-col gap-2 pb-3 pt-1 text-[11px] text-neutral-300">
+          {SHIPPED_CE_LOOPS.map((item) => (
+            <li
+              key={item.id}
+              className="rounded-lg border border-neutral-800/80 bg-neutral-900/60 p-2.5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-1">
+                <span className="font-semibold text-neutral-100">{item.title}</span>
+                <span className="font-mono text-[10px] text-sky-300">{item.id}</span>
+              </div>
+              <p className="mt-0.5 text-neutral-400">{item.summary}</p>
+              <p className="mt-0.5 font-mono text-[10px] text-emerald-300">{item.source}</p>
+            </li>
+          ))}
+        </ul>
       </details>
     </section>
   );

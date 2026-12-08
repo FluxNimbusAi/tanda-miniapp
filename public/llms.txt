@@ -15,6 +15,7 @@
 
 ## Public Endpoints (Zero Paywall · Zero Auth)
 - Counterparty Standing JSON: `GET https://app.tandabill.world/api/hbs-standing?address=<0x_or_@handle>`
+- Curated Experiences (CE) Kaizen Digest & Gate-0 Screened Feedback: `GET / POST https://app.tandabill.world/api/ce-kaizen`
 - Live Chain-480 Status JSON: `GET https://app.tandabill.world/api/live-status`
 - Streamable HTTP MCP Server: `https://fluxnimbusai.com/mcp`
 - OpenAPI Schema: `https://fluxnimbusai.com/openapi.json`
