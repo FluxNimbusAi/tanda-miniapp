@@ -91,7 +91,7 @@ export async function GET(req: NextRequest) {
     // UGLY-1 (t_b7c72897): no proxy, no local DB -> answer from chain state.
     try {
       const { readChainBill } = await import("@/lib/chainBill");
-      const c = await readChainBill(bill as `0x${string}`);
+      const c = await readChainBill(bill as `0x${string}`, { includeLogs: false });
       const grants: Record<string, { nullifier: string }> = {};
       for (const s of c.seats)
         if (s.active)

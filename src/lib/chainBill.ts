@@ -21,10 +21,12 @@ export const CHAIN_RPC_URL =
   process.env.CHAIN_READ_RPC_URL ?? CHAIN.rpcUrl;
 const MAINNET_FALLBACK_RPCS = [
   "https://worldchain.drpc.org",
-  "https://480.rpc.thirdweb.com",
 ];
-const LOG_WINDOW = BigInt(process.env.CHAIN_READ_LOG_WINDOW ?? "40000");
-const CALL_TIMEOUT_MS = 6000;
+const LOG_WINDOW = BigInt(process.env.CHAIN_READ_LOG_WINDOW ?? "500");
+const MAX_LOG_CHUNK = BigInt(100); // public RPC eth_getLogs width cap (100 blocks)
+const MAX_LOG_CHUNKS = 5; // bounded serverless fan-out (<= 500 blocks)
+const CALL_TIMEOUT_MS = 3500;
+const LOGS_TIMEOUT_MS = 2000;
 
 export function chainClient(): ReturnType<typeof createPublicClient> {
   const candidates = CHAIN.isMainnet
@@ -32,10 +34,13 @@ export function chainClient(): ReturnType<typeof createPublicClient> {
     : [CHAIN_RPC_URL];
   const urls = Array.from(new Set(candidates.filter(Boolean)));
   const transports = urls.map((u) =>
-    http(u, { timeout: CALL_TIMEOUT_MS, retryCount: 1, retryDelay: 200 }),
+    http(u, { timeout: CALL_TIMEOUT_MS, retryCount: 0 }),
   );
   return createPublicClient({
-    transport: transports.length > 1 ? fallback(transports, { rank: false }) : transports[0],
+    transport:
+      transports.length > 1
+        ? fallback(transports, { rank: false, retryCount: 0 })
+        : transports[0],
   });
 }
 
@@ -360,7 +365,11 @@ export function synthesizeFeed(
  * `settlements`/`seats` arrays have no length getter, so probe-until-revert
  * with hard caps (contract MAX_SEATS=256; settlements realistically <10).
  */
-export async function readChainBill(bill: Address): Promise<ChainBill> {
+export async function readChainBill(
+  bill: Address,
+  opts?: { includeLogs?: boolean },
+): Promise<ChainBill> {
+  const includeLogs = opts?.includeLogs ?? true;
   try {
     const client = chainClient();
     const addr = bill;
@@ -388,22 +397,53 @@ export async function readChainBill(bill: Address): Promise<ChainBill> {
       ]);
 
     const seats: ChainBill["seats"] = [];
-    for (let i = 0; i < 64; i++) {
-      try {
-        const s = (await client.readContract({
-          address: addr,
-          abi: billAbi,
-          functionName: "seats",
-          args: [BigInt(i)],
-        })) as readonly [Address, bigint, boolean];
+    const expectedActive = Math.min(Math.max(0, Number(activeSeatCount)), 64);
+    if (expectedActive > 0) {
+      const headSeats = await Promise.all(
+        Array.from({ length: expectedActive }, (_, i) =>
+          client
+            .readContract({
+              address: addr,
+              abi: billAbi,
+              functionName: "seats",
+              args: [BigInt(i)],
+            })
+            .then((res) => ({
+              ok: true as const,
+              i,
+              s: res as readonly [Address, bigint, boolean],
+            }))
+            .catch(() => ({ ok: false as const, i })),
+        ),
+      );
+      for (const row of headSeats) {
+        if (!row.ok) break;
         seats.push({
-          seat_id: i,
-          wallet: s[0],
-          joined_at: Number(s[1]),
-          active: s[2],
+          seat_id: row.i,
+          wallet: row.s[0],
+          joined_at: Number(row.s[1]),
+          active: row.s[2],
         });
-      } catch {
-        break;
+      }
+    }
+    if (seats.length === expectedActive) {
+      for (let i = seats.length; i < 64; i++) {
+        try {
+          const s = (await client.readContract({
+            address: addr,
+            abi: billAbi,
+            functionName: "seats",
+            args: [BigInt(i)],
+          })) as readonly [Address, bigint, boolean];
+          seats.push({
+            seat_id: i,
+            wallet: s[0],
+            joined_at: Number(s[1]),
+            active: s[2],
+          });
+        } catch {
+          break;
+        }
       }
     }
 
@@ -497,36 +537,56 @@ export async function readChainBill(bill: Address): Promise<ChainBill> {
       }
     }
 
-    // Preferred: real event rows via eth_getLogs over a bounded window.
+    // Preferred: real event rows via <=100-block chunked eth_getLogs over a
+    // bounded recent window (skipped for status/grants callers that never read
+    // events, and timeout-bounded so public RPC caps can never stall the UI).
     let events: ChainFeedEvent[] = [];
-    try {
-      const from = asOf > LOG_WINDOW ? asOf - LOG_WINDOW : BigInt(0);
-      const logs = await client.getLogs({
-        address: addr,
-        fromBlock: from,
-        toBlock: asOf,
-      });
-      for (const log of logs) {
-        try {
-          const parsed = decodeEventLog({
-            abi: billAbi,
-            data: log.data,
-            topics: log.topics,
-          });
-          const a = parsed.args as Record<string, unknown>;
-          events.push({
-            event: parsed.eventName,
-            block: Number(log.blockNumber),
-            seat_id: a.seatId != null ? Number(a.seatId) : null,
-            amount: a.amount != null ? String(a.amount) : null,
-            tx_hash: log.transactionHash,
-          });
-        } catch {
-          /* foreign/non-ABI event - skip, never guess */
+    if (includeLogs && LOG_WINDOW > BigInt(0)) {
+      let timer: ReturnType<typeof setTimeout> | null = null;
+      try {
+        const maxWin = MAX_LOG_CHUNK * BigInt(MAX_LOG_CHUNKS);
+        const boundedWin = LOG_WINDOW > maxWin ? maxWin : LOG_WINDOW;
+        const from = asOf > boundedWin ? asOf - boundedWin + BigInt(1) : BigInt(0);
+        const ranges: Array<[bigint, bigint]> = [];
+        for (let cur = from; cur <= asOf && ranges.length < MAX_LOG_CHUNKS; cur += MAX_LOG_CHUNK) {
+          const hi = cur + MAX_LOG_CHUNK - BigInt(1) < asOf ? cur + MAX_LOG_CHUNK - BigInt(1) : asOf;
+          ranges.push([cur, hi]);
         }
+        const chunkResults = await Promise.race([
+          Promise.all(
+            ranges.map(([fromBlock, toBlock]) =>
+              client.getLogs({ address: addr, fromBlock, toBlock }).catch(() => []),
+            ),
+          ),
+          new Promise<null>((resolve) => {
+            timer = setTimeout(() => resolve(null), LOGS_TIMEOUT_MS);
+          }),
+        ]);
+        const logs = chunkResults ? chunkResults.flat() : [];
+        for (const log of logs) {
+          try {
+            const parsed = decodeEventLog({
+              abi: billAbi,
+              data: log.data,
+              topics: log.topics,
+            });
+            const a = parsed.args as Record<string, unknown>;
+            events.push({
+              event: parsed.eventName,
+              block: Number(log.blockNumber),
+              seat_id: a.seatId != null ? Number(a.seatId) : null,
+              amount: a.amount != null ? String(a.amount) : null,
+              tx_hash: log.transactionHash,
+            });
+          } catch {
+            /* foreign/non-ABI event - skip, never guess */
+          }
+        }
+      } catch {
+        /* getLogs unavailable on this provider - fall through to state synthesis */
+      } finally {
+        if (timer !== null) clearTimeout(timer);
       }
-    } catch {
-      /* getLogs unavailable on this provider - fall through to state synthesis */
     }
 
     // Synthesized-from-state rows: honest "as of" block, same names the

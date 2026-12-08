@@ -50,7 +50,7 @@ export default async function OgImage({ params }: { params: Promise<{ id: string
   let bill: BillRow | null = null;
   try {
     const snap = await loadSnapshot();
-    bill = snap?.bills?.find((b) => b.bill_address === id) ?? null;
+    bill = snap?.bills?.find((b) => b.bill_address.toLowerCase() === id.toLowerCase()) ?? null;
   } catch {
     bill = null; // degradation law: card still renders, brand-only
   }
@@ -70,24 +70,24 @@ export default async function OgImage({ params }: { params: Promise<{ id: string
         style={{
           width: '100%', height: '100%', display: 'flex', flexDirection: 'column',
           background: DARK, color: FG, padding: '64px',
-          fontFamily: 'Geist, sans-serif', justifyContent: 'space-between',
+          fontFamily: 'system-ui, -apple-system, sans-serif', justifyContent: 'space-between',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div style={{ width: 20, height: 20, borderRadius: 6, background: PINK }} />
-          <div style={{ fontSize: 28, fontWeight: 700, letterSpacing: '0.04em' }}>TandaBill</div>
+          <div style={{ display: 'flex', width: 20, height: 20, borderRadius: 6, background: PINK }} />
+          <div style={{ display: 'flex', fontSize: 28, fontWeight: 700, letterSpacing: '0.04em' }}>TandaBill</div>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <div style={{ fontSize: 52, fontWeight: 800, lineHeight: 1.15, maxWidth: '90%' }}>{title}</div>
+          <div style={{ display: 'flex', fontSize: 52, fontWeight: 800, lineHeight: 1.15, maxWidth: '90%' }}>{title}</div>
           <div style={{ display: 'flex', gap: 32, fontSize: 34, color: MUTED }}>
-            <div style={{ color: PINK, fontWeight: 700 }}>{fmtAmount(totalUnits, dec)} {sym} total</div>
-            {seats ? <div>{seats} seat{seats > 1 ? 's' : ''}</div> : null}
-            {perSeat ? <div style={{ color: BLUE }}>{perSeat} per seat</div> : null}
+            <div style={{ display: 'flex', color: PINK, fontWeight: 700 }}>{`${fmtAmount(totalUnits, dec)} ${sym} total`}</div>
+            {seats ? <div style={{ display: 'flex' }}>{`${seats} seat${seats === 1 ? '' : 's'}`}</div> : null}
+            {perSeat ? <div style={{ display: 'flex', color: BLUE }}>{`${perSeat} per seat`}</div> : null}
           </div>
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div style={{ fontSize: 30, fontWeight: 700, color: PINK }}>Pay with World App</div>
-          <div style={{ fontSize: 22, color: MUTED, fontFamily: 'monospace' }}>{id.slice(0, 10)}…{id.slice(-6)}</div>
+          <div style={{ display: 'flex', fontSize: 30, fontWeight: 700, color: PINK }}>Pay with World App</div>
+          <div style={{ display: 'flex', fontSize: 22, color: MUTED }}>{`${id.slice(0, 10)}…${id.slice(-6)}`}</div>
         </div>
       </div>
     ),

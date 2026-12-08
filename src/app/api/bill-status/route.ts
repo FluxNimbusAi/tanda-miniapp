@@ -60,12 +60,13 @@ export async function GET(req: NextRequest) {
   }
   const addr = bill.toLowerCase() as Address;
   try {
+    const client = chainClient();
     const [chain, block, window, maxHold, expiresAt] = await Promise.all([
-      readChainBill(addr),
-      chainClient().getBlock(),
+      readChainBill(addr, { includeLogs: false }),
+      client.getBlock(),
       // Window is era-dependent on legacy bills; a failed read stays 0 and
       // executable can then never claim "release now" without proof.
-      chainClient()
+      client
         .readContract({ address: addr, abi: [{
           type: "function", name: "SETTLEMENT_WINDOW", stateMutability: "view",
           inputs: [], outputs: [{ type: "uint256" }],
@@ -74,13 +75,13 @@ export async function GET(req: NextRequest) {
       // PHASE 1C: MAX_HOLD for the /bills/[id] refund-door countdown. Legacy
       // W5 has no getter -> 0 -> holdCountdown renders nothing (never a
       // fabricated deadline, billPhase era law).
-      chainClient()
+      client
         .readContract({ address: addr, abi: [{
           type: 'function', name: 'MAX_HOLD', stateMutability: 'view',
           inputs: [], outputs: [{ type: 'uint256' }],
         }] as const, functionName: 'MAX_HOLD' })
         .catch(() => BigInt(0)),
-      chainClient()
+      client
         .readContract({ address: addr, abi: [{
           type: 'function', name: 'expiresAt', stateMutability: 'view',
           inputs: [], outputs: [{ type: 'uint64' }],
@@ -96,7 +97,7 @@ export async function GET(req: NextRequest) {
     let permit2Allowance: string | null = null;
     if (ADDR_RE.test(owner) && chain.core.token) {
       try {
-        const a = await chainClient().readContract({
+        const a = await client.readContract({
           address: chain.core.token,
           abi: ERC20_ALLOWANCE_ABI,
           functionName: 'allowance',
