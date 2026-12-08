@@ -29,8 +29,8 @@ const MAINNET_FALLBACK_RPCS = [
 const LOG_WINDOW = BigInt(process.env.CHAIN_READ_LOG_WINDOW ?? "500");
 const MAX_LOG_CHUNK = BigInt(100); // public RPC eth_getLogs width cap (100 blocks)
 const MAX_LOG_CHUNKS = 5; // bounded serverless fan-out (<= 500 blocks)
-const CALL_TIMEOUT_MS = 3500;
-const LOGS_TIMEOUT_MS = 2000;
+const CALL_TIMEOUT_MS = 2500;
+const LOGS_TIMEOUT_MS = 1800;
 
 export function chainClient(): ReturnType<typeof createPublicClient> {
   const candidates = CHAIN.isMainnet
@@ -38,12 +38,12 @@ export function chainClient(): ReturnType<typeof createPublicClient> {
     : [CHAIN_RPC_URL];
   const urls = Array.from(new Set(candidates.filter(Boolean)));
   const transports = urls.map((u) =>
-    http(u, { timeout: CALL_TIMEOUT_MS, retryCount: 1, retryDelay: 150 }),
+    http(u, { timeout: CALL_TIMEOUT_MS, retryCount: 0 }),
   );
   return createPublicClient({
     transport:
       transports.length > 1
-        ? fallback(transports, { rank: false, retryCount: 1 })
+        ? fallback(transports, { rank: false, retryCount: 0 })
         : transports[0],
   });
 }
@@ -687,7 +687,7 @@ const PULLED_REFUNDED_TOPIC = keccak256(
   toBytes("PulledRefunded(address,uint256)"),
 );
 const RESCUE_SCAN_MAX_CHUNKS = 120; // <= 12,000 blocks back (~6.7h on Chain 480)
-const RESCUE_SCAN_WAVE = 12;
+const RESCUE_SCAN_WAVE = 4;
 const RESCUE_SCAN_BUDGET_MS = 1800;
 const RESCUE_MEMO_TTL_MS = 5 * 60 * 1000;
 

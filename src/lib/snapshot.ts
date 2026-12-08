@@ -50,6 +50,9 @@ export interface Snapshot {
   seat_grants: Array<{ tx_hash: string; bill_id: string; grantee: string }>;
 }
 
+const SNAP_MEMO_TTL_MS = 20_000;
+let _snapMemo: { at: number; snap: Snapshot } | null = null;
+
 async function fetchJson(url: string, opts?: RequestInit): Promise<unknown> {
   const res = await fetch(url, { cache: "no-store", ...opts });
   if (!res.ok) throw new Error(`fetch failed: ${res.status}`);
@@ -57,8 +60,15 @@ async function fetchJson(url: string, opts?: RequestInit): Promise<unknown> {
 }
 
 export async function loadSnapshot(): Promise<Snapshot | null> {
+  const useMemo = process.env.NODE_ENV === "production";
+  if (useMemo && _snapMemo && Date.now() - _snapMemo.at < SNAP_MEMO_TTL_MS) {
+    return _snapMemo.snap;
+  }
   try {
-    const raw = await fetchJson(SNAPSHOT_URL, { cache: "no-store" });
+    const raw = await fetchJson(SNAPSHOT_URL, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(1500),
+    });
     const snap = raw as Snapshot | null;
     if (snap?.schema !== "tanda-bill-snapshot/v1") return null;
     // UX-TRUST P1 (owner brief 12-03, Flux live evidence): the cron-walker
@@ -70,9 +80,12 @@ export async function loadSnapshot(): Promise<Snapshot | null> {
     // the 480 profile. CHAIN.chainId resolves through the compile-foldable
     // env lane, so an env=480 build guards against 480 and nothing else.
     if (Number(snap?.chain_id) !== CHAIN.chainId) return null;
+    if (useMemo) {
+      _snapMemo = { at: Date.now(), snap };
+    }
     return snap;
   } catch {
-    return null;
+    return useMemo && _snapMemo ? _snapMemo.snap : null;
   }
 }
 

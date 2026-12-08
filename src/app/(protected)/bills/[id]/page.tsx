@@ -2,6 +2,7 @@ import Image from "next/image";
 import { Page } from '@/components/PageLayout';
 import { TopBar } from '@worldcoin/mini-apps-ui-kit-react';
 import { BillScreen } from '@/components/BillScreen';
+import { resolveCanonicalBillAlias } from '@/lib/canonicalBills';
 import type { Metadata } from 'next';
 
 // VIRAL SPRINT-1 (owner ruling 2026-12-01): share metadata for the bill deep
@@ -9,18 +10,19 @@ import type { Metadata } from 'next';
 // description carries the viral line + per-seat math hook.
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
+  const resolvedId = resolveCanonicalBillAlias(id) ?? id;
   return {
-    title: `TandaBill ${id.slice(0, 8)}…`,
+    title: `TandaBill ${resolvedId.slice(0, 8)}…`,
     description: 'Split the bill with friends — pay with World App. Everyone sees their share.',
     openGraph: {
       title: 'TandaBill — split the bill',
       description: 'Split the bill with friends — pay with World App.',
-      url: `https://app.tandabill.world/bills/${id}`,
+      url: `https://app.tandabill.world/bills/${resolvedId}`,
       images: [`/api/og?bill=${encodeURIComponent(id)}`],
     },
     twitter: {
       card: 'summary_large_image',
-      title: `TandaBill ${id.slice(0, 8)}…`,
+      title: `TandaBill ${resolvedId.slice(0, 8)}…`,
       description: 'Split the bill with friends — pay with World App.',
       images: [`/api/og?bill=${encodeURIComponent(id)}`],
     },
@@ -30,13 +32,14 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 // Tab 3 — /bills/[id]: the full interactive settlement flow for one bill.
 export default async function BillDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const resolvedId = resolveCanonicalBillAlias(id) ?? id;
   return (
     <Page>
       <Page.Header className="p-0">
         <TopBar title="Bill" startAdornment={<Image src="/brand/navbar-mark.png" alt="TandaBill brand mark" width={36} height={36} unoptimized className="object-contain" data-testid="navbar-brand-mark" />} />
       </Page.Header>
       <Page.Main className="flex flex-col gap-4 mb-20 px-6 pt-3 pb-[calc(5.5rem+env(safe-area-inset-bottom))] overscroll-none" data-testid="tab-bill-detail">
-        <BillScreen billId={id} />
+        <BillScreen billId={resolvedId} />
       </Page.Main>
     </Page>
   );
