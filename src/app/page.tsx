@@ -7,6 +7,7 @@ import { Page } from "@/components/PageLayout";
 import { HomeLive } from "@/components/HomeLive";
 import { HomeProofBar } from "@/components/HomeLive/proofBar";
 import { HomeHero } from "@/components/Home/Hero";
+import { WalletTrustShowcase } from "@/components/WalletTrustShowcase";
 import { HowItWorks } from "@/components/Home/HowItWorks";
 import { AdventureJourney } from "@/components/AdventureJourney";
 import { BottomStrip } from "@/components/BottomStrip";
@@ -87,7 +88,15 @@ export default async function Home() {
           >
             Try interactive journey ↓
           </a>
+          <a
+            href="#wallet-trust-showcase"
+            data-testid="home-trust-cue"
+            className="text-xs font-medium text-sky-400 underline-offset-4 hover:underline min-h-[44px] inline-flex items-center"
+          >
+            6-Chain Trust Scan ↓
+          </a>
         </div>
+        <WalletTrustShowcase signedIn={!!session} walletAddress={user?.walletAddress ?? null} />
         <HowItWorks />
         <AdventureJourney
           signedIn={!!session}
