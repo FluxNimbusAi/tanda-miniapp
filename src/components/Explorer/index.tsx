@@ -167,6 +167,7 @@ export const LiveExplorer = () => {
   const [seatCount, setSeatCount] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+  const [showAllBills, setShowAllBills] = useState(false);
   // Fix-2 (t_f2c0b2e6): the real seed snapshot — 7 bills / 5 settlements —
   // served through the chain rung (loadSnapshot: proxy first, GitHub snapshots
   // branch fallback). Rendered as static rows when no live read is available.
@@ -306,7 +307,8 @@ export const LiveExplorer = () => {
     v === null || v === undefined || Number.isNaN(v) ? "—" : String(v);
   // The 'Recent ledger' window the visitor actually counts — the heading below
   // reports THIS length (shown), not the full array (total lives in billsTotal).
-  const recentBills = seedRows ? newestFirst(seedRows).slice(0, 5) : null;
+  const defaultRecent = seedRows ? newestFirst(seedRows).slice(0, 5) : null;
+  const recentBills = showAllBills && seedRows ? newestFirst(seedRows) : defaultRecent;
   // t_0d3f52aa: bound tag for every snapshot-sourced row label (#193 law on the
   // time axis). #247 DEFECT-2: the old developer clock tag is gone — human
   // relative age, same bounded truth.
@@ -501,12 +503,18 @@ export const LiveExplorer = () => {
                   : "executed"
                 : row.status === "executed"
                   ? "awaiting settlement"
-                  : row.status;
+                  : row.status === "refunded"
+                    ? "72h self-rescue"
+                    : row.status;
               return (
                 <li key={row.bill_id} data-bill-row className="rounded-xl border border-[var(--color-surface-2)] bg-[var(--color-surface-2)]/40">
                   <Link href={`/bills/${row.bill_id}`} className="flex min-h-[44px] flex-wrap items-center gap-2 px-3 py-2">
                     <span data-bill-amount className="text-sm font-semibold text-neutral-100">
-                      {settled > 0 ? moneyOf(settled, cardToken) : "Awaiting settlement"}
+                      {settled > 0
+                        ? moneyOf(settled, cardToken)
+                        : row.status === "refunded"
+                          ? "Refunded via 72h self-rescue ✓"
+                          : "Awaiting settlement"}
                     </span>
                     <span data-status-pill className={`rounded-full px-2 py-0.5 text-xs font-semibold ${executedHere ? "bg-[var(--color-emerald-500)]/15 text-[var(--color-emerald-500)]" : "bg-[var(--color-sky-500)]/15 text-[var(--color-sky-500)]"}`}>{pillText}</span>
                     {seedAgeTag && (
@@ -528,6 +536,16 @@ export const LiveExplorer = () => {
               );
             })}
           </ol>
+          {(seedRows?.length ?? 0) > 5 && (
+            <button
+              type="button"
+              data-testid="explorer-toggle-all"
+              onClick={() => setShowAllBills((prev) => !prev)}
+              className="mt-2 inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[var(--color-surface-2)] bg-[var(--color-surface-2)]/40 px-3 py-2 text-xs font-semibold text-neutral-200 transition hover:bg-[var(--color-surface-2)]/70"
+            >
+              {showAllBills ? "Show newest 5 bills ↑" : `Show all ${seedRows!.length} bills ↓`}
+            </button>
+          )}
         </section>
       )}
 
