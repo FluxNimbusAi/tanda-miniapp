@@ -70,13 +70,16 @@ function resolveRpcs(): string[] {
 // address, and factory-addressed scans read 0). Pinned keccak of the clone ABI sig
 // (src/abi/TandaBillV2.json, same literal as src/lib/snapshot.ts TOPIC0).
 const BILL_INITIALIZED_TOPIC = keccak256(toBytes('BillInitialized(address,address)'));
+const SETTLEMENT_EXECUTED_TOPIC = keccak256(toBytes('SettlementExecuted(uint256,uint256,uint64)'));
+const SETTLEMENT_REFUNDED_TOPIC = keccak256(toBytes('SettlementRefunded(uint256,uint256)'));
+const EXPIRED_RESCUE_TOPIC = keccak256(toBytes('ExpiredRescueCompleted(address,uint256)'));
 const CHAIN_WINDOW_BLOCKS = BigInt(10000); // read window (~3.5d at 30s blocks)
 const GETLOGS_CHUNK_BLOCKS = 100; // public-RPC getLogs width cap: a single 10k-wide unaddressed call is HTTP 400-rejected (live-verified 2026-12-04)
 
 // PHASE 1C INVERSION (thread 52402): the direct chain read is the PRIMARY
 // live authority; the :8096 indexer is demoted to a warm enrichment/fallback,
-// never the Mainnet oracle. chainProbe returns {tip, count} or null.
-async function chainProbe(): Promise<{ tip: number; count: number | undefined } | null> {
+// never the Mainnet oracle. chainProbe returns {tip, count, resolvedAddrs} or null.
+async function chainProbe(): Promise<{ tip: number; count: number | undefined; resolvedAddrs: string[] } | null> {
   try {
     const rpcs = resolveRpcs();
     const ctl = new AbortController();
@@ -125,6 +128,7 @@ async function chainProbe(): Promise<{ tip: number; count: number | undefined } 
     // width cap; a single 10k-wide call is HTTP 400-rejected). Bills dedupe by
     // emitting address — one BillInitialized per clone, factory never emits it.
     const seen = new Set<string>();
+    const resolvedSet = new Set<string>();
     let errored = false;
     // Owner P0 override 12-07: 100 SEQUENTIAL 100-block getLogs calls timed edge
     // renders out; the window is now scanned by 5 CONCURRENT chunk workers with the
@@ -138,17 +142,42 @@ async function chainProbe(): Promise<{ tip: number; count: number | undefined } 
     }
     const CONCURRENCY = 5;
     let nextIdx = 0;
+    const initTopic = BILL_INITIALIZED_TOPIC.toLowerCase();
+    const settledTopic = SETTLEMENT_EXECUTED_TOPIC.toLowerCase();
+    const refundedTopic = SETTLEMENT_REFUNDED_TOPIC.toLowerCase();
+    const rescueTopic = EXPIRED_RESCUE_TOPIC.toLowerCase();
     const worker = async (): Promise<void> => {
       while (true) {
         const i = nextIdx++;
         if (i >= ranges.length || errored) return;
         try {
           const logsRes = await rpc('eth_getLogs', [
-            { fromBlock: ranges[i][0], toBlock: ranges[i][1], topics: [BILL_INITIALIZED_TOPIC] },
+            {
+              fromBlock: ranges[i][0],
+              toBlock: ranges[i][1],
+              topics: [[BILL_INITIALIZED_TOPIC, SETTLEMENT_EXECUTED_TOPIC, SETTLEMENT_REFUNDED_TOPIC, EXPIRED_RESCUE_TOPIC]],
+            },
           ]);
           if (Array.isArray(logsRes)) {
-            for (const lg of logsRes as Array<{ address?: string }>) {
-              if (typeof lg?.address === 'string') seen.add(lg.address.toLowerCase());
+            for (const lg of logsRes as Array<{ address?: string; topics?: string[]; data?: string }>) {
+              if (typeof lg?.address !== 'string') continue;
+              const addr = lg.address.toLowerCase();
+              const topic0 = Array.isArray(lg.topics) ? lg.topics[0]?.toLowerCase() : undefined;
+              if (!topic0 || topic0 === initTopic) {
+                seen.add(addr);
+              } else if (topic0 === settledTopic || topic0 === refundedTopic) {
+                resolvedSet.add(addr);
+              } else if (topic0 === rescueTopic) {
+                let paid = BigInt(0);
+                try {
+                  if (typeof lg.data === 'string' && lg.data !== '0x') {
+                    paid = BigInt(lg.data);
+                  }
+                } catch {
+                  /* ignore malformed hex */
+                }
+                if (paid > BigInt(0)) resolvedSet.add(addr);
+              }
             }
           } else { errored = true; return; }
         } catch { errored = true; return; }
@@ -156,8 +185,8 @@ async function chainProbe(): Promise<{ tip: number; count: number | undefined } 
     };
     await Promise.all(Array.from({ length: Math.min(CONCURRENCY, ranges.length) }, () => worker()));
     clearTimeout(timer);
-    if (errored) return { tip: Number(tip), count: undefined }; // tip-only fallback: liveness true, count honestly unknown
-    return { tip: Number(tip), count: seen.size };
+    if (errored) return { tip: Number(tip), count: undefined, resolvedAddrs: [] }; // tip-only fallback: liveness true, count honestly unknown
+    return { tip: Number(tip), count: seen.size, resolvedAddrs: Array.from(resolvedSet) };
   } catch {
     return null;
   }
@@ -204,13 +233,20 @@ export async function GET() {
   // only ever RAISE it (fresh tip delta), never lower it.
   const snap = await loadSnapshot().catch(() => null);
   const snapBillsTotal = snap ? snap.bills.length : null;
-  const snapResolved = snap
-    ? snap.bills.filter((b) => b.status === 'executed' || b.status === 'refunded').length
-    : null;
+  const snapResolvedAddrs = new Set(
+    (snap?.bills ?? [])
+      .filter((b) => b.status === 'executed' || b.status === 'refunded')
+      .map((b) => b.bill_address.toLowerCase()),
+  );
   // PRIMARY rung: direct chain read, envelope-stamped. The PC indexer only
   // enriches (attached as indexer_live) — its absence changes nothing.
   const chain = await chainProbe();
   if (chain !== null) {
+    for (const a of chain.resolvedAddrs) snapResolvedAddrs.add(a);
+    const resolvedCount =
+      snap !== null || chain.resolvedAddrs.length > 0
+        ? snapResolvedAddrs.size
+        : null;
     const count =
       snapBillsTotal === null
         ? chain.count
@@ -221,7 +257,7 @@ export async function GET() {
       ...planeEnvelope({ chainId: CHAIN.chainId, blockNumber: chain.tip, atSec: nowSec }),
       chain_id: CHAIN.chainId,
       bills_indexed: count,
-      ...(snapResolved !== null ? { bills_resolved: snapResolved } : {}),
+      ...(resolvedCount !== null ? { bills_resolved: resolvedCount } : {}),
       as_of: nowSec,
       note: 'direct public-RPC chain read (last ~10k blocks) floored by cumulative snapshot',
     };

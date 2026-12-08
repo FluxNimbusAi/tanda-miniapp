@@ -66,6 +66,14 @@ vi.mock('@/lib/chainBill', () => ({
   }),
   probeChainSettlements: vi.fn(async () => ({ rows: [], chain_more: false })),
   compareIndexChain: vi.fn(() => [] as string[]),
+  findExpiredRescueOnChain: vi.fn(async () => ({
+    found: false,
+    hasPulledRefund: false,
+    paidTotal: BigInt(0),
+    block: null,
+    txHash: null,
+  })),
+  clearExpiredRescueMemo: vi.fn(),
 }));
 const FAKE_CHAIN = {
   core: {

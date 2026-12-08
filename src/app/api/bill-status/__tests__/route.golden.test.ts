@@ -77,6 +77,14 @@ vi.mock("@/lib/chainBill", () => ({
     getBlock: async () => ({ number: BigInt(cfg.asOf), timestamp: BigInt(NOW) }),
     readContract: async () => cfg.window,
   })),
+  findExpiredRescueOnChain: vi.fn(async () => ({
+    found: false,
+    hasPulledRefund: false,
+    paidTotal: BigInt(0),
+    block: null,
+    txHash: null,
+  })),
+  clearExpiredRescueMemo: vi.fn(),
 }));
 
 async function get(query: string): Promise<{ status: number; body: Record<string, unknown> }> {

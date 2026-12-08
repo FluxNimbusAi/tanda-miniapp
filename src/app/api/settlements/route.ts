@@ -14,7 +14,11 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
-import { readChainBill } from "@/lib/chainBill";
+import {
+  clearExpiredRescueMemo,
+  findExpiredRescueOnChain,
+  readChainBill,
+} from "@/lib/chainBill";
 import { CHAIN } from "@/config/chainProfile";
 import { planeEnvelope, planeDegraded } from "@/lib/plane";
 import { loadSnapshot } from "@/lib/snapshot";
@@ -39,11 +43,15 @@ async function loadSnapshotBounded(timeoutMs = 1200) {
 async function chainBody(bill: string, page: number, why: string) {
   try {
     const c = await readChainBill(bill as Address);
+    const escrowZero = BigInt(c.core.escrow_balance || "0") === BigInt(0);
+    if (!escrowZero || c.settlements.length > 0) {
+      clearExpiredRescueMemo(bill);
+    }
     let events = c.events;
     if (
       events.length === 0 &&
       c.settlements.length === 0 &&
-      BigInt(c.core.escrow_balance || "0") === BigInt(0)
+      escrowZero
     ) {
       const snap = await loadSnapshotBounded();
       const snapBill = snap?.bills?.find(
@@ -62,6 +70,56 @@ async function chainBody(bill: string, page: number, why: string) {
             synthetic: true,
           },
         ];
+      } else {
+        const probe = await findExpiredRescueOnChain(
+          bill as Address,
+          c.as_of_block,
+          snap?.as_of_block ?? null,
+        );
+        if (probe.found) {
+          const rescueBlock = probe.block ?? c.as_of_block;
+          if (probe.hasPulledRefund || probe.paidTotal > BigInt(0)) {
+            events = [
+              {
+                event: "EscrowFunded",
+                block: rescueBlock,
+                tx_hash: probe.txHash,
+                synthetic: true,
+              },
+              ...(probe.hasPulledRefund
+                ? [
+                    {
+                      event: "PulledRefunded",
+                      block: rescueBlock,
+                      amount:
+                        probe.paidTotal > BigInt(0)
+                          ? probe.paidTotal.toString()
+                          : null,
+                      tx_hash: probe.txHash,
+                      synthetic: true,
+                    },
+                  ]
+                : []),
+              {
+                event: "ExpiredRescueCompleted",
+                block: rescueBlock,
+                amount: probe.paidTotal.toString(),
+                tx_hash: probe.txHash,
+                synthetic: true,
+              },
+            ];
+          } else {
+            events = [
+              {
+                event: "ExpiredRescueCompleted",
+                block: rescueBlock,
+                amount: "0",
+                tx_hash: probe.txHash,
+                synthetic: true,
+              },
+            ];
+          }
+        }
       }
     }
     return NextResponse.json(

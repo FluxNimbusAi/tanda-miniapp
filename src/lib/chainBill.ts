@@ -8,8 +8,11 @@ import {
   http,
   fallback,
   decodeEventLog,
+  keccak256,
+  toBytes,
   type Address,
   type Abi,
+  type Hex,
 } from "viem";
 import { CHAIN } from "@/config/chainProfile";
 import { sanitizeRpcError } from "./rpcError";
@@ -667,4 +670,172 @@ export async function readChainBill(
     if (err instanceof ChainBillNotFoundError) throw err;
     throw new Error(sanitizeRpcError(err));
   }
+}
+
+export type ExpiredRescueChainProbe = {
+  found: boolean;
+  hasPulledRefund: boolean;
+  paidTotal: bigint;
+  block: number | null;
+  txHash: string | null;
+};
+
+const EXPIRED_RESCUE_TOPIC = keccak256(
+  toBytes("ExpiredRescueCompleted(address,uint256)"),
+);
+const PULLED_REFUNDED_TOPIC = keccak256(
+  toBytes("PulledRefunded(address,uint256)"),
+);
+const RESCUE_SCAN_MAX_CHUNKS = 120; // <= 12,000 blocks back (~6.7h on Chain 480)
+const RESCUE_SCAN_WAVE = 12;
+const RESCUE_SCAN_BUDGET_MS = 1800;
+const RESCUE_MEMO_TTL_MS = 5 * 60 * 1000;
+
+const expiredRescueMemo = new Map<
+  string,
+  { at: number; value: ExpiredRescueChainProbe }
+>();
+
+export function clearExpiredRescueMemo(bill?: string): void {
+  if (!bill) {
+    expiredRescueMemo.clear();
+    return;
+  }
+  expiredRescueMemo.delete(bill.toLowerCase());
+}
+
+/**
+ * Bounded newest-first <=100-block chunk scan for PulledRefunded /
+ * ExpiredRescueCompleted when a bill reads escrow=0 & settlements=[] and the
+ * stale snapshot has not yet caught up with an expired self-rescue.
+ */
+export async function findExpiredRescueOnChain(
+  bill: Address,
+  asOfBlock: number,
+  snapAsOfBlock?: number | null,
+): Promise<ExpiredRescueChainProbe> {
+  const empty: ExpiredRescueChainProbe = {
+    found: false,
+    hasPulledRefund: false,
+    paidTotal: BigInt(0),
+    block: null,
+    txHash: null,
+  };
+  const key = bill.toLowerCase();
+  const cached = expiredRescueMemo.get(key);
+  if (cached && Date.now() - cached.at < RESCUE_MEMO_TTL_MS) {
+    return cached.value;
+  }
+  if (!Number.isFinite(asOfBlock) || asOfBlock <= 0) return empty;
+
+  const chunkSpan = Number(MAX_LOG_CHUNK); // 100
+  const maxWin = chunkSpan * RESCUE_SCAN_MAX_CHUNKS;
+  const floorFromSnap =
+    snapAsOfBlock != null &&
+    Number.isFinite(snapAsOfBlock) &&
+    snapAsOfBlock > 0 &&
+    asOfBlock - snapAsOfBlock < maxWin
+      ? Math.max(0, snapAsOfBlock - 50)
+      : Math.max(0, asOfBlock - maxWin);
+
+  const chunks: Array<[number, number]> = [];
+  for (
+    let hi = asOfBlock;
+    hi >= floorFromSnap && chunks.length < RESCUE_SCAN_MAX_CHUNKS;
+    hi -= chunkSpan
+  ) {
+    const lo = Math.max(floorFromSnap, hi - chunkSpan + 1);
+    chunks.push([lo, hi]);
+  }
+  if (chunks.length === 0) return empty;
+
+  const client = chainClient();
+  const startedAt = Date.now();
+  let found = false;
+  let hasPulledRefund = false;
+  let paidTotal = BigInt(0);
+  let foundBlock: number | null = null;
+  let txHash: string | null = null;
+
+  try {
+    for (let i = 0; i < chunks.length; i += RESCUE_SCAN_WAVE) {
+      const elapsed = Date.now() - startedAt;
+      if (elapsed >= RESCUE_SCAN_BUDGET_MS) break;
+      const wave = chunks.slice(i, i + RESCUE_SCAN_WAVE);
+      const remainingMs = Math.max(50, RESCUE_SCAN_BUDGET_MS - elapsed);
+      let timer: ReturnType<typeof setTimeout> | null = null;
+      const waveRes = await Promise.race([
+        Promise.all(
+          wave.map(([lo, hi]) =>
+            client
+              .request({
+                method: "eth_getLogs",
+                params: [
+                  {
+                    address: key as Address,
+                    fromBlock: `0x${lo.toString(16)}` as Hex,
+                    toBlock: `0x${hi.toString(16)}` as Hex,
+                    topics: [[EXPIRED_RESCUE_TOPIC, PULLED_REFUNDED_TOPIC]],
+                  },
+                ],
+              })
+              .catch(() => []),
+          ),
+        ),
+        new Promise<null>((resolve) => {
+          timer = setTimeout(() => resolve(null), remainingMs);
+        }),
+      ]).finally(() => {
+        if (timer !== null) clearTimeout(timer);
+      });
+      if (!waveRes) break;
+
+      const rawLogs = waveRes.flat() as Array<{
+        data?: Hex;
+        topics?: Hex[];
+        blockNumber?: string | bigint;
+        transactionHash?: string;
+      }>;
+      for (const lg of rawLogs) {
+        if (!lg?.topics || lg.topics.length === 0 || lg.data == null) continue;
+        try {
+          const parsed = decodeEventLog({
+            abi: billAbi,
+            data: lg.data,
+            topics: lg.topics as [Hex, ...Hex[]],
+          });
+          const args = parsed.args as Record<string, unknown>;
+          const blk = lg.blockNumber != null ? Number(lg.blockNumber) : null;
+          if (parsed.eventName === "PulledRefunded") {
+            found = true;
+            hasPulledRefund = true;
+            if (foundBlock === null && blk !== null) foundBlock = blk;
+            if (txHash === null && lg.transactionHash) txHash = lg.transactionHash;
+          } else if (parsed.eventName === "ExpiredRescueCompleted") {
+            found = true;
+            const paid = BigInt((args.totalPaid as bigint | number | string | undefined) ?? 0);
+            if (paid > paidTotal) paidTotal = paid;
+            if (foundBlock === null && blk !== null) foundBlock = blk;
+            if (txHash === null && lg.transactionHash) txHash = lg.transactionHash;
+          }
+        } catch {
+          /* ignore non-matching log */
+        }
+      }
+      if (found) break;
+    }
+  } catch {
+    return empty;
+  }
+
+  if (!found) return empty;
+  const result: ExpiredRescueChainProbe = {
+    found: true,
+    hasPulledRefund,
+    paidTotal,
+    block: foundBlock,
+    txHash,
+  };
+  expiredRescueMemo.set(key, { at: Date.now(), value: result });
+  return result;
 }
