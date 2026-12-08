@@ -223,6 +223,7 @@ interface ProprietaryProfile {
     abandoned_drafts_min: number;
     single_peer_loop_bills: number;
     single_peer_loop_settled: number;
+    public_sink_min_external_tx?: number;
   };
   quarantined_addresses: string[];
 }
@@ -277,6 +278,7 @@ const _CI_STUB_PROFILE: ProprietaryProfile = {
     extreme_automation_velocity: 14,
     unfunded_draft_abandonment: 12,
     single_peer_loop_pattern: 16,
+    public_sink_low_poh_usage: 8,
   },
   thresholds: {
     swept_burner_min_tx: 50,
@@ -284,6 +286,7 @@ const _CI_STUB_PROFILE: ProprietaryProfile = {
     abandoned_drafts_min: 5,
     single_peer_loop_bills: 4,
     single_peer_loop_settled: 2,
+    public_sink_min_external_tx: 500,
   },
   quarantined_addresses: [QUARANTINED_DUST],
 };
@@ -589,6 +592,23 @@ export async function evaluateMultichainAndTwoPart(input: {
         detail: "High outbound tx volume without cooperative human settlement history.",
       });
     }
+    const world480Txs = chain480?.txCount ?? 0;
+    const world480PassiveAssets = Boolean(chain480?.stableNonzero || chain480?.balanceNonzero);
+    if (
+      !isQuarantined &&
+      totalVerifiedTxs >= (thresholds.public_sink_min_external_tx ?? 500) &&
+      world480Txs === 0 &&
+      world480PassiveAssets &&
+      input.settledBills === 0
+    ) {
+      cautionIndicators.push({
+        id: "public_sink_low_poh_usage",
+        severity: "advisory",
+        label: "Public Token Sink · Zero Personal PoH Usage",
+        detail:
+          "High external chain history paired with 0 personal outbound World Chain transactions while holding passive inbound tokens — typical of public/archive wallets receiving unsolicited token drops.",
+      });
+    }
     if (input.openBills >= thresholds.abandoned_drafts_min && input.settledBills === 0) {
       cautionIndicators.push({
         id: "unfunded_draft_abandonment",
@@ -814,6 +834,7 @@ export async function evaluateMultichainAndTwoPart(input: {
     "eip7702_delegation_caution",
     "swept_burner_posture",
     "extreme_automation_velocity",
+    "public_sink_low_poh_usage",
   ]);
   const walletCautionPenalty = cautionIndicators
     .filter((c) => walletCautionIds.has(c.id))

@@ -546,6 +546,33 @@ export function HbsTrustCard({
             >
               Inspect any World @username or 0x address
             </label>
+            <div className="flex flex-wrap gap-1.5" aria-label="Sample wallet presets">
+              <button
+                type="button"
+                data-tap-tight="true"
+                onClick={() => {
+                  setLookupInput("@samaltman");
+                  setLookupErr(null);
+                  setActiveLookup("@samaltman");
+                }}
+                className="min-h-[32px] rounded-full border border-neutral-700 bg-neutral-900 px-2.5 text-[11px] font-medium text-neutral-300 hover:border-sky-500/60"
+              >
+                @samaltman
+              </button>
+              <button
+                type="button"
+                data-tap-tight="true"
+                onClick={() => {
+                  const vitalikAddr = "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045";
+                  setLookupInput(vitalikAddr);
+                  setLookupErr(null);
+                  setActiveLookup(vitalikAddr);
+                }}
+                className="min-h-[32px] rounded-full border border-neutral-700 bg-neutral-900 px-2.5 text-[11px] font-medium text-neutral-300 hover:border-rose-500/60"
+              >
+                Caution · vitalik.eth
+              </button>
+            </div>
             <div className="flex flex-wrap items-center gap-2">
               <input
                 id="hbs-lookup-input"
@@ -556,7 +583,7 @@ export function HbsTrustCard({
                   setLookupInput(e.target.value);
                   if (lookupErr) setLookupErr(null);
                 }}
-                placeholder="Inspect @username or 0x…"
+                placeholder="@username or 0x..."
                 autoComplete="off"
                 spellCheck={false}
                 className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-neutral-700 bg-neutral-900 px-3 font-mono text-xs text-neutral-100 placeholder:text-neutral-500 focus:border-[#1E6FD9] focus:outline-none"
@@ -864,7 +891,7 @@ export function HbsTrustCard({
                       liveStanding?.worldHandle ??
                       activeLookup ??
                       walletAddress ??
-                      "@harry";
+                      "@samaltman";
                     const prompt = `Connect to the zero-auth TandaHBS MCP server at https://fluxnimbusai.com/mcp (or GET https://fluxnimbusai.com/api/wallet-behavior?address=${encodeURIComponent(subject)}) and evaluate ${subject}. Show its TandaHBS 6-Chain Trust Score, Fair Escrow Comfort Guideline, 5-pillar facts, SHA-256 evidence receipt, and Code-is-Code guarantees.`;
                     try {
                       await navigator.clipboard.writeText(prompt);
