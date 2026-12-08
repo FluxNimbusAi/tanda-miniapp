@@ -505,7 +505,9 @@ export const LiveExplorer = () => {
                   ? "awaiting settlement"
                   : row.status === "refunded"
                     ? "72h self-rescue"
-                    : row.status;
+                    : row.status === "expired_unfunded"
+                      ? "expired draft"
+                      : row.status;
               return (
                 <li key={row.bill_id} data-bill-row className="rounded-xl border border-[var(--color-surface-2)] bg-[var(--color-surface-2)]/40">
                   <Link href={`/bills/${row.bill_id}`} className="flex min-h-[44px] flex-wrap items-center gap-2 px-3 py-2">
@@ -514,7 +516,9 @@ export const LiveExplorer = () => {
                         ? moneyOf(settled, cardToken)
                         : row.status === "refunded"
                           ? "Refunded via 72h self-rescue ✓"
-                          : "Awaiting settlement"}
+                          : row.status === "expired_unfunded"
+                            ? "Expired $0.00 draft ✓"
+                            : "Awaiting settlement"}
                     </span>
                     <span data-status-pill className={`rounded-full px-2 py-0.5 text-xs font-semibold ${executedHere ? "bg-[var(--color-emerald-500)]/15 text-[var(--color-emerald-500)]" : "bg-[var(--color-sky-500)]/15 text-[var(--color-sky-500)]"}`}>{pillText}</span>
                     {seedAgeTag && (

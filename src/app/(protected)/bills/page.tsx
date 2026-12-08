@@ -3,6 +3,7 @@ import { auth } from '@/auth';
 import { Page } from '@/components/PageLayout';
 import { TopBar } from '@worldcoin/mini-apps-ui-kit-react';
 import { BillsDashboard } from '@/components/BillsDashboard';
+import { StewardshipCloseoutCard } from '@/components/StewardshipCloseoutCard';
 
 // LANE-1 HARD RESET (owner 2026-11-29): Tab 1 — the dashboard of the user's
 // bills. Session wallet address resolves server-side (no raw hex round-trip
@@ -28,6 +29,7 @@ export default async function BillsPage() {
           escrow until everyone confirms.
         </p>
         <BillsDashboard address={address} />
+        <StewardshipCloseoutCard />
       </Page.Main>
     </Page>
   );

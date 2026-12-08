@@ -8,6 +8,8 @@ import { SHIPPED_CE_LOOPS, type CeDwellBucket } from "@/lib/ceKaizenAirlock";
 
 export type AdventureTrack = "quick" | "epic";
 export type AdventurePersona = "everyday" | "venture" | "agent";
+export type AdventureMission = "escrow" | "rescue" | "boss";
+export type BossChoice = "guard" | "honest" | null;
 export type FeedbackReaction = "clear" | "simpler" | "idea" | "bot";
 
 export interface AdventureJourneyProps {
@@ -27,18 +29,26 @@ interface SimStep {
 const PERSONA_META: Record<
   AdventurePersona,
   {
+    classTag: string;
     title: string;
     subtitle: string;
+    statLine: string;
+    shieldBar: number;
     sampleTotal: string;
     perSeat: string;
     steps: SimStep[];
     rescueCopy: string;
+    bossGuardResult: string;
+    bossHonestResult: string;
     agentSnippet?: string;
   }
 > = {
   everyday: {
+    classTag: "CLASS 01 · HUMAN & BISTANDER",
     title: "Everyday Split",
     subtitle: "Friends, dinner, cat food · $0.02–$50 USDC",
+    statLine: "B1–B5 $50–$15k · Guest $25–$500",
+    shieldBar: 96,
     sampleTotal: "0.02 USDC starter (or $24 dinner)",
     perSeat: "0.01 USDC per seat",
     steps: [
@@ -69,10 +79,17 @@ const PERSONA_META: Record<
     ],
     rescueCopy:
       "72h Self-Rescue Active: If anyone ghosts past 72 hours, any participant calls refundExpired() permissionlessly for a 100% refund with strictly zero TandaHBS penalty.",
+    bossGuardResult:
+      "SHIELD DEFLECTED · 0 HBS GAINED: Repeating two friend wallets A↔B to inflate volume hits concave Sybil weights (log-bounded to ~0), while Permit2 single-bill signatures prevent over-approval exposure.",
+    bossHonestResult:
+      "VALUE VERIFIED · EARN-TO-BURN UNLOCKED: Settling across real distinct peers + shipping helpful Kaizen feedback grows your B1–B5 cap ($50 -> $15,000) while keeping BiStander guests welcome ($25 -> $500).",
   },
   venture: {
+    classTag: "CLASS 02 · VENTURE ARCHITECT",
     title: "Pro & Multi-Sign Escrow",
     subtitle: "Milestones, freelancers & syndicates · up to $15,000 USDC (B5)",
+    statLine: "B5 $15,000 Cap · Quorum + QR Proof",
+    shieldBar: 99,
     sampleTotal: "1,500 USDC milestone (or $0.02 rehearsal)",
     perSeat: "Per-seat deterministic split",
     steps: [
@@ -103,10 +120,17 @@ const PERSONA_META: Record<
     ],
     rescueCopy:
       "72h Commercial Deadlock Escape: Unfinished deals unwind after 72 hours via refundExpired() with zero arbiter fee and zero TandaHBS stain on the party that exited cleanly.",
+    bossGuardResult:
+      "SHIELD DEFLECTED · 0 HBS GAINED: Closed-loop syndicates or repeated transfers cannot outrun TandaHBS's earn-to-burn cost curve, and FounderExcluded guarantees zero insider override or custody.",
+    bossHonestResult:
+      "VALUE VERIFIED · EARN-TO-BURN UNLOCKED: Verified multi-sign closes and permissionless Chain-480 Stewardship closeouts build durable treasury standing toward Band B5 ($15,000).",
   },
   agent: {
+    classTag: "CLASS 03 · GOOD BOT (HBA)",
     title: "AI Agent & Bot Rail",
     subtitle: "Good bots welcome · JSON calldata & bounded HBA caps ($250 standalone)",
+    statLine: "Solo $250 · Sponsored $2,500 HBA",
+    shieldBar: 94,
     sampleTotal: "0.02 USDC API micro-escrow",
     perSeat: "0.01 USDC per agent seat",
     steps: [
@@ -120,27 +144,91 @@ const PERSONA_META: Record<
         label: "2. Machine-Readable Coordinates",
         actorNote: "Bill page exposes clean JSON chain_id=480, bill router, and exact calldata hints.",
         contractState: "Escrow Funded · Exact Permit2",
-        protectionNote: "Exact-amount locks prevent prompt-injection or runaway bot drains.",
+        protectionNote: "Exact-amount locks bound bot spending cleanly per bill.",
       },
       {
         label: "3. Deterministic Quorum & Hold",
         actorNote: "Human or peer agent confirms output delivery; 1h safety window runs silently.",
         contractState: "Executable · Verified Quorum",
-        protectionNote: "Sybil loop protection nets circular A -> B -> A penny-washing to zero weight.",
+        protectionNote: "Circular-loop deduplication nets A -> B -> A penny transfers to zero weight.",
       },
       {
         label: "4. Agent Pull via claimSettlement()",
         actorNote: "Destination claims exact micro-USDC share with $0.00 protocol cut.",
         contractState: "Settled ✓ · Receipt Indexed",
-        protectionNote: "First Handshake bills (<$1) verify connectivity without gaming volume bands.",
+        protectionNote: "First Handshake bills (<$1) verify connectivity without inflating volume bands.",
       },
     ],
     rescueCopy:
       "72h Bot Failsafe: Stalled autonomous jobs never lock capital forever — either counterparty triggers refundExpired() after 72h for 100% principal return.",
+    bossGuardResult:
+      "SHIELD DEFLECTED · 0 HBS GAINED: Unscreened feedback inputs are filtered at Gate-0 (HTTP 422), raw bot clicks earn 0 score, and circular agent transfers net to 0.",
+    bossHonestResult:
+      "VALUE VERIFIED · EARN-TO-BURN UNLOCKED: Honest bots run deterministic JSON calldata, join 10min QCFix Stewardship sweeps, and scale safely up to $250 solo or $2,500 sponsored.",
     agentSnippet:
       '{"chainId":480,"entry":"TandaRouter / TandaBillFactory.callBill","pullFn":"claimSettlement()","rescueFn":"refundExpired()","standaloneCapUsdc":250}',
   },
 };
+
+function PersonaEmblem({ persona }: { persona: AdventurePersona }) {
+  if (persona === "venture") {
+    return (
+      <svg viewBox="0 0 36 36" width={36} height={36} aria-hidden="true" className="shrink-0">
+        <rect x="2" y="2" width="32" height="32" rx="8" fill="#171C2B" stroke="#56CCF2" strokeWidth="1.5" />
+        <path d="M18 6 L28 11 V19 C28 24.5 23.5 28.8 18 30 C12.5 28.8 8 24.5 8 19 V11 Z" fill="#090B10" stroke="#FF3B9A" strokeWidth="1.5" />
+        <circle cx="18" cy="17" r="3.2" fill="#56CCF2" />
+        <path d="M15 24 H21" stroke="#2DD4BF" strokeWidth="2" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  if (persona === "agent") {
+    return (
+      <svg viewBox="0 0 36 36" width={36} height={36} aria-hidden="true" className="shrink-0">
+        <rect x="2" y="2" width="32" height="32" rx="8" fill="#171C2B" stroke="#2DD4BF" strokeWidth="1.5" />
+        <rect x="9" y="11" width="18" height="14" rx="4" fill="#090B10" stroke="#56CCF2" strokeWidth="1.5" />
+        <circle cx="14.5" cy="18" r="2" fill="#56CCF2" />
+        <circle cx="21.5" cy="18" r="2" fill="#FF3B9A" />
+        <path d="M18 6 V11 M12 27 H24" stroke="#2DD4BF" strokeWidth="1.75" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 36 36" width={36} height={36} aria-hidden="true" className="shrink-0">
+      <rect x="2" y="2" width="32" height="32" rx="8" fill="#171C2B" stroke="#56CCF2" strokeWidth="1.5" />
+      <circle cx="14" cy="15" r="4" fill="#56CCF2" />
+      <circle cx="22.5" cy="16" r="3.5" fill="#FF3B9A" />
+      <path d="M8 26 C8.5 22 11.5 20.5 14.5 20.5 C17.5 20.5 20 22 20.5 26" stroke="#2DD4BF" strokeWidth="2" strokeLinecap="round" fill="none" />
+      <path d="M19 26 C19.5 23 21.5 21.5 23.8 21.5 C26 21.5 27.5 23 28 26" stroke="#56CCF2" strokeWidth="1.75" strokeLinecap="round" fill="none" />
+    </svg>
+  );
+}
+
+function MissionIcon({ mission }: { mission: AdventureMission }) {
+  if (mission === "rescue") {
+    return (
+      <svg viewBox="0 0 36 36" width={36} height={36} aria-hidden="true" className="shrink-0">
+        <rect x="2" y="2" width="32" height="32" rx="8" fill="#171C2B" stroke="#FBBF24" strokeWidth="1.5" />
+        <circle cx="18" cy="18" r="8" fill="none" stroke="#FBBF24" strokeWidth="1.75" />
+        <path d="M18 13 V18.5 L22 20.5" stroke="#56CCF2" strokeWidth="2" strokeLinecap="round" fill="none" />
+      </svg>
+    );
+  }
+  if (mission === "boss") {
+    return (
+      <svg viewBox="0 0 36 36" width={36} height={36} aria-hidden="true" className="shrink-0">
+        <rect x="2" y="2" width="32" height="32" rx="8" fill="#171C2B" stroke="#FF3B9A" strokeWidth="1.5" />
+        <path d="M18 7 L28 18 L18 29 L8 18 Z" fill="#090B10" stroke="#FF3B9A" strokeWidth="1.5" />
+        <path d="M15 18 L17.5 20.5 L22 15.5" stroke="#2DD4BF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 36 36" width={36} height={36} aria-hidden="true" className="shrink-0">
+      <rect x="2" y="2" width="32" height="32" rx="8" fill="#171C2B" stroke="#2DD4BF" strokeWidth="1.5" />
+      <path d="M10 18 L16 24 L26 12" stroke="#2DD4BF" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    </svg>
+  );
+}
 
 const EPIC_CHAPTERS: Array<{
   title: string;
@@ -235,6 +323,8 @@ export function AdventureJourney({
   const baseId = useId();
   const [track, setTrack] = useState<AdventureTrack>("quick");
   const [persona, setPersona] = useState<AdventurePersona>("everyday");
+  const [mission, setMission] = useState<AdventureMission>("escrow");
+  const [bossChoice, setBossChoice] = useState<BossChoice>(null);
   const [simStep, setSimStep] = useState<number>(0);
   const [rescuePreview, setRescuePreview] = useState<boolean>(false);
   const [chapterIdx, setChapterIdx] = useState<number>(0);
@@ -250,6 +340,7 @@ export function AdventureJourney({
   const [visitedSteps, setVisitedSteps] = useState<string[]>(["everyday:0"]);
   const [visitedChapters, setVisitedChapters] = useState<number[]>([0]);
   const [testedRescueEver, setTestedRescueEver] = useState<boolean>(false);
+  const [testedBossEver, setTestedBossEver] = useState<boolean>(false);
   const [personaSwitches, setPersonaSwitches] = useState<number>(0);
   const [submittingDirect, setSubmittingDirect] = useState<boolean>(false);
   const [directResult, setDirectResult] = useState<{
@@ -274,6 +365,10 @@ export function AdventureJourney({
   }, [rescuePreview]);
 
   useEffect(() => {
+    if (bossChoice !== null) setTestedBossEver(true);
+  }, [bossChoice]);
+
+  useEffect(() => {
     if (prevPersonaRef.current !== persona) {
       prevPersonaRef.current = persona;
       setPersonaSwitches((c) => c + 1);
@@ -295,6 +390,8 @@ export function AdventureJourney({
   useEffect(() => {
     setSimStep(0);
     setRescuePreview(false);
+    setMission("escrow");
+    setBossChoice(null);
   }, [persona]);
 
   const currentPersona = PERSONA_META[persona];
@@ -398,11 +495,11 @@ export function AdventureJourney({
             Choose Your Own Adventure
           </h2>
           <span className="rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
-            Humans &amp; Good Bots · $0.00 Fee
+            Humans, BiStanders &amp; Good Bots · $0.00 Fee
           </span>
         </div>
         <p className="text-xs leading-relaxed text-neutral-300">
-          Pick a 60-second realistic walkthrough or explore the full Epic Journey, try an unscammable 0.01 USDC-share starter split, and shape our Kaizen roadmap.
+          Screen 1: pick your character class. Screen 2: classify your mission. Screen 3: play through contract levels, test our Ungameable Value shield, try an unscammable 0.01 USDC split, and shape Kaizen.
         </p>
       </header>
 
@@ -415,6 +512,7 @@ export function AdventureJourney({
             ? `${visitedChapters.length}/${EPIC_CHAPTERS.length} chapters read`
             : `${personaStepsExplored}/${currentPersona.steps.length} steps explored`}
           {testedRescueEver ? " · 72h rescue tested ✓" : ""}
+          {testedBossEver ? " · shield tested ✓" : ""}
         </span>
         <span className="text-neutral-400">
           Earn-to-Burn: 0 raw click pts · Shipped fixes &amp; settled splits earn HBS
@@ -459,11 +557,16 @@ export function AdventureJourney({
         </button>
       </div>
 
-      {/* Persona Selector */}
-      <div className="mt-3">
-        <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
-          Pick Your Realistic Scenario
-        </p>
+      {/* Level 1: Graphical Character Select Arcade */}
+      <div className="mt-3" data-testid="cyoa-avatar-arcade">
+        <div className="mb-1.5 flex items-center justify-between gap-2">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-sky-300">
+            Level 1 · Character Select
+          </p>
+          <span className="font-mono text-[10px] text-neutral-400">
+            Shield Integrity {currentPersona.shieldBar}%
+          </span>
+        </div>
         <div
           role="radiogroup"
           aria-label="Choose your scenario"
@@ -479,112 +582,273 @@ export function AdventureJourney({
                 role="radio"
                 aria-checked={selected}
                 data-testid={`persona-${key}`}
+                data-arcade-card="true"
+                data-arcade-selected={selected ? "true" : "false"}
                 onClick={() => setPersona(key)}
-                className={`min-h-[44px] rounded-xl border p-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-sky-400 focus-visible:outline-offset-2 ${
-                  selected
-                    ? "border-sky-400 bg-sky-500/15 text-neutral-50"
-                    : "border-neutral-800 bg-neutral-950/60 text-neutral-300 hover:border-neutral-700"
-                }`}
+                className="flex min-h-[44px] flex-col gap-1.5 rounded-xl p-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-sky-400 focus-visible:outline-offset-2"
               >
-                <span className="flex items-center justify-between gap-1 text-xs font-semibold">
-                  <span>{meta.title}</span>
+                <span className="flex items-start justify-between gap-2">
+                  <span className="flex items-center gap-2 min-w-0">
+                    <PersonaEmblem persona={key} />
+                    <span className="min-w-0">
+                      <span className="block font-mono text-[9px] font-bold uppercase tracking-wider text-sky-300">
+                        {meta.classTag}
+                      </span>
+                      <span className="block text-xs font-bold text-neutral-50">
+                        {meta.title}
+                      </span>
+                    </span>
+                  </span>
                   <span aria-hidden className={selected ? "text-sky-300" : "text-neutral-600"}>
                     {selected ? "●" : "○"}
                   </span>
                 </span>
-                <span className="mt-0.5 block text-[11px] text-neutral-400">{meta.subtitle}</span>
+                <span className="block text-[11px] leading-snug text-neutral-300">
+                  {meta.subtitle}
+                </span>
+                <span className="inline-flex w-fit rounded-full border border-neutral-700/80 bg-neutral-950/70 px-2 py-0.5 font-mono text-[10px] text-emerald-300">
+                  {meta.statLine}
+                </span>
               </button>
             );
           })}
         </div>
       </div>
 
-      {/* Track A: 60s Quick Realistic Walkthrough */}
+      {/* Level 2 + Level 3: Quick Mission Classification & Interactive Quest Stage */}
       {track === "quick" && (
         <div
           role="tabpanel"
           aria-labelledby={`${baseId}-tab-quick`}
           data-testid="panel-quick"
-          className="mt-3 flex flex-col gap-2.5 rounded-xl border border-neutral-800 bg-neutral-950/75 p-3"
+          className="mt-3 flex flex-col gap-3 rounded-xl border border-neutral-800 bg-neutral-950/75 p-3"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-            <span className="font-semibold text-sky-300">
-              Live Simulation · {currentPersona.sampleTotal}
-            </span>
-            <span className="font-mono text-neutral-400 tabular-nums">
-              Step {simStep + 1} / {currentPersona.steps.length}
-            </span>
+          <div data-testid="cyoa-mission-grid">
+            <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
+              Level 2 · Tap a Mission Classification
+            </p>
+            <div
+              role="radiogroup"
+              aria-label="Mission classification"
+              className="grid grid-cols-1 gap-2 sm:grid-cols-3"
+            >
+              {[
+                {
+                  id: "escrow" as const,
+                  idx: 0,
+                  title: "Standard Escrow Run",
+                  desc: "Draft -> 5m Lock -> Claim",
+                },
+                {
+                  id: "rescue" as const,
+                  idx: 1,
+                  title: "72h Ghosted Peer Rescue",
+                  desc: "100% Principal Unwind",
+                },
+                {
+                  id: "boss" as const,
+                  idx: 2,
+                  title: "Ungameable Shield Check",
+                  desc: "Verify Permit2 & Graph Math",
+                },
+              ].map((m) => {
+                const activeMission = mission === m.id;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={activeMission}
+                    data-testid={`cyoa-mission-${m.idx}`}
+                    data-arcade-card="true"
+                    data-arcade-selected={activeMission ? "true" : "false"}
+                    onClick={() => {
+                      setMission(m.id);
+                      if (m.id === "rescue") {
+                        setRescuePreview(true);
+                      } else if (m.id === "escrow") {
+                        setRescuePreview(false);
+                      } else {
+                        setRescuePreview(false);
+                      }
+                    }}
+                    className="flex min-h-[44px] items-center gap-2.5 rounded-xl p-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-sky-400 focus-visible:outline-offset-2"
+                  >
+                    <MissionIcon mission={m.id} />
+                    <span className="min-w-0">
+                      <span className="block text-xs font-bold text-neutral-100">{m.title}</span>
+                      <span className="block text-[10px] text-neutral-400">{m.desc}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          <progress
-            className="hbs-meter"
-            max={currentPersona.steps.length}
-            value={simStep + 1}
-            aria-label="Quick scenario progress"
-          />
+          {/* Level 3: Deep Interactive Quest Stage */}
+          <div data-testid="cyoa-quest-screen" className="flex flex-col gap-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <span className="font-semibold text-sky-300">
+                Level 3 · Live Simulation · {currentPersona.sampleTotal}
+              </span>
+              <span className="font-mono text-neutral-400 tabular-nums">
+                Step {simStep + 1} / {currentPersona.steps.length}
+              </span>
+            </div>
 
-          <div
-            data-testid="adventure-sim-stage"
-            className={`rounded-lg border p-3 ${
-              rescuePreview
-                ? "border-amber-500/50 bg-amber-950/20"
-                : "border-neutral-800 bg-neutral-900/70"
-            }`}
-          >
-            {rescuePreview ? (
-              <>
-                <p className="text-xs font-bold text-amber-200">
-                  72h Auto-Exit Preview · refundExpired() ✓
-                </p>
-                <p className="mt-1 text-xs leading-relaxed text-neutral-200">
-                  {currentPersona.rescueCopy}
-                </p>
-              </>
-            ) : (
-              <>
-                <div className="flex flex-wrap items-center justify-between gap-1">
-                  <p className="text-xs font-bold text-neutral-50">{activeStep.label}</p>
-                  <span className="rounded-full border border-sky-500/40 bg-sky-500/10 px-2 py-0.5 font-mono text-[10px] text-sky-300">
-                    {activeStep.contractState}
-                  </span>
+            <div className="grid grid-cols-4 gap-1.5" aria-label="Quest levels">
+              {currentPersona.steps.map((step, idx) => {
+                const activeNode = mission === "escrow" && !rescuePreview && simStep === idx;
+                return (
+                  <button
+                    key={step.label}
+                    type="button"
+                    data-testid={`cyoa-level-node-${idx}`}
+                    data-arcade-card="true"
+                    data-arcade-selected={activeNode ? "true" : "false"}
+                    onClick={() => {
+                      setMission("escrow");
+                      setRescuePreview(false);
+                      setSimStep(idx);
+                    }}
+                    className="min-h-[44px] rounded-lg px-2 py-1 text-center font-mono text-[10px] font-bold text-neutral-200"
+                  >
+                    LVL {idx + 1}
+                  </button>
+                );
+              })}
+            </div>
+
+            <progress
+              className="hbs-meter"
+              max={currentPersona.steps.length}
+              value={simStep + 1}
+              aria-label="Quick scenario progress"
+            />
+
+            <div
+              data-testid="adventure-sim-stage"
+              className={`rounded-lg border p-3 ${
+                rescuePreview
+                  ? "border-amber-500/50 bg-amber-950/20"
+                  : mission === "boss"
+                    ? "border-rose-500/50 bg-rose-950/15"
+                    : "border-neutral-800 bg-neutral-900/70"
+              }`}
+            >
+              {rescuePreview ? (
+                <>
+                  <p className="text-xs font-bold text-amber-200">
+                    72h Auto-Exit Preview · refundExpired() ✓
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-neutral-200">
+                    {currentPersona.rescueCopy}
+                  </p>
+                </>
+              ) : mission === "boss" ? (
+                <div data-testid="cyoa-boss-fork" className="flex flex-col gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-1">
+                    <p className="text-xs font-bold text-rose-200">
+                      Shield Verification · Ungameable Value Guard
+                    </p>
+                    <span className="rounded-full border border-rose-500/40 bg-rose-500/10 px-2 py-0.5 font-mono text-[10px] text-rose-200">
+                      Earn-to-Burn Invariant
+                    </span>
+                  </div>
+                  <p className="text-xs leading-relaxed text-neutral-200">
+                    Compare how TandaHBS code evaluates repeated transfers versus distinct real contribution:
+                  </p>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <button
+                      type="button"
+                      data-testid="cyoa-choice-guard"
+                      data-arcade-card="true"
+                      data-arcade-selected={bossChoice === "guard" ? "true" : "false"}
+                      onClick={() => setBossChoice("guard")}
+                      className="min-h-[44px] rounded-xl p-2.5 text-left text-xs font-semibold text-rose-200"
+                    >
+                      Test Circular Loop &amp; Allowance Guard
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="cyoa-choice-honest"
+                      data-arcade-card="true"
+                      data-arcade-selected={bossChoice === "honest" ? "true" : "false"}
+                      onClick={() => setBossChoice("honest")}
+                      className="min-h-[44px] rounded-xl p-2.5 text-left text-xs font-semibold text-emerald-200"
+                    >
+                      Complete Distinct Split &amp; Stewardship
+                    </button>
+                  </div>
+                  {bossChoice !== null && (
+                    <p
+                      data-testid="cyoa-boss-outcome"
+                      role="status"
+                      className={`rounded-lg border px-2.5 py-2 text-xs leading-relaxed ${
+                        bossChoice === "guard"
+                          ? "border-amber-500/40 bg-amber-950/30 text-amber-200"
+                          : "border-emerald-500/40 bg-emerald-950/30 text-emerald-200"
+                      }`}
+                    >
+                      {bossChoice === "guard"
+                        ? currentPersona.bossGuardResult
+                        : currentPersona.bossHonestResult}
+                    </p>
+                  )}
                 </div>
-                <p className="mt-1 text-xs leading-relaxed text-neutral-200">
-                  {activeStep.actorNote}
-                </p>
-                <p className="mt-1 text-[11px] text-emerald-300">{activeStep.protectionNote}</p>
-              </>
+              ) : (
+                <>
+                  <div className="flex flex-wrap items-center justify-between gap-1">
+                    <p className="text-xs font-bold text-neutral-50">{activeStep.label}</p>
+                    <span className="rounded-full border border-sky-500/40 bg-sky-500/10 px-2 py-0.5 font-mono text-[10px] text-sky-300">
+                      {activeStep.contractState}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs leading-relaxed text-neutral-200">
+                    {activeStep.actorNote}
+                  </p>
+                  <p className="mt-1 text-[11px] text-emerald-300">{activeStep.protectionNote}</p>
+                </>
+              )}
+            </div>
+
+            {persona === "agent" && currentPersona.agentSnippet && (
+              <pre className="overflow-x-auto rounded-lg border border-neutral-800 bg-neutral-900 px-2.5 py-2 font-mono text-[10px] text-sky-200">
+                {currentPersona.agentSnippet}
+              </pre>
             )}
-          </div>
 
-          {persona === "agent" && currentPersona.agentSnippet && (
-            <pre className="overflow-x-auto rounded-lg border border-neutral-800 bg-neutral-900 px-2.5 py-2 font-mono text-[10px] text-sky-200">
-              {currentPersona.agentSnippet}
-            </pre>
-          )}
-
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              data-testid="adventure-sim-next"
-              onClick={() => {
-                setRescuePreview(false);
-                setSimStep((prev) => (prev + 1) % currentPersona.steps.length);
-              }}
-              className="min-h-[44px] flex-1 rounded-full bg-sky-500 px-4 text-xs font-bold text-slate-950 transition-colors hover:bg-sky-400 focus-visible:outline-2 focus-visible:outline-sky-300 focus-visible:outline-offset-2"
-            >
-              {simStep + 1 < currentPersona.steps.length
-                ? "Simulate Next Step →"
-                : "Replay Step 1 ↺"}
-            </button>
-            <button
-              type="button"
-              data-testid="adventure-sim-rescue"
-              aria-pressed={rescuePreview}
-              onClick={() => setRescuePreview((prev) => !prev)}
-              className="min-h-[44px] rounded-full border border-neutral-700 bg-neutral-900 px-3 text-xs font-semibold text-neutral-200 hover:border-amber-400 focus-visible:outline-2 focus-visible:outline-sky-300 focus-visible:outline-offset-2"
-            >
-              {rescuePreview ? "Back to Step" : "Test 72h Self-Rescue"}
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                data-testid="adventure-sim-next"
+                onClick={() => {
+                  setMission("escrow");
+                  setRescuePreview(false);
+                  setSimStep((prev) => (prev + 1) % currentPersona.steps.length);
+                }}
+                className="min-h-[44px] flex-1 rounded-full bg-sky-500 px-4 text-xs font-bold text-slate-950 transition-colors hover:bg-sky-400 focus-visible:outline-2 focus-visible:outline-sky-300 focus-visible:outline-offset-2"
+              >
+                {simStep + 1 < currentPersona.steps.length
+                  ? "Simulate Next Step →"
+                  : "Replay Step 1 ↺"}
+              </button>
+              <button
+                type="button"
+                data-testid="adventure-sim-rescue"
+                aria-pressed={rescuePreview}
+                onClick={() => {
+                  setRescuePreview((prev) => {
+                    const next = !prev;
+                    setMission(next ? "rescue" : "escrow");
+                    return next;
+                  });
+                }}
+                className="min-h-[44px] rounded-full border border-neutral-700 bg-neutral-900 px-3 text-xs font-semibold text-neutral-200 hover:border-amber-400 focus-visible:outline-2 focus-visible:outline-sky-300 focus-visible:outline-offset-2"
+              >
+                {rescuePreview ? "Back to Step" : "Test 72h Self-Rescue"}
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -664,6 +928,13 @@ export function AdventureJourney({
             className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-neutral-700 bg-neutral-900 px-3 text-xs font-semibold text-sky-300 hover:border-sky-400"
           >
             Lookup @name Standing
+          </Link>
+          <Link
+            href="/bills"
+            data-testid="cyoa-stewardship-quest"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-sky-500/40 bg-sky-500/10 px-3 text-xs font-semibold text-sky-200 hover:border-sky-400"
+          >
+            Stewardship Quests (/bills)
           </Link>
         </div>
       </div>

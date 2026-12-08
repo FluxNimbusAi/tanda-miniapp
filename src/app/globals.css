@@ -405,3 +405,19 @@ progress.hbs-meter::-moz-progress-bar {
   border-radius: 1e5px;
   transition: inline-size 0.3s;
 }
+
+/* CYOA 3-Level Quest Arcade choice cards: fixed 2px border prevents layout shift (Modern Web Guidance) */
+#adventure-journey [data-arcade-card="true"] {
+  background: rgba(17, 21, 32, 0.88);
+  border: 2px solid #1f2636;
+  padding-inline: 0.75rem;
+}
+#adventure-journey [data-arcade-card="true"][data-arcade-selected="true"] {
+  background: linear-gradient(145deg, rgba(86, 204, 242, 0.16), rgba(255, 59, 154, 0.10));
+  border-color: #56CCF2;
+  box-shadow: 0 0 0 1px rgba(86, 204, 242, 0.25), 0 8px 20px rgba(0, 0, 0, 0.35);
+}
+#adventure-journey [data-arcade-card="true"][data-arcade-selected="true"]:hover {
+  border-color: #FF3B9A;
+}
+

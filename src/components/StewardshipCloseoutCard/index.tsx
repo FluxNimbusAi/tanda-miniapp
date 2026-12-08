@@ -1,0 +1,252 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { cloneUsesRouter } from "@/lib/routerWrite";
+import { holdCountdown, formatHoldClock } from "@/lib/plane";
+import { billDecimals, billTokenLabel, fixedAmount } from "@/lib/tokenFormat";
+
+export interface StewardshipCandidate {
+  address: string;
+  label: string;
+  subtitle: string;
+}
+
+export const CHAIN_480_STEWARDSHIP_WATCH: StewardshipCandidate[] = [
+  {
+    address: "0x5e041ca9da3eda63ef65b68aec037e0eaee7a07f",
+    label: "Bill 0x5e04…a07f",
+    subtitle: "Confirmed circle awaiting permissionless payout execution",
+  },
+  {
+    address: "0xcdcf3689dcd5ec478967a757e48945f38ae2d733",
+    label: "Bill 0xcdcf…d733",
+    subtitle: "Escrowed deposit past 72h hold — 100% return to original funder",
+  },
+  {
+    address: "0x409553ad09660a2b500be7bef563158e0d714f7f",
+    label: "Bill 0x4095…4f7f",
+    subtitle: "Expired unfunded draft ($0.00 escrowed) ready for clean closeout",
+  },
+  {
+    address: "0x5dbda2c3270377fa6b2552c8d09a51dcc67112ca",
+    label: "Bill 0x5dbd…12ca",
+    subtitle: "Pending unfunded draft ($0.00 escrowed)",
+  },
+];
+
+interface LiveBillProbe {
+  exists?: boolean;
+  missing?: boolean;
+  degraded?: boolean;
+  settled?: boolean;
+  refunded?: boolean;
+  initiated?: boolean;
+  executable?: boolean;
+  amount_units?: string | null;
+  committed_units?: string | null;
+  settled_units?: string | number | null;
+  bill_router?: string | null;
+  expires_at?: number | null;
+  initiated_at?: number | null;
+  max_hold?: number | null;
+  token?: string | null;
+  decimals?: number | null;
+}
+
+type ClassifiedItem =
+  | {
+      kind: "execute" | "rescue" | "close_draft" | "watching_unfunded";
+      address: string;
+      label: string;
+      badge: string;
+      cta: string;
+      description: string;
+      href: string;
+      tone: "sky" | "amber" | "slate";
+    };
+
+function classifyBill(
+  cand: StewardshipCandidate,
+  st: LiveBillProbe,
+  nowSec: number,
+): ClassifiedItem | null {
+  if (!st || st.missing || st.degraded || st.settled || st.refunded) return null;
+
+  const au = Number(st.amount_units ?? 0);
+  const cu = Number(st.committed_units ?? 0);
+  const su = Number(st.settled_units ?? 0);
+  if (su > 0 && (au === 0 || su >= au)) return null;
+
+  const dec = billDecimals(st);
+  const sym = billTokenLabel(st);
+  const hold = holdCountdown(st, nowSec);
+  const isZeroDraft = !st.initiated && au === 0 && cu === 0 && su === 0;
+  const usesRouter = cloneUsesRouter(st.bill_router);
+
+  if (isZeroDraft && hold?.kind === "open" && !usesRouter) {
+    return null;
+  }
+
+  if (st.executable) {
+    const amt = fixedAmount(cu > 0 ? cu : au, dec, 2, "0.00");
+    return {
+      kind: "execute",
+      address: cand.address,
+      label: cand.label,
+      badge: `Ready to Execute · ${amt} ${sym}`,
+      cta: "Open & Execute →",
+      description:
+        "All seats confirmed and 1h safety hold cleared. Trigger executeSettlement() so each seat can pull via claimSettlement().",
+      href: `/bills/${cand.address}`,
+      tone: "sky",
+    };
+  }
+
+  if (!st.initiated && hold?.kind === "open" && au > 0) {
+    const amt = fixedAmount(au, dec, 2, "0.00");
+    return {
+      kind: "rescue",
+      address: cand.address,
+      label: cand.label,
+      badge: `72h Self-Rescue Ready · ${amt} ${sym}`,
+      cta: "Open & Rescue 100% →",
+      description:
+        "Past the 72-hour hold. Trigger refundExpired() permissionlessly to return 100% of funds to the original funder with 0 TandaHBS penalty.",
+      href: `/bills/${cand.address}`,
+      tone: "amber",
+    };
+  }
+
+  if (isZeroDraft && hold?.kind === "open" && usesRouter) {
+    return {
+      kind: "close_draft",
+      address: cand.address,
+      label: cand.label,
+      badge: "Expired $0.00 Draft · Zero Funds At Risk",
+      cta: "View Draft →",
+      description:
+        "72h window closed with 0.00 USDC escrowed. Zero wallet action needed from you — Swarm keepers close the router record cleanly on #345.",
+      href: `/bills/${cand.address}`,
+      tone: "slate",
+    };
+  }
+
+  if (isZeroDraft && hold?.kind === "countdown") {
+    return {
+      kind: "watching_unfunded",
+      address: cand.address,
+      label: cand.label,
+      badge: `Unfunded $0.00 Draft · ${formatHoldClock(hold.remainingSec)} left`,
+      cta: "View Draft →",
+      description:
+        "0.00 USDC escrowed (zero funds at risk). Auto-expires cleanly after the 72-hour clock if nobody funds.",
+      href: `/bills/${cand.address}`,
+      tone: "slate",
+    };
+  }
+
+  return null;
+}
+
+export function StewardshipCloseoutCard({
+  candidates = CHAIN_480_STEWARDSHIP_WATCH,
+}: {
+  candidates?: StewardshipCandidate[];
+}) {
+  const [items, setItems] = useState<ClassifiedItem[] | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    const nowSec = Math.floor(Date.now() / 1000);
+    Promise.all(
+      candidates.map(async (cand) => {
+        try {
+          const res = await fetch(
+            `/api/bill-status?bill=${encodeURIComponent(cand.address)}`,
+            { cache: "no-store" },
+          );
+          if (!res.ok) return null;
+          const body = (await res.json()) as LiveBillProbe;
+          return classifyBill(cand, body, nowSec);
+        } catch {
+          return null;
+        }
+      }),
+    ).then((resolved) => {
+      if (!alive) return;
+      setItems(resolved.filter((x): x is ClassifiedItem => x !== null));
+    });
+    return () => {
+      alive = false;
+    };
+  }, [candidates]);
+
+  if (items !== null && items.length === 0) {
+    return null;
+  }
+
+  return (
+    <details
+      open
+      data-testid="stewardship-closeout-card"
+      className="rounded-2xl border border-card-edge bg-surface p-4 text-foreground"
+    >
+      <summary className="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 text-xs font-bold uppercase tracking-wider text-sky-400">
+        <span>Community Stewardship · Chain-480 Closeouts</span>
+        <span className="rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+          Spring-4 · $0.00 Fee
+        </span>
+      </summary>
+      <p className="mt-2 text-xs leading-relaxed text-slate-400">
+        Permissionless closeouts never move funds to a stranger — executed payouts go strictly to confirmed seats via{" "}
+        <code>claimSettlement()</code> and 72h rescues return 100% to the original funder. Raw clicks earn 0 pts; verified closeouts count toward Spring-4 Stewardship.
+      </p>
+
+      {items === null ? (
+        <p className="mt-3 text-xs text-slate-500" role="status">
+          Checking live Chain-480 status…
+        </p>
+      ) : (
+        <div className="mt-3 flex flex-col gap-2.5">
+          {items.map((item) => {
+            const badgeCls =
+              item.tone === "sky"
+                ? "border-sky-500/40 bg-sky-500/10 text-sky-300"
+                : item.tone === "amber"
+                  ? "border-amber-500/40 bg-amber-500/10 text-amber-300"
+                  : "border-neutral-700 bg-neutral-900 text-neutral-300";
+            return (
+              <article
+                key={item.address}
+                data-testid={`stewardship-row-${item.address.slice(0, 10).toLowerCase()}`}
+                className="flex flex-col gap-2 rounded-xl border border-line bg-neutral-950/60 p-3"
+              >
+                <header className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-mono text-xs font-semibold text-neutral-100">
+                    {item.label}
+                  </span>
+                  <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${badgeCls}`}>
+                    {item.badge}
+                  </span>
+                </header>
+                <p className="text-xs leading-relaxed text-slate-400">
+                  {item.description}
+                </p>
+                <footer className="flex items-center justify-between gap-2">
+                  <Link
+                    href={item.href}
+                    data-testid={`stewardship-cta-${item.address.slice(0, 10).toLowerCase()}`}
+                    className="inline-flex min-h-[44px] items-center rounded-full border border-sky-500/50 bg-sky-500/15 px-3.5 text-xs font-bold text-sky-200 hover:bg-sky-500/25"
+                  >
+                    {item.cta}
+                  </Link>
+                </footer>
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </details>
+  );
+}
