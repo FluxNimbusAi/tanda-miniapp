@@ -10,6 +10,7 @@ import { ImageResponse } from 'next/og';
 // error state (house posture, route.ts precedent).
 
 import { loadSnapshot, type Snapshot } from '@/lib/snapshot';
+import { resolveCanonicalBillAlias } from '@/lib/canonicalBills';
 // PHASE 2A §3.5: ONE canonical formatter — formatUnits at bill.decimals, no
 // hardcoded /1e6 anywhere (USDC 6 stays byte-identical, WLD 18 now exact).
 import { billDecimals, billTokenLabel, tokenValue } from '@/lib/tokenFormat';
@@ -47,10 +48,11 @@ function totalUnitsOf(bill: BillRow): number | null {
 
 export default async function OgImage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const targetId = (resolveCanonicalBillAlias(id) ?? id).toLowerCase();
   let bill: BillRow | null = null;
   try {
     const snap = await loadSnapshot();
-    bill = snap?.bills?.find((b) => b.bill_address.toLowerCase() === id.toLowerCase()) ?? null;
+    bill = snap?.bills?.find((b) => b.bill_address.toLowerCase() === targetId) ?? null;
   } catch {
     bill = null; // degradation law: card still renders, brand-only
   }

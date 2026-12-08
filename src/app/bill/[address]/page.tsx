@@ -34,6 +34,7 @@ import { Navigation } from "@/components/Navigation";
 import { SettlementTimeline } from "@/components/SettlementTimeline";
 import { TrailPending } from "@/components/TrailPending";
 import { parseInviteParams } from "@/lib/inviteLink";
+import { resolveCanonicalBillAlias } from "@/lib/canonicalBills";
 import { Marble, TopBar } from "@worldcoin/mini-apps-ui-kit-react";
 import { isAddress, type Address } from "viem";
 
@@ -66,6 +67,7 @@ export default async function BillProfile({
   } catch {
     /* already decoded (or malformed escapes — fall through to the raw value) */
   }
+  raw = resolveCanonicalBillAlias(raw) ?? raw;
   const valid = ADDRESS_RE.test(raw);
   // viem strict EIP-55 gate (W2.5-4): shaped-but-mixed-case junk keeps the
   // honest trail but never mounts a fabricated shell probe.
@@ -123,7 +125,7 @@ export default async function BillProfile({
           </header>
           {!valid ? (
             <p className="text-sm opacity-80" data-testid="invalid-address">
-              That address is not a valid wallet. Check the link.
+              That address is not a valid wallet or bill address. Check the link.
             </p>
           ) : (
             <>
