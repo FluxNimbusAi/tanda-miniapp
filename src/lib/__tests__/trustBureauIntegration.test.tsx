@@ -3,6 +3,8 @@ import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { getAddress } from "viem";
+import fs from "node:fs";
+import path from "node:path";
 import type { NextRequest } from "next/server";
 
 const OWNER = "0x31509269cFD3c227f5a7b2640bc03Bd1dA44084F";
@@ -280,6 +282,29 @@ describe("TandaHBS Wallet Trust Bureau & Pre-Split Integration", () => {
     const fullHref = screen.getByTestId("hbs-full-report-link").getAttribute("href") ?? "";
     expect(fullHref).not.toContain("self=1");
     expect(fullHref.toLowerCase()).toContain(`requester=${OWNER.toLowerCase()}`);
+
+    const codeAgentBox = screen.getByTestId("hbs-code-and-agent");
+    expect(codeAgentBox.textContent).toContain("Code is Code");
+    expect(screen.getByTestId("hbs-copy-agent-prompt")).toBeInTheDocument();
+  });
+
+  it("ships Chain-480 agent discovery files public/llms.txt and public/.well-known/agent.json without testnet strings", () => {
+    const llmsPath = path.join(process.cwd(), "public", "llms.txt");
+    const agentPath = path.join(process.cwd(), "public", ".well-known", "agent.json");
+    expect(fs.existsSync(llmsPath)).toBe(true);
+    expect(fs.existsSync(agentPath)).toBe(true);
+
+    const llms = fs.readFileSync(llmsPath, "utf8");
+    expect(llms).toContain("https://fluxnimbusai.com/mcp");
+    expect(llms).not.toMatch(/sepolia|testnet|4801/i);
+
+    const agentJson = JSON.parse(fs.readFileSync(agentPath, "utf8")) as {
+      endpoints?: { mcp_streamable_http?: string };
+      governance?: { code_is_code?: boolean; chain_id?: number };
+    };
+    expect(agentJson.endpoints?.mcp_streamable_http).toBe("https://fluxnimbusai.com/mcp");
+    expect(agentJson.governance?.code_is_code).toBe(true);
+    expect(agentJson.governance?.chain_id).toBe(480);
   });
 
   it("surfaces non-blocking AI Swarm counterparty check pill when entering a payee in CreateBillForm", async () => {

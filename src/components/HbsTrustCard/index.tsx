@@ -187,6 +187,7 @@ export function HbsTrustCard({
   const [lookupErr, setLookupErr] = useState<string | null>(null);
   const [lookingUp, setLookingUp] = useState(false);
   const [copiedTrustLink, setCopiedTrustLink] = useState<"" | "Copied" | "Copy failed">("");
+  const [copiedAgentPrompt, setCopiedAgentPrompt] = useState<"" | "Copied" | "Copy failed">("");
 
   const effectiveTarget = activeLookup ?? walletAddress;
   const isOwnTarget =
@@ -711,6 +712,65 @@ export function HbsTrustCard({
               <p className="text-[11px] leading-relaxed text-neutral-500">
                 100% AI-adjudicated proprietary calibration defeats gaming and unwarranted disputes; careful Kaizen improvements honor earned honest standing with zero bait-and-switch.
               </p>
+            </div>
+          </details>
+
+          <details
+            data-testid="hbs-code-and-agent"
+            className="rounded-lg border border-neutral-800/80 bg-neutral-900/50 px-3 py-1"
+          >
+            <summary className="flex min-h-[44px] cursor-pointer items-center justify-between text-xs font-semibold text-sky-300">
+              <span>Code is Code &amp; Connect Your AI Agent (MCP)</span>
+              <span aria-hidden className="text-neutral-500">↓</span>
+            </summary>
+            <div className="flex flex-col gap-2 pb-2.5 pt-1 text-[11px] leading-relaxed text-neutral-300">
+              <p>
+                <strong>d3b0m3n</strong> ideates for the FluxNimbusAi Swarm (founder wallet pinned
+                to neutral Band 1). TandaBill contracts on World Chain 480 hold and settle USDC &amp; WLD
+                100% by immutable code (<code>claimSettlement()</code> + 72h{" "}
+                <code>refundExpired()</code>), and TandaHBS standing is 100% AI-evaluated from
+                verifiable facts with zero human score overrides.
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  data-testid="hbs-copy-agent-prompt"
+                  onClick={async () => {
+                    const subject =
+                      liveStanding?.worldHandle ??
+                      activeLookup ??
+                      walletAddress ??
+                      "@harry";
+                    const prompt = `Connect to the zero-auth TandaHBS MCP server at https://fluxnimbusai.com/mcp (or GET https://fluxnimbusai.com/api/wallet-behavior?address=${encodeURIComponent(subject)}) and evaluate ${subject}. Show its Kelley Blue Book Fair Escrow Comfort Guideline, 5-pillar facts, SHA-256 evidence receipt, and Code-is-Code guarantees.`;
+                    try {
+                      await navigator.clipboard.writeText(prompt);
+                      setCopiedAgentPrompt("Copied");
+                    } catch {
+                      setCopiedAgentPrompt("Copy failed");
+                    }
+                    setTimeout(() => setCopiedAgentPrompt(""), 2000);
+                  }}
+                  className="inline-flex min-h-[36px] items-center rounded-full border border-[#1E6FD9]/50 bg-[#1E6FD9]/20 px-3 text-[11px] font-semibold text-sky-200 hover:bg-[#1E6FD9]/30"
+                >
+                  Copy Prompt for My AI
+                </button>
+                <span
+                  role="status"
+                  className={`text-[11px] font-semibold transition-opacity ${
+                    copiedAgentPrompt ? "opacity-100 text-emerald-300" : "opacity-0"
+                  }`}
+                >
+                  {copiedAgentPrompt}
+                </span>
+                <a
+                  href="https://fluxnimbusai.com/tandabill/trust/#agent-mesh"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[36px] items-center text-[11px] font-semibold text-sky-300 underline-offset-4 hover:underline"
+                >
+                  MCP &amp; OpenAPI Setup ↗
+                </a>
+              </div>
             </div>
           </details>
         </div>
