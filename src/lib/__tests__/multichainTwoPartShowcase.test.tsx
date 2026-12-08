@@ -153,6 +153,13 @@ describe("TandaHBS v2.0 Two-Part Multi-Chain Engine & Home Showcase", () => {
 
     render(<WalletTrustShowcase signedIn={false} walletAddress={null} />);
 
+    const queryInput = screen.getByTestId("showcase-query-input") as HTMLInputElement;
+    expect(queryInput.value).toBe("");
+    expect(queryInput.placeholder).toBe("@username or 0x...");
+    expect(screen.getByRole("button", { name: "World Handle (@samaltman)" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Caution · vitalik.eth" })).toBeTruthy();
+    expect(screen.getByTestId("wallet-trust-showcase").textContent).not.toMatch(/@harry/i);
+
     await waitFor(() => {
       expect(screen.getByTestId("showcase-twopart-grid")).toBeTruthy();
     });
@@ -160,5 +167,52 @@ describe("TandaHBS v2.0 Two-Part Multi-Chain Engine & Home Showcase", () => {
     expect(screen.getByTestId("showcase-internal-rewards").textContent).toContain("Value Out < Value In");
     expect(screen.getByTestId("wallet-trust-showcase").textContent).toContain("Multi-Chain Ecosystem Breadth");
     expect(screen.getByTestId("wallet-trust-showcase").textContent).toContain("Escrow Settlement Reliability");
+  });
+
+  it("flags public_sink_low_poh_usage for high external activity with 0 personal Chain-480 outbound txs and passive Chain-480 tokens", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: unknown) => {
+        const s = String(url);
+        if (s.includes("worldchain")) {
+          return new Response(
+            JSON.stringify([
+              { jsonrpc: "2.0", id: 1, result: "0x0" },
+              { jsonrpc: "2.0", id: 2, result: "0x" },
+              { jsonrpc: "2.0", id: 3, result: "0x0" },
+              { jsonrpc: "2.0", id: 4, result: "0x5f5e100" },
+              { jsonrpc: "2.0", id: 5, result: "0xde0b6b3a7640000" },
+            ]),
+            { status: 200, headers: { "content-type": "application/json" } },
+          );
+        }
+        return new Response(
+          JSON.stringify([
+            { jsonrpc: "2.0", id: 1, result: "0x258" },
+            { jsonrpc: "2.0", id: 2, result: "0x" },
+            { jsonrpc: "2.0", id: 3, result: "0xde0b6b3a7640000" },
+            { jsonrpc: "2.0", id: 4, result: "0x5f5e100" },
+          ]),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }),
+    );
+
+    const res = await evaluateMultichainAndTwoPart({
+      address: "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+      verified: false,
+      founderExcluded: false,
+      bandId: "B1",
+      settledBills: 0,
+      refundedSelfRescues: 0,
+      openBills: 0,
+      distinctCounterparties: 0,
+      billsTotal: 0,
+      worldUsername: null,
+    });
+
+    expect(res.trustScore.classification).toBe("risky_caution");
+    expect(res.cautionIndicators.some((c) => c.id === "public_sink_low_poh_usage")).toBe(true);
+    expect(res.trustScore.score100).toBeLessThanOrEqual(64);
   });
 });

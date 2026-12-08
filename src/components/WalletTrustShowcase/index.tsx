@@ -44,15 +44,16 @@ interface Props {
 }
 
 const DEFAULT_SHOWCASE_WALLET = "0x2cF606F6cA5a5159816AC3C55eed64c672e54a1b";
-const VETERAN_WALLET = "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045";
+const SAM_HANDLE = "@samaltman";
+const VITALIK_BENCHMARK_WALLET = "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045";
 const FRESH_WALLET = "0x0000000000000000000000000000000000000001";
-const CAUTION_WALLET = "0x07fbbf42c9ab4c400932ff46ae6565f3d92f2142";
 const FOUNDER_HANDLE = "@d3b0m3n";
 const QUERY_RE = /^(0x[a-fA-F0-9]{40}|@?[a-zA-Z0-9][a-zA-Z0-9_.\-]{0,31})$/;
 
 export function WalletTrustShowcase({ signedIn = false, walletAddress = null }: Props) {
   const initialTarget = signedIn && walletAddress ? walletAddress : DEFAULT_SHOWCASE_WALLET;
-  const [queryInput, setQueryInput] = useState(initialTarget);
+  const [queryInput, setQueryInput] = useState("");
+  const [activeTarget, setActiveTarget] = useState(initialTarget);
   const [data, setData] = useState<ShowcaseStandingResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -90,12 +91,19 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null }: 
   );
 
   useEffect(() => {
+    setActiveTarget(initialTarget);
     void runScan(initialTarget);
   }, [initialTarget, runScan]);
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    void runScan(queryInput);
+    const q = queryInput.trim();
+    if (!q) {
+      setErrorMsg("Enter a valid World @username or 42-character 0x address.");
+      return;
+    }
+    setActiveTarget(q);
+    void runScan(q);
   };
 
   const ts = data?.trustScore;
@@ -127,10 +135,9 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null }: 
       ? [{ label: "My Wallet", target: walletAddress }]
       : []),
     { label: "Active Contributor", target: DEFAULT_SHOWCASE_WALLET },
-    { label: "World Handle (@harry)", target: "@harry" },
-    { label: "Multi-Chain Veteran", target: VETERAN_WALLET },
+    { label: "World Handle (@samaltman)", target: SAM_HANDLE },
+    { label: "Caution · vitalik.eth", target: VITALIK_BENCHMARK_WALLET },
     { label: "New (0 Activity)", target: FRESH_WALLET },
-    { label: "Caution Sample", target: CAUTION_WALLET },
     { label: "Founder Neutral", target: FOUNDER_HANDLE },
   ];
 
@@ -174,9 +181,10 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null }: 
             key={p.label}
             type="button"
             data-tap-tight="true"
-            aria-pressed={queryInput.trim().toLowerCase() === p.target.toLowerCase()}
+            aria-pressed={activeTarget.trim().toLowerCase() === p.target.toLowerCase()}
             onClick={() => {
               setQueryInput(p.target);
+              setActiveTarget(p.target);
               void runScan(p.target);
             }}
             className="min-h-[38px] rounded-full px-3 text-xs font-semibold transition"
@@ -205,15 +213,32 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null }: 
             enterKeyHint="search"
             className="min-h-[44px] flex-1 rounded-xl border border-slate-600/60 bg-background px-3.5 py-2 text-base text-foreground placeholder:text-slate-500 focus:border-sky-500 focus:outline-none"
           />
-          <button
-            type="submit"
-            data-testid="showcase-scan-btn"
-            data-btn-tone="sky"
-            disabled={loading}
-            className="min-h-[44px] shrink-0 rounded-xl px-5 text-sm font-bold transition disabled:opacity-60"
-          >
-            {loading ? "Scanning 6 Chains..." : "Scan 6 Chains"}
-          </button>
+          <div className="flex items-center gap-2">
+            {queryInput.length > 0 && (
+              <button
+                type="button"
+                data-testid="showcase-clear-btn"
+                onClick={() => {
+                  setQueryInput("");
+                  setErrorMsg(null);
+                  const el = document.getElementById("showcase-wallet-query");
+                  el?.focus();
+                }}
+                className="min-h-[44px] shrink-0 rounded-xl border border-slate-600/60 bg-surface-2 px-3.5 text-xs font-semibold text-slate-300 hover:border-slate-400"
+              >
+                Clear
+              </button>
+            )}
+            <button
+              type="submit"
+              data-testid="showcase-scan-btn"
+              data-btn-tone="sky"
+              disabled={loading}
+              className="min-h-[44px] flex-1 shrink-0 rounded-xl px-5 text-sm font-bold transition disabled:opacity-60 sm:flex-none"
+            >
+              {loading ? "Scanning 6 Chains..." : "Scan 6 Chains"}
+            </button>
+          </div>
         </form>
       </div>
 
