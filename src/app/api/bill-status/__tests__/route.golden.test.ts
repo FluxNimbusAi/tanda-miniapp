@@ -29,8 +29,38 @@ const cfg = {
   asOf: 42,
   readFails: false,
   readError: undefined as string | undefined,
+  snapStatus: null as string | null,
 };
 let chainReads = 0;
+
+vi.mock("@/lib/snapshot", () => ({
+  loadSnapshot: vi.fn(async () =>
+    cfg.snapStatus
+      ? {
+          schema: "tanda-bill-snapshot/v1",
+          as_of_block: cfg.asOf,
+          generated_at: "2026-12-08T00:00:00Z",
+          factory: "0x0eb13774aFc2583bb75126a8F7EdbD53B9EB3691",
+          chain_id: 480,
+          bills: [
+            {
+              bill_address: BILL,
+              tx_hash: "0x01",
+              user_op_hash: null,
+              creator: BILL,
+              status: cfg.snapStatus,
+              token: "0x79a02482a880bce3f13e09da970dc34db4cd24d1",
+              seat_count: 2,
+              created_at: "2026-12-08T00:00:00Z",
+              legs: [],
+            },
+          ],
+          settlements: [],
+          seat_grants: [],
+        }
+      : null,
+  ),
+}));
 
 vi.mock("@/lib/chainBill", () => ({
   readChainBill: vi.fn(async () => {
@@ -80,6 +110,7 @@ beforeEach(() => {
   cfg.window = BigInt(3600);
   cfg.readFails = false;
   cfg.readError = undefined;
+  cfg.snapStatus = null;
   chainReads = 0;
 });
 
@@ -208,5 +239,31 @@ describe("GET /api/bill-status", () => {
     expect(res.body.plane).toBe("degraded");
     expect(String(res.body.error)).not.toMatch(/alchemy|http|viem@/i);
     expect(String(res.body.error)).toContain("World Chain RPC temporarily unavailable");
+  });
+
+  it("expired rescue (D1): drained 0-settlement bill with snapshot status=refunded returns state=refunded", async () => {
+    cfg.escrow = "0";
+    cfg.settlements = [];
+    cfg.snapStatus = "refunded";
+    const res = await get(`bill=${BILL}`);
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({
+      state: "refunded",
+      refunded: true,
+      refundable: false,
+      claimable: false,
+    });
+  });
+
+  it("recurring bill: live funded escrow overrides stale refunded snapshot", async () => {
+    cfg.escrow = "100000";
+    cfg.settlements = [];
+    cfg.snapStatus = "refunded";
+    const res = await get(`bill=${BILL}`);
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({
+      state: "funded",
+      refunded: false,
+    });
   });
 });

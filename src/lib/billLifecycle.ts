@@ -80,6 +80,12 @@ export function lifecycleSteps(events: FeedEvent[], seatTotal = 0): LifecycleSte
  * signing lanes live in TandaBill and obey expectedMask supremacy.
  */
 export function nextAction(events: FeedEvent[], seatTotal = 0): { cta: string; note: string } {
+  if (events.some((e) => e.event === "ExpiredRescueCompleted" || e.event === "SettlementRefunded")) {
+    return {
+      cta: "",
+      note: "Closed via self-rescue — every funded share returned in full.",
+    };
+  }
   const steps = lifecycleSteps(events, seatTotal);
   const first = steps.find((s) => !s.done);
   switch (first?.key) {

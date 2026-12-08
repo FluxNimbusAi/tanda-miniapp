@@ -17,8 +17,25 @@ import { CHAIN } from '@/config/chainProfile';
 import { planeEnvelope } from '@/lib/plane';
 import { PERMIT2, tokenDecimals } from '@/config/router2a';
 import { sanitizeRpcError } from '@/lib/rpcError';
+import { loadSnapshot } from '@/lib/snapshot';
 
 const ADDR_RE = /^0x[a-fA-F0-9]{40}$/;
+
+async function loadSnapshotBounded(timeoutMs = 1200) {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  try {
+    return await Promise.race([
+      loadSnapshot(),
+      new Promise<null>((resolve) => {
+        timer = setTimeout(() => resolve(null), timeoutMs);
+      }),
+    ]);
+  } catch {
+    return null;
+  } finally {
+    if (timer !== null) clearTimeout(timer);
+  }
+}
 
 // ERC-20 allowance fragment for the §3.1 leg-1 pre-check (server-side so the
 // client never needs a raw RPC surface; any read failure = null = include leg 1).
@@ -122,11 +139,30 @@ export async function GET(req: NextRequest) {
         : (last?.initiated_at ?? 0);
     const executable =
       fullyConfirmed && window !== BigInt(0) && confirmAt > 0 && confirmAt + Number(window) <= nowSec;
+
+    // Expired uninitiated bills drained via refundExpired() (e.g. D1) leave
+    // escrow_balance=0 and settlements=[]. Check live chain events if present
+    // or the chain-guarded snapshot only when both live counters are empty so
+    // re-funded recurring bills never inherit stale refunded state.
+    let expiredRescueRefunded = false;
+    if (BigInt(chain.core.escrow_balance || '0') === BigInt(0) && chain.settlements.length === 0) {
+      if (chain.events?.some((ev) => ev.event === 'ExpiredRescueCompleted')) {
+        expiredRescueRefunded = true;
+      } else {
+        const snap = await loadSnapshotBounded();
+        const snapBill = snap?.bills?.find((b) => b.bill_address.toLowerCase() === addr);
+        if (snapBill?.status === 'refunded') {
+          expiredRescueRefunded = true;
+        }
+      }
+    }
+    const refunded = !!last?.refunded || expiredRescueRefunded;
+
     return NextResponse.json({
       exists: true,
       state: stateOf({
         escrow_balance: chain.core.escrow_balance,
-        initiated, fullyConfirmed, executable, settled, refunded: !!last?.refunded,
+        initiated, fullyConfirmed, executable, settled, refunded,
       }),
       // TRUST-LANE: a drained (settled) bill's live escrow is 0 — the headline
       // money figure must be what the bill MOVED, not what it still holds.
@@ -150,10 +186,10 @@ export async function GET(req: NextRequest) {
       executable,
       // Bounded escape hatch (V2 refundSettlement) — owner-side, live while a
       // settlement is in flight and unresolved. Contract still gatekeeps.
-      refundable: initiated && !settled && !last!.refunded,
+      refundable: initiated && !settled && !refunded,
       // Pull claim is only meaningful once payouts exist; seat-level claim
       // masks live per wallet — the action itself stays user-initiated.
-      claimable: settled,
+      claimable: settled && !refunded,
       // M6-G3/G4 (t_c7f2e3a5/t_d803f4b6): on-chain participant truth on the
       // same oracle response — split-math denominators and split-again drafts
       // count SEATS, never local chips. readChainBill already decodes both.
@@ -168,7 +204,7 @@ export async function GET(req: NextRequest) {
       expires_at: Number(expiresAt) > 0 ? Number(expiresAt) : null,
       max_hold: Number(maxHold),
       settled,
-      refunded: !!last?.refunded,
+      refunded,
       ...planeEnvelope({
         chainId: CHAIN.chainId,
         blockNumber: Number(block.number),

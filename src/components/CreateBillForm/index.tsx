@@ -41,6 +41,7 @@ import { signInAtIntent } from '@/lib/signInIntent';
 import type { InvitedContact } from '@/lib/worldInvite';
 import { parseIntent } from '@/lib/intentParser';
 import { LiveReceipt } from '@/components/LiveReceipt';
+import { assessBillComfort, deriveHbsProfile } from '@/lib/hbsBand';
 
 const ADDR_RE = /^0x[0-9a-fA-F]{40}$/;
 type Resolved = { kind: 'address' | 'username'; address: string; username?: string } | null;
@@ -304,6 +305,42 @@ export function CreateBillForm() {
       ? splitPreviewLine(preview)
       : splitPreviewLine(preview, { decimals: tDec, label: tokenInfo.label });
 
+  const liveUsdcTotal =
+    tokenSym === 'USDC' && perSeatUsdc !== null && Number.isFinite(perSeatUsdc) && perSeatUsdc > 0
+      ? perSeatUsdc
+      : null;
+
+  const hbsComfort = useMemo(() => {
+    if (liveUsdcTotal === null) return null;
+    const profile = deriveHbsProfile(
+      signedIn
+        ? {
+            actorClass: 'verified_human',
+            settledBills: 0,
+            cleanEpochs: 0,
+            distinctCounterparties: 0,
+            earnedStandingUsdc: 120,
+          }
+        : {
+            actorClass: 'guest_bistander',
+            settledBills: 25,
+            cleanEpochs: 8,
+            distinctCounterparties: 8,
+            earnedStandingUsdc: 2500,
+          },
+    );
+    return assessBillComfort(profile, liveUsdcTotal);
+  }, [liveUsdcTotal, signedIn]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    window.dispatchEvent(
+      new CustomEvent('tanda:hbs-create-preview', {
+        detail: { verified: signedIn, billTotalUsdc: liveUsdcTotal },
+      }),
+    );
+  }, [signedIn, liveUsdcTotal]);
+
   // rank-14/D6: the invite exists ONLY for a deployed bill — the universal
   // World App link, real bill address baked in, /bills/[id] landing route,
   // deal context riding the path query (KAIZEN-1 wire contract).
@@ -510,6 +547,11 @@ export function CreateBillForm() {
             <p data-testid="create-escrow-preview" className="rounded-xl border border-neutral-800 bg-neutral-900 px-3 py-2 text-xs text-neutral-300">
               <span data-testid="create-total-line">Total: ${perSeatUsdc.toFixed(2)} {tokenInfo.label}</span>
               {circle.length > 0 && shareLine !== null ? ` · you fund it next · across ${preview!.seats} on-chain seats, ${shareLine}, paid out once everyone confirms plus a ${safetyWindow}.` : ' · held by the contract until everyone confirms.'}
+              {hbsComfort && (
+                <span data-testid="create-hbs-comfort" className="mt-1 block text-[11px] text-sky-300">
+                  {hbsComfort.summary}
+                </span>
+              )}
             </p>
           )}
       </label>
@@ -525,7 +567,7 @@ export function CreateBillForm() {
           }}
           rows={3}
           maxLength={280}
-          placeholder="Trip split, invoice #4021, shared lease…"
+          placeholder="e.g. Dinner $24 USDC 4 ways, invoice #4021…"
           className="rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-3 text-sm text-neutral-100"
         />
       </label>
@@ -535,6 +577,10 @@ export function CreateBillForm() {
         onResolveAmbiguity={(chip) =>
           setResolvedChips((prev) => ({ ...prev, [chip]: true }))
         }
+        onApplyDraft={({ amountStr, tokenSym: nextTok }) => {
+          setTokenSym(nextTok);
+          setAmount(amountStr);
+        }}
       />
 
       {!created && resolved?.address && (

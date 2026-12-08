@@ -184,6 +184,22 @@ export const billAbi = [
       { name: "amount", type: "uint256", indexed: false },
     ],
   },
+  {
+    type: "event",
+    name: "PulledRefunded",
+    inputs: [
+      { name: "payer", type: "address", indexed: true },
+      { name: "amount", type: "uint256", indexed: false },
+    ],
+  },
+  {
+    type: "event",
+    name: "ExpiredRescueCompleted",
+    inputs: [
+      { name: "caller", type: "address", indexed: true },
+      { name: "totalPaid", type: "uint256", indexed: false },
+    ],
+  },
 ] as const satisfies Abi;
 
 /**

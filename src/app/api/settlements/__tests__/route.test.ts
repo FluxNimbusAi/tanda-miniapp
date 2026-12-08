@@ -30,6 +30,36 @@ const IDX = "http://idx.test";
 
 // UGLY-1: the route now falls through to the Direct-Truth chain read. Mock it
 // so the suite stays zero-network; default impl REJECTS (full-degradation path).
+const snapCfg = { status: null as string | null };
+vi.mock('@/lib/snapshot', () => ({
+  loadSnapshot: vi.fn(async () =>
+    snapCfg.status
+      ? {
+          schema: 'tanda-bill-snapshot/v1',
+          as_of_block: 38666680,
+          generated_at: '2026-12-08T00:00:00Z',
+          factory: '0x0eb13774aFc2583bb75126a8F7EdbD53B9EB3691',
+          chain_id: 480,
+          bills: [
+            {
+              bill_address: BILL,
+              tx_hash: '0x01',
+              user_op_hash: null,
+              creator: BILL,
+              status: snapCfg.status,
+              token: '0x79a02482a880bce3f13e09da970dc34db4cd24d1',
+              seat_count: 2,
+              created_at: '2026-12-08T00:00:00Z',
+              legs: [],
+            },
+          ],
+          settlements: [],
+          seat_grants: [],
+        }
+      : null,
+  ),
+}));
+
 vi.mock('@/lib/chainBill', () => ({
   readChainBill: vi.fn(async () => {
     throw new Error('chain blocked in tests');
@@ -209,6 +239,7 @@ describe("GET /api/settlements proxy", () => {
     expect(r.body.integrity).toEqual({ status: 'OK' });
   });
   it('degrades to [] rows (200) when indexer AND chain are both unreachable', async () => {
+    snapCfg.status = null;
     vi.mocked(fetch).mockImplementationOnce(async () => {
       throw new TypeError("fetch failed: ECONNREFUSED");
     });
@@ -219,5 +250,22 @@ describe("GET /api/settlements proxy", () => {
     expect(r.body.events).toEqual([]);
     expect(r.body.indexed).toBe(false);
     expect(r.body.note).toContain("indexer unavailable");
+  });
+  it('synthesizes bounded ExpiredRescueCompleted for drained 0-settlement refunded snapshot bills (D1)', async () => {
+    snapCfg.status = 'refunded';
+    const { readChainBill } = await import('@/lib/chainBill');
+    vi.mocked(readChainBill).mockResolvedValueOnce({
+      ...FAKE_CHAIN,
+      core: { ...FAKE_CHAIN.core, escrow_balance: '0' },
+      events: [],
+    } as never);
+    const r = await getRoute(`?bill=${BILL}`);
+    snapCfg.status = null;
+    expect(r.status).toBe(200);
+    expect(r.body.total_events).toBe(2);
+    expect((r.body.events as Array<{ event: string; synthetic?: boolean }>).map((e) => e.event)).toEqual([
+      'EscrowFunded',
+      'ExpiredRescueCompleted',
+    ]);
   });
 });

@@ -421,4 +421,81 @@ describe("V3Guru Post-Freeze Wiring: WLD 18-dec + Mounted Crown Jewels", () => {
     });
     expect(vi.mocked(sendOps)).toHaveBeenCalledWith([laneRefundExpired(D1_BILL)]);
   });
+
+  it("BillScreen renders refunded D1 receipt accurately without refund-1tap or open write CTAs", async () => {
+    const liveNow = Math.floor(Date.now() / 1000);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: unknown) => {
+        if (String(url).startsWith("/api/bill-status")) {
+          return new Response(
+            JSON.stringify({
+              exists: true,
+              state: "refunded",
+              amount_units: "0",
+              settled_units: 0,
+              token: DEPLOY_STATE.usdc,
+              decimals: 6,
+              initiated: false,
+              initiated_at: null,
+              max_hold: 72 * 3600,
+              expires_at: liveNow - 100,
+              settled: false,
+              refunded: true,
+              executable: false,
+              refundable: false,
+              claimable: false,
+            }),
+            { status: 200, headers: { "content-type": "application/json" } },
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            events: [
+              { event: "EscrowFunded", block: 38666680, synthetic: true },
+              { event: "ExpiredRescueCompleted", block: 38666680, synthetic: true },
+            ],
+            grants: {},
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }),
+    );
+
+    render(<BillScreen billId={D1_BILL} />);
+    await waitFor(() => {
+      expect(screen.getByTestId("bill-state").textContent).toContain(
+        "Refunded via 72h self-rescue",
+      );
+    });
+    expect(screen.getByTestId("bill-money").textContent).toContain(
+      "Returned in full via 72h self-rescue",
+    );
+    expect(screen.getByTestId("bill-what-next").textContent).toContain(
+      "zero TandaHBS penalty",
+    );
+    expect(screen.queryByTestId("refund-1tap")).toBeNull();
+    expect(screen.queryByTestId("action-fund")).toBeNull();
+    expect(screen.getByTestId("closed-receipt-proof")).toBeTruthy();
+    expect(screen.getByTestId("closed-receipt-og").getAttribute("href")).toContain(
+      `/api/og?bill=${getAddress(D1_BILL)}`,
+    );
+  });
+
+  it("CreateBillForm applies parsed LiveReceipt USDC amount in 1 tap and displays live TandaHBS comfort", async () => {
+    render(<CreateBillForm />);
+    fireEvent.change(screen.getByTestId("create-note"), {
+      target: { value: "Dinner 24 usd split 4 ways" },
+    });
+    const applyBtn = await screen.findByTestId("live-receipt-apply");
+    expect(applyBtn.textContent).toContain("24.00 USDC");
+    fireEvent.click(applyBtn);
+
+    expect((screen.getByTestId("create-amount") as HTMLInputElement).value).toBe("24.00");
+    await waitFor(() => {
+      expect(screen.getByTestId("create-hbs-comfort").textContent).toContain(
+        "Within B1",
+      );
+    });
+  });
 });
