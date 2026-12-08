@@ -132,7 +132,15 @@ const ACTIONS: ActionSpec[] = [
   {
     id: 'expense', label: 'Log expense', verb: 'addExpense', fn: 'addExpense',
     hint: 'Record the total split amount before locking settlement.', amountField: 'expense',
-    available: (s) => !s.initiated && !s.settled && !s.refunded,
+    available: (s) =>
+      !s.initiated &&
+      !s.settled &&
+      !s.refunded &&
+      !(
+        s.expires_at &&
+        s.expires_at > 0 &&
+        holdCountdown(s, Math.floor(Date.now() / 1000))?.kind === 'open'
+      ),
   },
   {
     id: 'fund', label: 'Fund escrow', verb: 'fundEscrow', money: true, signLabel: 'Sign in to fund',
@@ -197,6 +205,7 @@ const ACTIONS: ActionSpec[] = [
       !s.initiated &&
       !s.settled &&
       !s.refunded &&
+      (Number(s.amount_units ?? 0) > 0 || Number(s.committed_units ?? 0) > 0) &&
       Boolean(
         s.expires_at &&
         s.expires_at > 0 &&
@@ -401,8 +410,9 @@ export function BillScreen({ billId }: { billId: string }) {
   // Pure function of the chain oracle — stages never paint ahead of truth.
   const au = Number(status?.amount_units ?? 0);
   const su = Number(status?.settled_units ?? 0);
+  const hasEscrowedFunds = au > 0 || committedUnits > 0;
   const STAGES: Array<{ key: string; label: string; done: boolean }> = [
-    { key: "created", label: "Created", done: !!status && !dead },
+    { key: "created", label: "Created", done: !!status && !dead && !degraded },
     { key: "funded", label: "Funded", done: au > 0 || su > 0 }, // LATCH: drained escrow still proves funding
     { key: "confirmed", label: "Confirmed", done: !!status?.initiated },
     { key: "paidout", label: "Paid Out", done: su > 0 && (au === 0 || su >= au) },
@@ -411,6 +421,8 @@ export function BillScreen({ billId }: { billId: string }) {
     ? "Reading the chain. Nothing here is invented while it loads."
     : dead
       ? "This address has no bill on the watched network."
+      : degraded
+        ? "Chain state could not be read right now — refresh in a moment before signing anything."
       : STAGES[3].done
         ? status.unclaimed_payouts
           ? "Settlement executed ✓ — each seat can now claim their payout directly to their wallet."
@@ -424,7 +436,9 @@ export function BillScreen({ billId }: { billId: string }) {
               : status.fully_confirmed
                 ? "What happens next: once the last seat confirms, funds release automatically after the safety window — nobody can ghost a payout."
                 : hold?.kind === 'open' && !STAGES[2].done
-                  ? "The 72-hour hold ended. Pull 100% of escrowed funds back below — zero TandaHBS penalty."
+                  ? hasEscrowedFunds
+                    ? "The 72-hour hold ended. Pull 100% of escrowed funds back below — zero TandaHBS penalty."
+                    : "The 72-hour window closed with 0.00 escrowed — no funds were locked and nothing needs refunding."
                   : STAGES[2].done
                     ? "What happens next: once the last seat confirms, funds release automatically — nobody can ghost a payout."
                     : STAGES[1].done
@@ -485,10 +499,13 @@ export function BillScreen({ billId }: { billId: string }) {
           <p className="break-all pt-1 font-mono text-[0.65rem] text-neutral-400" data-testid="bill-address-full">{billId}</p>
         </details>
         <p data-testid="bill-state" className="mt-1 text-sm font-semibold text-neutral-100">
-          {status ? (status.refunded ? 'Refunded via 72h self-rescue ✓'
+          {status ? (degraded ? 'Chain state temporarily unavailable'
+            : status.refunded ? 'Refunded via 72h self-rescue ✓'
             : STAGES[3].done ? 'Paid out ✓'
             : STAGES[2].done ? (status.executable ? "Confirmed ✓ Ready to execute payout" : status.fully_confirmed ? "Confirmed ✓ Safety window active" : "Confirmed · awaiting remaining seats")
-            : STAGES[1].done ? "Funded · Escrow holds the money" : "Created · Waiting on funding")
+            : STAGES[1].done ? "Funded · Escrow holds the money"
+            : hold?.kind === 'open' && !hasEscrowedFunds ? "Window closed · No funds were escrowed"
+            : "Created · Waiting on funding")
             : 'Reading the chain…'}
         </p>
         {degraded && <StaleBanner kind="degraded" />}
@@ -544,8 +561,9 @@ export function BillScreen({ billId }: { billId: string }) {
           </div>
         )}
         {/* PHASE 1C: MAX_HOLD expiry countdown + 1-tap refund once the door opens.
-            #247 DEFECT-1: a closed receipt shows no refund door and no 1-tap. */}
-        {hold !== null && !closed && (
+            #247 DEFECT-1: a closed receipt shows no refund door and no 1-tap.
+            Smelling-Salts UX truth: an expired bill with 0.00 escrowed has no funds to pull back. */}
+        {hold !== null && !closed && (hold.kind === 'countdown' || hasEscrowedFunds) && (
           <div
             data-testid="hold-countdown"
             className={`mt-2 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-3 py-2 ${
