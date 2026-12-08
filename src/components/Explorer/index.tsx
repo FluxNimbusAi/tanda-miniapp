@@ -94,6 +94,32 @@ type StandingReport = {
     entityLabel?: string;
     activityMaturity?: string;
   };
+  trustScore?: {
+    score100: number;
+    classification: string;
+    classificationLabel: string;
+  };
+  twoPartScore?: {
+    part1WalletUsage?: {
+      score100: number;
+      subcategories?: Array<{ id: string; label: string; score100: number; tier: string }>;
+    };
+    part2TandaBillUsage?: {
+      status: string;
+      score100: number;
+      subcategories?: Array<{ id: string; label: string; score100: number; tier: string }>;
+    };
+  };
+  internalRewards?: {
+    compositeScore100: number;
+    internalBand: string;
+    riverStatus: string;
+  };
+  multichainScan?: {
+    chainsActive: number;
+    chainsScanned: number;
+    totalVerifiedTxs: number;
+  };
   trustBureauUrl?: string;
 };
 
@@ -758,6 +784,22 @@ export const LiveExplorer = ({
                 <span className="rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-300">
                   {walletDossier.standing.band.id} · {walletDossier.standing.band.label}
                 </span>
+                {typeof walletDossier.standing.trustScore?.score100 === "number" && (
+                  <span
+                    data-testid="explorer-trust-score-pill"
+                    className="rounded-full border border-sky-500/45 bg-sky-500/15 px-2.5 py-0.5 text-xs font-semibold text-sky-300 tabular-nums"
+                  >
+                    Wallet Trust {walletDossier.standing.trustScore.score100}/100
+                    {walletDossier.standing.multichainScan
+                      ? ` · ${walletDossier.standing.multichainScan.chainsActive}/${walletDossier.standing.multichainScan.chainsScanned} chains`
+                      : ""}
+                  </span>
+                )}
+                {walletDossier.standing.internalRewards && (
+                  <span className="rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-xs font-semibold text-amber-300 tabular-nums">
+                    $TANDA {walletDossier.standing.internalRewards.compositeScore100}/100 ({walletDossier.standing.internalRewards.internalBand})
+                  </span>
+                )}
                 <span className="text-xs text-slate-300 tabular-nums">
                   comfort up to {walletDossier.standing.band.humanCapUsdc.toLocaleString("en-US")} USDC
                 </span>
@@ -791,6 +833,47 @@ export const LiveExplorer = ({
                 </div>
               </div>
             )}
+
+            {walletDossier.standing?.twoPartScore?.part1WalletUsage &&
+              walletDossier.standing?.twoPartScore?.part2TandaBillUsage && (
+                <div
+                  data-testid="explorer-twopart-dossier"
+                  className="grid grid-cols-1 gap-2 rounded-xl border border-sky-500/25 bg-background/50 p-3 text-xs sm:grid-cols-2"
+                >
+                  <div>
+                    <div className="flex items-center justify-between font-semibold text-sky-300">
+                      <span>Part I · Multi-Chain</span>
+                      <span className="font-mono">
+                        {walletDossier.standing.twoPartScore.part1WalletUsage.score100}/100
+                      </span>
+                    </div>
+                    <div className="mt-1.5 space-y-1 text-[11px] text-slate-300">
+                      {(walletDossier.standing.twoPartScore.part1WalletUsage.subcategories ?? []).map((s) => (
+                        <div key={s.id} className="flex justify-between gap-2">
+                          <span>{s.label}</span>
+                          <span className="font-mono">{s.score100}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="flex items-center justify-between font-semibold text-emerald-300">
+                      <span>Part II · TandaBill Coop</span>
+                      <span className="font-mono">
+                        {walletDossier.standing.twoPartScore.part2TandaBillUsage.score100}/100
+                      </span>
+                    </div>
+                    <div className="mt-1.5 space-y-1 text-[11px] text-slate-300">
+                      {(walletDossier.standing.twoPartScore.part2TandaBillUsage.subcategories ?? []).map((s) => (
+                        <div key={s.id} className="flex justify-between gap-2">
+                          <span>{s.label}</span>
+                          <span className="font-mono">{s.score100}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
 
             <div className="flex flex-wrap items-center gap-3 text-xs">
               <a

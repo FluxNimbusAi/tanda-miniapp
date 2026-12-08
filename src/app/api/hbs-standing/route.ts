@@ -6,9 +6,10 @@
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-import { createHash } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { getAddress } from "viem";
+import { evaluateMultichainAndTwoPart } from "@/lib/multichainTrustEngine";
 import { CHAIN } from "@/config/chainProfile";
 import { loadSnapshot } from "@/lib/snapshot";
 import { billsForPayee } from "@/lib/snapshot-view";
@@ -416,30 +417,59 @@ export async function GET(req: NextRequest) {
           ? `Active Chain-480 history (${rpc.txCount} tx${rpc.txCount === 1 ? "" : "s"})`
           : "Fresh Chain-480 wallet (0 outbound txs)";
 
-  const kbbVerdict = founderExcluded
-    ? "Founder Neutrality baseline (50 USDC Human / 25 USDC Guest) inside non-custodial escrow ($0.00 / 0 bps) with claimSettlement() and 72h refundExpired()."
-    : settledBills >= 3
-      ? `Verified history (${settledBills} settled across ${distinctCounterparties} peers) — comfortable up to $${derived.band.humanCapUsdc.toLocaleString("en-US")} USDC ($${derived.band.guestCapUsdc.toLocaleString("en-US")} Guest, ceiling $${GUEST_BISTANDER_CEILING_USDC}) via claimSettlement() & 72h refundExpired().`
-      : settledBills >= 1
-        ? `Building real Chain-480 receipts — safe for everyday splits up to $${derived.band.humanCapUsdc} USDC ($${derived.band.guestCapUsdc} Guest) inside non-custodial escrow.`
-        : "New or thin history — starts calmly at Band 1 (50 USDC Human / 25 USDC Guest, $0.00 / 0 bps fee) with zero lock-in.";
+  const twoPartBundle = await evaluateMultichainAndTwoPart({
+    address: lower,
+    verified,
+    founderExcluded,
+    bandId: derived.band.id,
+    settledBills,
+    refundedSelfRescues,
+    openBills,
+    distinctCounterparties,
+    billsTotal: settledBills + refundedSelfRescues + openBills,
+    worldUsername: worldUsername ?? null,
+    chain480Fallback:
+      rpc.txCount !== null
+        ? { txCount: rpc.txCount, isContract: Boolean(rpc.isContract) }
+        : null,
+  });
 
-  const evidenceSha256 = createHash("sha256")
-    .update(
-      JSON.stringify({
-        schema: "tandahbs-swarm-evidence/v1",
-        chainId: CHAIN.chainId,
-        address: lower,
-        isContract: rpc.isContract,
-        txCount480: rpc.txCount,
-        settledBills,
-        refundedSelfRescues,
-        openBills,
-        distinctCounterparties,
-        bandId: derived.band.id,
-      }),
-    )
-    .digest("hex");
+  const comfortVerdict = founderExcluded
+    ? "Founder Neutrality baseline (50 USDC Human / 25 USDC Guest) inside non-custodial escrow ($0.00 / 0 bps) with claimSettlement() and 72h refundExpired()."
+    : twoPartBundle.cautionIndicators.length > 0
+      ? `Caution risk signals detected (${twoPartBundle.cautionIndicators[0].label}) — keep splits bounded inside non-custodial escrow with exact-amount approvals.`
+      : settledBills >= 3
+        ? `Verified history (${settledBills} settled across ${distinctCounterparties} peers) — comfortable up to $${derived.band.humanCapUsdc.toLocaleString("en-US")} USDC ($${derived.band.guestCapUsdc.toLocaleString("en-US")} Guest, ceiling $${GUEST_BISTANDER_CEILING_USDC}) via claimSettlement() & 72h refundExpired().`
+        : settledBills >= 1
+          ? `Building real Chain-480 receipts — safe for everyday splits up to $${derived.band.humanCapUsdc} USDC ($${derived.band.guestCapUsdc} Guest) inside non-custodial escrow.`
+          : twoPartBundle.multichainScan.chainsActive > 0
+            ? `6-chain Trust Score ${twoPartBundle.trustScore.score100}/100 across ${twoPartBundle.multichainScan.chainsActive} EVM networks; Chain-480 escrow starts calmly at Band 1 (50 USDC Human / 25 USDC Guest).`
+            : "New or thin history — starts calmly at Band 1 (50 USDC Human / 25 USDC Guest, $0.00 / 0 bps fee) with zero lock-in.";
+
+  const evidencePayloadStr = JSON.stringify({
+    schema: "tandahbs-swarm-evidence/v2",
+    chainId: CHAIN.chainId,
+    address: lower,
+    isContract: rpc.isContract,
+    txCount480: rpc.txCount,
+    trustScore100: twoPartBundle.trustScore.score100,
+    part1Score100: twoPartBundle.twoPartScore.part1WalletUsage.score100,
+    part2Score100: twoPartBundle.twoPartScore.part2TandaBillUsage.score100,
+    internalComposite100: twoPartBundle.internalRewards.compositeScore100,
+    chainsActive: twoPartBundle.multichainScan.chainsActive,
+    cautionIds: twoPartBundle.cautionIndicators.map((c) => c.id),
+    settledBills,
+    refundedSelfRescues,
+    openBills,
+    distinctCounterparties,
+    bandId: derived.band.id,
+  });
+
+  const evidenceSha256 = createHash("sha256").update(evidencePayloadStr).digest("hex");
+  const pepper = typeof process !== "undefined" ? process.env?.TANDAHBS_EVIDENCE_PEPPER : "";
+  const sovereignIntegritySeal = pepper
+    ? createHmac("sha256", pepper).update(evidencePayloadStr).digest("hex").slice(0, 32)
+    : evidenceSha256.slice(0, 32);
 
   const queryToken = worldUsername ? `@${worldUsername}` : lower;
   const trustBureauUrl = `https://fluxnimbusai.com/tandabill/trust/?q=${encodeURIComponent(queryToken)}`;
@@ -473,13 +503,18 @@ export async function GET(req: NextRequest) {
       nextBandLabel: nextBand.label,
       progressPct,
     },
+    trustScore: twoPartBundle.trustScore,
+    twoPartScore: twoPartBundle.twoPartScore,
+    internalRewards: twoPartBundle.internalRewards,
+    multichainScan: twoPartBundle.multichainScan,
+    cautionIndicators: twoPartBundle.cautionIndicators,
     fairEscrowGuideline: {
       verifiedHumanCapUsdc: derived.band.humanCapUsdc,
       guestBistanderCapUsdc: derived.band.guestCapUsdc,
       sponsoredAgentCapUsdc: derived.band.hbaCapUsdc,
       standaloneBotCeilingUsdc: STANDALONE_BOT_CEILING_USDC,
       firstSplitSuggestionUsdc: founderExcluded ? 10 : settledBills >= 3 ? 100 : settledBills >= 1 ? 25 : 10,
-      verdict: kbbVerdict,
+      verdict: comfortVerdict,
     },
     backgroundCheck: {
       entityType,
@@ -487,12 +522,13 @@ export async function GET(req: NextRequest) {
       isContract: rpc.isContract,
       activityMaturity,
       washCycleNetted: true,
-      adverseFlags: [] as string[],
+      adverseFlags: twoPartBundle.cautionIndicators.map((c) => c.label),
     },
     swarmEvaluation: {
       adjudicator: "FluxNimbusAi 6-Node Unbiased AI Swarm",
       paywall: false,
       evidenceSha256,
+      sovereignIntegritySeal,
     },
     trustBureauUrl,
     quota: quotaEval.quota,

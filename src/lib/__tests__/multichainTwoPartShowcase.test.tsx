@@ -1,0 +1,164 @@
+// @vitest-environment jsdom
+import "@testing-library/jest-dom/vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import type { NextRequest } from "next/server";
+
+vi.mock("next/link", () => ({
+  default: ({ children, href, ...props }: { children: React.ReactNode; href: string }) => (
+    <a href={href} {...props}>
+      {children}
+    </a>
+  ),
+}));
+
+import { evaluateMultichainAndTwoPart } from "@/lib/multichainTrustEngine";
+import { GET as getHbsStanding } from "@/app/api/hbs-standing/route";
+import { WalletTrustShowcase } from "@/components/WalletTrustShowcase";
+import { resetStandingQuotaForTests } from "@/lib/standingQuota";
+
+function makeReq(params: string, headersInit?: Record<string, string>): NextRequest {
+  return {
+    nextUrl: { searchParams: new URLSearchParams(params) },
+    headers: new Headers(headersInit),
+  } as unknown as NextRequest;
+}
+
+afterEach(() => {
+  cleanup();
+  resetStandingQuotaForTests();
+  vi.unstubAllGlobals();
+  vi.clearAllMocks();
+});
+
+describe("TandaHBS v2.0 Two-Part Multi-Chain Engine & Home Showcase", () => {
+  it("computes high independent 6-chain Trust Score (75+) for healthy EVM wallet with 0 TandaBill bills while keeping PoH gated at B1", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: unknown) => {
+        const s = String(url);
+        if (s.includes("worldchain")) {
+          return new Response(
+            JSON.stringify([
+              { jsonrpc: "2.0", id: 1, result: "0x2a" },
+              { jsonrpc: "2.0", id: 2, result: "0x" },
+              { jsonrpc: "2.0", id: 3, result: "0xde0b6b3a7640000" },
+              { jsonrpc: "2.0", id: 4, result: "0x5f5e100" },
+              { jsonrpc: "2.0", id: 5, result: "0xde0b6b3a7640000" },
+              { jsonrpc: "2.0", id: 6, result: "0x10" },
+              { jsonrpc: "2.0", id: 7, result: "0x20" },
+            ]),
+            { status: 200, headers: { "content-type": "application/json" } },
+          );
+        }
+        return new Response(
+          JSON.stringify([
+            { jsonrpc: "2.0", id: 1, result: "0x1f4" },
+            { jsonrpc: "2.0", id: 2, result: "0x" },
+            { jsonrpc: "2.0", id: 3, result: "0xde0b6b3a7640000" },
+            { jsonrpc: "2.0", id: 4, result: "0x5f5e100" },
+          ]),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }),
+    );
+
+    const res = await evaluateMultichainAndTwoPart({
+      address: "0x3333333333333333333333333333333333333333",
+      verified: false,
+      founderExcluded: false,
+      bandId: "B1",
+      settledBills: 0,
+      refundedSelfRescues: 0,
+      openBills: 0,
+      distinctCounterparties: 0,
+      billsTotal: 0,
+      worldUsername: null,
+    });
+
+    expect(res.trustScore.independentOfTandaBill).toBe(true);
+    expect(res.trustScore.classification).toBe("normal_use");
+    expect(res.trustScore.score100).toBeGreaterThanOrEqual(75);
+    expect(res.twoPartScore.part1WalletUsage.subcategories).toHaveLength(4);
+    expect(res.twoPartScore.part2TandaBillUsage.subcategories).toHaveLength(4);
+    expect(res.twoPartScore.part2TandaBillUsage.status).toBe("uninitiated");
+    expect(res.internalRewards.internalBand).toBe("B1");
+    expect(res.internalRewards.pohNonBypassEnforced).toBe(true);
+    expect(res.internalRewards.earnToBurnBound).toBe(2.4);
+    expect(res.multichainScan.chainsScanned).toBe(6);
+    expect(res.multichainScan.chainsActive).toBe(6);
+
+    const serialized = JSON.stringify(res);
+    for (const secretKey of [
+      "part1_subweights",
+      "part1_params",
+      "part2_subweights",
+      "part2_params",
+      "internal_composite_weights",
+      "class_weights",
+    ]) {
+      expect(serialized).not.toContain(secretKey);
+    }
+  });
+
+  it("exposes twoPartScore and internalRewards cleanly in GET /api/hbs-standing and renders WalletTrustShowcase", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: unknown, init?: RequestInit) => {
+        const u = String(input);
+        if (u.startsWith("/api/hbs-standing")) {
+          const qs = u.split("?")[1] || "";
+          return getHbsStanding(makeReq(qs, { "x-forwarded-for": "198.51.100.42" }));
+        }
+        if (u.includes("usernames.worldcoin.org")) {
+          return new Response(JSON.stringify([]), { status: 200 });
+        }
+        if (u.includes("/api/bills-for") || u.includes("bill_snapshot")) {
+          return new Response(
+            JSON.stringify({
+              bills: [
+                { bill_id: "0xc0901cfd785c31dcb7c4f93620f46ead11910222", status: "executed", counterparty: "0xf76b2c6ea85c30ef3562b471a1e33c8d57786d5f" },
+                { bill_id: "0xabe5154c7dab3ef075abf656f4becabbd554208e", status: "executed", counterparty: "0xdb96ca9fbccd91defc27f3b3fd998c9d56ae22ac" },
+                { bill_id: "0xb9004d09003b1be5ee6d0d6d5a9f2781a956283f", status: "executed", counterparty: "0xdb96ca9fbccd91defc27f3b3fd998c9d56ae22ac" },
+              ],
+            }),
+            { status: 200 },
+          );
+        }
+        const rawBody = typeof init?.body === "string" ? init.body : "";
+        const parsed = rawBody ? (JSON.parse(rawBody) as Array<{ id?: number; method?: string }> | { id?: number; method?: string }) : [];
+        if (Array.isArray(parsed)) {
+          return new Response(
+            JSON.stringify(
+              parsed.map((item) => ({
+                jsonrpc: "2.0",
+                id: item.id ?? 1,
+                result:
+                  item.method === "eth_getTransactionCount"
+                    ? "0x1e"
+                    : item.method === "eth_getBalance" || item.method === "eth_call"
+                      ? "0x5f5e100"
+                      : "0x",
+              })),
+            ),
+            { status: 200 },
+          );
+        }
+        return new Response(
+          JSON.stringify({ jsonrpc: "2.0", id: 1, result: "0x1e" }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    render(<WalletTrustShowcase signedIn={false} walletAddress={null} />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("showcase-twopart-grid")).toBeTruthy();
+    });
+    expect(screen.getByTestId("showcase-independent-score").textContent).toMatch(/^\d+$/);
+    expect(screen.getByTestId("showcase-internal-rewards").textContent).toContain("Value Out < Value In");
+    expect(screen.getByTestId("wallet-trust-showcase").textContent).toContain("Multi-Chain Ecosystem Breadth");
+    expect(screen.getByTestId("wallet-trust-showcase").textContent).toContain("Escrow Settlement Reliability");
+  });
+});
