@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+Allow: /create
+Allow: /try
+Allow: /proofs
+Allow: /guide
+Allow: /privacy
+Allow: /terms
+Disallow: /api/
+
+Sitemap: https://app.tandabill.world/sitemap.xml

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { CONFIG } from "@/lib/config";
 import {
   GUEST_BISTANDER_CEILING_USDC,
@@ -696,6 +697,19 @@ export function HbsTrustCard({
                   </p>
                 )}
                 <div className="mt-2 flex flex-wrap items-center gap-2">
+                  {activeLookup &&
+                    !isOwnTarget &&
+                    (liveStanding.trustScore?.classification ??
+                      liveStanding.twoPartScore?.part1WalletUsage?.classification) !==
+                      "risky_caution" && (
+                      <Link
+                        href={`/create?to=${encodeURIComponent(liveStanding.worldHandle ?? liveStanding.address)}`}
+                        data-testid="hbs-split-in-escrow-link"
+                        className="inline-flex min-h-[44px] items-center rounded-full border border-emerald-400/50 bg-emerald-500/20 px-3.5 text-[11px] font-bold text-emerald-200 hover:bg-emerald-500/30"
+                      >
+                        Split in Escrow →
+                      </Link>
+                    )}
                   <a
                     href={trustBureauHref}
                     target="_blank"

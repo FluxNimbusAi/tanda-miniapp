@@ -31,6 +31,8 @@ import { useUserOpStatus } from '@/lib/useUserOpStatus';
 import { stageCaption } from '@/lib/userOpStatus';
 import { billInvitePath, buildBillInviteUrl } from '@/lib/inviteLink';
 import { splitEvenly, splitPreviewLine } from '@/lib/splitMath';
+import { parseCreateUrlPrefill } from '@/lib/createUrlPrefill';
+export { parseCreateUrlPrefill };
 // P2A-DEVICE-4: hold/window copy derives from the contract-mirror constants
 // (config/holdConstants), never from a hand-written duration literal.
 import { refundAfterCopyFor, safetyWindowCopyFor } from '@/config/holdConstants';
@@ -239,8 +241,8 @@ export function CreateBillForm() {
     });
   }, [myWallet]);
 
-  // G4 draft & practice micro-bill prefill lane (reads window.location directly — NO useSearchParams, so
-  // /create stays static-prerender-safe without an added Suspense boundary).
+  // G4 draft, Trust->Create (?to=&?amount=), & practice micro-bill prefill lane (reads
+  // window.location directly — NO useSearchParams, so /create stays static-prerender-safe).
   const draftApplied = useRef(false);
   useEffect(() => {
     if (draftApplied.current) return;
@@ -253,9 +255,17 @@ export function CreateBillForm() {
     }
     const raw = params.get('draft');
     if (!raw) {
-      if (params.get('preset') === 'micro') {
-        const persona = params.get('persona');
-        setAmount('0.02');
+      const prefill = parseCreateUrlPrefill(window.location.search);
+      if (prefill.to) {
+        setPayee(prefill.to);
+      }
+      if (prefill.amount) {
+        userEditedAmount.current = true;
+        setAmount(prefill.amount);
+      }
+      if (prefill.presetMicroPersona !== undefined) {
+        const persona = prefill.presetMicroPersona;
+        if (!prefill.amount) setAmount('0.02');
         setNote(
           persona === 'agent'
             ? 'Agent rail micro-check'
