@@ -1045,7 +1045,7 @@ export function BillScreen({ billId }: { billId: string }) {
             <p className="text-xs text-amber-300">
               We could not find this bill on-chain. This link may point to a different network, or the bill was never created.
             </p>
-            <Link href="/bills" className="text-xs text-cyan-400">← Back to your bills</Link>
+            <Link href="/bills" className="inline-flex min-h-[44px] items-center self-start text-xs text-cyan-400">← Back to your bills</Link>
           </div>
         )}
         {status?.amount_units != null && (
@@ -1146,7 +1146,7 @@ export function BillScreen({ billId }: { billId: string }) {
                   const spec = ACTIONS.find((a) => a.id === targetId);
                   if (spec) click(spec);
                 }}
-                className={`rounded-xl px-3 py-1.5 text-xs font-bold disabled:opacity-40 ${
+                className={`min-h-[44px] rounded-xl px-3.5 py-2 text-xs font-bold disabled:opacity-40 ${
                   signedOut ? "bg-neutral-800 text-neutral-500" : "bg-rose-500 hover:bg-rose-600 text-[#0a0b10]"
                 }`}
               >
@@ -1982,7 +1982,7 @@ export function BillScreen({ billId }: { billId: string }) {
                   void navigator.clipboard?.writeText(JSON.stringify(payload, null, 2)).catch(() => {});
                   setCoordsCopied(true);
                 }}
-                className="min-h-[36px] rounded-lg border border-sky-500/40 bg-sky-500/10 px-2.5 text-[0.7rem] font-semibold text-sky-300"
+                className="min-h-[44px] rounded-lg border border-sky-500/40 bg-sky-500/10 px-3 text-xs font-semibold text-sky-300"
               >
                 {coordsCopied ? "Copied JSON ✓" : "Copy Agent JSON"}
               </button>

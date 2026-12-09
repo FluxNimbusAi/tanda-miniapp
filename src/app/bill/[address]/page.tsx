@@ -194,7 +194,7 @@ export default async function BillProfile({
           <Link
             href={ctx.redirect ?? "/"}
             data-testid="open-tandabill"
-            className="text-sm text-sky-500 underline"
+            className="inline-flex min-h-[44px] items-center self-start text-sm text-sky-500 underline"
           >
             Open in app
           </Link>

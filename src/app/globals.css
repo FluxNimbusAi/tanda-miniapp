@@ -541,7 +541,9 @@ button[data-tap-tight][aria-pressed="true"] {
   box-shadow: 0 0 0 1px rgba(86, 204, 242, 0.28);
 }
 [data-testid="create-quick-chips"] > button[data-tap-tight] {
-  padding-inline: 0.45rem;
+  min-height: 44px;
+  min-width: 44px;
+  padding-inline: 0.7rem;
 }
 
 /* Wave V3: prevent unlayered button box/border/padding bleed onto APG underline tabs & compact 3/4-col CYOA steppers */
