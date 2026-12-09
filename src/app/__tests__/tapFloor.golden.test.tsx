@@ -26,6 +26,12 @@ describe("S-29-D tap-target floor [t_88047ce9]", () => {
     expect(Number(m![1])).toBeGreaterThanOrEqual(44);
   });
 
+  it("disclosure summary floor is >=44px", () => {
+    const m = css.match(/summary\s*\{\s*min-height:\s*(\d+)px/);
+    expect(m, "summary tap-floor rule must exist").not.toBeNull();
+    expect(Number(m![1])).toBeGreaterThanOrEqual(44);
+  });
+
   it("tap-floor block lives in @layer base so utilities can override it", () => {
     const layerAt = css.indexOf("@layer base");
     const buttonAt = css.indexOf("button:not([data-tap-tight])");

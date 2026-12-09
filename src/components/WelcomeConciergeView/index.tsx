@@ -207,19 +207,27 @@ export function WelcomeConciergeView({
       <nav
         aria-label="Breadcrumbs"
         data-testid="welcome-breadcrumbs"
-        className="flex flex-wrap items-center justify-between gap-2 text-xs"
+        className="flex flex-col gap-2 text-xs"
       >
-        <Link
-          href="/"
-          className="inline-flex min-h-[44px] items-center font-medium text-sky-400 underline-offset-4 hover:underline"
-        >
-          {ui.navBackHome}
-        </Link>
+        <div className="flex w-full items-center justify-between gap-2">
+          <Link
+            href="/"
+            className="inline-flex min-h-[44px] items-center rounded-xl border border-line bg-surface px-3 font-semibold text-sky-400 hover:border-sky-500/50"
+          >
+            {ui.navBackHome}
+          </Link>
+          <Link
+            href="/proofs"
+            className="inline-flex min-h-[44px] items-center rounded-xl border border-line bg-surface px-3 font-medium text-sky-300 hover:border-sky-500/50"
+          >
+            {ui.navExplorer}
+          </Link>
+        </div>
         <div
           role="group"
           aria-label="Welcome language"
           data-testid="welcome-locale-bar"
-          className="flex items-center gap-1"
+          className="grid grid-cols-4 gap-1.5"
         >
           {VALID_CE_LOCALES.map((loc) => (
             <button
@@ -229,7 +237,7 @@ export function WelcomeConciergeView({
               aria-pressed={activeLang === loc}
               data-testid={`welcome-lang-${loc}`}
               onClick={() => handleLocaleChange(loc)}
-              className={`min-h-[34px] rounded-md px-2 text-[11px] font-semibold ${
+              className={`min-h-[44px] min-w-[44px] rounded-xl px-2 text-center text-xs font-semibold ${
                 activeLang === loc
                   ? "border border-sky-400 bg-sky-500/15 text-sky-300"
                   : "border border-white/10 bg-surface text-slate-400"
@@ -239,12 +247,6 @@ export function WelcomeConciergeView({
             </button>
           ))}
         </div>
-        <Link
-          href="/proofs"
-          className="inline-flex min-h-[44px] items-center font-medium text-sky-400 underline-offset-4 hover:underline"
-        >
-          {ui.navExplorer}
-        </Link>
       </nav>
 
       <header className="rounded-2xl border border-card-edge/40 bg-surface p-4">
@@ -485,7 +487,7 @@ export function WelcomeConciergeView({
                     setLookupError(null);
                     void runTrustLookup(s.value);
                   }}
-                  className="min-h-[32px] rounded-full border border-sky-500/35 bg-sky-500/10 px-2.5 text-[11px] font-medium text-sky-300"
+                  className="min-h-[44px] rounded-full border border-sky-500/35 bg-sky-500/10 px-3.5 text-xs font-medium text-sky-300"
                 >
                   {s.label}
                 </button>

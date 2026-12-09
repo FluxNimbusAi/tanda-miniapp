@@ -48,7 +48,7 @@ export default async function TryAdventurePage() {
           <Link
             href="/proofs"
             data-testid="try-to-explorer"
-            className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-line bg-surface px-3 font-medium text-slate-300 hover:border-sky-500/50"
+            className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-line bg-surface px-3 font-medium text-sky-300 hover:border-sky-500/50"
           >
             Live Explorer →
           </Link>

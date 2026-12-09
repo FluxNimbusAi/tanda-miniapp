@@ -553,7 +553,7 @@ export function UserConciergeCard({
         <div
           role="group"
           aria-label={ui.stepperLabel}
-          className="mt-2 flex gap-1.5 overflow-x-auto pb-1"
+          className="mt-2 grid grid-cols-3 gap-1.5"
         >
           {allStages.map((s) => {
             const isSelected = displayedPlan.stage === s.stage;
@@ -569,7 +569,7 @@ export function UserConciergeCard({
                 onClick={() =>
                   setPreviewStage(s.stage === livePlan.stage ? null : s.stage)
                 }
-                className={`min-h-[44px] flex-none whitespace-nowrap rounded-lg border px-2.5 text-[11px] font-semibold ${
+                className={`min-h-[44px] min-w-0 rounded-lg border px-1.5 text-center text-[11px] font-semibold leading-tight ${
                   isSelected
                     ? "border-sky-400 border-b-2 bg-sky-500/15 text-sky-300"
                     : "border-white/10 bg-surface-2 text-slate-300"
@@ -588,7 +588,7 @@ export function UserConciergeCard({
               data-tap-tight=""
               data-testid="concierge-reset-preview"
               onClick={() => setPreviewStage(null)}
-              className="min-h-[32px] rounded-md px-2 text-[11px] font-semibold text-foreground underline underline-offset-2"
+              className="min-h-[44px] rounded-md px-2.5 text-[11px] font-semibold text-foreground underline underline-offset-2"
             >
               {ui.returnToLiveLabel}
             </button>

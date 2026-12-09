@@ -1799,7 +1799,7 @@ export function BillScreen({ billId }: { billId: string }) {
                 target="_blank"
                 rel="noreferrer"
                 data-testid="closed-receipt-og"
-                className="inline-flex min-h-[44px] items-center rounded-xl border border-neutral-700 px-3 text-xs font-semibold text-neutral-200"
+                className="inline-flex min-h-[44px] items-center rounded-xl border border-sky-500/35 bg-sky-500/5 px-3 text-xs font-semibold text-sky-300"
               >
                 Living Receipt PNG ↗
               </a>

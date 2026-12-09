@@ -306,7 +306,17 @@ const REACTION_OPTIONS: Array<{ id: FeedbackReaction; label: string; tag: string
 
 const LOCALE_META: Record<
   CeLocale,
-  { code: string; label: string; culturalTag: string; bridgeLine: string; stepPrompt: string }
+  {
+    code: string;
+    label: string;
+    culturalTag: string;
+    bridgeLine: string;
+    stepPrompt: string;
+    quickTabLabel: string;
+    epicTabLabel: string;
+    stepLabels: readonly [string, string, string];
+    guidePillLabel: string;
+  }
 > = {
   en: {
     code: "EN",
@@ -316,6 +326,10 @@ const LOCALE_META: Record<
       "Split dinner, tickets, or group bills in 3 quick screens. Zero custody (TandaBill holds $0), exact 5-min share approval, and 72h 100% refund exit if someone ghosts.",
     stepPrompt:
       "Screen 1: pick your character class. Screen 2: classify your mission. Screen 3: inspect live Chain-480 steps, verify our Anti-Sybil guard, try a 0.01 USDC draft, and drop UX feedback.",
+    quickTabLabel: "I'm Interested · Show Me More",
+    epicTabLabel: "Epic Journey (5 Chapters)",
+    stepLabels: ["1 · Character", "2 · Mission", "3 · Play & Pulse"],
+    guidePillLabel: "Cultural & B1→B5 guide",
   },
   es: {
     code: "ES",
@@ -325,6 +339,10 @@ const LOCALE_META: Record<
       "Divide cenas, boletos o tandas en 3 pasos claros. Cero custodia (TandaBill retiene $0), aprobacion exacta de 5 min y salida 100% en 72h si alguien falla.",
     stepPrompt:
       "Pantalla 1: elige tu perfil. Pantalla 2: define la mision. Pantalla 3: simula pasos en Chain 480, prueba el escudo anti-Sybil, ensaya 0.01 USDC y envia tu opinion UX.",
+    quickTabLabel: "Explorar en 60s · 3 Pasos",
+    epicTabLabel: "Guia Completa (5 Capitulos)",
+    stepLabels: ["1 · Perfil", "2 · Mision", "3 · Simular"],
+    guidePillLabel: "Guia cultural y B1→B5",
   },
   pt: {
     code: "PT",
@@ -334,6 +352,10 @@ const LOCALE_META: Record<
       "Divida jantares, ingressos ou vaquinhas em 3 telas simples. Zero custodia (TandaBill guarda $0), aprovacao exata de 5 min e resgate 100% em 72h se alguem sumir.",
     stepPrompt:
       "Tela 1: escolha seu perfil. Tela 2: defina a missao. Tela 3: simule os passos na Chain 480, teste a protecao anti-Sybil, ensaie 0.01 USDC e envie seu feedback.",
+    quickTabLabel: "Explorar em 60s · 3 Passos",
+    epicTabLabel: "Guia Completo (5 Capitulos)",
+    stepLabels: ["1 · Perfil", "2 · Missao", "3 · Simular"],
+    guidePillLabel: "Guia cultural e B1→B5",
   },
   id: {
     code: "ID",
@@ -343,6 +365,10 @@ const LOCALE_META: Record<
       "Bagi tagihan makan, tiket, atau arisan dalam 3 layar ringkas. Nol kustodi (TandaBill pegang $0), izin tepat 5 menit, dan refund 100% setelah 72 jam jika ada yang menghilang.",
     stepPrompt:
       "Layar 1: pilih peran. Layar 2: pilih misi. Layar 3: lihat simulasi Chain 480, uji pelindung anti-Sybil, coba draf 0.01 USDC, dan kirim masukan UX.",
+    quickTabLabel: "Jelajahi 60d · 3 Langkah",
+    epicTabLabel: "Panduan Lengkap (5 Bab)",
+    stepLabels: ["1 · Peran", "2 · Misi", "3 · Simulasi"],
+    guidePillLabel: "Panduan budaya & B1→B5",
   },
 };
 
@@ -869,7 +895,7 @@ export function AdventureJourney({
             key={loc}
             type="button"
             data-testid={`cyoa-locale-${loc}`}
-            aria-label={LOCALE_META[loc].label}
+            aria-label={`${LOCALE_META[loc].code} · ${LOCALE_META[loc].label}`}
             aria-pressed={locale === loc}
             onClick={() => setLocale(loc)}
             className="min-h-[44px] rounded-xl text-center text-xs font-semibold transition-colors"
@@ -877,16 +903,6 @@ export function AdventureJourney({
             {LOCALE_META[loc].code}
           </button>
         ))}
-      </div>
-
-      <div
-        data-testid="cyoa-cultural-bridge"
-        className="mt-1.5 rounded-xl border border-sky-500/25 bg-neutral-950/60 px-3 py-1.5 text-[11px] leading-relaxed text-neutral-200"
-      >
-        <span className="mr-1.5 inline-block rounded-full border border-sky-500/40 bg-sky-500/10 px-2 py-0.5 font-semibold text-sky-300">
-          {activeLocale.culturalTag}
-        </span>
-        <span>{activeLocale.bridgeLine}</span>
       </div>
 
       {invitedTester && (
@@ -898,33 +914,52 @@ export function AdventureJourney({
         </p>
       )}
 
-      <div
-        data-testid="ce-progress-strip"
-        className="mt-1.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-500/25 bg-neutral-950/60 px-3 py-1.5 text-[11px]"
+      <details
+        data-testid="cyoa-context-drawer"
+        open={!steppedScreens}
+        className="group mt-2 rounded-xl border border-sky-500/25 bg-neutral-950/60 px-3 py-0.5 text-[11px] open:pb-2.5"
       >
-        <span className="font-semibold text-sky-200 tabular-nums">
-          {track === "epic"
-            ? `${visitedChapters.length}/${EPIC_CHAPTERS.length} chapters read`
-            : `${personaStepsExplored}/${currentPersona.steps.length} steps explored`}
-          {testedRescueEver ? " · 72h rescue tested ✓" : ""}
-          {testedBossEver ? " · shield tested ✓" : ""}
-        </span>
-        <span className="text-neutral-400">
-          0 raw click pts · Real settlements &amp; shipped ideas build standing
-        </span>
-      </div>
-
-      <div
-        data-testid="adventure-stage-strip"
-        className="mt-1.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3 py-1.5 text-[11px] text-amber-100"
-      >
-        <span className="font-semibold text-amber-300">
-          TandaHBS Path: B1 ($50) → B2 ($250) → B3 ($1,500) → B4 ($5,000) → B5 ($15,000)
-        </span>
-        <span className="text-neutral-300">
-          Honest settlements unlock higher comfort limits
-        </span>
-      </div>
+        <summary
+          data-testid="ce-progress-strip"
+          className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden"
+        >
+          <span className="font-semibold text-sky-200 tabular-nums">
+            {track === "epic"
+              ? `${visitedChapters.length}/${EPIC_CHAPTERS.length} chapters read`
+              : `${personaStepsExplored}/${currentPersona.steps.length} steps explored`}
+            {testedRescueEver ? " · 72h rescue tested ✓" : ""}
+            {testedBossEver ? " · shield tested ✓" : ""}
+          </span>
+          <span className="flex items-center gap-1 text-right text-neutral-400">
+            <span>0 raw click pts · {activeLocale.guidePillLabel}</span>
+            <span aria-hidden className="text-sky-400 transition-transform duration-200 group-open:rotate-180">
+              &#9662;
+            </span>
+          </span>
+        </summary>
+        <div className="space-y-2 border-t border-neutral-800/80 pt-2">
+          <div
+            data-testid="cyoa-cultural-bridge"
+            className="leading-relaxed text-neutral-200"
+          >
+            <span className="mr-1.5 inline-block rounded-full border border-sky-500/40 bg-sky-500/10 px-2 py-0.5 font-semibold text-sky-300">
+              {activeLocale.culturalTag}
+            </span>
+            <span>{activeLocale.bridgeLine}</span>
+          </div>
+          <div
+            data-testid="adventure-stage-strip"
+            className="flex flex-wrap items-center justify-between gap-1.5 rounded-lg border border-amber-500/25 bg-amber-500/10 px-2.5 py-1.5 text-amber-100"
+          >
+            <span className="font-semibold text-amber-300">
+              TandaHBS Path: B1 ($50) → B2 ($250) → B3 ($1,500) → B4 ($5,000) → B5 ($15,000)
+            </span>
+            <span className="text-neutral-300">
+              Real settlements &amp; shipped ideas build standing
+            </span>
+          </div>
+        </div>
+      </details>
 
       {/* Track Tabs following Modern Web Guidance (aria-selected + border-b-2 shape indicator) */}
       <div
@@ -945,7 +980,7 @@ export function AdventureJourney({
               : "text-neutral-400 hover:text-neutral-200"
           }`}
         >
-          I&apos;m Interested · Show Me More
+          {activeLocale.quickTabLabel}
         </button>
         <button
           type="button"
@@ -960,7 +995,7 @@ export function AdventureJourney({
               : "text-neutral-400 hover:text-neutral-200"
           }`}
         >
-          Epic Journey (5 Chapters)
+          {activeLocale.epicTabLabel}
         </button>
       </div>
 
@@ -969,12 +1004,12 @@ export function AdventureJourney({
           data-testid="cyoa-screen-stepper"
           role="group"
           aria-label="Quest screens"
-          className="mt-3 grid grid-cols-3 gap-1.5"
+          className="mt-2.5 grid grid-cols-3 gap-1.5"
         >
           {[
-            { n: 1 as const, label: "1 · Character" },
-            { n: 2 as const, label: "2 · Mission" },
-            { n: 3 as const, label: "3 · Play & Pulse" },
+            { n: 1 as const, label: activeLocale.stepLabels[0] },
+            { n: 2 as const, label: activeLocale.stepLabels[1] },
+            { n: 3 as const, label: activeLocale.stepLabels[2] },
           ].map((s) => (
             <button
               key={s.n}
@@ -982,7 +1017,7 @@ export function AdventureJourney({
               data-testid={`cyoa-step-btn-${s.n}`}
               aria-pressed={activeScreen === s.n}
               onClick={() => setActiveScreen(s.n)}
-              className={`min-h-[44px] rounded-xl px-2 text-center text-[11px] font-semibold transition-colors ${
+              className={`min-h-[44px] rounded-xl px-2 text-center text-[11px] font-semibold leading-tight transition-colors ${
                 activeScreen === s.n
                   ? "border border-sky-400/70 bg-sky-500/15 text-sky-200"
                   : "border border-neutral-800 bg-neutral-950/60 text-neutral-400 hover:text-neutral-200"
