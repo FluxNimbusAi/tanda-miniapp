@@ -49,6 +49,7 @@ interface ShowcaseStandingResponse {
 interface Props {
   signedIn?: boolean;
   walletAddress?: string | null;
+  compactOnHome?: boolean;
 }
 
 const DEFAULT_SHOWCASE_WALLET = "0x2cF606F6cA5a5159816AC3C55eed64c672e54a1b";
@@ -58,7 +59,7 @@ const FRESH_WALLET = "0x0000000000000000000000000000000000000001";
 const FOUNDER_HANDLE = "@d3b0m3n";
 const QUERY_RE = /^(0x[a-fA-F0-9]{40}|@?[a-zA-Z0-9][a-zA-Z0-9_.\-]{0,31})$/;
 
-export function WalletTrustShowcase({ signedIn = false, walletAddress = null }: Props) {
+export function WalletTrustShowcase({ signedIn = false, walletAddress = null, compactOnHome = false }: Props) {
   const initialTarget = signedIn && walletAddress ? walletAddress : DEFAULT_SHOWCASE_WALLET;
   const [queryInput, setQueryInput] = useState("");
   const [activeTarget, setActiveTarget] = useState(initialTarget);
@@ -398,8 +399,11 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null }: 
             </div>
           )}
 
-          {/* Two-Part Proprietary Score Breakdown */}
-          {tp && (
+          {(() => {
+            const deepBreakdown = (
+              <>
+                {/* Two-Part Proprietary Score Breakdown */}
+                {tp && (
             <div
               data-testid="showcase-twopart-grid"
               className="grid grid-cols-1 gap-3 md:grid-cols-2"
@@ -624,6 +628,26 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null }: 
               </div>
             </div>
           )}
+              </>
+            );
+
+            if (compactOnHome) {
+              return (
+                <details
+                  data-testid="showcase-deep-breakdown"
+                  className="rounded-xl border border-sky-500/25 bg-surface-2/50 px-3.5 py-2"
+                >
+                  <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between text-xs font-bold text-sky-400">
+                    <span>8-Subcategory Breakdown, 4-Horizon Cadence &amp; $TANDA Index</span>
+                    <span aria-hidden="true">+</span>
+                  </summary>
+                  <div className="mt-3 space-y-3">{deepBreakdown}</div>
+                </details>
+              );
+            }
+
+            return deepBreakdown;
+          })()}
 
           {/* Collapsible 6-Chain Live Breakdown */}
           {mc && mc.networks.length > 0 && (
