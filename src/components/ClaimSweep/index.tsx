@@ -10,7 +10,8 @@
 // is only built and sent after an explicit ConfirmPreview. The sweep is ONE
 // signature over N factory.callBill(claimSettlement) wrappers (MiniKit takes a
 // transactions array; clones are never targets — audit correction #1).
-import { MiniKit } from "@worldcoin/minikit-js";
+import { sendOps } from "@/components/TxLane";
+import { deadEndLine } from "@/lib/deadEnds";
 import { useSession } from "next-auth/react";
 import { useEffect, useMemo, useState } from "react";
 import { TANDA } from "@/config/tanda";
@@ -122,14 +123,18 @@ export const ClaimSweep = () => {
     setBusy(true);
     setStatus("");
     try {
-      const result = await MiniKit.sendTransaction({
-        chainId: TANDA.chainId,
-        transactions: plan.map((p) => ({ to: p.to, data: p.data })),
-      });
-      if (!result.data?.userOpHash) throw new Error("No userOpHash returned");
+      const r = await sendOps(
+        plan.map((p) => ({ to: p.to, data: p.data })),
+        TANDA.chainId,
+      );
+      if (!r.ok || !r.hash) {
+        const reason = r.ok ? "not_ready" : r.reason;
+        setStatus(deadEndLine(reason, "Sweep"));
+        return;
+      }
       // No bill scope: a sweep spans many bills, so the honest terminal is
       // the by-userop lane (same as createBill).
-      lifecycle.track(result.data.userOpHash);
+      lifecycle.track(r.hash);
       setStatus(`Sweep submitted (${plan.length} claim${plan.length === 1 ? "" : "s"}).`);
     } catch (err) {
       setStatus(`Sweep failed: ${(err as Error).message.slice(0, 100)}`);

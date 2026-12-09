@@ -41,6 +41,31 @@ async function chainRung(tx: string) {
   }
 }
 
+async function directHashReceiptRung(hash: string) {
+  try {
+    const receipt = await fetchTransactionReceipt(RPC, hash);
+    if (!receipt) return null; // unmined or userOpHash -> keep honest 'absent'
+    const ok = String(receipt.status ?? '').toLowerCase() === '0x1';
+    const created = billCreatedFromReceipt(receipt, DEPLOY_STATE.factory);
+    const blk = (receipt as { blockNumber?: string }).blockNumber;
+    return {
+      user_op_hash: hash,
+      tx_hash: hash,
+      status: ok ? 'success' : 'failed',
+      ...(created?.status === 'success'
+        ? { bill_address: created.bill_address }
+        : {}),
+      via: 'chain_receipt',
+      ...planeEnvelope({
+        chainId: CHAIN.chainId,
+        blockNumber: blk ? Number(BigInt(blk)) : null,
+      }),
+    };
+  } catch {
+    return null;
+  }
+}
+
 const HEX64 = /^0x[0-9a-fA-F]{64}$/;
 const ADDR_RE = /^0x[a-fA-F0-9]{40}$/;
 
@@ -157,6 +182,9 @@ export async function GET(
             ...rung,
             via: 'chain_receipt',
           });
+      } else {
+        const direct = await directHashReceiptRung(h);
+        if (direct) return NextResponse.json(direct);
       }
       return NextResponse.json(
         { user_op_hash: h, status: 'absent', indexed: false },
@@ -165,15 +193,20 @@ export async function GET(
     }
     const out: IndexerRow = { ...body, user_op_hash: h };
     if (!out.status) out.status = 'pending';
-    if (out.status === 'absent' && HEX64.test(tx)) {
-      const rung = await chainRung(tx);
-      if (rung)
-        return NextResponse.json({
-          ...out,
-          tx_hash: tx,
-          ...rung,
-          via: 'chain_receipt',
-        });
+    if (out.status === 'absent') {
+      if (HEX64.test(tx)) {
+        const rung = await chainRung(tx);
+        if (rung)
+          return NextResponse.json({
+            ...out,
+            tx_hash: tx,
+            ...rung,
+            via: 'chain_receipt',
+          });
+      } else {
+        const direct = await directHashReceiptRung(h);
+        if (direct) return NextResponse.json(direct);
+      }
     }
     return NextResponse.json(out);
   } catch (e) {
@@ -186,6 +219,9 @@ export async function GET(
           ...rung,
           via: 'chain_receipt',
         });
+    } else {
+      const direct = await directHashReceiptRung(h);
+      if (direct) return NextResponse.json(direct);
     }
     return NextResponse.json(
       {

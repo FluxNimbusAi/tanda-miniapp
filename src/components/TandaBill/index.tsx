@@ -63,7 +63,7 @@ import { stageCaption, stuckMessage, successCaption } from "@/lib/userOpStatus";
 import { DEAD_END_COPY, classifySendOpsError } from "@/lib/deadEnds";
 import { useUserOpStatus } from "@/lib/useUserOpStatus";
 import { narrateTxError } from "@/lib/txErrorNarrator";
-import { type WriteOp } from "@/lib/world/hooks";
+import { sendOps, type WriteOp } from "@/lib/world/hooks";
 import { registerSeatSurface } from "@/lib/implSurface";
 import {
   billAction,
@@ -93,6 +93,7 @@ import {
   createPublicClient,
   stringToHex,
   formatUnits,
+  getAddress,
   http,
   isAddress,
   type Address,
@@ -133,6 +134,7 @@ type BillSnapshot = {
   fullyConfirmedAt: bigint;
   refunded: boolean;
   owner: Address;
+  router: Address;
 };
 
 /**
@@ -163,6 +165,7 @@ async function probeBill(bill: Address): Promise<BillSnapshot> {
     fullyConfirmedAt: BigInt(0),
     refunded: false,
     owner: ZERO,
+    router: ZERO,
   };
   const code = await publicClient.getCode({ address: bill });
   if (!code || code === "0x") return blank;
@@ -221,6 +224,11 @@ async function probeBill(bill: Address): Promise<BillSnapshot> {
   if (isFactoryBill) {
     snap.maxHold = await read<bigint>("MAX_HOLD");
     snap.owner = await read<Address>("owner");
+    const rawRouter = await read<unknown>("router").catch(() => ZERO);
+    snap.router =
+      typeof rawRouter === "string" && isAddress(rawRouter)
+        ? getAddress(rawRouter)
+        : ZERO;
     try {
       // TandaBillV2 ABI returns 8 outputs:
       //   [totalAmount, settledAt, initiatedAt, expectedMask, confirmedMask, claimedMask, fullyConfirmedAt, refunded]
@@ -762,21 +770,12 @@ export const TandaBill = ({
     setActionLabel(label);
     setStatus("");
     try {
-      const result = await MiniKit.sendTransaction({
-        chainId: TANDA.chainId,
-        transactions: ops.map((o) => ({
-          to: o.to as Address,
-          data: o.data as `0x${string}`,
-        })),
-      });
-      if (!result.data?.userOpHash) {
-        // S29B-4: the sheet resolved WITHOUT a pollable hash. Name it, free
-        // any staged fund chain, keep the user on a live screen — the old
-        // raw throw printed an Error object; batch path never stages a fund intent.
+      const r = await sendOps(ops, TANDA.chainId);
+      if (!r.ok || !r.hash) {
+        const reason = r.ok ? "not_ready" : r.reason;
+        const c = DEAD_END_COPY[reason];
         setState("failed");
-        setStatus(
-          `${label}: ${DEAD_END_COPY.not_ready.headline} ${DEAD_END_COPY.not_ready.nextAction}`,
-        );
+        setStatus(`${label}: ${c.headline} ${c.nextAction}`);
         return;
       }
       // W2.5-5: hand the hash to the lifecycle machine (pending -> mined
@@ -784,19 +783,12 @@ export const TandaBill = ({
       // from the settlement_events ledger; ERC-20 `approve` has no indexer
       // lane and routes to the honest by-userop no_event terminal at mined.
       lifecycle.track(
-        result.data.userOpHash,
+        r.hash,
         billAddr ? { bill: billAddr } : {},
       );
     } catch (err) {
       console.error(err);
-      // S29B-4 rank 11: raw provider/SDK strings never reach the user from
-      // this choke point again — cancel, wrong chain, daily cap, allowlist
-      // miss and not-installed each print their own headline + next action.
       const c = classifySendOpsError(err);
-      if (label === "approve" && (c.reason === "user_reject" || c.reason === "not_ready")) {
-        // rejected/undeliverable approve leg -> release the staged fund
-        // intent so no zombie approve->fundEscrow chain can fire later.
-      }
       setState("failed");
       setStatus(`${label}: ${c.headline} ${c.nextAction}`);
     }
@@ -830,18 +822,17 @@ export const TandaBill = ({
       return;
     }
     try {
-      const result = await MiniKit.sendTransaction({
-        chainId: TANDA.chainId,
-        transactions: built.ops.map((o) => ({
-          to: o.to as Address,
-          data: o.data as `0x${string}`,
-        })),
-      });
-      if (!result.data?.userOpHash) throw new Error("No userOpHash returned");
+      const r = await sendOps(built.ops, TANDA.chainId);
+      if (!r.ok || !r.hash) {
+        const reason = r.ok ? "not_ready" : r.reason;
+        setState("failed");
+        setStatus(narrateTxError(r.ok ? "not_ready" : `${reason}: ${r.detail}`));
+        return;
+      }
       // No `bill` yet BY DESIGN: the createBill address ARRIVES via the
       // indexed snapshot (by-userop lane -> bill_address), applied in the
       // terminal handler above — no separate decode dead-end.
-      lifecycle.track(result.data.userOpHash);
+      lifecycle.track(r.hash);
     } catch (err) {
       console.error(err);
       setState("failed");
@@ -1063,6 +1054,7 @@ export const TandaBill = ({
           amount: amt,
           permit2Allowance,
           nowSec: Math.floor(Date.now() / 1000),
+          billRouter: snap?.router,
           inWorldApp,
         }).ops;
       } catch (e) {

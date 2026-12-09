@@ -24,6 +24,16 @@ const VERBS: Record<string, string> = {
   rotateSeatWallet: "Move your seat to a new wallet",
 };
 
+const ZERO_OUTFLOW_NOTE: Record<string, string> = {
+  initiateSettlement: "Wallet spend: 0.00 · Opens settlement round on existing escrow",
+  confirmSettlement: "Wallet spend: 0.00 · Confirms payout split on existing escrow",
+  executeSettlement: "Wallet spend: 0.00 · Releases escrowed funds to seats",
+  claimSettlement: "Wallet spend: 0.00 · Pulls settled payout into your wallet",
+  refundSettlement: "Wallet spend: 0.00 · Returns escrowed funds to payer",
+  refundExpired: "Wallet spend: 0.00 · 72h self-rescue back to funders (0 penalty)",
+  rotateSeatWallet: "Wallet spend: 0.00 · Updates your seat wallet address only",
+};
+
 export type IntentSummary = {
   fn: string;
   amount?: string; // human decimal figure in the bill's own units
@@ -42,9 +52,10 @@ export const ConfirmPreview = ({
   onCancel: () => void;
 }) => {
   const verb = (VERBS[summary.fn] ?? `Run ${summary.fn} on the bill`).replace(
-    /USDC/g,
+    / USDC /g,
     summary.token ?? "USDC",
   );
+  const zeroOutflow = summary.amount === undefined ? ZERO_OUTFLOW_NOTE[summary.fn] : undefined;
   return (
     <section
       aria-labelledby="confirm-preview-heading"
@@ -68,6 +79,14 @@ export const ConfirmPreview = ({
           style={{ fontVariantNumeric: "tabular-nums" }}
         >
           {summary.amount} {summary.token ?? "USDC"}
+        </p>
+      )}
+      {zeroOutflow && (
+        <p
+          data-testid="confirm-zero-outflow"
+          className="rounded-lg border border-emerald-500/30 bg-emerald-950/30 px-2.5 py-1 text-xs font-medium text-emerald-300"
+        >
+          {zeroOutflow}
         </p>
       )}
       <p className="break-all text-xs opacity-70">

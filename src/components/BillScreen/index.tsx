@@ -29,6 +29,7 @@ import {
 type Address = `0x${string}`;
 import { SettlementTimeline } from '@/components/SettlementTimeline';
 import { ConfirmPreview, type IntentSummary } from '@/components/ConfirmPreview';
+import { TxFlightStrip } from '@/components/TxFlightStrip';
 import { useUserOpStatus } from '@/lib/useUserOpStatus';
 import { stageCaption, stuckMessage, successCaption } from '@/lib/userOpStatus';
 import { narrateTxError } from '@/lib/txErrorNarrator';
@@ -42,6 +43,7 @@ import { fireHaptic } from '@/lib/haptics';
 
 import { MiniKit } from '@worldcoin/minikit-js';
 import { probeCapability } from '@/lib/capability';
+import { signInAtIntent } from '@/lib/signInIntent';
 import { SEAT_JOIN_ACTION } from '@/lib/seatJoin';
 import Link from 'next/link';
 // PHASE 2A §3.5: single canonical formatter (formatUnits at bill.decimals) +
@@ -131,6 +133,7 @@ type Status = {
   /** §3.1 leg-1 pre-check: ERC-20 allowance(owner -> PERMIT2), decimal string
    *  when an owner was passed; null/absent = unknown = bundle includes leg 1. */
   permit2Allowance?: string | null;
+  ownerBalance?: string | null;
 
   /** M6 (t_c7f2e3a5/t_d803f4b6): on-chain participant truth from the oracle —
    *  the split-math denominator and the split-again draft roster. */
@@ -274,6 +277,7 @@ export function BillScreen({ billId }: { billId: string }) {
   const [hitInvalidContract, setHitInvalidContract] = useState(false);
   const [recreateErr, setRecreateErr] = useState<string | null>(null);
   const [recreatedBill, setRecreatedBill] = useState<Address | null>(null);
+  const [addrCopied, setAddrCopied] = useState(false);
   // PHASE 1C: 1s ticker powering the MAX_HOLD expiry and safety window countdowns.
   const [holdNow, setHoldNow] = useState(0);
   const [proofCopied, setProofCopied] = useState(false);
@@ -421,7 +425,7 @@ export function BillScreen({ billId }: { billId: string }) {
     if (!r.ok) {
       setPending(null);
       const rawErr = `${r.reason}: ${r.detail}`;
-      if (/invalid_contract/i.test(rawErr)) {
+      if (r.reason === 'contract_not_allowed' || /invalid_contract/i.test(rawErr)) {
         setHitInvalidContract(true);
       }
       setTxState(narrateTxError(rawErr));
@@ -933,9 +937,7 @@ export function BillScreen({ billId }: { billId: string }) {
         )}
 
         {lastAction.current !== 'recreate' && lifecycle.isTracking && (
-          <p role="status" data-testid="lifecycle-stage" className="rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-2 text-center text-xs text-neutral-300">
-            {stageCaption(lifecycle.snapshot)}
-          </p>
+          <TxFlightStrip snapshot={lifecycle.snapshot} captionTestId="lifecycle-stage" />
         )}
         {lastAction.current !== 'recreate' && lifecycle.stage === 'failed' && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-700/50 bg-red-950/30 px-3 py-2">
@@ -993,6 +995,32 @@ export function BillScreen({ billId }: { billId: string }) {
         <details className="mt-0.5" data-testid="bill-address-details">
           <summary className="cursor-pointer text-[0.65rem] font-mono text-neutral-500">{billId.slice(0, 10)}…{billId.slice(-6)}</summary>
           <p className="break-all pt-1 font-mono text-[0.65rem] text-neutral-400" data-testid="bill-address-full">{billId}</p>
+          {isAddress(billId) && (
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                data-testid="bill-copy-address"
+                onClick={() => {
+                  void navigator.clipboard?.writeText(getAddress(billId)).catch(() => {});
+                  void fireHaptic('impact');
+                  setAddrCopied(true);
+                  setTimeout(() => setAddrCopied(false), 2000);
+                }}
+                className="rounded-lg border border-neutral-700 bg-neutral-950 px-2.5 py-1 text-[0.65rem] font-semibold text-neutral-300 hover:border-neutral-500"
+              >
+                {addrCopied ? 'Contract copied ✓' : 'Copy contract'}
+              </button>
+              <a
+                data-testid="bill-header-explorer"
+                href={`${CHAIN.explorerBase}/address/${getAddress(billId)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-lg border border-sky-500/35 bg-sky-500/10 px-2.5 py-1 text-[0.65rem] font-semibold text-sky-300 hover:border-sky-400"
+              >
+                Verify contract on Worldscan ↗
+              </a>
+            </div>
+          )}
         </details>
         <p data-testid="bill-state" className="mt-1 text-sm font-semibold text-neutral-100">
           {status ? (degraded ? 'Chain state temporarily unavailable'
@@ -1487,6 +1515,16 @@ export function BillScreen({ billId }: { billId: string }) {
                   ? "Nothing was sent, nothing can be charged. Sign in inside World App to begin."
                   : a.hint}
               </p>
+              {locked && (
+                <button
+                  type="button"
+                  data-testid="bill-signin-intent"
+                  onClick={() => void signInAtIntent(`/bills/${billId}`)}
+                  className="self-start min-h-[40px] rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 text-xs font-semibold text-sky-300 hover:border-sky-400"
+                >
+                  Connect wallet to continue →
+                </button>
+              )}
               {a.amountField === 'fund' && fundSuggestions.chips.length > 0 && (
                 <div className="flex flex-wrap gap-1.5" data-testid="fund-quick-presets">
                   {fundSuggestions.chips.map((chip) => (
@@ -1554,6 +1592,31 @@ export function BillScreen({ billId }: { billId: string }) {
                   {fundSuggestions.autoFillSource}
                 </p>
               )}
+              {!locked &&
+                a.amountField === 'fund' &&
+                status?.ownerBalance != null &&
+                /^\d+$/.test(String(status.ownerBalance)) && (() => {
+                  const ownerBalUnits = BigInt(String(status.ownerBalance));
+                  const enteredUnits = activeInput ? parseTokenAmount(activeInput, dec) : null;
+                  const balDisplay = fixedAmount(status.ownerBalance, dec, 2, '0.00');
+                  return (
+                    <>
+                      <p data-testid="bill-owner-balance" className="text-[0.7rem] text-neutral-400 tabular-nums">
+                        Wallet balance: {balDisplay} {sym} on {CHAIN.chipName}
+                      </p>
+                      {enteredUnits !== null && enteredUnits > BigInt(0) && enteredUnits > ownerBalUnits && (
+                        <p data-testid="bill-balance-shortfall" role="status" className="text-xs text-amber-300">
+                          This wallet holds {balDisplay} {sym} on {CHAIN.displayName} — add {sym} or adjust the amount before signing.
+                        </p>
+                      )}
+                      {enteredUnits !== null && enteredUnits > BigInt(0) && enteredUnits <= ownerBalUnits && (
+                        <p data-testid="bill-balance-ready" className="text-xs font-medium text-emerald-300">
+                          ✓ Balance covers this share · Exact-amount Permit2 approval
+                        </p>
+                      )}
+                    </>
+                  );
+                })()}
             </div>
           );
         })}
