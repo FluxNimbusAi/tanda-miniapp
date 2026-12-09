@@ -1002,7 +1002,7 @@ export function AdventureJourney({
               <p className="text-[11px] font-semibold uppercase tracking-wider text-sky-300">
                 Level 1 · Character Select
               </p>
-              <span className="font-mono text-[10px] text-neutral-400">
+              <span className="shrink-0 whitespace-nowrap font-mono text-[10px] text-neutral-400">
                 Escrow safety active · {currentPersona.shieldBar}%
               </span>
             </div>

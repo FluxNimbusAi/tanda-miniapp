@@ -10,7 +10,7 @@ import { useEffect, useState } from 'react';
  * Read More: https://docs.world.org/mini-apps/commands/permissions
  */
 
-export const ViewPermissions = () => {
+const ViewPermissionsInner = () => {
   const [permissions, setPermissions] = useState<Record<string, boolean>>({});
   const { isInstalled } = useMiniKit();
 
@@ -54,4 +54,20 @@ export const ViewPermissions = () => {
         ))}
     </div>
   );
+};
+
+export const ViewPermissions = () => {
+  const [inWorldApp, setInWorldApp] = useState(false);
+
+  useEffect(() => {
+    if (
+      typeof window !== 'undefined' &&
+      (window as Window & { WorldApp?: unknown }).WorldApp != null
+    ) {
+      setInWorldApp(true);
+    }
+  }, []);
+
+  if (!inWorldApp) return null;
+  return <ViewPermissionsInner />;
 };

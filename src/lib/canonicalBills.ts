@@ -23,3 +23,15 @@ export function resolveCanonicalBillAlias(raw: string): Address | null {
   const key = raw.trim().toUpperCase();
   return CANONICAL_480_ALIASES[key] ?? null;
 }
+
+const PROOF_BILL_SET = new Set<string>(
+  Object.values(CANONICAL_480_ALIASES).map((a) => a.toLowerCase()),
+);
+
+/**
+ * Returns true when an address is one of the finalized Chain-480 proof bills
+ * (settled DF1/B/C or 72h self-rescued D1) so receipt links stay read-only calm.
+ */
+export function isKnownTerminalProofBill(address: string): boolean {
+  return CHAIN.isMainnet && PROOF_BILL_SET.has(address.trim().toLowerCase());
+}

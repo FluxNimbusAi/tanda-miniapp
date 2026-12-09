@@ -801,10 +801,10 @@ export function CreateBillForm() {
             key={step.label}
             role="listitem"
             data-done={step.done ? 'yes' : 'no'}
-            className={`rounded-lg px-2 py-1 text-center font-semibold ${
+            className={`rounded-lg border px-2 py-1 text-center font-semibold ${
               step.done
-                ? 'bg-sky-500/15 text-sky-300'
-                : 'bg-neutral-950/60 text-neutral-500'
+                ? 'border-sky-500/40 bg-sky-500/15 text-sky-200'
+                : 'border-neutral-800 bg-neutral-950/60 text-neutral-300'
             }`}
           >
             {step.done ? `✓ ${step.label}` : step.label}
@@ -1151,9 +1151,10 @@ export function CreateBillForm() {
             <button
               key={q}
               type="button"
+              data-tap-tight
               data-testid={`create-quick-${q}`}
               aria-pressed={Number(amount) === q}
-              className="rounded-lg border border-neutral-700 px-3 py-1.5 text-sm text-neutral-200 hover:border-rose-500"
+              className="min-h-[36px] rounded-full px-3 text-xs font-semibold"
               onClick={() => {
                 userEditedAmount.current = true;
                 setPrefillSource(null);

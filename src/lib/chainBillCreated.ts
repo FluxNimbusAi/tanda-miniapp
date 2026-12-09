@@ -77,8 +77,6 @@ export async function fetchTransactionReceipt(
       : [rpcUrl];
   let lastErr: unknown = null;
   for (const url of candidates) {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
     try {
       const res = await fetch(url, {
         method: "POST",
@@ -90,15 +88,13 @@ export async function fetchTransactionReceipt(
           params: [txHash],
         }),
         cache: "no-store",
-        signal: ctrl.signal,
+        signal: AbortSignal.timeout(timeoutMs),
       });
       if (!res.ok) throw new Error(`rpc HTTP ${res.status}`);
       const j = (await res.json()) as { result?: ReceiptLike };
       return j?.result ?? null;
     } catch (err) {
       lastErr = err;
-    } finally {
-      clearTimeout(timer);
     }
   }
   throw lastErr instanceof Error ? lastErr : new Error("rpc receipt fetch failed");
