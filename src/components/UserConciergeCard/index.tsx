@@ -769,6 +769,25 @@ export function UserConciergeCard({
               {shareNote}
             </p>
           )}
+          <a
+            href={`https://fluxnimbusai.com/tandabill/invite/?lang=${locale}${
+              userHandle || invitedBy
+                ? `&who=${encodeURIComponent((userHandle ?? invitedBy ?? "").replace(/^@+/, ""))}`
+                : ""
+            }`}
+            target="_blank"
+            rel="noreferrer"
+            data-testid="concierge-printable-kit-link"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-sky-500/35 bg-sky-500/10 px-3 text-xs font-semibold text-sky-300"
+          >
+            {locale === "es"
+              ? "Abrir Kit Imprimible QR y Mesa ↗"
+              : locale === "pt"
+                ? "Abrir Kit Imprimivel QR e Mesa ↗"
+                : locale === "id"
+                  ? "Buka Kit Cetak QR Meja & Grup ↗"
+                  : "Open Printable QR Table-Tent & Group Invite Kit ↗"}
+          </a>
 
           {inWorldApp && (
             <div className="mt-1 border-t border-white/10 pt-2.5">

@@ -1814,6 +1814,27 @@ export function BillScreen({ billId }: { billId: string }) {
               >
                 {proofCopied ? "Proof link copied ✓" : "Copy proof link"}
               </button>
+              {(() => {
+                const sessionHandle = (
+                  session.data?.user as { username?: string } | undefined
+                )?.username?.trim();
+                const seatHandle = myWallet
+                  ? seatHandles.get(myWallet.toLowerCase())
+                  : undefined;
+                const viewerHandle = (sessionHandle || seatHandle || "").replace(/^@+/, "");
+                const inviteHref = viewerHandle
+                  ? `/welcome?door=both&who=${encodeURIComponent(viewerHandle)}`
+                  : "/welcome?door=both";
+                return (
+                  <Link
+                    href={inviteHref}
+                    data-testid="closed-receipt-invite-link"
+                    className="inline-flex min-h-[44px] items-center rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 text-xs font-semibold text-emerald-300"
+                  >
+                    Invite friends →
+                  </Link>
+                );
+              })()}
             </div>
           </section>
         );
