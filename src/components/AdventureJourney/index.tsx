@@ -255,7 +255,7 @@ const EPIC_CHAPTERS: Array<{
     personaTakeaway: {
       everyday: "No single friend or host holds the cash in Venmo or a personal wallet.",
       venture: "Clear quorum logs + sharable Living Receipts prove settlement for bookkeeping.",
-      agent: "Asynchronous pull payouts prevent push-payment gas griefing across agents.",
+      agent: "Asynchronous pull payouts prevent push-payment transaction fee delays across agents.",
     },
   },
   {
