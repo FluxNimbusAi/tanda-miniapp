@@ -410,6 +410,8 @@ interface PeerTrustPreview {
   display: string;
   bandLabel?: string;
   score?: number;
+  classificationLabel?: string;
+  queryTarget?: string;
   guestCap?: number;
   humanCap?: number;
   entityLabel?: string;
@@ -701,7 +703,13 @@ export function AdventureJourney({
         error?: string;
         address?: string;
         worldHandle?: string | null;
-        trustScore?: number;
+        trustScore?:
+          | number
+          | {
+              score100?: number;
+              classification?: string;
+              classificationLabel?: string;
+            };
         isContract?: boolean | null;
         cautionIndicators?: Array<{ label?: string }>;
         band?: {
@@ -722,11 +730,26 @@ export function AdventureJourney({
       const shortAddr = body.address
         ? `${body.address.slice(0, 6)}...${body.address.slice(-4)}`
         : cleanPeer;
+      const numericScore =
+        typeof body.trustScore === "number"
+          ? body.trustScore
+          : typeof body.trustScore?.score100 === "number"
+            ? body.trustScore.score100
+            : undefined;
+      const classificationLabel =
+        typeof body.trustScore === "object" &&
+        body.trustScore &&
+        typeof body.trustScore.classificationLabel === "string"
+          ? body.trustScore.classificationLabel
+          : undefined;
+      const queryTarget = body.worldHandle || body.address || cleanPeer;
       setPeerTrustResult({
         ok: true,
         display: body.worldHandle || shortAddr,
         bandLabel: `${body.band.id ?? "B1"} · ${body.band.label ?? "Starter"}`,
-        score: typeof body.trustScore === "number" ? body.trustScore : undefined,
+        score: numericScore,
+        classificationLabel,
+        queryTarget,
         guestCap: body.band.guestCapUsdc,
         humanCap: body.band.humanCapUsdc,
         entityLabel: body.isContract ? "Smart Contract / AA" : "Standard Wallet",
@@ -1752,6 +1775,7 @@ export function AdventureJourney({
               <div className="space-y-0.5">
                 <p className="font-semibold text-emerald-200">
                   {peerTrustResult.display} · {peerTrustResult.bandLabel}
+                  {peerTrustResult.classificationLabel ? ` · ${peerTrustResult.classificationLabel}` : ""}
                   {typeof peerTrustResult.score === "number" ? ` (Trust ${peerTrustResult.score})` : ""}
                 </p>
                 <p className="text-neutral-200">
@@ -1760,6 +1784,15 @@ export function AdventureJourney({
                 </p>
                 {peerTrustResult.caution && (
                   <p className="font-medium text-amber-200">{peerTrustResult.caution}</p>
+                )}
+                {peerTrustResult.queryTarget && (
+                  <Link
+                    href={`/trust?q=${encodeURIComponent(peerTrustResult.queryTarget)}`}
+                    data-testid="cyoa-peer-trust-open-dossier"
+                    className="inline-flex min-h-[44px] items-center font-semibold text-sky-300 underline underline-offset-4 hover:text-sky-200"
+                  >
+                    Inspect full 6-chain Trust Score →
+                  </Link>
                 )}
               </div>
             ) : (

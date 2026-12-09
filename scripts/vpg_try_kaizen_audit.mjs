@@ -34,7 +34,9 @@ function runOfflineAudit() {
   const tryOgRouteSrc = readRel("src/app/api/og/try/route.ts");
   const tryLayoutSrc = readRel("src/app/(protected)/try/layout.tsx");
   const airlockSrc = readRel("src/lib/ceKaizenAirlock.ts");
+  const shieldSrc = readRel("src/lib/csoHbsShield.ts");
   const ceRouteSrc = readRel("src/app/api/ce-kaizen/route.ts");
+  const tryPageSrc = readRel("src/app/(protected)/try/page.tsx");
   const createFormSrc = readRel("src/components/CreateBillForm/index.tsx");
 
   const checks = [
@@ -47,7 +49,9 @@ function runOfflineAudit() {
         adventureSrc.includes('data-testid="cyoa-screen-stepper"') &&
         adventureSrc.includes('data-testid="cyoa-screen-1"') &&
         adventureSrc.includes('data-testid="cyoa-screen-2"') &&
-        adventureSrc.includes('data-testid="cyoa-screen-3"'),
+        adventureSrc.includes('data-testid="cyoa-screen-3"') &&
+        tryPageSrc.includes('data-testid="try-breadcrumbs"') &&
+        tryPageSrc.includes("steppedScreens"),
     },
     {
       pillar: "2_trust",
@@ -83,7 +87,9 @@ function runOfflineAudit() {
       ok:
         airlockSrc.includes("PROMPT_INJECTION_QUARANTINE") &&
         airlockSrc.includes("KEY_CUSTODY_BOUNDARY_DENY") &&
-        ceRouteSrc.includes("x-vercel-forwarded-for") &&
+        ceRouteSrc.includes("extractTrustedClientIpKey") &&
+        shieldSrc.includes("x-vercel-forwarded-for") &&
+        shieldSrc.includes("normalizeClientIpToSubnet") &&
         adventureSrc.includes('data-testid="kaizen-topic-chips"') &&
         adventureSrc.includes('data-testid="kaizen-eligibility-hint"') &&
         adventureSrc.includes('data-testid="cyoa-saved-receipts"') &&
