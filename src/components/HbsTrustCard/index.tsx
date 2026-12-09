@@ -872,6 +872,20 @@ export function HbsTrustCard({
                 >
                   Open full wallet report &amp; submit contribution →
                 </a>
+                {/* FB-20261209-UX-246F00: the live next-step copy names the
+                    Contributions Portal but rendered no route to it. Surface a
+                    direct CTA. The Gate-0 /api/contributions form lives on the
+                    rewards portal — CONFIG.rewardsGuideUrl is the SSOT (no
+                    literal in the component, per config.ts contract law). */}
+                <a
+                  href={CONFIG.rewardsGuideUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  data-testid="hbs-contributions-portal-link"
+                  className="mt-2 inline-flex min-h-[44px] items-center rounded-full border border-sky-500/50 bg-sky-500/15 px-3.5 text-[11px] font-bold text-sky-200 hover:bg-sky-500/25"
+                >
+                  Open Contributions Portal →
+                </a>
               </div>
 
               <p className="text-[11px] leading-relaxed text-neutral-500">
