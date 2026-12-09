@@ -4,15 +4,53 @@ import { TopBar } from "@worldcoin/mini-apps-ui-kit-react";
 import { auth } from "@/auth";
 import { Page } from "@/components/PageLayout";
 import { WelcomeConciergeView } from "@/components/WelcomeConciergeView";
-import { parseWelcomeParams } from "@/lib/userConcierge";
+import {
+  WELCOME_UI_COPY,
+  parseWelcomeParams,
+} from "@/lib/userConcierge";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Welcome · TandaBill & TandaHBS Trust",
-  description:
-    "Explore TandaBill non-custodial World Chain group splits ($0.00 MVP protocol fee) and TandaHBS 6-chain behavioral trust standing.",
-};
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}): Promise<Metadata> {
+  const sp = (searchParams ? await searchParams : {}) ?? {};
+  const parsed = parseWelcomeParams(sp);
+  const ui = WELCOME_UI_COPY[parsed.lang];
+  const baseTitle =
+    parsed.door === "trust"
+      ? ui.heroTitleTrust
+      : parsed.door === "tandabill"
+        ? ui.heroTitleBill
+        : ui.heroTitleBoth;
+  const title = parsed.who
+    ? `@${parsed.who} · ${baseTitle}`
+    : `${baseTitle} · TandaBill`;
+  const ogParams = new URLSearchParams({
+    door: parsed.door,
+    lang: parsed.lang,
+  });
+  if (parsed.who) ogParams.set("who", `@${parsed.who}`);
+  const ogUrl = `/api/og/welcome?${ogParams.toString()}`;
+
+  return {
+    title,
+    description: ui.heroSubtitle,
+    openGraph: {
+      title,
+      description: ui.heroSubtitle,
+      images: [{ url: ogUrl, width: 1200, height: 630, alt: title }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description: ui.heroSubtitle,
+      images: [ogUrl],
+    },
+  };
+}
 
 export default async function WelcomePage({
   searchParams,

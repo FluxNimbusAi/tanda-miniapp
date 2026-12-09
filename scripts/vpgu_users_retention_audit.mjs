@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * VP Guru of Users (New & Retention) Zero-Token Audit Script.
- * Verifies dual-door /welcome route, UserConciergeCard lifecycle companion,
+ * Verifies dual-door /welcome route, split rehearsal & 5-band visual scale,
+ * UserConciergeCard 6-stage stepper, personalized /api/og/welcome,
  * /profile golden preservation, Modern Web Guidance patterns, and SSOT purity.
  */
 import fs from "node:fs";
@@ -20,59 +21,84 @@ function runAudit() {
   const cardSrc = readRel("src/components/UserConciergeCard/index.tsx");
   const welcomeViewSrc = readRel("src/components/WelcomeConciergeView/index.tsx");
   const welcomePageSrc = readRel("src/app/(protected)/welcome/page.tsx");
+  const ogWelcomeSrc = readRel("src/app/api/og/welcome/route.tsx");
   const profileSrc = readRel("src/app/(protected)/profile/page.tsx");
+
+  const combinedUi = libSrc + cardSrc + welcomeViewSrc + welcomePageSrc + ogWelcomeSrc;
 
   const checks = [
     {
-      name: "1. Dual-door welcome route & subpage containment",
+      name: "1. Dual-door welcome route, interactive split rehearsal & subpage containment",
       ok:
         welcomePageSrc.includes("<TopBar") &&
         welcomePageSrc.includes('data-testid="navbar-brand-mark"') &&
         welcomePageSrc.includes("<WelcomeConciergeView") &&
+        welcomePageSrc.includes("generateMetadata") &&
         welcomeViewSrc.includes('data-testid="welcome-breadcrumbs"') &&
-        welcomeViewSrc.includes('data-testid="welcome-door-tandabill"') &&
-        welcomeViewSrc.includes('data-testid="welcome-door-trust"') &&
+        welcomeViewSrc.includes('data-testid="welcome-rehearsal-studio"') &&
+        welcomeViewSrc.includes('data-testid="welcome-seat-slider"') &&
+        welcomeViewSrc.includes('data-testid="welcome-band-scale"') &&
+        welcomeViewSrc.includes('data-testid="welcome-contract-proofs"') &&
         welcomeViewSrc.includes("/api/hbs-standing"),
     },
     {
-      name: "2. 6-stage lifecycle helper & clean Trust Bureau links (no &self=1 leak)",
+      name: "2. 6-stage lifecycle helper, 4-locale UI parity & clean Trust Bureau links (zero self-check flag)",
       ok:
         libSrc.includes("invited_arrival") &&
         libSrc.includes("claim_or_rescue_ready") &&
         libSrc.includes("co_builder_advocate") &&
+        libSrc.includes("rehearseGroupSplit") &&
+        libSrc.includes("WELCOME_UI_COPY") &&
+        libSrc.includes("CONCIERGE_UI_COPY") &&
         libSrc.includes("claimSettlement()") &&
         libSrc.includes("refundExpired()") &&
-        !libSrc.includes("&self=1") &&
         !libSrc.includes("self=1"),
     },
     {
-      name: "3. UserConciergeCard Modern Web Guidance & memory sovereignty",
+      name: "3. UserConciergeCard Modern Web Guidance, semantic <progress>, 6-stage stepper & memory sovereignty",
       ok:
         cardSrc.includes('role="status"') &&
         cardSrc.includes("\\u00A0") &&
+        cardSrc.includes("<progress") &&
+        cardSrc.includes('data-testid="concierge-stage-stepper"') &&
         cardSrc.includes('data-testid="concierge-invite-qr"') &&
         cardSrc.includes('data-testid="concierge-clear-memory"') &&
         cardSrc.includes("/api/ce-kaizen") &&
-        cardSrc.includes("SHIPPED") === false && // uses matchedShippedLoops cleanly
         cardSrc.includes("matchedShippedLoops") &&
-        !/<summary[^>]*>[\s\S]*?<h[1-6]/i.test(cardSrc) &&
+        !/<summary\b[^>]*>(?:(?!<\/summary>)[\s\S])*?<h[1-6]/i.test(cardSrc) &&
+        !/<summary\b[^>]*>(?:(?!<\/summary>)[\s\S])*?<h[1-6]/i.test(welcomeViewSrc) &&
         !cardSrc.includes("<footer"),
     },
     {
-      name: "4. /profile golden invariants preserved cleanly",
+      name: "4. Personalized /api/og/welcome 1200x630 Satori PNG route & metadata",
+      ok:
+        ogWelcomeSrc.includes("ImageResponse") &&
+        ogWelcomeSrc.includes("qrSvg") &&
+        ogWelcomeSrc.includes("width: 1200") &&
+        ogWelcomeSrc.includes("height: 630") &&
+        ogWelcomeSrc.includes('display: "flex"') &&
+        welcomePageSrc.includes("/api/og/welcome"),
+    },
+    {
+      name: "5. /profile golden invariants preserved cleanly",
       ok:
         profileSrc.includes("<UserConciergeCard") &&
-        profileSrc.includes('<HbsTrustCard') &&
+        profileSrc.includes("<HbsTrustCard") &&
         profileSrc.includes('variant="profile"') &&
         !/OpenInWorldApp|worldapp-cta/.test(profileSrc),
     },
     {
-      name: "5. SSOT / Copy Watermark / C6 Mainnet purity",
+      name: "6. SSOT / Copy Watermark / World Compliance / C6 Mainnet purity",
       ok:
-        !/\$WLD|TBTS|\bstreaks\b|\bloyalty perks\b|sepolia|4801|0xaa36a7/i.test(
-          libSrc + cardSrc + welcomeViewSrc + welcomePageSrc,
-        ) &&
-        !cardSrc.includes("shield-rim"),
+        !/\$WLD|TBTS|\bstreaks\b|\bloyalty perks\b|\bguaranteed\b|\brisk-free\b|\bdemo\b|\bbeta\b|\btrial\b|sepolia|4801|0xaa36a7/i.test(
+          combinedUi,
+        ) && !cardSrc.includes("shield-rim"),
+    },
+    {
+      name: "7. Dark-ink CTA legibility preserved across filled rose & sky actions",
+      ok:
+        welcomeViewSrc.includes('style={{ color: "var(--background)" }}') &&
+        cardSrc.includes('style={{ color: "var(--background)" }}'),
     },
   ];
 

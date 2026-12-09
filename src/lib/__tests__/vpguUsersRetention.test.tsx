@@ -30,7 +30,9 @@ import {
   clearPersonalConciergeMemory,
   deriveUserLifecyclePlan,
   parseWelcomeParams,
+  previewLifecycleStagePlan,
   recordSavedKaizenReceipt,
+  rehearseGroupSplit,
   summarizePersonalConciergeMemory,
 } from "@/lib/userConcierge";
 import { UserConciergeCard } from "@/components/UserConciergeCard";
@@ -46,7 +48,7 @@ describe("VPGU Users (New & Retention) concierge & dual-door welcome", () => {
     cleanup();
   });
 
-  it("parses dual-door welcome params fail-closed and constructs clean invite links without &self=1", () => {
+  it("parses dual-door welcome params fail-closed and constructs clean invite links", () => {
     const parsed = parseWelcomeParams({
       door: "trust",
       who: "%40Alice.99",
@@ -84,7 +86,30 @@ describe("VPGU Users (New & Retention) concierge & dual-door welcome", () => {
     expect(links.shareText).toContain("refundExpired()");
   });
 
-  it("prioritizes claim_or_rescue_ready -> active_circle -> co_builder_advocate -> trusted_repeater -> explored_sandbox -> invited_arrival", () => {
+  it("computes integer-exact group split rehearsal & TandaHBS comfort fit without shame", () => {
+    const micro = rehearseGroupSplit({ totalAmount: "0.02", seatCount: 2, locale: "en" });
+    expect(micro.valid).toBe(true);
+    expect(micro.perSeatUsdc).toBe("0.01");
+    expect(micro.protocolFeeUsdc).toBe("0.00");
+    expect(micro.tier).toBe("guest_b1");
+    expect(micro.guestReady).toBe(true);
+    expect(micro.minHumanBand).toBe("B1");
+
+    const dinner = rehearseGroupSplit({ totalAmount: "100.00", seatCount: 3, locale: "es" });
+    expect(dinner.perSeatUsdc).toBe("33.33");
+    expect(dinner.remainderCents).toBe(1);
+    expect(dinner.tier).toBe("guest_ceiling");
+    expect(dinner.guestReady).toBe(true);
+    expect(dinner.minHumanBand).toBe("B2");
+
+    const circle = rehearseGroupSplit({ totalAmount: "1200.00", seatCount: 4, locale: "id" });
+    expect(circle.perSeatUsdc).toBe("300.00");
+    expect(circle.tier).toBe("verified_circle");
+    expect(circle.guestReady).toBe(false);
+    expect(circle.minHumanBand).toBe("B3");
+  });
+
+  it("prioritizes live lifecycle stages and previews all 6 milestones cleanly", () => {
     const arrival = deriveUserLifecyclePlan({ signedIn: false, locale: "en" });
     expect(arrival.stage).toBe("invited_arrival");
     expect(arrival.primaryCtaHref).toContain("/try?invited=1");
@@ -114,9 +139,16 @@ describe("VPGU Users (New & Retention) concierge & dual-door welcome", () => {
     });
     expect(advocate.stage).toBe("co_builder_advocate");
     expect(advocate.matchedShippedLoops[0]?.id).toBe("KZ-SHIPPED-04");
+
+    const preview = previewLifecycleStagePlan("trusted_repeater", {
+      locale: "pt",
+      invitedBy: "@bruno",
+    });
+    expect(preview.stageNumber).toBe(5);
+    expect(preview.primaryCtaHref).toContain("to=%40bruno");
   });
 
-  it("renders WelcomeConciergeView dual doors and supports zero-wallet TandaHBS peer check", async () => {
+  it("renders WelcomeConciergeView dual doors, interactive split rehearsal, locale sync, and 5-band peer scale", async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
       if (url.includes("/api/hbs-standing")) {
@@ -152,16 +184,34 @@ describe("VPGU Users (New & Retention) concierge & dual-door welcome", () => {
     expect(screen.getByTestId("welcome-breadcrumbs")).toBeInTheDocument();
     expect(screen.getByTestId("welcome-door-tandabill")).toBeInTheDocument();
     expect(screen.getByTestId("welcome-door-trust")).toBeInTheDocument();
+    expect(screen.getByTestId("welcome-contract-proofs")).toBeInTheDocument();
     expect(screen.getByTestId("welcome-create-cta").getAttribute("href")).toContain("to=%40alice");
 
+    // Rehearse dinner preset (24.00 / 3 = 8.00 USDC each)
+    fireEvent.click(screen.getByTestId("welcome-preset-dinner"));
+    expect(screen.getByTestId("welcome-rehearsal-summary").textContent).toContain("8.00 USDC");
+    expect(screen.getByTestId("welcome-create-cta").getAttribute("href")).toContain("amount=24.00");
+
+    // Switch seat slider to 4 -> 6.00 USDC each
+    fireEvent.change(screen.getByTestId("welcome-seat-slider"), { target: { value: "4" } });
+    expect(screen.getByTestId("welcome-rehearsal-summary").textContent).toContain("6.00 USDC");
+
+    // Switch language to Spanish and confirm both hero + concierge card synchronize
+    fireEvent.click(screen.getByTestId("welcome-lang-es"));
+    expect(screen.getByTestId("welcome-heading").textContent).toContain("Bienvenido");
+    expect(screen.getByTestId("concierge-stage-badge").textContent).toContain("Etapa 1");
+
+    // Run zero-wallet TandaHBS standing check and verify 5-band comfort scale renders
     fireEvent.click(screen.getByTestId("welcome-trust-submit"));
     await waitFor(() => {
       expect(screen.getByTestId("welcome-trust-result")).toBeInTheDocument();
     });
     expect(screen.getByTestId("welcome-trust-result").textContent).toContain("B3 · Trusted");
+    expect(screen.getByTestId("welcome-band-scale").textContent).toContain("● B3");
+    expect(screen.getByTestId("welcome-split-peer-cta").getAttribute("href")).toContain("to=%40alice");
   });
 
-  it("UserConciergeCard submits Gate-0 feedback, saves receipt, switches doors, and wipes local memory cleanly", async () => {
+  it("UserConciergeCard supports 6-stage interactive stepper, Gate-0 feedback, and local memory wipe", async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
       if (url.includes("/api/ce-kaizen")) {
@@ -191,6 +241,14 @@ describe("VPGU Users (New & Retention) concierge & dual-door welcome", () => {
 
     render(<UserConciergeCard variant="welcome" initialDoor="both" initialLocale="en" />);
 
+    // Interactive 6-stage milestone previewing & reset
+    expect(screen.getByTestId("concierge-stage-progress")).toHaveAttribute("value", "1");
+    fireEvent.click(screen.getByTestId("concierge-stage-step-4"));
+    expect(screen.getByTestId("concierge-stage-badge").textContent).toContain("Stage 4");
+    expect(screen.getByTestId("concierge-stage-progress")).toHaveAttribute("value", "4");
+    fireEvent.click(screen.getByTestId("concierge-reset-preview"));
+    expect(screen.getByTestId("concierge-stage-badge").textContent).toContain("Stage 1");
+
     // Door switching updates canonical URL
     fireEvent.click(screen.getByTestId("concierge-door-trust"));
     expect((screen.getByTestId("concierge-share-url") as HTMLInputElement).value).toContain(
@@ -205,6 +263,7 @@ describe("VPGU Users (New & Retention) concierge & dual-door welcome", () => {
     expect(screen.getByTestId("concierge-copy-btn")).not.toBeDisabled();
 
     // Feedback submission persists KZ receipt and surfaces it
+    expect(screen.getByTestId("concierge-presence-promise")).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("concierge-react-idea"));
     fireEvent.change(screen.getByTestId("concierge-feedback-note"), {
       target: { value: "Please keep the dual door invite link short and clear." },

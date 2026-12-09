@@ -1,9 +1,18 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import Link from "next/link";
-import type { CeLocale } from "@/lib/ceKaizenAirlock";
-import type { WelcomeDoor } from "@/lib/userConcierge";
+import { VALID_CE_LOCALES, type CeLocale } from "@/lib/ceKaizenAirlock";
+import {
+  CULTURAL_SPLIT_PRESETS,
+  TANDAHBS_BAND_SCALE,
+  WELCOME_UI_COPY,
+  buildWelcomePath,
+  rehearseGroupSplit,
+  writeConciergeMemory,
+  type CulturalPresetId,
+  type WelcomeDoor,
+} from "@/lib/userConcierge";
 import { UserConciergeCard } from "@/components/UserConciergeCard";
 
 export interface WelcomeConciergeViewProps {
@@ -28,6 +37,13 @@ interface QuickStandingResult {
 }
 
 const PEER_INPUT_RE = /^(0x[a-fA-F0-9]{40}|@?[a-zA-Z0-9][a-zA-Z0-9_.-]{0,31})$/;
+const SETTLED_PROOF_WALLET = "0xc0901cfd785c31dcb7c4f93620f46ead11910222";
+const LOCALE_SHORT: Record<CeLocale, string> = {
+  en: "EN",
+  es: "ES",
+  pt: "PT",
+  id: "ID",
+};
 
 export function WelcomeConciergeView({
   door,
@@ -38,29 +54,74 @@ export function WelcomeConciergeView({
   walletAddress,
 }: WelcomeConciergeViewProps) {
   const baseId = useId();
+  const [activeLang, setActiveLang] = useState<CeLocale>(lang);
+
+  // Door 1: Interactive group split rehearsal
+  const [activePreset, setActivePreset] = useState<CulturalPresetId | "custom">("practice");
+  const [amountInput, setAmountInput] = useState("0.02");
+  const [seats, setSeats] = useState(2);
+
+  // Door 2: Counterparty trust standing
   const [peerInput, setPeerInput] = useState(who ? `@${who}` : "");
   const [peerTouched, setPeerTouched] = useState(false);
   const [lookingUp, setLookingUp] = useState(false);
   const [lookupResult, setLookupResult] = useState<QuickStandingResult | null>(null);
   const [lookupError, setLookupError] = useState<string | null>(null);
 
+  useEffect(() => {
+    setActiveLang(lang);
+  }, [lang]);
+
+  const ui = WELCOME_UI_COPY[activeLang];
+
+  function handleLocaleChange(nextLocale: CeLocale) {
+    setActiveLang(nextLocale);
+    writeConciergeMemory({ locale: nextLocale });
+    if (typeof window !== "undefined") {
+      try {
+        const nextUrl = buildWelcomePath({ door, who, lang: nextLocale });
+        window.history.replaceState(null, "", nextUrl);
+      } catch {
+        /* fail-soft in restricted iframes */
+      }
+    }
+  }
+
+  function applyPreset(presetId: CulturalPresetId) {
+    const found = CULTURAL_SPLIT_PRESETS.find((p) => p.id === presetId);
+    if (!found) return;
+    setActivePreset(found.id);
+    setAmountInput(found.amount);
+    setSeats(found.seats);
+  }
+
+  const rehearsal = useMemo(
+    () =>
+      rehearseGroupSplit({
+        totalAmount: amountInput,
+        seatCount: seats,
+        locale: activeLang,
+      }),
+    [activeLang, amountInput, seats],
+  );
+
   const trimmedPeer = peerInput.trim();
   const peerInputInvalid =
     peerTouched && trimmedPeer.length > 0 && !PEER_INPUT_RE.test(trimmedPeer);
 
-  async function onCheckTrust(e: React.FormEvent) {
-    e.preventDefault();
+  async function runTrustLookup(targetQuery: string) {
+    const clean = targetQuery.trim();
     setPeerTouched(true);
     setLookupError(null);
     setLookupResult(null);
-    if (!trimmedPeer || !PEER_INPUT_RE.test(trimmedPeer)) {
-      setLookupError("Enter a World @username or a 42-character 0x wallet address.");
+    if (!clean || !PEER_INPUT_RE.test(clean)) {
+      setLookupError(ui.peerInvalidError);
       return;
     }
     setLookingUp(true);
     try {
       const res = await fetch(
-        `/api/hbs-standing?q=${encodeURIComponent(trimmedPeer)}`,
+        `/api/hbs-standing?q=${encodeURIComponent(clean)}`,
         { signal: AbortSignal.timeout(6000) },
       );
       const data = (await res.json().catch(() => null)) as
@@ -75,9 +136,7 @@ export function WelcomeConciergeView({
           }
         | null;
       if (!res.ok || !data?.address || !data.band) {
-        setLookupError(
-          data?.error ?? "Unable to load that TandaHBS standing record right now.",
-        );
+        setLookupError(data?.error ?? ui.trustUnavailableError);
         return;
       }
       setLookupResult({
@@ -93,24 +152,45 @@ export function WelcomeConciergeView({
             : null,
         trustBureauUrl:
           data.trustBureauUrl ??
-          `https://fluxnimbusai.com/tandabill/trust/?lang=${lang}&q=${encodeURIComponent(trimmedPeer)}`,
+          `https://fluxnimbusai.com/tandabill/trust/?lang=${activeLang}&q=${encodeURIComponent(clean)}`,
         verdict:
           data.fairEscrowGuideline?.verdict ??
           "Zero custody escrow with claimSettlement() and 72h refundExpired().",
       });
     } catch {
-      setLookupError("Connection timed out while checking TandaHBS Trust — try again.");
+      setLookupError(ui.trustTimeoutError);
     } finally {
       setLookingUp(false);
     }
   }
 
+  async function onCheckTrust(e: React.FormEvent) {
+    e.preventDefault();
+    await runTrustLookup(trimmedPeer);
+  }
+
   const peerHintId = `${baseId}-peer-hint`;
   const peerErrId = `${baseId}-peer-err`;
+  const amountErrId = `${baseId}-amt-err`;
   const prefillQuery = who ? `&to=${encodeURIComponent(`@${who}`)}` : "";
+  const createHref =
+    rehearsal.valid && rehearsal.totalFormatted !== "0.02"
+      ? `/create?amount=${encodeURIComponent(rehearsal.totalFormatted)}${prefillQuery}`
+      : `/create?preset=micro${prefillQuery}`;
+  const createLabel = who
+    ? `${ui.createWithPeerPrefix} @${who} (${rehearsal.totalFormatted} USDC)`
+    : rehearsal.totalFormatted === "0.02"
+      ? ui.createPracticeLabel
+      : `${ui.createDefaultLabel} (${rehearsal.totalFormatted} USDC)`;
+
+  const sampleTargets: Array<{ key: string; label: string; value: string }> = [
+    ...(who ? [{ key: "inviter", label: `@${who}`, value: `@${who}` }] : []),
+    { key: "settled", label: ui.sampleSettledLabel, value: SETTLED_PROOF_WALLET },
+    { key: "alice", label: "@alice", value: "@alice" },
+  ];
 
   return (
-    <div className="flex w-full flex-col gap-4">
+    <div className="flex w-full flex-col gap-4" data-testid="welcome-concierge-view">
       <nav
         aria-label="Breadcrumbs"
         data-testid="welcome-breadcrumbs"
@@ -120,32 +200,71 @@ export function WelcomeConciergeView({
           href="/"
           className="inline-flex min-h-[44px] items-center font-medium text-sky-400 underline-offset-4 hover:underline"
         >
-          ← Back to Home
+          {ui.navBackHome}
         </Link>
+        <div
+          role="group"
+          aria-label="Welcome language"
+          data-testid="welcome-locale-bar"
+          className="flex items-center gap-1"
+        >
+          {VALID_CE_LOCALES.map((loc) => (
+            <button
+              key={loc}
+              type="button"
+              data-tap-tight=""
+              aria-pressed={activeLang === loc}
+              data-testid={`welcome-lang-${loc}`}
+              onClick={() => handleLocaleChange(loc)}
+              className={`min-h-[34px] rounded-md px-2 text-[11px] font-semibold ${
+                activeLang === loc
+                  ? "border border-sky-400 bg-sky-500/15 text-sky-300"
+                  : "border border-white/10 bg-surface text-slate-400"
+              }`}
+            >
+              {LOCALE_SHORT[loc]}
+            </button>
+          ))}
+        </div>
         <Link
           href="/proofs"
           className="inline-flex min-h-[44px] items-center font-medium text-sky-400 underline-offset-4 hover:underline"
         >
-          Live Explorer →
+          {ui.navExplorer}
         </Link>
       </nav>
 
       <header className="rounded-2xl border border-card-edge/40 bg-surface p-4">
         <p className="text-[11px] font-semibold uppercase tracking-wide text-sky-400">
-          {who ? `@${who} invited you` : "Two Open Front Doors · World Chain 480"}
+          {who ? `@${who} ${ui.heroEyebrowInvited}` : ui.heroEyebrowDefault}
         </p>
         <h1 className="mt-1 text-lg font-bold text-foreground" data-testid="welcome-heading">
           {door === "trust"
-            ? "Check Any Peer on TandaHBS Trust"
+            ? ui.heroTitleTrust
             : door === "tandabill"
-              ? "Split Group Bills Safely on TandaBill"
-              : "Welcome to TandaBill & TandaHBS Trust"}
+              ? ui.heroTitleBill
+              : ui.heroTitleBoth}
         </h1>
-        <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
-          Everything here works with zero lock-in: $0.00 (0 bps) live MVP fee, 5-minute exact-amount Permit2 approvals, pull payouts via{" "}
-          <code className="text-sky-300">claimSettlement()</code>, and automatic 72-hour self-rescue via{" "}
-          <code className="text-sky-300">refundExpired()</code>.
-        </p>
+        <p className="mt-1.5 text-xs leading-relaxed text-slate-300">{ui.heroSubtitle}</p>
+
+        <details
+          data-testid="welcome-contract-proofs"
+          className="mt-3 rounded-xl border border-white/10 bg-surface-2 px-3 py-2"
+        >
+          <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-sky-300">
+            <span>{ui.proofSummary}</span>
+            <span aria-hidden="true">▾</span>
+          </summary>
+          <div className="mt-2 border-t border-white/10 pt-2 text-[11px] leading-relaxed text-slate-300">
+            <p>{ui.proofBody}</p>
+            <Link
+              href="/proofs"
+              className="mt-2 inline-flex min-h-[44px] items-center font-semibold text-sky-400 underline-offset-4 hover:underline"
+            >
+              {ui.proofExplorerLink}
+            </Link>
+          </div>
+        </details>
       </header>
 
       <section
@@ -157,7 +276,7 @@ export function WelcomeConciergeView({
           Choose a door
         </h2>
 
-        {/* Door 1: TandaBill Escrow Splits */}
+        {/* Door 1: TandaBill Escrow Splits + Interactive Comfort Rehearsal */}
         <article
           data-testid="welcome-door-tandabill"
           className={`rounded-2xl border p-4 ${
@@ -167,29 +286,150 @@ export function WelcomeConciergeView({
           }`}
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-bold text-foreground">Door 1 · TandaBill Escrow Splits</h3>
+            <h3 className="text-sm font-bold text-foreground">{ui.door1Title}</h3>
             <span className="rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
-              $0.00 Fee · 72h Self-Rescue
+              {ui.door1Badge}
             </span>
           </div>
-          <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
-            Lock shared expenses in an isolated per-bill contract. Both Verified Humans (50–15,000 USDC) and Guest / BiStander friends (25–500 USDC) receive equal escrow safety.
-          </p>
+          <p className="mt-1.5 text-xs leading-relaxed text-slate-300">{ui.door1Body}</p>
+
+          {/* Interactive Split Rehearsal */}
+          <div
+            data-testid="welcome-rehearsal-studio"
+            className="mt-3 rounded-xl border border-white/10 bg-surface-2 p-3"
+          >
+            <p className="text-[11px] font-semibold text-slate-300">{ui.presetHeading}</p>
+            <div className="mt-2 grid grid-cols-2 gap-1.5" role="group" aria-label={ui.presetHeading}>
+              {CULTURAL_SPLIT_PRESETS.map((p) => {
+                const selected = activePreset === p.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    aria-pressed={selected}
+                    data-testid={`welcome-preset-${p.id}`}
+                    onClick={() => applyPreset(p.id)}
+                    className={`min-h-[44px] rounded-lg border px-2.5 text-xs font-semibold ${
+                      selected
+                        ? "border-sky-400 bg-sky-500/15 text-sky-300"
+                        : "border-white/10 bg-background/40 text-slate-300"
+                    }`}
+                  >
+                    {selected ? `✓ ${p.labels[activeLang]}` : p.labels[activeLang]}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
+              <div>
+                <label
+                  htmlFor={`${baseId}-amt-input`}
+                  className="block text-[11px] font-medium text-slate-300"
+                >
+                  {ui.amountLabel}
+                </label>
+                <input
+                  id={`${baseId}-amt-input`}
+                  type="text"
+                  inputMode="decimal"
+                  value={amountInput}
+                  onChange={(e) => {
+                    setActivePreset("custom");
+                    setAmountInput(e.target.value);
+                  }}
+                  aria-invalid={!rehearsal.valid ? "true" : "false"}
+                  aria-describedby={!rehearsal.valid ? amountErrId : undefined}
+                  data-testid="welcome-amount-input"
+                  className="money mt-1 w-full rounded-lg text-xs"
+                />
+              </div>
+              <div>
+                <div className="flex items-center justify-between text-[11px]">
+                  <label htmlFor={`${baseId}-seat-slider`} className="font-medium text-slate-300">
+                    {ui.seatSliderLabel}
+                  </label>
+                  <span className="money font-bold text-sky-300" data-testid="welcome-seat-readout">
+                    {seats} {ui.peopleUnit}
+                  </span>
+                </div>
+                <input
+                  id={`${baseId}-seat-slider`}
+                  type="range"
+                  min={2}
+                  max={8}
+                  step={1}
+                  value={seats}
+                  onChange={(e) => {
+                    setActivePreset("custom");
+                    setSeats(Number(e.target.value));
+                  }}
+                  aria-valuetext={`${seats} ${ui.peopleUnit}`}
+                  data-testid="welcome-seat-slider"
+                  className="mt-1 min-h-[44px] w-full cursor-pointer accent-sky-500"
+                />
+              </div>
+            </div>
+
+            {!rehearsal.valid && (
+              <p id={amountErrId} className="mt-1 text-xs text-rose-400">
+                {ui.invalidAmountNote}
+              </p>
+            )}
+
+            <div
+              data-testid="welcome-rehearsal-summary"
+              className="mt-2 grid grid-cols-3 gap-1.5 text-center"
+            >
+              <div className="min-w-0 rounded-lg border border-white/10 bg-background/50 px-2 py-1.5">
+                <p className="text-[10px] text-slate-400">{ui.perPersonLabel}</p>
+                <p className="money whitespace-nowrap text-xs font-bold text-foreground">
+                  {rehearsal.perSeatUsdc} USDC
+                </p>
+              </div>
+              <div className="min-w-0 rounded-lg border border-white/10 bg-background/50 px-2 py-1.5">
+                <p className="text-[10px] text-slate-400">{ui.protocolFeeLabel}</p>
+                <p className="money whitespace-nowrap text-xs font-bold text-emerald-400">
+                  $0.00 (0 bps)
+                </p>
+              </div>
+              <div className="min-w-0 rounded-lg border border-white/10 bg-background/50 px-2 py-1.5">
+                <p className="text-[10px] text-slate-400">{ui.comfortLabel}</p>
+                <p className="whitespace-nowrap text-xs font-bold text-sky-300">
+                  {rehearsal.minHumanBand}
+                </p>
+              </div>
+            </div>
+
+            <div
+              data-testid="welcome-comfort-badge"
+              className="mt-2 rounded-lg border border-sky-500/30 bg-sky-500/10 px-2.5 py-2 text-[11px]"
+            >
+              <p className="font-semibold text-sky-300">{rehearsal.fitLabel}</p>
+              <p className="mt-0.5 text-slate-300">
+                {rehearsal.fitDetail}
+                {rehearsal.remainderCents > 0
+                  ? ` (+0.0${rehearsal.remainderCents} ${ui.remainderNote})`
+                  : ""}
+              </p>
+            </div>
+          </div>
+
           <div className="mt-3 flex flex-col gap-2 sm:flex-row">
             <Link
-              href={`/try?invited=1&lang=${lang}`}
+              href={`/try?invited=1&lang=${activeLang}`}
               data-testid="welcome-try-cta"
               style={{ color: "var(--background)" }}
-              className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl bg-rose-500 px-4 text-xs font-bold text-background"
+              className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl bg-rose-500 px-4 text-center text-xs font-bold text-background"
             >
-              Try 60s Interactive Guide
+              {ui.tryCtaLabel}
             </Link>
             <Link
-              href={`/create?preset=micro${prefillQuery}`}
+              href={createHref}
               data-testid="welcome-create-cta"
-              className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl border border-sky-500/40 bg-sky-500/10 px-4 text-xs font-semibold text-sky-300"
+              className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl border border-sky-500/40 bg-sky-500/10 px-4 text-center text-xs font-semibold text-sky-300"
             >
-              {who ? `Start 0.02 USDC Split w/ @${who}` : "Create 0.02 USDC Micro-Split"}
+              {createLabel}
             </Link>
           </div>
         </article>
@@ -204,28 +444,51 @@ export function WelcomeConciergeView({
           }`}
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-bold text-foreground">Door 2 · TandaHBS 6-Chain Trust</h3>
+            <h3 className="text-sm font-bold text-foreground">{ui.door2Title}</h3>
             <span className="rounded-full border border-sky-500/40 bg-sky-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-sky-300">
-              Zero-Wallet Check
+              {ui.door2Badge}
             </span>
           </div>
-          <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
-            Verify any World @username or 0x wallet across 6 EVM chains before splitting funds. Resetting to a fresh wallet yields 0 advantage.
-          </p>
+          <p className="mt-1.5 text-xs leading-relaxed text-slate-300">{ui.door2Body}</p>
 
           <form onSubmit={(e) => void onCheckTrust(e)} className="mt-3 flex flex-col gap-2">
             <label htmlFor={`${baseId}-peer-input`} className="text-xs font-semibold text-foreground">
-              Inspect a peer or inviter
+              {ui.peerInputLabel}
             </label>
             <p id={peerHintId} className="text-[11px] text-slate-400">
-              Format: @username or 0x followed by 40 hex characters.
+              {ui.peerInputHint}
             </p>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] text-slate-400">{ui.sampleLabel}</span>
+              {sampleTargets.map((s) => (
+                <button
+                  key={s.key}
+                  type="button"
+                  data-tap-tight=""
+                  data-testid={`welcome-sample-chip-${s.key}`}
+                  onClick={() => {
+                    setPeerInput(s.value);
+                    setPeerTouched(false);
+                    setLookupError(null);
+                  }}
+                  className="min-h-[32px] rounded-full border border-sky-500/35 bg-sky-500/10 px-2.5 text-[11px] font-medium text-sky-300"
+                >
+                  {s.label}
+                </button>
+              ))}
+            </div>
             <div className="flex gap-2">
               <input
                 id={`${baseId}-peer-input`}
                 type="text"
                 value={peerInput}
-                onChange={(e) => setPeerInput(e.target.value)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setPeerInput(val);
+                  if (peerTouched && PEER_INPUT_RE.test(val.trim())) {
+                    setPeerTouched(false);
+                  }
+                }}
                 onBlur={() => setPeerTouched(true)}
                 placeholder="@alice or 0x..."
                 aria-invalid={peerInputInvalid ? "true" : "false"}
@@ -242,12 +505,12 @@ export function WelcomeConciergeView({
                 data-testid="welcome-trust-submit"
                 className="min-h-[44px] shrink-0 rounded-xl px-4 text-xs font-bold"
               >
-                {lookingUp ? "Checking…" : "Check Standing"}
+                {lookingUp ? ui.checkBtnBusy : ui.checkBtnIdle}
               </button>
             </div>
             {peerInputInvalid && (
               <p id={peerErrId} className="text-xs text-rose-400">
-                Error: Enter a valid World @username or 42-character 0x address.
+                {ui.peerInvalidError}
               </p>
             )}
           </form>
@@ -273,12 +536,41 @@ export function WelcomeConciergeView({
               </div>
               <p className="mt-1.5 text-slate-300">{lookupResult.verdict}</p>
               <p className="mt-1 font-mono text-[11px] text-slate-400">
-                Human cap {lookupResult.humanCapUsdc.toLocaleString("en-US")} USDC · Guest cap {lookupResult.guestCapUsdc.toLocaleString("en-US")} USDC
+                {ui.humanCapLabel} {lookupResult.humanCapUsdc.toLocaleString("en-US")} USDC · {ui.guestCapLabel}{" "}
+                {lookupResult.guestCapUsdc.toLocaleString("en-US")} USDC
                 {lookupResult.trustScore100 !== null
-                  ? ` · 6-Chain Score ${lookupResult.trustScore100}/100`
+                  ? ` · ${ui.scoreLabel} ${lookupResult.trustScore100}/100`
                   : ""}
               </p>
-              <div className="mt-2 flex flex-wrap gap-2">
+
+              {/* Calm B1-B5 TandaHBS Band Scale (zero red shame chrome) */}
+              <div className="mt-2.5" data-testid="welcome-band-scale">
+                <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                  {ui.bandScaleLabel}
+                </p>
+                <div className="grid grid-cols-5 gap-1 text-center">
+                  {TANDAHBS_BAND_SCALE.map((band) => {
+                    const active = band.id.toUpperCase() === lookupResult.bandId.toUpperCase();
+                    return (
+                      <div
+                        key={band.id}
+                        className={`rounded-lg border px-1 py-1.5 ${
+                          active
+                            ? "border-sky-400 bg-sky-500/20 text-foreground"
+                            : "border-white/10 bg-background/40 text-slate-400"
+                        }`}
+                      >
+                        <p className="text-[11px] font-bold">
+                          {active ? `● ${band.id}` : band.id}
+                        </p>
+                        <p className="money text-[10px]">{band.humanCap}</p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="mt-2.5 flex flex-wrap gap-2">
                 <a
                   href={lookupResult.trustBureauUrl}
                   target="_blank"
@@ -286,8 +578,15 @@ export function WelcomeConciergeView({
                   data-testid="welcome-trust-bureau-link"
                   className="inline-flex min-h-[44px] items-center rounded-lg border border-sky-500/40 bg-sky-500/10 px-3 text-xs font-semibold text-sky-300"
                 >
-                  Open Full Trust Bureau Report →
+                  {ui.openTrustBureauLabel}
                 </a>
+                <Link
+                  href={`/create?to=${encodeURIComponent(lookupResult.worldHandle ?? lookupResult.address)}`}
+                  data-testid="welcome-split-peer-cta"
+                  className="inline-flex min-h-[44px] items-center rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 text-xs font-semibold text-emerald-300"
+                >
+                  {ui.splitWithPeerLabel}
+                </Link>
               </div>
             </div>
           )}
@@ -298,6 +597,8 @@ export function WelcomeConciergeView({
         variant="welcome"
         initialDoor={door}
         initialLocale={lang}
+        localeOverride={activeLang}
+        onLocaleChange={handleLocaleChange}
         invitedBy={who}
         verified={signedIn}
         walletAddress={walletAddress}
