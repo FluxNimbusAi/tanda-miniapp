@@ -1,4 +1,5 @@
 import React from "react";
+import Link from "next/link";
 import { CONFIG } from "@/lib/config";
 // UX-TRUST §3 viewport 2 (owner brief 2026-12-03) — the #how-it-works scroll
 // section that REPLACES the D-grade /guide page: relatable use-case cards, a
@@ -316,6 +317,31 @@ export const HowItWorks = () => (
       >
         TandaBill Hub &amp; Trust Guides ↗
       </a>
+      <div
+        data-testid="hiw-containment-links"
+        className="grid grid-cols-3 gap-2 pt-1 text-center text-xs"
+      >
+        <a
+          href="https://tandabill.world"
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-line bg-surface px-2 font-medium text-slate-300 hover:border-sky-400/50"
+        >
+          tandabill.world ↗
+        </a>
+        <Link
+          href="/privacy"
+          className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-line bg-surface px-2 font-medium text-slate-300 hover:border-sky-400/50"
+        >
+          Privacy
+        </Link>
+        <Link
+          href="/terms"
+          className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-line bg-surface px-2 font-medium text-slate-300 hover:border-sky-400/50"
+        >
+          Terms
+        </Link>
+      </div>
     </div>
   </section>
 );
