@@ -3,6 +3,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { HbsTrustCard } from "@/components/HbsTrustCard";
+import { CONFIG } from "@/lib/config";
 
 afterEach(() => {
   cleanup();
@@ -58,5 +59,14 @@ describe("HbsTrustCard golden UI [TandaHBS v0.3]", () => {
     expect(text).toContain("TandaHBS");
     const banned = new RegExp(["TB" + "TS", "\\$WL" + "D", "APY", "passive income", "stre" + "aks", "loyalty" + " perks"].join("|"), "i");
     expect(text).not.toMatch(banned);
+  });
+
+  it("surfaces a Contributions Portal CTA in the next-steps view (FB-20261209-UX-246F00)", () => {
+    render(<HbsTrustCard variant="profile" verified />);
+    const cta = screen.getByTestId("hbs-contributions-portal-link");
+    expect(cta.tagName).toBe("A");
+    expect(cta).toHaveAttribute("href", CONFIG.rewardsGuideUrl);
+    expect(cta).toHaveAttribute("target", "_blank");
+    expect(cta.textContent).toContain("Contributions Portal");
   });
 });
