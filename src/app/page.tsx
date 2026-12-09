@@ -64,7 +64,7 @@ export default async function Home() {
           endAdornment={null /* M5.5 safe zone (owner 12-02): World App native corner controls own the upper-right; identity surfaces in-page */}
         />
       </Page.Header>
-      <Page.Main className="flex w-full max-w-md flex-col items-center justify-start gap-4 mb-16 px-4 overscroll-none">
+      <Page.Main className="flex w-full max-w-md flex-col items-center justify-start gap-3 mb-24 px-4 overscroll-none">
         {greeting && (
           <p data-testid="home-greeting" className="w-full text-sm font-medium text-slate-300">@{greeting} ✓</p>
         )}
@@ -81,23 +81,26 @@ export default async function Home() {
           <a
             href="#adventure-journey"
             data-testid="home-adventure-cue"
-            className="inline-flex min-h-[44px] flex-col items-center justify-center rounded-xl border border-sky-500/30 bg-surface px-2 py-1.5 text-center text-xs font-semibold text-sky-400 hover:border-sky-400"
+            className="inline-flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-xl border border-sky-500/30 bg-surface px-1.5 py-1.5 text-center hover:border-sky-400"
           >
-            <span>1 · Try Quest ↓</span>
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-sky-300/80">Step 1</span>
+            <span className="text-[11px] font-semibold leading-tight text-sky-400">Try Quest{"\u00A0"}↓</span>
           </a>
           <a
             href="#wallet-trust-showcase"
             data-testid="home-trust-cue"
-            className="inline-flex min-h-[44px] flex-col items-center justify-center rounded-xl border border-sky-500/25 bg-surface px-2 py-1.5 text-center text-xs font-semibold text-sky-300 hover:border-sky-400"
+            className="inline-flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-xl border border-sky-500/25 bg-surface px-1.5 py-1.5 text-center hover:border-sky-400"
           >
-            <span>2 · 6-Chain Scan ↓</span>
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-sky-300/80">Step 2</span>
+            <span className="text-[11px] font-semibold leading-tight text-sky-300">Trust Scan{"\u00A0"}↓</span>
           </a>
           <a
             href="#how-it-works"
             data-testid="home-scroll-cue"
-            className="inline-flex min-h-[44px] flex-col items-center justify-center rounded-xl border border-line bg-surface px-2 py-1.5 text-center text-xs font-medium text-slate-300 hover:border-sky-400/50"
+            className="inline-flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-xl border border-line bg-surface px-1.5 py-1.5 text-center hover:border-sky-400/50"
           >
-            <span>3 · How It Works ↓</span>
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-400">Step 3</span>
+            <span className="text-[11px] font-semibold leading-tight text-slate-200">How It Works{"\u00A0"}↓</span>
           </a>
         </nav>
         <AdventureJourney
