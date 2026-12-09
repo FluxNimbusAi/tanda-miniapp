@@ -137,6 +137,9 @@ textarea {
   button:not([data-tap-tight]) {
     min-height: 44px;
   }
+  summary {
+    min-height: 44px;
+  }
   footer a {
     min-height: 40px;
     display: inline-flex;
@@ -560,6 +563,9 @@ button[data-tap-tight][aria-pressed="true"] {
 }
 [data-testid="cyoa-locale-bar"] > button:not([data-tap-tight]):not([data-cta]) {
   padding-inline: 0.5rem;
+}
+[data-testid="concierge-stage-stepper"] button:not([data-tap-tight]):not([data-cta]) {
+  padding-inline: 0.35rem;
 }
 
 /* Override UI Kit unlayered `a { color: inherit }` so dark-ink CTA links keep crisp WCAG AA/AAA contrast */

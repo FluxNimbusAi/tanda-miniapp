@@ -163,7 +163,7 @@ export function WorldCircleStudio({
       {mode === "circle" && (
         <div data-testid="studio-panel-circle" className="space-y-3">
           {/* Cultural Presets */}
-          <div className="flex flex-wrap gap-1.5" aria-label="Cultural presets">
+          <div className="grid grid-cols-2 gap-1.5" aria-label="Cultural presets">
             {(Object.keys(CULTURAL_CIRCLE_PRESETS) as CirclePresetId[]).map((id) => {
               const p = CULTURAL_CIRCLE_PRESETS[id];
               const active = presetId === id;
@@ -174,7 +174,7 @@ export function WorldCircleStudio({
                   data-testid={`preset-${id}`}
                   aria-pressed={active}
                   onClick={() => applyPreset(id)}
-                  className={`min-h-[44px] rounded-xl border px-3 text-xs font-semibold transition ${
+                  className={`min-h-[44px] rounded-xl border px-2.5 text-center text-[11px] font-semibold leading-tight transition ${
                     active
                       ? "border-sky-500 bg-sky-500/20 text-foreground"
                       : "border-line bg-surface-2 text-slate-400"
@@ -501,11 +501,14 @@ export function WorldCircleStudio({
         </div>
       )}
 
-      <details className="rounded-xl border border-line bg-surface-2 px-3 py-2 text-xs">
-        <summary className="cursor-pointer font-semibold text-foreground">
-          Chain-480 &amp; Genesis 98/2 Guarantees
+      <details className="group rounded-xl border border-line bg-surface-2 px-3 py-1 text-xs open:pb-2.5">
+        <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-2 font-semibold text-foreground [&::-webkit-details-marker]:hidden">
+          <span>Chain-480 &amp; Genesis 98/2 Guarantees</span>
+          <span aria-hidden className="text-sky-400 transition-transform duration-200 group-open:rotate-180">
+            &#9662;
+          </span>
         </summary>
-        <p className="mt-1.5 leading-relaxed text-slate-400">
+        <p className="mt-1 leading-relaxed text-slate-400">
           33,000,000 fixed $TANDA genesis (98% Community River Vault, 2% POL, 0% Team, zero mint() selector). Founder wallet remains pinned to neutral B1 and zero $TANDA accrual.
         </p>
       </details>

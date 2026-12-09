@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { auth } from "@/auth";
 import { Page } from "@/components/PageLayout";
 import { TopBar } from "@worldcoin/mini-apps-ui-kit-react";
@@ -30,10 +31,30 @@ export default async function CirclesPage() {
         />
       </Page.Header>
       <Page.Main
-        className="flex w-full max-w-md flex-col items-center justify-start gap-4 mb-20 px-4 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] overscroll-none"
+        className="flex w-full max-w-md flex-col items-center justify-start gap-3 mb-20 px-4 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] overscroll-none"
         data-testid="tab-circles"
       >
         <h1 className="sr-only">World Circles, Crypto Proofs, and Agent Leash</h1>
+        <nav
+          aria-label="Breadcrumbs"
+          data-testid="circles-breadcrumbs"
+          className="flex w-full items-center justify-between gap-2 text-xs"
+        >
+          <Link
+            href="/"
+            data-testid="circles-back-home"
+            className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-line bg-surface px-3 font-semibold text-sky-400 hover:border-sky-500/50"
+          >
+            ← Back to Home
+          </Link>
+          <Link
+            href="/trust"
+            data-testid="circles-to-trust"
+            className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-line bg-surface px-3 font-medium text-sky-300 hover:border-sky-500/50"
+          >
+            Trust Studio →
+          </Link>
+        </nav>
         <WorldCircleStudio
           signedIn={!!session}
           walletAddress={walletAddress}
