@@ -16,10 +16,13 @@
 //     /bills/[id] deep link survives a signed-out open (rank 14) — never the
 //     old hand-rolled /bill/<payee>?intent=seat shell.
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { MiniKit } from '@worldcoin/minikit-js';
 import { CHAIN } from "@/config/chainProfile";
 import { useSession } from 'next-auth/react';
 import { getAddress, isAddress, type Address } from 'viem';
 import { sendOps } from '@/components/TxLane';
+import { probeCapability, type AuthCapability } from '@/lib/capability';
+import { shortAddress } from '@/lib/wallet';
 // PHASE 2A §3.5: USDC/WLD picker on /create + the single-switch write-lane
 // facade (factory lane today = byte-identical createBillData; router lane =
 // TandaRouter.createBill on the static Portal entrypoint).
@@ -110,6 +113,20 @@ export function CreateBillForm() {
   // landed session wallet. Signed-out taps run the intent prompt, never a dead
   // submit, and the muted label says exactly what the tap will do.
   const signedIn = session.status === "authenticated" || !!myWallet;
+  const [railCap, setRailCap] = useState<AuthCapability | null>(null);
+  useEffect(() => {
+    let cap = probeCapability();
+    if (cap !== 'worldapp') {
+      try {
+        if (typeof MiniKit?.isInstalled === 'function' && MiniKit.isInstalled()) {
+          cap = 'worldapp';
+        }
+      } catch {
+        /* ignore hostile SDK probe */
+      }
+    }
+    setRailCap(cap);
+  }, []);
   // M6-REPEAT-GROUP-SPLIT-AGAIN (t_d803f4b6) G4: a `?draft=` hand-off from a
   // settled receipt pre-fills THIS form only — amount + circle state, never a
   // submit, never a signature. Draft is untrusted URL input: every field is
@@ -123,7 +140,7 @@ export function CreateBillForm() {
   // ONE golden lifecycle for the create op: pending -> mined -> indexed, and
   // the indexed snapshot CARRIES the bill address (by-userop / chain rung).
   const lifecycle = useUserOpStatus();
-  const { snapshot, track, retry, reset } = lifecycle;
+  const { snapshot, retry, reset } = lifecycle;
   const inflight = !snapshot.terminal && (snapshot.stage === 'pending' || snapshot.stage === 'mined');
   const created =
     snapshot.stage === 'indexed' && snapshot.billAddress && isAddress(snapshot.billAddress)
@@ -704,8 +721,10 @@ export function CreateBillForm() {
       return;
     }
     const r = await sendOps(built.ops);
-    if (r.ok && r.hash) lifecycle.track(r.hash); // S29B-3 census: create sign rides the golden lifecycle
-    if (r.ok && r.hash) { track(r.hash); return; }
+    if (r.ok && r.hash) {
+      lifecycle.track(r.hash); // S29B-3 census: create sign rides the golden lifecycle
+      return;
+    }
     // S29B-4 rank 11: a user cancel, a wrong chain, a daily cap or a dry
     // wallet are DECISIONS/FACTS, not a generic collapse — show the honest
     // per-reason line and keep the form. Only a wallet we truly can't reach
@@ -1197,6 +1216,18 @@ export function CreateBillForm() {
       {!ready && !inflight && !created && signedIn && (
         <p data-testid="create-ready-hint" className="text-xs text-neutral-500">
           Add at least one person and an amount to continue.
+        </p>
+      )}
+      {signedIn && myWallet && !created && (
+        <p
+          data-testid="create-wallet-rail"
+          className="text-center font-mono text-[0.7rem] text-neutral-400"
+        >
+          {railCap === 'worldapp'
+            ? `World App wallet · ${shortAddress(myWallet)} · ${CHAIN.chipName}`
+            : railCap === 'eip1193'
+              ? `Browser wallet · ${shortAddress(myWallet)} · ${CHAIN.chipName}`
+              : `Connected · ${shortAddress(myWallet)} · ${CHAIN.chipName}`}
         </p>
       )}
       <button

@@ -42,6 +42,7 @@ import { fireHaptic } from '@/lib/haptics';
 
 import { MiniKit } from '@worldcoin/minikit-js';
 import { probeCapability } from '@/lib/capability';
+import { signInAtIntent } from '@/lib/signInIntent';
 import { SEAT_JOIN_ACTION } from '@/lib/seatJoin';
 import Link from 'next/link';
 // PHASE 2A §3.5: single canonical formatter (formatUnits at bill.decimals) +
@@ -131,6 +132,7 @@ type Status = {
   /** §3.1 leg-1 pre-check: ERC-20 allowance(owner -> PERMIT2), decimal string
    *  when an owner was passed; null/absent = unknown = bundle includes leg 1. */
   permit2Allowance?: string | null;
+  ownerBalance?: string | null;
 
   /** M6 (t_c7f2e3a5/t_d803f4b6): on-chain participant truth from the oracle —
    *  the split-math denominator and the split-again draft roster. */
@@ -1487,6 +1489,16 @@ export function BillScreen({ billId }: { billId: string }) {
                   ? "Nothing was sent, nothing can be charged. Sign in inside World App to begin."
                   : a.hint}
               </p>
+              {locked && (
+                <button
+                  type="button"
+                  data-testid="bill-signin-intent"
+                  onClick={() => void signInAtIntent(`/bills/${billId}`)}
+                  className="self-start min-h-[40px] rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 text-xs font-semibold text-sky-300 hover:border-sky-400"
+                >
+                  Connect wallet to continue →
+                </button>
+              )}
               {a.amountField === 'fund' && fundSuggestions.chips.length > 0 && (
                 <div className="flex flex-wrap gap-1.5" data-testid="fund-quick-presets">
                   {fundSuggestions.chips.map((chip) => (
@@ -1554,6 +1566,26 @@ export function BillScreen({ billId }: { billId: string }) {
                   {fundSuggestions.autoFillSource}
                 </p>
               )}
+              {!locked &&
+                a.amountField === 'fund' &&
+                status?.ownerBalance != null &&
+                /^\d+$/.test(String(status.ownerBalance)) && (() => {
+                  const ownerBalUnits = BigInt(String(status.ownerBalance));
+                  const enteredUnits = activeInput ? parseTokenAmount(activeInput, dec) : null;
+                  const balDisplay = fixedAmount(status.ownerBalance, dec, 2, '0.00');
+                  return (
+                    <>
+                      <p data-testid="bill-owner-balance" className="text-[0.7rem] text-neutral-400 tabular-nums">
+                        Wallet balance: {balDisplay} {sym} on {CHAIN.chipName}
+                      </p>
+                      {enteredUnits !== null && enteredUnits > BigInt(0) && enteredUnits > ownerBalUnits && (
+                        <p data-testid="bill-balance-shortfall" role="status" className="text-xs text-amber-300">
+                          This wallet holds {balDisplay} {sym} on {CHAIN.displayName} — add {sym} or adjust the amount before signing.
+                        </p>
+                      )}
+                    </>
+                  );
+                })()}
             </div>
           );
         })}
