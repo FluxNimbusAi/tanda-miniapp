@@ -1,0 +1,13 @@
+{
+  "$schema": "https://agentskills.io/schemas/index/v1.json",
+  "skills": [
+    {
+      "name": "tandabill-miniapp",
+      "description": "Guide humans, cultural savings circles (Tabs, Tandas, Vaquinhas, Arisan), and partner AI agents into non-custodial World Chain Mainnet (chainId 480) bill splitting and TandaHBS Trust verification on app.tandabill.world with zero paywall and honest Co-Builder feedback loops.",
+      "type": "skill-md",
+      "url": "https://app.tandabill.world/skills/tandabill-miniapp/SKILL.md",
+      "digest": "sha256:4375eb2a4bccff0ba1e7a738c8d487e4e54783d262eaedc9927d17de3af780a0",
+      "sha256": "4375eb2a4bccff0ba1e7a738c8d487e4e54783d262eaedc9927d17de3af780a0"
+    }
+  ]
+}

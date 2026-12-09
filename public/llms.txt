@@ -17,9 +17,19 @@
 - Counterparty Standing JSON: [`GET /api/hbs-standing`](https://app.tandabill.world/api/hbs-standing?address=%40d3b0m3n) (`address=<0x_or_@handle>`)
 - Curated Experiences (CE) Kaizen Digest & Gate-0 Screened Feedback: [`GET / POST /api/ce-kaizen`](https://app.tandabill.world/api/ce-kaizen)
 - Live Chain-480 Status JSON: [`GET /api/live-status`](https://app.tandabill.world/api/live-status)
+- Personalized Share Card (1200x630 PNG + QR): [`GET /api/og/welcome`](https://app.tandabill.world/api/og/welcome?lang=en)
 - Streamable HTTP MCP Server: [https://fluxnimbusai.com/mcp](https://fluxnimbusai.com/mcp)
+- Agent Skill Instructions: [`SKILL.md`](https://app.tandabill.world/skills/tandabill-miniapp/SKILL.md) & [`agent-skills/index.json`](https://app.tandabill.world/.well-known/agent-skills/index.json)
 - OpenAPI Schema: [openapi.json](https://fluxnimbusai.com/openapi.json)
-- Interactive Trust Bureau: [TandaHBS Trust Score](https://fluxnimbusai.com/tandabill/trust/)
+- 4-Locale Dual-Door Welcome & Split Rehearsal (`en` / `es` / `pt` / `id`): [Welcome Concierge Studio](https://app.tandabill.world/welcome)
 - Interactive CYOA Quest Walkthrough (Humans, BiStanders & Bots): [Try TandaBill CYOA](https://app.tandabill.world/try?invited=1)
+- Trust & Cultural Circles Studios: [Trust Studio](https://app.tandabill.world/trust) · [Circles Studio](https://app.tandabill.world/circles) · [TandaHBS Trust Bureau](https://fluxnimbusai.com/tandabill/trust/) · [Printable QR Invite Kit](https://fluxnimbusai.com/tandabill/invite/)
 - Create Escrow Split: [Create Escrow Bill](https://app.tandabill.world/create)
 - Live Explorer & Proofs: [World Chain Explorer](https://app.tandabill.world/proofs)
+
+## Co-Builder & Friendly-Tester Appreciation Ethos
+- Real settled Chain-480 escrows build verifiable behavioral **TandaHBS Standing** (`Band 1 -> Band 5`: Human `50 / 250 / 1,500 / 5,000 / 15,000 USDC`, BiStander `25 / 100 / 300 / 500 / 500 USDC`, Standalone Bot ceiling `250 USDC`).
+- Raw visits and clicks earn `0` immediate HBS points (no artificial urgency traps or click-farming; `0` wallet reset shortcut).
+- Verified UX friction reports, translation fixes (`en`, `es`, `pt`, `id`), bug reproductions, and security improvements that ship in merged PRs earn public Stage-6 Co-Builder PR attribution (`KZ-SHIPPED-*`) and recording in the Gate-0 Contribution Ledger.
+- Friendly testers, circle hosts, and partner agents can submit structured feedback via `POST https://app.tandabill.world/api/ce-kaizen`, comment on [FluxNimbusAi/tanda#385](https://github.com/FluxNimbusAi/tanda/issues/385), or email `support@fluxnimbusai.com` (`<24h` reply target).
+
