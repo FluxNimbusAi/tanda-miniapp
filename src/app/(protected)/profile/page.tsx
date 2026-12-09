@@ -10,6 +10,7 @@ import { NotificationConsent } from "@/components/NotificationConsent";
 import { AuthButton } from "@/components/AuthButton";
 import { CreditLine } from "@/components/CreditLine";
 import { HbsTrustCard } from "@/components/HbsTrustCard";
+import { UserConciergeCard } from "@/components/UserConciergeCard";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 
@@ -23,8 +24,11 @@ import { useSession } from "next-auth/react";
 // World App, or the public proof explorer.
 export default function ProfilePage() {
   const session = useSession();
-  const myWallet =
-    (session.data?.user as { walletAddress?: string } | undefined)?.walletAddress ?? null;
+  const user = session.data?.user as
+    | { walletAddress?: string; username?: string }
+    | undefined;
+  const myWallet = user?.walletAddress ?? null;
+  const myHandle = user?.username ?? null;
   return (
     <Page>
       <Page.Header className="p-0">
@@ -81,6 +85,12 @@ export default function ProfilePage() {
           variant="profile"
           verified={session.status === "authenticated"}
           walletAddress={myWallet}
+        />
+        <UserConciergeCard
+          variant="profile"
+          verified={session.status === "authenticated"}
+          walletAddress={myWallet}
+          userHandle={myHandle}
         />
         <NotificationConsent />
         <ViewPermissions />

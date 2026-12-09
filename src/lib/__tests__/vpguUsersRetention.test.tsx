@@ -1,0 +1,240 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import "@testing-library/jest-dom/vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
+  usePathname: () => "/welcome",
+  useSearchParams: () => new URLSearchParams(""),
+}));
+
+vi.mock("qrcode", () => ({
+  default: {
+    toString: vi.fn().mockResolvedValue('<svg viewBox="0 0 10 10"><rect width="10" height="10" /></svg>'),
+  },
+}));
+
+vi.mock("@worldcoin/minikit-js", () => ({
+  MiniKit: {
+    isInstalled: () => false,
+    share: vi.fn(),
+    chat: vi.fn(),
+  },
+}));
+
+import {
+  CONCIERGE_STORAGE_KEY,
+  KAIZEN_RECEIPTS_KEY,
+  buildDualDoorInviteLinks,
+  clearPersonalConciergeMemory,
+  deriveUserLifecyclePlan,
+  parseWelcomeParams,
+  recordSavedKaizenReceipt,
+  summarizePersonalConciergeMemory,
+} from "@/lib/userConcierge";
+import { UserConciergeCard } from "@/components/UserConciergeCard";
+import { WelcomeConciergeView } from "@/components/WelcomeConciergeView";
+
+describe("VPGU Users (New & Retention) concierge & dual-door welcome", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  it("parses dual-door welcome params fail-closed and constructs clean invite links without &self=1", () => {
+    const parsed = parseWelcomeParams({
+      door: "trust",
+      who: "%40Alice.99",
+      lang: "es-MX",
+    });
+    expect(parsed).toEqual({
+      door: "trust",
+      who: "Alice.99",
+      lang: "es",
+    });
+
+    const bad = parseWelcomeParams({
+      door: ["a", "b"],
+      who: "alice?evil=1",
+      lang: "xx",
+    });
+    expect(bad).toEqual({
+      door: "both",
+      who: null,
+      lang: "en",
+    });
+
+    const links = buildDualDoorInviteLinks({
+      door: "both",
+      inviterHandle: "@sofia",
+      locale: "pt",
+    });
+    expect(links.canonicalWelcomeUrl).toBe(
+      "https://app.tandabill.world/welcome?door=both&lang=pt&who=%40sofia",
+    );
+    expect(links.worldAppUniversalUrl).toContain("https://world.org/mini-app?app_id=app_");
+    expect(links.trustBureauUrl).toContain("https://fluxnimbusai.com/tandabill/trust/?lang=pt&q=%40sofia");
+    expect(links.trustBureauUrl).not.toContain("self=1");
+    expect(links.shareText).toContain("claimSettlement()");
+    expect(links.shareText).toContain("refundExpired()");
+  });
+
+  it("prioritizes claim_or_rescue_ready -> active_circle -> co_builder_advocate -> trusted_repeater -> explored_sandbox -> invited_arrival", () => {
+    const arrival = deriveUserLifecyclePlan({ signedIn: false, locale: "en" });
+    expect(arrival.stage).toBe("invited_arrival");
+    expect(arrival.primaryCtaHref).toContain("/try?invited=1");
+
+    const claim = deriveUserLifecyclePlan({
+      signedIn: true,
+      openBillsCount: 2,
+      claimOrRescueCount: 1,
+      settledBillsCount: 4,
+    });
+    expect(claim.stage).toBe("claim_or_rescue_ready");
+    expect(claim.primaryCtaHref).toBe("/bills");
+
+    const advocate = deriveUserLifecyclePlan({
+      signedIn: true,
+      settledBillsCount: 2,
+      savedReceipts: [
+        {
+          receiptId: "KZ-20261208-IDEA-AABB11",
+          reaction: "idea",
+          persona: "everyday",
+          frictionTopic: "approvals",
+          createdAtIso: "2026-12-08T12:00:00Z",
+          eligibility: "eligible_on_merged_kaizen_pr",
+        },
+      ],
+    });
+    expect(advocate.stage).toBe("co_builder_advocate");
+    expect(advocate.matchedShippedLoops[0]?.id).toBe("KZ-SHIPPED-04");
+  });
+
+  it("renders WelcomeConciergeView dual doors and supports zero-wallet TandaHBS peer check", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/api/hbs-standing")) {
+        return new Response(
+          JSON.stringify({
+            address: "0x2cf606f6ca5a5159816ac3c55eed64c672e54a1b",
+            worldHandle: "@alice",
+            band: { id: "B3", label: "Trusted", humanCapUsdc: 1500, guestCapUsdc: 300 },
+            trustScore: { score100: 78 },
+            trustBureauUrl: "https://fluxnimbusai.com/tandabill/trust/?q=%40alice",
+            fairEscrowGuideline: {
+              verdict: "Verified history across 6 chains — comfortable up to 1,500 USDC.",
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      return new Response(JSON.stringify({ bills: [] }), { status: 200 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <WelcomeConciergeView
+        door="both"
+        who="alice"
+        lang="en"
+        signedIn={false}
+        userHandle={null}
+        walletAddress={null}
+      />,
+    );
+
+    expect(screen.getByTestId("welcome-breadcrumbs")).toBeInTheDocument();
+    expect(screen.getByTestId("welcome-door-tandabill")).toBeInTheDocument();
+    expect(screen.getByTestId("welcome-door-trust")).toBeInTheDocument();
+    expect(screen.getByTestId("welcome-create-cta").getAttribute("href")).toContain("to=%40alice");
+
+    fireEvent.click(screen.getByTestId("welcome-trust-submit"));
+    await waitFor(() => {
+      expect(screen.getByTestId("welcome-trust-result")).toBeInTheDocument();
+    });
+    expect(screen.getByTestId("welcome-trust-result").textContent).toContain("B3 · Trusted");
+  });
+
+  it("UserConciergeCard submits Gate-0 feedback, saves receipt, switches doors, and wipes local memory cleanly", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/api/ce-kaizen")) {
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            record: {
+              receiptId: "KZ-20261208-IDEA-99FF00",
+              reaction: "idea",
+              persona: "everyday",
+              frictionTopic: "invite-flow",
+              createdAtIso: "2026-12-08T18:00:00Z",
+              stewardshipEligibility: "eligible_on_merged_kaizen_pr",
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      return new Response(JSON.stringify({ bills: [] }), { status: 200 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: vi.fn().mockResolvedValue(undefined) },
+      configurable: true,
+    });
+
+    render(<UserConciergeCard variant="welcome" initialDoor="both" initialLocale="en" />);
+
+    // Door switching updates canonical URL
+    fireEvent.click(screen.getByTestId("concierge-door-trust"));
+    expect((screen.getByTestId("concierge-share-url") as HTMLInputElement).value).toContain(
+      "door=trust",
+    );
+
+    // Copy button announces via sibling role="status" and stays enabled
+    fireEvent.click(screen.getByTestId("concierge-copy-btn"));
+    await waitFor(() => {
+      expect(screen.getByTestId("concierge-copy-status").textContent).toContain("Invite link copied");
+    });
+    expect(screen.getByTestId("concierge-copy-btn")).not.toBeDisabled();
+
+    // Feedback submission persists KZ receipt and surfaces it
+    fireEvent.click(screen.getByTestId("concierge-react-idea"));
+    fireEvent.change(screen.getByTestId("concierge-feedback-note"), {
+      target: { value: "Please keep the dual door invite link short and clear." },
+    });
+    fireEvent.click(screen.getByTestId("concierge-feedback-submit"));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("concierge-feedback-ok")).toBeInTheDocument();
+    });
+    expect(screen.getByTestId("concierge-saved-receipts").textContent).toContain(
+      "KZ-20261208-IDEA-99FF00",
+    );
+
+    // Device memory wipe removes local concierge + receipts keys
+    expect(window.localStorage.getItem(CONCIERGE_STORAGE_KEY)).not.toBeNull();
+    expect(window.localStorage.getItem(KAIZEN_RECEIPTS_KEY)).not.toBeNull();
+    fireEvent.click(screen.getByTestId("concierge-clear-memory"));
+    expect(window.localStorage.getItem(CONCIERGE_STORAGE_KEY)).toBeNull();
+    expect(window.localStorage.getItem(KAIZEN_RECEIPTS_KEY)).toBeNull();
+    expect(screen.getByTestId("concierge-wipe-status").textContent).toContain("Chain-480");
+
+    // Helper summary check
+    recordSavedKaizenReceipt({
+      receiptId: "KZ-20261208-CLEAR-112233",
+      reaction: "clear",
+      persona: "everyday",
+      createdAtIso: "2026-12-08T18:01:00Z",
+      eligibility: "telemetry_signal_only",
+    });
+    expect(summarizePersonalConciergeMemory().savedReceiptsCount).toBe(1);
+    expect(clearPersonalConciergeMemory().totalLocalItems).toBe(0);
+  });
+});
