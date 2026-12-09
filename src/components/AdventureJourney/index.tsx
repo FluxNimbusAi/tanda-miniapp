@@ -11,6 +11,7 @@ import {
   type CeFrictionTopic,
   type CeLocale,
 } from "@/lib/ceKaizenAirlock";
+import { HbsContributionLab } from "./HbsContributionLab";
 
 export type AdventureTrack = "quick" | "epic";
 export type AdventurePersona = "everyday" | "venture" | "agent";
@@ -351,6 +352,7 @@ const FRICTION_TOPIC_LABELS: Record<CeFrictionTopic, string> = {
   "guest-limits": "Guest / Band Caps",
   "invite-flow": "@name & Invite Link",
   "agent-json": "Agent JSON / HBA",
+  "hbs-progression": "HBS Bands & Contributions",
 };
 
 const NOTE_PLACEHOLDERS: Record<FeedbackReaction, string> = {
@@ -453,10 +455,13 @@ export function AdventureJourney({
   const [savedReceipts, setSavedReceipts] = useState<SavedKaizenReceipt[]>([]);
   const mountedAtRef = useRef<number>(Date.now());
   const prevPersonaRef = useRef<AdventurePersona>("everyday");
+  const kaizenDetailsRef = useRef<HTMLDetailsElement | null>(null);
+  const kaizenNoteRef = useRef<HTMLTextAreaElement | null>(null);
   const [visitedSteps, setVisitedSteps] = useState<string[]>(["everyday:0"]);
   const [visitedChapters, setVisitedChapters] = useState<number[]>([0]);
   const [testedRescueEver, setTestedRescueEver] = useState<boolean>(false);
   const [testedBossEver, setTestedBossEver] = useState<boolean>(false);
+  const [simulatedHbsEver, setSimulatedHbsEver] = useState<boolean>(false);
   const [personaSwitches, setPersonaSwitches] = useState<number>(0);
   const [submittingDirect, setSubmittingDirect] = useState<boolean>(false);
   const [directResult, setDirectResult] = useState<{
@@ -597,6 +602,7 @@ export function AdventureJourney({
             testedRescue: testedRescueEver,
             testedBoss: testedBossEver,
             checkedPeer: checkedPeerEver,
+            simulatedHbsGrowth: simulatedHbsEver,
             personaSwitches,
             dwellBucket,
           },
@@ -1767,8 +1773,23 @@ export function AdventureJourney({
         </div>
       </div>
 
+      <HbsContributionLab
+        locale={locale}
+        savedReceipts={savedReceipts}
+        onSimulatedGrowth={() => setSimulatedHbsEver(true)}
+        onJumpToKaizenIdea={(topic) => {
+          setReaction("idea");
+          setFrictionTopic(topic);
+          if (kaizenDetailsRef.current) {
+            kaizenDetailsRef.current.open = true;
+          }
+          kaizenNoteRef.current?.focus();
+        }}
+      />
+
       {/* Collapsible Radial + Text Kaizen Feedback Pulse */}
       <details
+        ref={kaizenDetailsRef}
         open={defaultOpen}
         data-testid="kaizen-feedback-box"
         className="mt-3 rounded-xl border border-neutral-800 bg-neutral-950/65 px-3 py-1"
@@ -1854,6 +1875,7 @@ export function AdventureJourney({
           <label className="flex flex-col gap-1 text-[11px] font-medium text-neutral-300">
             Optional floating note (bugs, UX friction, or scenario wishes)
             <textarea
+              ref={kaizenNoteRef}
               data-testid="kaizen-note-input"
               value={noteInput}
               onChange={(e) => setNoteInput(e.target.value)}
