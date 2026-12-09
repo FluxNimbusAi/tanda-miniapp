@@ -377,4 +377,45 @@ describe("Curated Experiences (CEs), Gate-0 Airlock & Earn-to-Burn Kaizen Loop",
     expect(sentPayload.interaction.testedBoss).toBe(true);
     expect(sentPayload.interaction.checkedPeer).toBe(true);
   });
+
+  it("parses structured trustScore objects ({ score100, classificationLabel }) from /api/hbs-standing and links to /trust?q=", async () => {
+    const fetchMock = vi.fn(async (input: unknown) => {
+      if (String(input).includes("/api/hbs-standing")) {
+        return new Response(
+          JSON.stringify({
+            address: "0x7ea61cafc89b90b70d99380153037ce21b8fb20c",
+            worldHandle: "@samaltman",
+            trustScore: {
+              score100: 69,
+              classification: "normal_use",
+              classificationLabel: "Normal Use",
+            },
+            isContract: true,
+            cautionIndicators: [],
+            band: {
+              id: "B1",
+              label: "First Trust",
+              guestCapUsdc: 25,
+              humanCapUsdc: 50,
+            },
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }
+      return new Response(JSON.stringify({}), { status: 404 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<AdventureJourney signedIn userHandle="tester" defaultOpen />);
+    fireEvent.change(screen.getByTestId("cyoa-prefill-peer"), { target: { value: "@samaltman" } });
+    fireEvent.click(screen.getByTestId("cyoa-check-peer-btn"));
+
+    const peerPreview = await screen.findByTestId("cyoa-peer-trust-preview");
+    expect(peerPreview).toHaveTextContent("@samaltman · B1 · First Trust · Normal Use (Trust 69)");
+    expect(peerPreview).toHaveTextContent("Guest cap $25 · Human cap $50 · Smart Contract / AA");
+    expect(screen.getByTestId("cyoa-peer-trust-open-dossier")).toHaveAttribute(
+      "href",
+      "/trust?q=%40samaltman",
+    );
+  });
 });
