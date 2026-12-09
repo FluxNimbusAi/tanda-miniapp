@@ -66,6 +66,10 @@ async function fetchChainMetrics(lower: string): Promise<{
   txCount: number | null;
   isContract: boolean | null;
 }> {
+  const safeNonceData = "0xaffed0e0";
+  const entryPointV07 = "0x0000000071727De22E5E9d8BAf0edAc6f37da032";
+  const getNonceData = `0x35567e1a${lower.slice(2).padStart(64, "0")}${"0".repeat(64)}`;
+  const strictAbiUint64Re = /^0x0{48}([0-9a-fA-F]{16})$/;
   try {
     const r = await fetch(CHAIN.rpcUrl, {
       method: "POST",
@@ -73,6 +77,8 @@ async function fetchChainMetrics(lower: string): Promise<{
       body: JSON.stringify([
         { jsonrpc: "2.0", id: 1, method: "eth_getTransactionCount", params: [lower, "latest"] },
         { jsonrpc: "2.0", id: 2, method: "eth_getCode", params: [lower, "latest"] },
+        { jsonrpc: "2.0", id: 3, method: "eth_call", params: [{ to: lower, data: safeNonceData }, "latest"] },
+        { jsonrpc: "2.0", id: 4, method: "eth_call", params: [{ to: entryPointV07, data: getNonceData }, "latest"] },
       ]),
       signal: AbortSignal.timeout(3000),
       cache: "no-store",
@@ -83,12 +89,26 @@ async function fetchChainMetrics(lower: string): Promise<{
     const byId = new Map(rows.map((x) => [x?.id, x?.result]));
     const txHex = byId.get(1);
     const codeHex = byId.get(2);
-    const txCount =
+    const eoaTxCount =
       typeof txHex === "string" && /^0x[0-9a-fA-F]+$/.test(txHex) ? parseInt(txHex, 16) : null;
     const isContract =
       typeof codeHex === "string" && codeHex.startsWith("0x")
         ? codeHex !== "0x" && codeHex !== "0x0"
         : null;
+    const parseStrict = (raw: unknown): number | null => {
+      if (typeof raw !== "string") return null;
+      const m = strictAbiUint64Re.exec(raw.trim());
+      return m ? parseInt(m[1], 16) : null;
+    };
+    const safeNonce = isContract === true ? parseStrict(byId.get(3)) : null;
+    const epNonce = isContract === true ? parseStrict(byId.get(4)) : null;
+    const smartAccountTxs = isContract === true ? Math.max(safeNonce ?? 0, epNonce ?? 0) : 0;
+    const txCount =
+      eoaTxCount !== null
+        ? Math.max(eoaTxCount, smartAccountTxs)
+        : isContract === true && (safeNonce !== null || epNonce !== null)
+          ? smartAccountTxs
+          : null;
     return { ok: txCount !== null || isContract !== null, txCount, isContract };
   } catch {
     return { ok: false, txCount: null, isContract: null };

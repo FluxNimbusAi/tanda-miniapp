@@ -263,4 +263,108 @@ describe("TandaHBS v2.0 Two-Part Multi-Chain Engine & Home Showcase", () => {
       expect(src.includes(secret)).toBe(false);
     }
   });
+
+  it("reads World App SafeProxy nonces with gasless paymaster neutrality and enforces F2 isPoHVerified parity", async () => {
+    const SAFE_ADDR = "0x7aa0000000000000000000000000000000000001";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: unknown, init?: RequestInit) => {
+        const s = String(input);
+        if (s.includes("usernames.worldcoin.org")) {
+          return new Response(JSON.stringify([]), { status: 200 });
+        }
+        if (s.includes("/api/bills-for") || s.includes("bill_snapshot")) {
+          return new Response(JSON.stringify({ bills: [] }), { status: 200 });
+        }
+        if (s.includes("worldchain")) {
+          const rawBody = typeof init?.body === "string" ? init.body : "";
+          const parsed = rawBody ? (JSON.parse(rawBody) as Array<{ id?: number; method?: string }>) : [];
+          // Handle both 4-call fetchChainMetrics (id 1..4) and 10-call multichain batch
+          if (parsed.length <= 4) {
+            return new Response(
+              JSON.stringify([
+                { jsonrpc: "2.0", id: 1, result: "0x1" },
+                { jsonrpc: "2.0", id: 2, result: "0x60806040527fa619486e00000000" },
+                { jsonrpc: "2.0", id: 3, result: `0x${"0".repeat(62)}4b` },
+                { jsonrpc: "2.0", id: 4, result: "0x" },
+              ]),
+              { status: 200, headers: { "content-type": "application/json" } },
+            );
+          }
+          return new Response(
+            JSON.stringify([
+              { jsonrpc: "2.0", id: 1, result: "0x1" },
+              { jsonrpc: "2.0", id: 2, result: "0x60806040527fa619486e00000000" },
+              { jsonrpc: "2.0", id: 3, result: "0x0" },
+              { jsonrpc: "2.0", id: 4, result: "0x0" },
+              { jsonrpc: "2.0", id: 5, result: "0x0" },
+              { jsonrpc: "2.0", id: 8, result: `0x${"0".repeat(62)}4b` },
+              { jsonrpc: "2.0", id: 9, result: "0x" },
+              { jsonrpc: "2.0", id: 10, result: "0x24edee4" },
+            ]),
+            { status: 200, headers: { "content-type": "application/json" } },
+          );
+        }
+        return new Response(
+          JSON.stringify([
+            { jsonrpc: "2.0", id: 1, result: "0x0" },
+            { jsonrpc: "2.0", id: 2, result: "0x" },
+          ]),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }),
+    );
+
+    const safeRes = await evaluateMultichainAndTwoPart({
+      address: SAFE_ADDR,
+      verified: false,
+      founderExcluded: false,
+      bandId: "B1",
+      settledBills: 0,
+      refundedSelfRescues: 0,
+      openBills: 0,
+      distinctCounterparties: 0,
+      billsTotal: 0,
+      worldUsername: null,
+    });
+    expect(safeRes.multichainScan.networks[0].smartAccountTxs).toBe(75);
+    expect(safeRes.multichainScan.networks[0].contractSubtype).toBe("safe_proxy_aa");
+    expect(safeRes.cautionIndicators).toHaveLength(0);
+    expect(safeRes.trustScore.score100).toBeGreaterThanOrEqual(62);
+    expect(safeRes.trustScore.assurance01).toBeGreaterThan(0.5);
+    const econSub = safeRes.twoPartScore.part1WalletUsage.subcategories.find((s) => s.id === "economic_posture");
+    expect(econSub?.score100).toBeGreaterThanOrEqual(70);
+
+    const routeRes = await getHbsStanding(makeReq(`address=${SAFE_ADDR}`, { "x-forwarded-for": "198.51.100.88" }));
+    expect(routeRes.status).toBe(200);
+    const routeJson = (await routeRes.json()) as {
+      txCount480: number;
+      isContract: boolean;
+      cautionIndicators: unknown[];
+      trustScore: { score100: number; assurance01: number };
+    };
+    expect(routeJson.isContract).toBe(true);
+    expect(routeJson.txCount480).toBe(75);
+    expect(routeJson.cautionIndicators).toHaveLength(0);
+    expect(routeJson.trustScore.score100).toBeGreaterThanOrEqual(62);
+    expect(routeJson.trustScore.assurance01).toBeGreaterThan(0.5);
+
+    // F2 isPoHVerified parity: verified=true grants +18 lift over unverified settled wallet
+    const baseInput = {
+      address: "0x7aa0000000000000000000000000000000000002",
+      founderExcluded: false,
+      bandId: "B1",
+      settledBills: 1,
+      refundedSelfRescues: 0,
+      openBills: 0,
+      distinctCounterparties: 1,
+      billsTotal: 1,
+      worldUsername: null,
+    };
+    const unv = await evaluateMultichainAndTwoPart({ ...baseInput, verified: false });
+    const ver = await evaluateMultichainAndTwoPart({ ...baseInput, verified: true });
+    const pohUnv = unv.twoPartScore.part2TandaBillUsage.subcategories.find((s) => s.id === "poh_kaizen_mastery")!.score100;
+    const pohVer = ver.twoPartScore.part2TandaBillUsage.subcategories.find((s) => s.id === "poh_kaizen_mastery")!.score100;
+    expect(pohVer - pohUnv).toBe(18);
+  });
 });

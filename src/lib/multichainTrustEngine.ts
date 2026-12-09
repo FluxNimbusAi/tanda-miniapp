@@ -85,6 +85,8 @@ export interface ScannedNetworkRow {
   reachable: boolean;
   active: boolean;
   txCount: number | null;
+  smartAccountTxs?: number;
+  contractSubtype?: string | null;
   txTier: string;
   hasContractCode: boolean | null;
   eip7702Delegated: boolean;
@@ -116,6 +118,7 @@ export interface CautionIndicator {
 export interface TwoPartTrustResult {
   trustScore: {
     score100: number;
+    assurance01: number;
     independentOfTandaBill: boolean;
     classification: BehaviorClassification;
     classificationLabel: string;
@@ -172,6 +175,11 @@ export interface TwoPartTrustResult {
 const FOUNDER_EXCLUDED = "0xb3d6c7745d84bcd845dbbc996994fe698dd171f8";
 const QUARANTINED_DUST = "0x07fbbf42c9ab4c400932ff46ae6565f3d92f2142";
 const EIP7702_PREFIX = "0xef0100";
+const SAFE_NONCE_DATA = "0xaffed0e0";
+const ENTRYPOINT_V07 = "0x0000000071727De22E5E9d8BAf0edAc6f37da032";
+const ENTRYPOINT_GET_NONCE_SELECTOR = "0x35567e1a";
+const STRICT_ABI_UINT64_RE = /^0x0{48}([0-9a-fA-F]{16})$/;
+const _dynamicArchiveCache = new Map<number, { exp: number; y1: string; d90: string }>();
 
 interface ProprietaryProfile {
   max_contribution_score: number;
@@ -358,10 +366,52 @@ function classifyTxTier(txCount: number | null): string {
   return "high_frequency";
 }
 
+function parseStrictAbiUint64(hexStr: unknown): number | null {
+  if (typeof hexStr !== "string") return null;
+  const m = STRICT_ABI_UINT64_RE.exec(hexStr.trim());
+  if (!m) return null;
+  return parseInt(m[1], 16);
+}
+
+function classifyContractSubtype(codeHex: string | null, eip7702Delegated: boolean): string {
+  if (!codeHex || codeHex === "0x" || codeHex === "0x0") return "eoa";
+  if (eip7702Delegated) return "eip7702_delegated";
+  if (/^0x363d3d373d3d3d363d73[0-9a-f]{40}5af4/.test(codeHex)) return "eip1167_minimal_proxy";
+  if (codeHex.includes("a619486e")) return "safe_proxy_aa";
+  return "smart_contract";
+}
+
+function isAaNetwork(n: ScannedNetworkRow | undefined | null): boolean {
+  return Boolean(n && (n.hasContractCode === true || (n.smartAccountTxs ?? 0) > 0));
+}
+
+function computeEpistemicAssurance01(params: {
+  isFounder: boolean;
+  isNew: boolean;
+  chainsReachable: number;
+  chainsActive: number;
+  totalVerifiedTxs: number;
+  settled: number;
+  distinctCounterparties: number;
+  degraded?: boolean;
+}): number {
+  if (params.isFounder) return 1;
+  if (params.isNew) return 0.05;
+  const reachFactor = Math.min(1, Math.max(0.25, params.chainsReachable / 6));
+  const evidenceMass =
+    2.5 * Math.log1p(Math.max(0, params.totalVerifiedTxs)) +
+    2.2 * Math.max(0, params.chainsActive) +
+    3.5 * Math.max(0, params.settled) +
+    1.8 * Math.max(0, params.distinctCounterparties);
+  const raw = (1 - Math.exp(-evidenceMass / 16)) * (params.degraded ? 0.5 : reachFactor);
+  return Number(Math.max(0.05, Math.min(0.999, raw)).toFixed(4));
+}
+
 function tierForSubscore(score: number): string {
-  if (score >= 80) return "Exemplary";
-  if (score >= 62) return "Established";
-  if (score >= 35) return "Building";
+  if (score >= 85) return "Exemplary";
+  if (score >= 68) return "Established";
+  if (score >= 52) return "Building";
+  if (score < 45) return "Caution";
   return "Baseline";
 }
 
@@ -369,7 +419,11 @@ async function scanSingleChain(
   chain: ScanChainConfig,
   lower: string,
 ): Promise<ScannedNetworkRow> {
+  const cachedArchive = _dynamicArchiveCache.get(chain.chainId);
+  const archiveBlocks = cachedArchive && cachedArchive.exp > Date.now() ? cachedArchive : chain.archiveBlocks;
   const balanceOfCall = `0x70a08231000000000000000000000000${lower.slice(2)}`;
+  const addrPadded = lower.slice(2).padStart(64, "0");
+  const getNonceData = `${ENTRYPOINT_GET_NONCE_SELECTOR}${addrPadded}${"0".repeat(64)}`;
   const payload: Array<Record<string, unknown>> = [
     { jsonrpc: "2.0", id: 1, method: "eth_getTransactionCount", params: [lower, "latest"] },
     { jsonrpc: "2.0", id: 2, method: "eth_getCode", params: [lower, "latest"] },
@@ -379,11 +433,18 @@ async function scanSingleChain(
   if (chain.wldAddress) {
     payload.push({ jsonrpc: "2.0", id: 5, method: "eth_call", params: [{ to: chain.wldAddress, data: balanceOfCall }, "latest"] });
   }
-  if (chain.archiveBlocks?.y1) {
-    payload.push({ jsonrpc: "2.0", id: 6, method: "eth_getTransactionCount", params: [lower, chain.archiveBlocks.y1] });
+  if (archiveBlocks?.y1) {
+    payload.push({ jsonrpc: "2.0", id: 6, method: "eth_getTransactionCount", params: [lower, archiveBlocks.y1] });
   }
-  if (chain.archiveBlocks?.d90) {
-    payload.push({ jsonrpc: "2.0", id: 7, method: "eth_getTransactionCount", params: [lower, chain.archiveBlocks.d90] });
+  if (archiveBlocks?.d90) {
+    payload.push({ jsonrpc: "2.0", id: 7, method: "eth_getTransactionCount", params: [lower, archiveBlocks.d90] });
+  }
+  payload.push(
+    { jsonrpc: "2.0", id: 8, method: "eth_call", params: [{ to: lower, data: SAFE_NONCE_DATA }, "latest"] },
+    { jsonrpc: "2.0", id: 9, method: "eth_call", params: [{ to: ENTRYPOINT_V07, data: getNonceData }, "latest"] },
+  );
+  if (chain.archiveBlocks) {
+    payload.push({ jsonrpc: "2.0", id: 10, method: "eth_blockNumber", params: [] });
   }
 
   const fallbackRow: ScannedNetworkRow = {
@@ -395,6 +456,8 @@ async function scanSingleChain(
     reachable: false,
     active: false,
     txCount: null,
+    smartAccountTxs: 0,
+    contractSubtype: null,
     txTier: "unavailable",
     hasContractCode: null,
     eip7702Delegated: false,
@@ -430,7 +493,7 @@ async function scanSingleChain(
     const codeHexRaw = byId.get(2)?.result;
     const codeHex = typeof codeHexRaw === "string" ? codeHexRaw.toLowerCase() : null;
     const balWei = parseHexBigInt(byId.get(3)?.result);
-    const txCount = typeof txHex === "string" && /^0x[0-9a-fA-F]+$/.test(txHex) ? parseInt(txHex, 16) : null;
+    const eoaTxCount = typeof txHex === "string" && /^0x[0-9a-fA-F]+$/.test(txHex) ? parseInt(txHex, 16) : null;
     const eip7702Delegated = Boolean(
       codeHex && codeHex.startsWith(EIP7702_PREFIX) && codeHex.length === 48,
     );
@@ -438,6 +501,28 @@ async function scanSingleChain(
       codeHex && codeHex.startsWith("0x")
         ? codeHex !== "0x" && codeHex !== "0x0" && !eip7702Delegated
         : null;
+
+    if (chain.archiveBlocks) {
+      const headBlock = parseHexBigInt(byId.get(10)?.result);
+      if (headBlock !== null && headBlock > BigInt(20_000_000)) {
+        _dynamicArchiveCache.set(chain.chainId, {
+          exp: Date.now() + 60_000,
+          y1: `0x${(headBlock - BigInt(15_768_000)).toString(16)}`,
+          d90: `0x${(headBlock - BigInt(3_888_000)).toString(16)}`,
+        });
+      }
+    }
+
+    const safeNonce = hasContractCode === true ? parseStrictAbiUint64(byId.get(8)?.result) : null;
+    const epNonce = hasContractCode === true ? parseStrictAbiUint64(byId.get(9)?.result) : null;
+    const smartAccountTxs = hasContractCode === true ? Math.max(safeNonce ?? 0, epNonce ?? 0) : 0;
+    const effectiveTxCount =
+      eoaTxCount !== null
+        ? Math.max(eoaTxCount, smartAccountTxs)
+        : hasContractCode === true && (safeNonce !== null || epNonce !== null)
+          ? smartAccountTxs
+          : null;
+    const contractSubtype = codeHex !== null ? classifyContractSubtype(codeHex, eip7702Delegated) : null;
 
     const nativeBalance = parseTokenUnits(balWei, 18);
     const usdcBal = parseHexBigInt(byId.get(4)?.result);
@@ -451,8 +536,8 @@ async function scanSingleChain(
       stableNonzero = (usdcBal !== null && usdcBal > ZERO_BIGINT) || (wldBal !== null && wldBal > ZERO_BIGINT);
     }
 
-    const tx1y = chain.archiveBlocks?.y1 ? parseHexBigInt(byId.get(6)?.result) : null;
-    const tx90d = chain.archiveBlocks?.d90 ? parseHexBigInt(byId.get(7)?.result) : null;
+    const tx1y = archiveBlocks?.y1 ? parseHexBigInt(byId.get(6)?.result) : null;
+    const tx90d = archiveBlocks?.d90 ? parseHexBigInt(byId.get(7)?.result) : null;
 
     return {
       chainId: chain.chainId,
@@ -460,10 +545,12 @@ async function scanSingleChain(
       name: chain.name,
       role: chain.role,
       pohRoot: chain.pohRoot,
-      reachable: txCount !== null || codeHex !== null,
-      active: txCount !== null && txCount > 0,
-      txCount,
-      txTier: classifyTxTier(txCount),
+      reachable: effectiveTxCount !== null || codeHex !== null,
+      active: effectiveTxCount !== null && effectiveTxCount > 0,
+      txCount: effectiveTxCount,
+      smartAccountTxs,
+      contractSubtype,
+      txTier: classifyTxTier(effectiveTxCount),
       hasContractCode,
       eip7702Delegated,
       balanceKnown: balWei !== null,
@@ -570,11 +657,13 @@ export async function evaluateMultichainAndTwoPart(input: {
         detail: `EIP-7702 delegation designator active on ${delegated.join(", ")} — verify delegate target before signing permits.`,
       });
     }
-    const balancesKnownActive = activeNets.length > 0 && activeNets.every((n) => n.balanceKnown);
-    const allZeroNative = balancesKnownActive && activeNets.every((n) => n.balanceNonzero === false);
+    const eoaActiveNets = activeNets.filter((n) => !isAaNetwork(n));
+    const balancesKnownEoa = eoaActiveNets.length > 0 && eoaActiveNets.every((n) => n.balanceKnown);
+    const allZeroNativeEoa = balancesKnownEoa && eoaActiveNets.every((n) => n.balanceNonzero === false);
     if (
+      chain480?.hasContractCode !== true &&
       totalVerifiedTxs >= thresholds.swept_burner_min_tx &&
-      allZeroNative &&
+      allZeroNativeEoa &&
       !anyStableNonzero &&
       input.settledBills === 0
     ) {
@@ -682,6 +771,7 @@ export async function evaluateMultichainAndTwoPart(input: {
     return {
       trustScore: {
         score100: 50,
+        assurance01: 1,
         independentOfTandaBill: true,
         classification,
         classificationLabel,
@@ -738,6 +828,7 @@ export async function evaluateMultichainAndTwoPart(input: {
     return {
       trustScore: {
         score100: 50,
+        assurance01: 0.05,
         independentOfTandaBill: true,
         classification: "new",
         classificationLabel,
@@ -813,11 +904,12 @@ export async function evaluateMultichainAndTwoPart(input: {
       : 50.0;
 
   const balancesKnownActive = activeNets.length > 0 && activeNets.every((n) => n.balanceKnown);
-  const nativeFunded = activeNets.filter((n) => n.balanceKnown && n.balanceNonzero).length;
+  const hasAaActive = activeNets.some((n) => isAaNetwork(n));
+  const nativeFunded = activeNets.filter((n) => (n.balanceKnown && n.balanceNonzero) || isAaNetwork(n)).length;
   const stableFunded = networks.filter((n) => n.reachable && n.stableNonzero).length;
   let economicScore = 50.0;
   if (chainsActive > 0) {
-    if (balancesKnownActive && nativeFunded === 0 && !anyStableNonzero && totalVerifiedTxs >= 50) {
+    if (balancesKnownActive && nativeFunded === 0 && !anyStableNonzero && !hasAaActive && totalVerifiedTxs >= 50) {
       economicScore = 18.0;
     } else if (!anyBalanceKnown) {
       economicScore = clampScore(48.0 + p1p.native_reserve_max * 0.5, 12.0, 99.0);
@@ -872,7 +964,7 @@ export async function evaluateMultichainAndTwoPart(input: {
     if (cautionIndicators.some((c) => c.id === "unfunded_draft_abandonment")) stewRaw -= 28.0;
     stewScore = clampScore(stewRaw, 10.0, 99.0);
 
-    const isPoHVerified = Boolean(input.verified || input.settledBills >= 1);
+    const isPoHVerified = Boolean(input.verified);
     pohKScore = clampScore(
       58.0 + (isPoHVerified ? 18.0 : 0.0) + (input.worldUsername || worldTxs > 0 ? 8.0 : 0.0) + Math.min(14.0, 3.0 * input.settledBills),
       10.0,
@@ -928,10 +1020,21 @@ export async function evaluateMultichainAndTwoPart(input: {
   const divInt = Math.round(divScore);
   const stewInt = Math.round(stewScore);
   const pohKInt = Math.round(pohKScore);
+  const assurance01 = computeEpistemicAssurance01({
+    isFounder: false,
+    isNew: false,
+    chainsReachable,
+    chainsActive,
+    totalVerifiedTxs,
+    settled: input.settledBills,
+    distinctCounterparties: input.distinctCounterparties,
+    degraded: chainsReachable === 0,
+  });
 
   return {
     trustScore: {
       score100: independentScore,
+      assurance01,
       independentOfTandaBill: true,
       classification,
       classificationLabel,
