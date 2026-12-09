@@ -15,6 +15,9 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/try",
 }));
 
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 describe("VPGVD Wave 107 44px disclosures, /try fold drawer, unclipped 2x3 concierge grid & /circles containment", () => {
   it("collapses /try steppedScreens preamble into cyoa-context-drawer and localizes track + 3-step pills across ES/PT/ID", () => {
     render(<AdventureJourney defaultOpen steppedScreens />);
@@ -85,5 +88,24 @@ describe("VPGVD Wave 107 44px disclosures, /try fold drawer, unclipped 2x3 conci
     for (const s of summaries) {
       expect(s.className).toContain("min-h-[44px]");
     }
+  });
+
+  it("enforces >=44x44px touch targets on /create token/quick controls and /bill/[address] open-tandabill", () => {
+    const createSrc = readFileSync(
+      resolve(process.cwd(), "src/components/CreateBillForm/index.tsx"),
+      "utf8",
+    );
+    expect(createSrc).not.toContain("min-h-[36px]");
+    expect(createSrc).toContain("min-h-[44px] min-w-[64px]");
+    expect(createSrc).toContain("min-h-[44px] min-w-[44px]");
+
+    const globalsSrc = readFileSync(resolve(process.cwd(), "src/app/globals.css"), "utf8");
+    expect(globalsSrc).toMatch(/create-quick-chips[\s\S]*min-height:\s*44px;\s*min-width:\s*44px;/);
+
+    const billAddrSrc = readFileSync(
+      resolve(process.cwd(), "src/app/bill/[address]/page.tsx"),
+      "utf8",
+    );
+    expect(billAddrSrc).toMatch(/open-tandabill[\s\S]*min-h-\[44px\]/);
   });
 });

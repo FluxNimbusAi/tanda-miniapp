@@ -888,7 +888,7 @@ export function CreateBillForm() {
               aria-pressed={chipActive}
               title="Tap to select this seat"
               onClick={() => setChipActive((a) => !a)}
-              className={`self-start rounded-lg border px-2 py-1 text-xs ${
+              className={`min-h-[44px] self-start rounded-lg border px-3 py-2 text-xs ${
                 chipActive
                   ? 'border-emerald-500 bg-emerald-500/15 text-emerald-300'
                   : 'border-neutral-700 bg-neutral-900 text-emerald-400 hover:border-emerald-500'
@@ -946,7 +946,7 @@ export function CreateBillForm() {
                   href={peerTrust.trustBureauUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-semibold text-sky-300 underline-offset-4 hover:underline"
+                  className="inline-flex min-h-[44px] items-center font-semibold text-sky-300 underline-offset-4 hover:underline"
                 >
                   Trust Report ↗
                 </a>
@@ -985,7 +985,7 @@ export function CreateBillForm() {
                 data-tap-tight
                 data-testid="create-apply-checksum"
                 onClick={() => setPayee(checksumSuggestion)}
-                className="self-start rounded-lg border border-amber-500/40 bg-amber-950/30 px-2.5 py-1 font-mono text-xs font-semibold text-amber-200 hover:border-amber-400"
+                className="min-h-[44px] self-start rounded-lg border border-amber-500/40 bg-amber-950/30 px-3 py-2 font-mono text-xs font-semibold text-amber-200 hover:border-amber-400"
               >
                 {`Use verified EIP-55 checksum (${shortAddress(checksumSuggestion)})`}
               </button>
@@ -1010,7 +1010,7 @@ export function CreateBillForm() {
                   type="button"
                   data-tap-tight
                   aria-pressed={isSelected}
-                  className="min-h-[36px] rounded-full px-3 text-xs font-semibold"
+                  className="min-h-[44px] min-w-[44px] rounded-full px-3.5 text-xs font-semibold"
                   onClick={() => {
                     if (!payee && circle.length === 0) {
                       const checksummed = getAddress(c.address);
@@ -1081,7 +1081,7 @@ export function CreateBillForm() {
             data-testid="create-token-usdc"
             aria-pressed={tokenSym === 'USDC'}
             onClick={() => setTokenSym('USDC')}
-            className={`min-h-[36px] rounded-full border px-3 text-xs font-semibold ${
+            className={`min-h-[44px] min-w-[64px] rounded-full border px-4 text-xs font-semibold ${
               tokenSym === 'USDC'
                 ? 'border-emerald-500 bg-emerald-500/15 text-emerald-300'
                 : 'border-neutral-700 bg-neutral-900 text-neutral-300'
@@ -1095,7 +1095,7 @@ export function CreateBillForm() {
             aria-pressed={tokenSym === 'WLD'}
             disabled={!wldAvailable}
             onClick={() => wldAvailable && setTokenSym('WLD')}
-            className={`min-h-[36px] rounded-full border px-3 text-xs font-semibold disabled:opacity-50 ${
+            className={`min-h-[44px] min-w-[64px] rounded-full border px-4 text-xs font-semibold disabled:opacity-50 ${
               tokenSym === 'WLD'
                 ? 'border-sky-500 bg-sky-500/15 text-sky-300'
                 : 'border-neutral-700 bg-neutral-900 text-neutral-300'
@@ -1121,7 +1121,7 @@ export function CreateBillForm() {
               type="button"
               data-tap-tight
               aria-pressed={amount === activeContact.lastAmount}
-              className="min-h-[36px] rounded-full px-3 text-xs font-semibold"
+              className="min-h-[44px] min-w-[44px] rounded-full px-3.5 text-xs font-semibold"
               onClick={() => {
                 userEditedAmount.current = true;
                 setAmount(activeContact.lastAmount!);
@@ -1135,7 +1135,7 @@ export function CreateBillForm() {
                 type="button"
                 data-tap-tight
                 aria-pressed={amount === activeContact.halfAmount}
-                className="min-h-[36px] rounded-full px-3 text-xs font-semibold"
+                className="min-h-[44px] min-w-[44px] rounded-full px-3.5 text-xs font-semibold"
                 onClick={() => {
                   userEditedAmount.current = true;
                   setAmount(activeContact.halfAmount!);
@@ -1155,7 +1155,7 @@ export function CreateBillForm() {
               data-tap-tight
               data-testid={`create-quick-${val.replace('.', '_')}`}
               aria-pressed={amount === val}
-              className="min-h-[36px] rounded-full px-2.5 text-xs font-semibold"
+              className="min-h-[44px] min-w-[44px] rounded-full px-3 text-xs font-semibold"
               onClick={() => {
                 userEditedAmount.current = true;
                 setPrefillSource(null);
@@ -1172,7 +1172,7 @@ export function CreateBillForm() {
               data-tap-tight
               data-testid={`create-quick-${q}`}
               aria-pressed={Number(amount) === q}
-              className="min-h-[36px] rounded-full px-2.5 text-xs font-semibold"
+              className="min-h-[44px] min-w-[44px] rounded-full px-3 text-xs font-semibold"
               onClick={() => {
                 userEditedAmount.current = true;
                 setPrefillSource(null);
@@ -1283,7 +1283,7 @@ export function CreateBillForm() {
             <button
               type="button"
               data-testid="create-invite-copy"
-              className="min-h-[36px] rounded-lg border border-neutral-600 px-3 py-1.5 text-xs font-medium text-neutral-200 hover:border-neutral-400"
+              className="min-h-[44px] rounded-lg border border-neutral-600 px-3.5 py-2 text-xs font-medium text-neutral-200 hover:border-neutral-400"
               onClick={() => {
                 void navigator.clipboard?.writeText(invite).catch(() => {});
                 void fireHaptic('impact');
@@ -1296,7 +1296,7 @@ export function CreateBillForm() {
             <button
               type="button"
               data-testid="create-invite-share"
-              className="min-h-[36px] rounded-lg border border-sky-500/40 bg-sky-500/10 px-3 py-1.5 text-xs font-semibold text-sky-300 hover:border-sky-400"
+              className="min-h-[44px] rounded-lg border border-sky-500/40 bg-sky-500/10 px-3.5 py-2 text-xs font-semibold text-sky-300 hover:border-sky-400"
               onClick={() => {
                 void (async () => {
                   try {
@@ -1409,7 +1409,7 @@ export function CreateBillForm() {
           type="button"
           data-testid="create-retry"
           onClick={() => retry()}
-          className="mx-auto rounded-lg border border-amber-500/60 px-3 py-1.5 text-xs text-amber-300"
+          className="mx-auto min-h-[44px] rounded-lg border border-amber-500/60 px-3.5 py-2 text-xs text-amber-300"
         >
           Retry tracking this bill
         </button>
@@ -1419,7 +1419,7 @@ export function CreateBillForm() {
         <a
           href={`/bills/${encodeURIComponent(created)}${amountOk ? `?amount=${encodeURIComponent(amount)}` : ''}`}
           data-testid="create-open-bill"
-          className="text-center text-sm text-cyan-400"
+          className="inline-flex min-h-[44px] items-center justify-center text-center text-sm text-cyan-400"
         >
           Open your bill →
         </a>
