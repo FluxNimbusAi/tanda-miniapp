@@ -42,6 +42,10 @@ const nextConfig: NextConfig = {
   },
   allowedDevOrigins,
   reactStrictMode: false,
+  // Wave V3 (VPGVD): RootLayout awaits sessionWithBudget(), triggering Next 15 streaming
+  // metadata into <body> for browser UAs (failing Lighthouse SEO meta-description).
+  // Metadata is 100% static, so emit synchronous <head> tags for all UAs.
+  htmlLimitedBots: /.*/,
   async headers() {
     return [
       {

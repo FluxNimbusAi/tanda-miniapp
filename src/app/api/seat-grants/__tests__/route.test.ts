@@ -160,7 +160,7 @@ describe('UI integration — badge renders from API-exposed verification status'
     expect(flag).toBeNull();
     const html = renderToString(createElement(SeatBadgeFromFlag, { verified: flag }));
     expect(html).toContain('data-state="unknown"');
-    expect(html).toContain('Verification unavailable');
+    expect(html).toContain('Standard seat');
   });
 });
 

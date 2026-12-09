@@ -8,7 +8,7 @@ import { probeCapability } from "@/lib/capability";
  * inside the bottom-nav strip so it can NEVER be clipped by the nav — it
  * rides above the tab cluster within the same fixed-safe container.
  * NOT a footer element: DEF-4 (World mini-app rule) bans the footer tag.
- * Faint Zumba blue: #00AEEF @ 48%.
+ * Zumba blue (WCAG AA contrast): #00AEEF @ 86%.
  */
 export const FooterTagline = () => {
   // M6B (t_9d4e6a12): inside the World App webview the strip tagline
@@ -24,7 +24,7 @@ export const FooterTagline = () => {
     <p
     data-testid="fn-tagline"
     className="py-1 text-center text-[11px] tracking-wide"
-    style={{ color: "rgba(0, 174, 239, 0.48)" }}
+    style={{ color: "rgba(0, 174, 239, 0.86)" }}
   >
     brought to life by{" "}
     <a

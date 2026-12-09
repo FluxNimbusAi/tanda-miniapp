@@ -276,6 +276,7 @@ const FOUNDER_EXCLUDED = "0xb3d6c7745d84bcd845dbbc996994fe698dd171f8";
 const QUARANTINED_DUST = "0x07fbbf42c9ab4c400932ff46ae6565f3d92f2142";
 const EIP7702_PREFIX = "0xef0100";
 const SAFE_NONCE_DATA = "0xaffed0e0";
+const ENTRYPOINT_V06 = "0x5FF137D4b0FDCD49DcA30c7CF57E578a026d2789";
 const ENTRYPOINT_V07 = "0x0000000071727De22E5E9d8BAf0edAc6f37da032";
 const ENTRYPOINT_GET_NONCE_SELECTOR = "0x35567e1a";
 const CANONICAL_PERMIT2 = "0x000000000022D473030F116dDEE9F6B43aC78BA3";
@@ -1108,6 +1109,7 @@ async function scanSingleChain(
   payload.push(
     { jsonrpc: "2.0", id: 8, method: "eth_call", params: [{ to: lower, data: SAFE_NONCE_DATA }, "latest"] },
     { jsonrpc: "2.0", id: 9, method: "eth_call", params: [{ to: ENTRYPOINT_V07, data: getNonceData }, "latest"] },
+    { jsonrpc: "2.0", id: 11, method: "eth_call", params: [{ to: ENTRYPOINT_V06, data: getNonceData }, "latest"] },
   );
   if (chain.archiveBlocks) {
     payload.push({ jsonrpc: "2.0", id: 10, method: "eth_blockNumber", params: [] });
@@ -1193,11 +1195,13 @@ async function scanSingleChain(
 
     const safeNonce = hasContractCode === true ? parseStrictAbiUint64(byId.get(8)?.result) : null;
     const epNonce = hasContractCode === true ? parseStrictAbiUint64(byId.get(9)?.result) : null;
-    const smartAccountTxs = hasContractCode === true ? Math.max(safeNonce ?? 0, epNonce ?? 0) : 0;
+    const epV06Nonce = hasContractCode === true ? parseStrictAbiUint64(byId.get(11)?.result) : null;
+    const smartAccountTxs =
+      hasContractCode === true ? Math.max(safeNonce ?? 0, epV06Nonce ?? 0, epNonce ?? 0) : 0;
     const effectiveTxCount =
       eoaTxCount !== null
         ? Math.max(eoaTxCount, smartAccountTxs)
-        : hasContractCode === true && (safeNonce !== null || epNonce !== null)
+        : hasContractCode === true && (safeNonce !== null || epV06Nonce !== null || epNonce !== null)
           ? smartAccountTxs
           : null;
     const contractSubtype = codeHex !== null ? classifyContractSubtype(codeHex, eip7702Delegated) : null;

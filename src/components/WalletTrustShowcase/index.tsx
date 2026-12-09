@@ -218,11 +218,8 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
       className="mt-8 w-full min-w-0 rounded-2xl border border-card-edge/60 bg-surface p-4 shadow-lg sm:p-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-2 rounded-full border border-sky-500/35 bg-sky-500/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-sky-400">
-          6 EVM Chains · $0 APIs · Sovereign AI
-        </span>
-        <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-300">
-          Private IP Weights Protected
+        <span className="inline-flex items-center gap-2 rounded-full border border-sky-500/35 bg-sky-500/10 px-3 py-1 text-[11px] font-semibold tracking-wide text-sky-300">
+          6-Chain Read-Only Check · $0 Fee
         </span>
       </div>
 
@@ -233,9 +230,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
         Multi-Chain TandaHBS Wallet Trust Scan
       </h2>
       <p className="mt-1 text-sm text-slate-400">
-        Independent 6-chain wallet trust score paired with Chain-480 TandaBill
-        cooperative history and internal $TANDA rewards synthesis under HBR Code
-        of Ethics.
+        Check any World @username or 0x wallet across 6 chains before splitting in escrow.
       </p>
 
       <div className="mt-3 flex flex-wrap gap-2" aria-label="Sample wallet presets">

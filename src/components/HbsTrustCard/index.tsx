@@ -17,6 +17,12 @@ import {
   type HbsActorClass,
   type HbsHistoryInput,
 } from "@/lib/hbsBand";
+import {
+  buildRiverUtilityPassport,
+  simulateRiverWhatIf,
+  type RiverUtilityPassport,
+  type RiverWhatIfScenarioId,
+} from "@/lib/tandaRiverUtility";
 
 export interface HbsTrustCardProps {
   variant?: "profile" | "create";
@@ -136,6 +142,7 @@ type LiveStandingResponse = {
     remaining24h: number;
     selfLookupExempt: boolean;
   };
+  riverUtility?: RiverUtilityPassport;
   pillars: Array<{
     id: string;
     label: string;
@@ -299,6 +306,8 @@ export function HbsTrustCard({
       reportStatus(fallbackOk);
     }
   };
+  const [selectedWhatIf, setSelectedWhatIf] =
+    useState<RiverWhatIfScenarioId>("settle_diverse_circle");
 
   const effectiveTarget = activeLookup ?? walletAddress;
   const isOwnTarget =
@@ -381,7 +390,7 @@ export function HbsTrustCard({
 
   const effectiveBillTotal = billTotalUsdc !== null ? billTotalUsdc : livePreviewTotal;
 
-  const profile = useMemo(() => {
+  const resolvedHistoryInput = useMemo(() => {
     const base =
       variant === "create" && !history && selectedClass === "guest_bistander"
         ? {
@@ -414,7 +423,7 @@ export function HbsTrustCard({
             revoked: hbaRevoked,
           }
         : undefined;
-    return deriveHbsProfile({
+    return {
       actorClass: selectedClass,
       settledBills: history?.settledBills ?? liveSettled,
       cleanEpochs: history?.cleanEpochs ?? liveEpochs,
@@ -423,8 +432,38 @@ export function HbsTrustCard({
       victimSelfRescueRefunds: history?.victimSelfRescueRefunds ?? liveRescues,
       initiatedDefaults: history?.initiatedDefaults ?? 0,
       mandate: mergedMandate,
-    });
+    };
   }, [selectedClass, hbaRevoked, history, variant, liveStanding]);
+
+  const profile = useMemo(
+    () => deriveHbsProfile(resolvedHistoryInput),
+    [resolvedHistoryInput],
+  );
+
+  const resolvedRiverInput = useMemo(
+    () => ({
+      ...resolvedHistoryInput,
+      walletAddress: activeLookup ? (liveStanding?.address ?? activeLookup) : walletAddress,
+      verified:
+        selectedClass === "verified_human" ||
+        Boolean(variant === "profile" && !history && !userPickedClass && liveStanding?.verified) ||
+        Boolean(verified && selectedClass === "hba_sponsored"),
+      isFounder: Boolean(liveStanding?.founderExcluded),
+    }),
+    [resolvedHistoryInput, activeLookup, liveStanding, walletAddress, selectedClass, variant, history, userPickedClass, verified],
+  );
+
+  const riverPassport = useMemo(() => {
+    if (variant === "profile" && !history && !userPickedClass && liveStanding?.riverUtility) {
+      return liveStanding.riverUtility;
+    }
+    return buildRiverUtilityPassport(resolvedRiverInput);
+  }, [variant, history, userPickedClass, liveStanding, resolvedRiverInput]);
+
+  const whatIfPreview = useMemo(
+    () => simulateRiverWhatIf(resolvedRiverInput, selectedWhatIf),
+    [resolvedRiverInput, selectedWhatIf],
+  );
 
   const comfort = useMemo(() => {
     if (effectiveBillTotal === null || !Number.isFinite(effectiveBillTotal) || effectiveBillTotal <= 0) {
@@ -480,6 +519,11 @@ export function HbsTrustCard({
             <p data-testid="hbs-wallet-subtitle" className="mt-0.5 font-mono text-[11px] text-neutral-400">
               {displayHandle ? `${displayHandle} · ` : "Wallet "}
               {displayAddr ? `${displayAddr.slice(0, 6)}…${displayAddr.slice(-4)}` : ""} · Proprietary AI Calibration
+            </p>
+          )}
+          {variant === "profile" && !displayAddr && !displayHandle && (
+            <p data-testid="hbs-preview-subtitle" className="mt-0.5 text-[11px] text-sky-400">
+              Band Explorer Preview · Connect wallet above for your live standing
             </p>
           )}
         </div>
@@ -1032,6 +1076,107 @@ export function HbsTrustCard({
               )}
             </>
           )}
+
+          <details data-testid="hbs-river-utility-passport" className="rounded-lg border border-neutral-800/80 bg-neutral-900/50 px-3 py-1">
+            <summary className="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 text-xs font-semibold text-amber-300">
+              <span>$TANDA River &amp; HBS Utility Passport</span>
+              <span className="font-mono text-[10px] text-neutral-300 tabular-nums">
+                {riverPassport.ascentUnlockedTanda}/{riverPassport.totalPossibleAscentTanda} $TANDA · {riverPassport.dailyLookupAllowance}/day
+              </span>
+            </summary>
+            <div className="flex flex-col gap-2.5 pb-2.5 pt-1 text-[11px] text-neutral-300">
+              <div className="flex flex-wrap items-center justify-between gap-1 rounded border border-neutral-800 bg-neutral-950/70 px-2.5 py-2">
+                <span className="font-medium text-neutral-200">
+                  Checkout uses USDC only — 0 $TANDA required
+                </span>
+                <span className="font-mono text-[10px] text-emerald-300">
+                  {riverPassport.founderExcluded
+                    ? "Founder Pinned B1 (0 $TANDA)"
+                    : riverPassport.provisionalHoldActive
+                      ? "BiStander Provisional Tree"
+                      : `Verified Human Tree (${riverPassport.validAscentMaskHex})`}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+                {riverPassport.milestones.map((m) => (
+                  <div
+                    key={m.bandId}
+                    data-testid={`hbs-ascent-milestone-${m.bandId}`}
+                    className="rounded border border-neutral-800 bg-neutral-950/70 px-2 py-1.5"
+                  >
+                    <div className="flex items-center justify-between gap-1 font-semibold">
+                      <span className="text-neutral-100">{m.bandId}</span>
+                      <span className="text-amber-300">{m.tandaAward} $TANDA</span>
+                    </div>
+                    <p className="mt-0.5 text-[10px] text-neutral-400">
+                      ${m.trustCeilingUsdc.toLocaleString("en-US")} cap · {m.status === "unlocked" ? "Unlocked" : m.status === "provisional_ready" ? "Ready upon ID" : m.status === "founder_excluded" ? "Excluded" : "Next milestone"}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="rounded border border-sky-500/30 bg-sky-950/20 p-2.5">
+                <p className="text-[11px] font-semibold text-sky-200">Interactive What-If Standing Planner</p>
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    data-testid="hbs-whatif-settle"
+                    onClick={() => setSelectedWhatIf("settle_diverse_circle")}
+                    className={`rounded border px-2 py-1 text-[10px] font-semibold ${
+                      selectedWhatIf === "settle_diverse_circle"
+                        ? "border-sky-400 bg-sky-500/20 text-sky-200"
+                        : "border-neutral-700 bg-neutral-950 text-neutral-300"
+                    }`}
+                  >
+                    +1 Diverse Settlement
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="hbs-whatif-rescue"
+                    onClick={() => setSelectedWhatIf("stewardship_72h_rescue")}
+                    className={`rounded border px-2 py-1 text-[10px] font-semibold ${
+                      selectedWhatIf === "stewardship_72h_rescue"
+                        ? "border-sky-400 bg-sky-500/20 text-sky-200"
+                        : "border-neutral-700 bg-neutral-950 text-neutral-300"
+                    }`}
+                  >
+                    72h Self-Rescue
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="hbs-whatif-verify"
+                    onClick={() => setSelectedWhatIf("verify_world_id")}
+                    className={`rounded border px-2 py-1 text-[10px] font-semibold ${
+                      selectedWhatIf === "verify_world_id"
+                        ? "border-sky-400 bg-sky-500/20 text-sky-200"
+                        : "border-neutral-700 bg-neutral-950 text-neutral-300"
+                    }`}
+                  >
+                    Verify World ID
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="hbs-whatif-wash"
+                    onClick={() => setSelectedWhatIf("wash_loop_10x")}
+                    className={`rounded border px-2 py-1 text-[10px] font-semibold ${
+                      selectedWhatIf === "wash_loop_10x"
+                        ? "border-amber-400 bg-amber-500/20 text-amber-200"
+                        : "border-neutral-700 bg-neutral-950 text-neutral-300"
+                    }`}
+                  >
+                    10x Wash Loop
+                  </button>
+                </div>
+                <div data-testid="hbs-whatif-result" className="mt-2 space-y-1 text-[10px] text-neutral-200">
+                  <p>{whatIfPreview.summary}</p>
+                  <p className="font-mono text-neutral-400">
+                    Delta: +${whatIfPreview.capDeltaUsdc} USDC cap · +{whatIfPreview.quotaDelta}/day checks · +{whatIfPreview.ascentDeltaTanda} $TANDA Ascent
+                  </p>
+                </div>
+              </div>
+            </div>
+          </details>
 
           <details data-testid="hbs-standing-pillars" className="rounded-lg border border-neutral-800/80 bg-neutral-900/50 px-3 py-1">
             <summary className="flex min-h-[44px] cursor-pointer items-center justify-between text-xs font-semibold text-sky-300">

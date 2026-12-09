@@ -7,9 +7,9 @@ import { Page } from "@/components/PageLayout";
 import { HomeLive } from "@/components/HomeLive";
 import { HomeProofBar } from "@/components/HomeLive/proofBar";
 import { HomeHero } from "@/components/Home/Hero";
-import { WalletTrustShowcase } from "@/components/WalletTrustShowcase";
+import { LazyWalletTrustShowcase } from "@/components/WalletTrustShowcase/LazyMount";
 import { HowItWorks } from "@/components/Home/HowItWorks";
-import { AdventureJourney } from "@/components/AdventureJourney";
+import { AdventureHomeTeaser } from "@/components/AdventureJourney/HomeTeaser";
 import { BottomStrip } from "@/components/BottomStrip";
 import { TopBar } from "@worldcoin/mini-apps-ui-kit-react";
 
@@ -103,13 +103,8 @@ export default async function Home() {
             <span className="text-[11px] font-semibold leading-tight text-slate-200">How It Works{"\u00A0"}↓</span>
           </a>
         </nav>
-        <AdventureJourney
-          signedIn={!!session}
-          userHandle={greeting}
-          walletAddress={user?.walletAddress ?? null}
-          compactOnHome
-        />
-        <WalletTrustShowcase
+        <AdventureHomeTeaser />
+        <LazyWalletTrustShowcase
           signedIn={!!session}
           walletAddress={user?.walletAddress ?? null}
           compactOnHome
