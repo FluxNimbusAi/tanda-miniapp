@@ -21,10 +21,13 @@ import {
 } from "@/lib/billContextMemory";
 import { sendCircleInvites } from "@/lib/worldInvite";
 import {
+  CONCIERGE_UI_COPY,
   VALID_DOORS,
   buildDualDoorInviteLinks,
   clearPersonalConciergeMemory,
   deriveUserLifecyclePlan,
+  getAllLifecycleStages,
+  previewLifecycleStagePlan,
   readConciergeMemory,
   readSavedKaizenReceipts,
   recordSavedKaizenReceipt,
@@ -32,6 +35,7 @@ import {
   writeConciergeMemory,
   type ConciergeMemorySummary,
   type SavedConciergeReceipt,
+  type UserLifecycleStage,
   type WelcomeDoor,
 } from "@/lib/userConcierge";
 
@@ -42,6 +46,8 @@ export interface UserConciergeCardProps {
   userHandle?: string | null;
   initialDoor?: WelcomeDoor;
   initialLocale?: CeLocale;
+  localeOverride?: CeLocale;
+  onLocaleChange?: (nextLocale: CeLocale) => void;
   invitedBy?: string | null;
   exploredSandbox?: boolean;
 }
@@ -55,33 +61,11 @@ type BillRow = {
   token?: string | null;
 };
 
-const DOOR_LABEL: Record<WelcomeDoor, string> = {
-  both: "TandaBill + Trust",
-  tandabill: "TandaBill Escrow",
-  trust: "TandaHBS Trust",
-};
-
 const LOCALE_LABEL: Record<CeLocale, string> = {
   en: "EN",
   es: "ES",
   pt: "PT",
   id: "ID",
-};
-
-const REACTION_LABEL: Record<CeReaction, string> = {
-  clear: "Clear flow",
-  simpler: "Make simpler",
-  idea: "Share idea",
-  bot: "Agent / API",
-};
-
-const TOPIC_LABEL: Record<CeFrictionTopic, string> = {
-  approvals: "Approvals",
-  "refund-72h": "72h Rescue",
-  "guest-limits": "Guest Limits",
-  "invite-flow": "Invite Flow",
-  "agent-json": "Agent / MCP",
-  "hbs-progression": "HBS Bands & Contributions",
 };
 
 function isTerminalBill(status?: string): boolean {
@@ -113,18 +97,21 @@ export function UserConciergeCard({
   userHandle = null,
   initialDoor = "both",
   initialLocale = "en",
+  localeOverride,
+  onLocaleChange,
   invitedBy = null,
   exploredSandbox = false,
 }: UserConciergeCardProps) {
   const baseId = useId();
   const [door, setDoor] = useState<WelcomeDoor>(initialDoor);
-  const [locale, setLocale] = useState<CeLocale>(initialLocale);
+  const [locale, setLocale] = useState<CeLocale>(localeOverride ?? initialLocale);
   const [inWorldApp, setInWorldApp] = useState(false);
 
   const [openBillsCount, setOpenBillsCount] = useState(0);
   const [claimOrRescueCount, setClaimOrRescueCount] = useState(0);
   const [settledBillsCount, setSettledBillsCount] = useState(0);
   const [circlePeers, setCirclePeers] = useState<ContactPrefillProfile[]>([]);
+  const [previewStage, setPreviewStage] = useState<UserLifecycleStage | null>(null);
 
   const [savedReceipts, setSavedReceipts] = useState<SavedConciergeReceipt[]>([]);
   const [memSummary, setMemSummary] = useState<ConciergeMemorySummary>({
@@ -158,10 +145,18 @@ export function UserConciergeCard({
   const [wipeVisible, setWipeVisible] = useState(false);
 
   useEffect(() => {
+    if (localeOverride) {
+      setLocale(localeOverride);
+    }
+  }, [localeOverride]);
+
+  useEffect(() => {
     setInWorldApp(probeCapability() === "worldapp");
     const existing = readConciergeMemory();
     const resolvedDoor = existing?.preferredDoor ?? initialDoor;
-    const resolvedLocale = initialLocale !== "en" ? initialLocale : existing?.locale ?? initialLocale;
+    const resolvedLocale =
+      localeOverride ??
+      (initialLocale !== "en" ? initialLocale : existing?.locale ?? initialLocale);
     setDoor(resolvedDoor);
     setLocale(resolvedLocale);
     writeConciergeMemory({
@@ -183,7 +178,7 @@ export function UserConciergeCard({
     return () => {
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
     };
-  }, [exploredSandbox, initialDoor, initialLocale, invitedBy, walletAddress]);
+  }, [exploredSandbox, initialDoor, initialLocale, invitedBy, localeOverride, walletAddress]);
 
   useEffect(() => {
     if (!walletAddress || !/^0x[a-fA-F0-9]{40}$/.test(walletAddress)) {
@@ -236,6 +231,8 @@ export function UserConciergeCard({
     };
   }, [walletAddress]);
 
+  const ui = CONCIERGE_UI_COPY[locale];
+
   const inviteLinks = useMemo(
     () =>
       buildDualDoorInviteLinks({
@@ -265,7 +262,7 @@ export function UserConciergeCard({
     };
   }, [inviteLinks.canonicalWelcomeUrl]);
 
-  const plan = useMemo(
+  const livePlan = useMemo(
     () =>
       deriveUserLifecyclePlan({
         signedIn: verified || Boolean(walletAddress),
@@ -292,6 +289,18 @@ export function UserConciergeCard({
     ],
   );
 
+  const displayedPlan = useMemo(() => {
+    if (!previewStage || previewStage === livePlan.stage) return livePlan;
+    return previewLifecycleStagePlan(previewStage, {
+      locale,
+      preferredDoor: door,
+      invitedBy,
+      savedReceipts,
+    });
+  }, [door, invitedBy, livePlan, locale, previewStage, savedReceipts]);
+
+  const allStages = useMemo(() => getAllLifecycleStages(locale), [locale]);
+
   const chatHandleClean = chatHandle.trim().replace(/^@+/, "");
   const chatHandleInvalid =
     chatTouched &&
@@ -312,11 +321,12 @@ export function UserConciergeCard({
     setLocale(nextLocale);
     writeConciergeMemory({ locale: nextLocale });
     setMemSummary(summarizePersonalConciergeMemory());
+    onLocaleChange?.(nextLocale);
   }
 
   function announceCopy(ok: boolean) {
     if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
-    const baseMsg = ok ? "Invite link copied" : "Copy blocked — select link above";
+    const baseMsg = ok ? ui.copiedOk : ui.copyBlocked;
     const msg =
       lastCopyTextRef.current === baseMsg ? `${baseMsg}\u00A0` : baseMsg;
     lastCopyTextRef.current = baseMsg;
@@ -345,7 +355,7 @@ export function UserConciergeCard({
           text: inviteLinks.shareText,
           url: inviteLinks.worldAppUniversalUrl,
         });
-        setShareNote("Shared inside World App ✓");
+        setShareNote(ui.sharedWa);
         void fireHaptic("success");
         return;
       }
@@ -355,7 +365,7 @@ export function UserConciergeCard({
           text: inviteLinks.shareText,
           url: inviteLinks.canonicalWelcomeUrl,
         });
-        setShareNote("Shared via system sheet ✓");
+        setShareNote(ui.sharedSys);
         void fireHaptic("success");
         return;
       }
@@ -370,7 +380,7 @@ export function UserConciergeCard({
     setChatTouched(true);
     setChatStatus("");
     if (!chatHandleClean || !/^[A-Za-z0-9_.-]{1,32}$/.test(chatHandleClean)) {
-      setChatStatus("Enter a valid World @username first.");
+      setChatStatus(ui.chatInvalid);
       return;
     }
     const outcome = await sendCircleInvites(
@@ -378,12 +388,12 @@ export function UserConciergeCard({
       `${inviteLinks.shareText} ${inviteLinks.worldAppUniversalUrl}`,
     );
     if (outcome.status === "sent") {
-      setChatStatus(`Invited @${chatHandleClean} in World Chat ✓`);
+      setChatStatus(`${ui.chatSentPrefix} @${chatHandleClean} in World Chat ✓`);
       setChatHandle("");
     } else if (outcome.status === "cancelled") {
-      setChatStatus("World Chat invite cancelled.");
+      setChatStatus(ui.chatCancelled);
     } else {
-      setChatStatus("World Chat unavailable here — copy or share the invite link instead.");
+      setChatStatus(ui.chatUnavailable);
     }
   }
 
@@ -393,7 +403,7 @@ export function UserConciergeCard({
     setFeedbackBanner(null);
     setFeedbackError(null);
     if (trimmedNote.length > 0 && trimmedNote.length < 12) {
-      setFeedbackError("Please write at least 12 characters or leave the note blank for a 1-tap pulse.");
+      setFeedbackError(ui.noteInvalid);
       return;
     }
     setSubmittingFeedback(true);
@@ -405,7 +415,7 @@ export function UserConciergeCard({
           track: variant === "welcome" ? "quick" : "epic",
           persona: "everyday",
           reaction,
-          focusStep: plan.stageNumber,
+          focusStep: displayedPlan.stageNumber,
           frictionTopic,
           locale,
           handle: userHandle ? `@${userHandle}` : walletAddress ?? "anonymous",
@@ -436,7 +446,7 @@ export function UserConciergeCard({
         | null;
       if (!res.ok || !data?.ok || !data.record) {
         setFeedbackError(
-          data?.error ?? "Unable to log feedback right now — email support@fluxnimbusai.com anytime.",
+          data?.error ?? `Unable to log right now — email ${CONFIG.social.email} anytime.`,
         );
         return;
       }
@@ -457,7 +467,7 @@ export function UserConciergeCard({
       );
     } catch {
       setFeedbackError(
-        "Network hiccup while submitting — write to support@fluxnimbusai.com anytime.",
+        `Network hiccup while submitting — write to ${CONFIG.social.email} anytime.`,
       );
     } finally {
       setSubmittingFeedback(false);
@@ -469,7 +479,7 @@ export function UserConciergeCard({
     setSavedReceipts([]);
     setCirclePeers([]);
     setMemSummary(updated);
-    setWipeStatus("Local concierge and circle memory cleared; Chain-480 receipts stay intact.");
+    setWipeStatus(ui.wipedStatus);
     setWipeVisible(true);
   }
 
@@ -478,10 +488,12 @@ export function UserConciergeCard({
   const noteErrorId = `${baseId}-note-err`;
   const welcomeTitle =
     userHandle && userHandle.trim()
-      ? `Personal Concierge · @${userHandle.replace(/^@+/, "")}`
+      ? `${ui.titleWithHandle} · @${userHandle.replace(/^@+/, "")}`
       : invitedBy
-        ? `Personal Concierge · Invited by @${invitedBy.replace(/^@+/, "")}`
-        : "Personal Users & Retention Concierge";
+        ? `${ui.titleInvitedBy} @${invitedBy.replace(/^@+/, "")}`
+        : ui.titleDefault;
+  const isPreviewingOtherStage =
+    previewStage !== null && previewStage !== livePlan.stage;
 
   return (
     <article
@@ -496,14 +508,14 @@ export function UserConciergeCard({
               data-testid="concierge-stage-badge"
               className="inline-flex items-center rounded-full border border-sky-500/40 bg-sky-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-sky-400"
             >
-              {plan.stageLabel}
+              {displayedPlan.stageLabel}
             </span>
-            <span className="text-[11px] text-slate-400">24h Swarm reply · $0.00 MVP fee</span>
+            <span className="text-[11px] text-slate-400">{ui.slaBadge}</span>
           </div>
           <h2 id={`${baseId}-concierge-title`} className="mt-1.5 text-base font-bold text-foreground">
             {welcomeTitle}
           </h2>
-          <p className="mt-0.5 text-xs font-medium text-sky-400">{plan.headline}</p>
+          <p className="mt-0.5 text-xs font-medium text-sky-400">{displayedPlan.headline}</p>
         </div>
 
         <div
@@ -519,7 +531,9 @@ export function UserConciergeCard({
               aria-pressed={locale === loc}
               data-testid={`concierge-lang-${loc}`}
               onClick={() => onSelectLocale(loc)}
-              className="min-h-[44px] rounded-lg px-2.5 text-xs font-semibold"
+              className={`min-h-[44px] rounded-lg px-2.5 text-xs font-semibold ${
+                locale === loc ? "border-sky-500/60 bg-sky-500/15 text-sky-300" : ""
+              }`}
             >
               {LOCALE_LABEL[loc]}
             </button>
@@ -527,7 +541,62 @@ export function UserConciergeCard({
         </div>
       </div>
 
-      <p className="mt-2 text-xs leading-relaxed text-slate-300">{plan.summary}</p>
+      {/* Native semantic progress + interactive 6-stage milestone stepper */}
+      <div className="mt-2.5" data-testid="concierge-stage-stepper">
+        <progress
+          max={6}
+          value={displayedPlan.stageNumber}
+          aria-label={ui.stepperLabel}
+          data-testid="concierge-stage-progress"
+          className="h-2 w-full overflow-clip rounded-full bg-surface-2 accent-sky-500"
+        />
+        <div
+          role="group"
+          aria-label={ui.stepperLabel}
+          className="mt-2 flex gap-1.5 overflow-x-auto pb-1"
+        >
+          {allStages.map((s) => {
+            const isSelected = displayedPlan.stage === s.stage;
+            const isLive = livePlan.stage === s.stage;
+            const isDone = s.stageNumber < livePlan.stageNumber;
+            const marker = isLive ? "●" : isDone ? "✓" : String(s.stageNumber);
+            return (
+              <button
+                key={s.stage}
+                type="button"
+                aria-pressed={isSelected}
+                data-testid={`concierge-stage-step-${s.stageNumber}`}
+                onClick={() =>
+                  setPreviewStage(s.stage === livePlan.stage ? null : s.stage)
+                }
+                className={`min-h-[44px] flex-none whitespace-nowrap rounded-lg border px-2.5 text-[11px] font-semibold ${
+                  isSelected
+                    ? "border-sky-400 border-b-2 bg-sky-500/15 text-sky-300"
+                    : "border-white/10 bg-surface-2 text-slate-300"
+                }`}
+              >
+                {`${marker} ${s.shortLabel}`}
+              </button>
+            );
+          })}
+        </div>
+        {isPreviewingOtherStage && (
+          <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-sky-500/30 bg-sky-500/10 px-2.5 py-1.5 text-[11px]">
+            <span className="text-sky-300">{ui.previewBanner}</span>
+            <button
+              type="button"
+              data-tap-tight=""
+              data-testid="concierge-reset-preview"
+              onClick={() => setPreviewStage(null)}
+              className="min-h-[32px] rounded-md px-2 text-[11px] font-semibold text-foreground underline underline-offset-2"
+            >
+              {ui.returnToLiveLabel}
+            </button>
+          </div>
+        )}
+      </div>
+
+      <p className="mt-2 text-xs leading-relaxed text-slate-300">{displayedPlan.summary}</p>
 
       {(openBillsCount > 0 || claimOrRescueCount > 0 || settledBillsCount > 0) && (
         <div
@@ -535,15 +604,15 @@ export function UserConciergeCard({
           className="mt-3 grid grid-cols-3 gap-2 text-center"
         >
           <div className="rounded-xl border border-white/10 bg-surface-2 px-2 py-2">
-            <p className="text-[11px] text-slate-400">Open</p>
+            <p className="text-[11px] text-slate-400">{ui.openMetric}</p>
             <p className="money text-sm font-bold text-foreground">{openBillsCount}</p>
           </div>
           <div className="rounded-xl border border-white/10 bg-surface-2 px-2 py-2">
-            <p className="text-[11px] text-slate-400">Action Ready</p>
+            <p className="text-[11px] text-slate-400">{ui.readyMetric}</p>
             <p className="money text-sm font-bold text-sky-400">{claimOrRescueCount}</p>
           </div>
           <div className="rounded-xl border border-white/10 bg-surface-2 px-2 py-2">
-            <p className="text-[11px] text-slate-400">Resolved</p>
+            <p className="text-[11px] text-slate-400">{ui.resolvedMetric}</p>
             <p className="money text-sm font-bold text-emerald-400">{settledBillsCount}</p>
           </div>
         </div>
@@ -552,7 +621,7 @@ export function UserConciergeCard({
       {circlePeers.length > 0 && (
         <div className="mt-3" data-testid="concierge-trusted-peers">
           <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-            Quick-Split Trusted Circle
+            {ui.trustedCircleHeading}
           </p>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {circlePeers.map((peer) => {
@@ -578,32 +647,32 @@ export function UserConciergeCard({
 
       <div className="mt-3 flex flex-col gap-2 sm:flex-row">
         <Link
-          href={plan.primaryCtaHref}
+          href={displayedPlan.primaryCtaHref}
           data-testid="concierge-next-cta"
           style={{ color: "var(--background)" }}
           className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl bg-rose-500 px-4 text-center text-xs font-bold text-background"
         >
-          {plan.primaryCtaLabel}
+          {displayedPlan.primaryCtaLabel}
         </Link>
-        {plan.secondaryCtaHref.startsWith("https://") ? (
+        {displayedPlan.secondaryCtaHref.startsWith("https://") ? (
           <a
-            href={plan.secondaryCtaHref}
+            href={displayedPlan.secondaryCtaHref}
             target="_blank"
             rel="noreferrer"
             data-testid="concierge-secondary-cta"
             style={{ color: "var(--background)" }}
             className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl bg-sky-500 px-4 text-center text-xs font-bold text-background"
           >
-            {plan.secondaryCtaLabel}
+            {displayedPlan.secondaryCtaLabel}
           </a>
         ) : (
           <Link
-            href={plan.secondaryCtaHref}
+            href={displayedPlan.secondaryCtaHref}
             data-testid="concierge-secondary-cta"
             style={{ color: "var(--background)" }}
             className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl bg-sky-500 px-4 text-center text-xs font-bold text-background"
           >
-            {plan.secondaryCtaLabel}
+            {displayedPlan.secondaryCtaLabel}
           </Link>
         )}
       </div>
@@ -615,14 +684,14 @@ export function UserConciergeCard({
         className="mt-3 rounded-xl border border-white/10 bg-surface-2 p-3"
       >
         <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-foreground">
-          <span>Invite Friends to TandaBill or TandaHBS Trust</span>
+          <span>{ui.inviteSummary}</span>
           <span aria-hidden="true" className="text-sky-400">
             ▾
           </span>
         </summary>
 
         <div className="mt-3 flex flex-col gap-2.5 border-t border-white/10 pt-3">
-          <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Choose invite door">
+          <div className="grid grid-cols-3 gap-1.5" role="group" aria-label={ui.chooseDoorLabel}>
             {VALID_DOORS.map((d) => (
               <button
                 key={d}
@@ -630,9 +699,11 @@ export function UserConciergeCard({
                 aria-pressed={door === d}
                 data-testid={`concierge-door-${d}`}
                 onClick={() => onSelectDoor(d)}
-                className="min-h-[44px] rounded-lg px-2 text-[11px] font-semibold leading-tight"
+                className={`min-h-[44px] rounded-lg px-2 text-[11px] font-semibold leading-tight ${
+                  door === d ? "border-sky-400 bg-sky-500/15 text-sky-300" : ""
+                }`}
               >
-                {DOOR_LABEL[d]}
+                {door === d ? `✓ ${ui.doorLabels[d]}` : ui.doorLabels[d]}
               </button>
             ))}
           </div>
@@ -672,7 +743,7 @@ export function UserConciergeCard({
               onClick={() => void onCopyInvite()}
               className="min-h-[44px] rounded-xl px-4 text-xs font-semibold"
             >
-              Copy invite link
+              {ui.copyInviteBtn}
             </button>
             <span
               role="status"
@@ -690,7 +761,7 @@ export function UserConciergeCard({
               onClick={() => void onShareInvite()}
               className="ml-auto min-h-[44px] rounded-xl px-4 text-xs font-bold"
             >
-              Share invite
+              {ui.shareInviteBtn}
             </button>
           </div>
           {shareNote && (
@@ -702,13 +773,16 @@ export function UserConciergeCard({
           {inWorldApp && (
             <div className="mt-1 border-t border-white/10 pt-2.5">
               <p id={`${baseId}-chat-hint`} className="mb-1 text-[11px] text-slate-400">
-                Direct World Chat invite (format: @username)
+                {ui.chatHint}
               </p>
               <div className="flex gap-2">
                 <input
                   type="text"
                   value={chatHandle}
-                  onChange={(e) => setChatHandle(e.target.value)}
+                  onChange={(e) => {
+                    setChatHandle(e.target.value);
+                    if (chatTouched) setChatTouched(false);
+                  }}
                   onBlur={() => setChatTouched(true)}
                   placeholder="@friend"
                   aria-label="Friend World username"
@@ -727,12 +801,12 @@ export function UserConciergeCard({
                   onClick={() => void onSendWorldChat()}
                   className="min-h-[44px] shrink-0 rounded-lg px-3 text-xs font-semibold"
                 >
-                  Send Chat
+                  {ui.chatSendBtn}
                 </button>
               </div>
               {chatHandleInvalid && (
                 <p id={chatErrorId} className="mt-1 text-xs text-rose-400">
-                  Error: Enter letters, numbers, dots, underscores, or hyphens.
+                  {ui.chatInvalid}
                 </p>
               )}
               {chatStatus && (
@@ -751,13 +825,20 @@ export function UserConciergeCard({
         className="mt-2.5 rounded-xl border border-white/10 bg-surface-2 p-3"
       >
         <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-foreground">
-          <span>Feedback, 24h Support &amp; You Said, We Shipped</span>
+          <span>{ui.feedbackSummary}</span>
           <span aria-hidden="true" className="text-sky-400">
             ▾
           </span>
         </summary>
 
         <form onSubmit={(e) => void onSubmitFeedback(e)} className="mt-3 flex flex-col gap-2.5 border-t border-white/10 pt-3">
+          <p
+            data-testid="concierge-presence-promise"
+            className="rounded-lg border border-sky-500/25 bg-sky-500/10 px-3 py-2 text-[11px] leading-relaxed text-sky-200"
+          >
+            {ui.presencePromise}
+          </p>
+
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Feedback reaction">
             {(["clear", "simpler", "idea", "bot"] as const).map((r) => (
               <button
@@ -766,9 +847,11 @@ export function UserConciergeCard({
                 aria-pressed={reaction === r}
                 data-testid={`concierge-react-${r}`}
                 onClick={() => setReaction(r)}
-                className="min-h-[44px] rounded-lg px-2.5 text-[11px] font-semibold"
+                className={`min-h-[44px] rounded-lg px-2.5 text-[11px] font-semibold ${
+                  reaction === r ? "border-sky-400 bg-sky-500/15 text-sky-300" : ""
+                }`}
               >
-                {REACTION_LABEL[r]}
+                {reaction === r ? `✓ ${ui.reactionLabels[r]}` : ui.reactionLabels[r]}
               </button>
             ))}
           </div>
@@ -781,36 +864,43 @@ export function UserConciergeCard({
                 aria-pressed={frictionTopic === t}
                 data-testid={`concierge-topic-${t}`}
                 onClick={() => setFrictionTopic(t)}
-                className="min-h-[44px] rounded-lg px-2.5 text-[11px] font-medium"
+                className={`min-h-[44px] rounded-lg px-2.5 text-[11px] font-medium ${
+                  frictionTopic === t ? "border-sky-400 bg-sky-500/15 text-sky-300" : ""
+                }`}
               >
-                {TOPIC_LABEL[t]}
+                {frictionTopic === t ? `✓ ${ui.topicLabels[t]}` : ui.topicLabels[t]}
               </button>
             ))}
           </div>
 
           <div>
             <label htmlFor={`${baseId}-fb-note`} className="block text-xs font-semibold text-foreground">
-              Personal note to the Swarm (optional)
+              {ui.noteLabel}
             </label>
             <p id={noteHintId} className="mb-1 mt-0.5 text-[11px] text-slate-400">
-              Write 12+ characters to qualify your receipt for Swarm PR triage (0 immediate HBS points on submit).
+              {ui.noteHint}
             </p>
             <textarea
               id={`${baseId}-fb-note`}
               rows={2}
               maxLength={500}
               value={note}
-              onChange={(e) => setNote(e.target.value)}
+              onChange={(e) => {
+                setNote(e.target.value);
+                if (noteTouched && e.target.value.trim().length >= 12) {
+                  setNoteTouched(false);
+                }
+              }}
               onBlur={() => setNoteTouched(true)}
               aria-invalid={noteInvalid ? "true" : "false"}
               aria-describedby={noteInvalid ? `${noteHintId} ${noteErrorId}` : noteHintId}
-              placeholder="Tell us what felt confusing or what would help your group most..."
+              placeholder={ui.notePlaceholder}
               data-testid="concierge-feedback-note"
               className="w-full rounded-lg py-2 text-xs"
             />
             {noteInvalid && (
               <p id={noteErrorId} className="mt-1 text-xs text-rose-400">
-                Error: Add at least 12 characters or clear the text box for a 1-tap pulse.
+                {ui.noteInvalid}
               </p>
             )}
           </div>
@@ -822,7 +912,7 @@ export function UserConciergeCard({
             data-testid="concierge-feedback-submit"
             className="min-h-[44px] w-full rounded-xl text-xs font-bold"
           >
-            {submittingFeedback ? "Sending to Gate-0 Airlock…" : "Send Feedback & Save Receipt"}
+            {submittingFeedback ? ui.submitBtnBusy : ui.submitBtnIdle}
           </button>
 
           {feedbackBanner && (
@@ -838,7 +928,7 @@ export function UserConciergeCard({
 
           {savedReceipts.length > 0 && (
             <div data-testid="concierge-saved-receipts" className="rounded-lg border border-white/10 bg-background/60 p-2.5">
-              <p className="text-[11px] font-semibold text-sky-400">Your Saved Gate-0 Receipts</p>
+              <p className="text-[11px] font-semibold text-sky-400">{ui.savedReceiptsHeading}</p>
               <ul className="mt-1 space-y-1">
                 {savedReceipts.slice(0, 4).map((r) => (
                   <li key={r.receiptId} className="font-mono text-[11px] text-slate-300">
@@ -851,9 +941,9 @@ export function UserConciergeCard({
           )}
 
           <div data-testid="concierge-shipped-loops" className="rounded-lg border border-white/10 bg-background/60 p-2.5">
-            <p className="text-[11px] font-semibold text-emerald-400">You Said, We Shipped</p>
+            <p className="text-[11px] font-semibold text-emerald-400">{ui.shippedLoopsHeading}</p>
             <ul className="mt-1.5 space-y-1.5">
-              {plan.matchedShippedLoops.map((loop) => (
+              {displayedPlan.matchedShippedLoops.map((loop) => (
                 <li key={loop.id} className="text-[11px] leading-snug text-slate-300">
                   <span className="font-semibold text-foreground">{loop.id}:</span> {loop.title} ({loop.source})
                 </li>
@@ -874,7 +964,7 @@ export function UserConciergeCard({
               rel="noreferrer"
               className="inline-flex min-h-[44px] items-center rounded-lg border border-sky-500/40 bg-sky-500/10 px-3 font-medium text-sky-300"
             >
-              Support Center
+              {ui.supportCenterLabel}
             </a>
           </div>
 
@@ -883,7 +973,7 @@ export function UserConciergeCard({
             className="border-t border-white/10 pt-2.5"
           >
             <p className="text-[11px] text-slate-400">
-              Device memory sovereignty: {memSummary.totalLocalItems} local item(s) ({memSummary.savedReceiptsCount} receipt(s), {memSummary.contactsCount} circle contact(s)). Chain-480 receipts stay immutable on-chain.
+              {ui.memoryLabelPrefix} {memSummary.totalLocalItems} item(s) ({memSummary.savedReceiptsCount} receipt(s), {memSummary.contactsCount} contact(s)). {ui.memoryLabelSuffix}
             </p>
             <div className="mt-1.5 flex flex-wrap items-center gap-2">
               <button
@@ -892,7 +982,7 @@ export function UserConciergeCard({
                 onClick={onClearLocalMemory}
                 className="min-h-[44px] rounded-lg px-3 text-xs font-medium text-slate-200"
               >
-                Clear local concierge memory
+                {ui.clearMemoryBtn}
               </button>
               <span
                 role="status"
