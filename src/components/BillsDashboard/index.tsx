@@ -257,7 +257,7 @@ export function BillsDashboard({ address }: { address: string | null }) {
           data-testid="bills-filter-all"
           aria-pressed={inboxFilter === "all"}
           onClick={() => setInboxFilter("all")}
-          className={`min-h-[36px] rounded-full border px-3 py-1 text-label font-semibold ${
+          className={`min-h-[44px] rounded-full border px-3 py-1 text-label font-semibold ${
             inboxFilter === "all"
               ? "border-sky-500 bg-sky-500/15 text-sky-300"
               : "border-line bg-surface text-slate-400"
@@ -271,7 +271,7 @@ export function BillsDashboard({ address }: { address: string | null }) {
           data-testid="bills-filter-action"
           aria-pressed={inboxFilter === "action"}
           onClick={() => setInboxFilter("action")}
-          className={`min-h-[36px] rounded-full border px-3 py-1 text-label font-semibold ${
+          className={`min-h-[44px] rounded-full border px-3 py-1 text-label font-semibold ${
             inboxFilter === "action"
               ? "border-sky-500 bg-sky-500/15 text-sky-300"
               : "border-line bg-surface text-slate-400"
@@ -286,7 +286,7 @@ export function BillsDashboard({ address }: { address: string | null }) {
             data-testid="bills-filter-claimable"
             aria-pressed={inboxFilter === "claimable"}
             onClick={() => setInboxFilter("claimable")}
-            className={`min-h-[36px] rounded-full border px-3 py-1 text-label font-semibold ${
+            className={`min-h-[44px] rounded-full border px-3 py-1 text-label font-semibold ${
               inboxFilter === "claimable"
                 ? "border-emerald-500 bg-emerald-500/15 text-emerald-300"
                 : "border-line bg-surface text-slate-400"
@@ -301,7 +301,7 @@ export function BillsDashboard({ address }: { address: string | null }) {
           data-testid="bills-filter-settled"
           aria-pressed={inboxFilter === "settled"}
           onClick={() => setInboxFilter("settled")}
-          className={`min-h-[36px] rounded-full border px-3 py-1 text-label font-semibold ${
+          className={`min-h-[44px] rounded-full border px-3 py-1 text-label font-semibold ${
             inboxFilter === "settled"
               ? "border-emerald-500 bg-emerald-500/15 text-emerald-300"
               : "border-line bg-surface text-slate-400"
@@ -312,7 +312,7 @@ export function BillsDashboard({ address }: { address: string | null }) {
         <Link
           href="/create"
           data-testid="bills-new-split-cta"
-          className="ml-auto inline-flex min-h-[36px] items-center rounded-full border border-rose-500/40 bg-rose-500/15 px-3 py-1 text-label font-semibold text-rose-300"
+          className="ml-auto inline-flex min-h-[44px] items-center rounded-full border border-rose-500/40 bg-rose-500/15 px-3 py-1 text-label font-semibold text-rose-300"
         >
           + New Split
         </Link>
@@ -371,7 +371,7 @@ export function BillsDashboard({ address }: { address: string | null }) {
             type="button"
             data-tap-tight
             onClick={() => setInboxFilter("all")}
-            className="min-h-[36px] rounded-full border border-sky-500/40 bg-sky-500/10 px-3 text-label font-semibold text-sky-300"
+            className="min-h-[44px] rounded-full border border-sky-500/40 bg-sky-500/10 px-3 text-label font-semibold text-sky-300"
           >
             Show all bills
           </button>

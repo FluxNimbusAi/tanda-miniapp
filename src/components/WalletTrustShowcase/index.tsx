@@ -245,7 +245,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
               setActiveTarget(p.target);
               void runScan(p.target);
             }}
-            className="min-h-[38px] rounded-full px-3 text-xs font-semibold transition"
+            className="min-h-[44px] rounded-full px-3 text-xs font-semibold transition"
           >
             {p.label}
           </button>

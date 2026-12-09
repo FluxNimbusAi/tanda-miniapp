@@ -124,6 +124,7 @@ export async function GET(req: NextRequest) {
   const raw = (
     req.nextUrl.searchParams.get("address") ??
     req.nextUrl.searchParams.get("username") ??
+    req.nextUrl.searchParams.get("handle") ??
     req.nextUrl.searchParams.get("q") ??
     ""
   ).trim();

@@ -163,11 +163,11 @@ const DEFAULT_HISTORY_BY_CLASS: Record<UiClassChoice, Omit<HbsHistoryInput, "act
     victimSelfRescueRefunds: 0,
   },
   guest_bistander: {
-    settledBills: 25,
-    cleanEpochs: 8,
-    distinctCounterparties: 8,
-    earnedStandingUsdc: 2500,
-    victimSelfRescueRefunds: 1,
+    settledBills: 0,
+    cleanEpochs: 0,
+    distinctCounterparties: 0,
+    earnedStandingUsdc: 0,
+    victimSelfRescueRefunds: 0,
   },
   hba_sponsored: {
     settledBills: 12,
@@ -389,25 +389,22 @@ export function HbsTrustCard({
   }, [variant, billTotalUsdc, userPickedClass, initialClass, verified]);
 
   const effectiveBillTotal = billTotalUsdc !== null ? billTotalUsdc : livePreviewTotal;
+  const effectiveClass: UiClassChoice =
+    variant === "profile" && !history && !userPickedClass && liveStanding !== null && activeLookup && !isOwnTarget
+      ? liveStanding.verified
+        ? "verified_human"
+        : "guest_bistander"
+      : selectedClass;
 
   const resolvedHistoryInput = useMemo(() => {
-    const base =
-      variant === "create" && !history && selectedClass === "guest_bistander"
-        ? {
-            settledBills: 0,
-            cleanEpochs: 0,
-            distinctCounterparties: 0,
-            earnedStandingUsdc: 0,
-            victimSelfRescueRefunds: 0,
-          }
-        : DEFAULT_HISTORY_BY_CLASS[selectedClass];
-    const hasLiveMetrics = variant === "profile" && !history && liveStanding !== null;
-    const liveSettled = hasLiveMetrics ? liveStanding.metrics.settledBills : base.settledBills;
+    const base = DEFAULT_HISTORY_BY_CLASS[effectiveClass];
+    const hasLiveMetrics = variant === "profile" && !history && Boolean(liveStanding?.metrics);
+    const liveSettled = hasLiveMetrics ? (liveStanding?.metrics?.settledBills ?? base.settledBills) : base.settledBills;
     const livePeers = hasLiveMetrics
-      ? liveStanding.metrics.distinctCounterparties
+      ? (liveStanding?.metrics?.distinctCounterparties ?? base.distinctCounterparties)
       : base.distinctCounterparties;
     const liveRescues = hasLiveMetrics
-      ? liveStanding.metrics.refundedSelfRescues
+      ? (liveStanding?.metrics?.refundedSelfRescues ?? base.victimSelfRescueRefunds)
       : base.victimSelfRescueRefunds;
     const liveEpochs = hasLiveMetrics
       ? Math.min(16, liveSettled >= 3 ? Math.max(2, liveSettled) : liveSettled)
@@ -417,14 +414,14 @@ export function HbsTrustCard({
       : base.earnedStandingUsdc;
 
     const mergedMandate =
-      selectedClass === "hba_sponsored"
+      effectiveClass === "hba_sponsored"
         ? {
             ...(history?.mandate ?? base.mandate!),
             revoked: hbaRevoked,
           }
         : undefined;
     return {
-      actorClass: selectedClass,
+      actorClass: effectiveClass,
       settledBills: history?.settledBills ?? liveSettled,
       cleanEpochs: history?.cleanEpochs ?? liveEpochs,
       distinctCounterparties: history?.distinctCounterparties ?? livePeers,
@@ -433,7 +430,7 @@ export function HbsTrustCard({
       initiatedDefaults: history?.initiatedDefaults ?? 0,
       mandate: mergedMandate,
     };
-  }, [selectedClass, hbaRevoked, history, variant, liveStanding]);
+  }, [effectiveClass, hbaRevoked, history, variant, liveStanding]);
 
   const profile = useMemo(
     () => deriveHbsProfile(resolvedHistoryInput),
@@ -445,12 +442,12 @@ export function HbsTrustCard({
       ...resolvedHistoryInput,
       walletAddress: activeLookup ? (liveStanding?.address ?? activeLookup) : walletAddress,
       verified:
-        selectedClass === "verified_human" ||
+        effectiveClass === "verified_human" ||
         Boolean(variant === "profile" && !history && !userPickedClass && liveStanding?.verified) ||
-        Boolean(verified && selectedClass === "hba_sponsored"),
+        Boolean(verified && effectiveClass === "hba_sponsored"),
       isFounder: Boolean(liveStanding?.founderExcluded),
     }),
-    [resolvedHistoryInput, activeLookup, liveStanding, walletAddress, selectedClass, variant, history, userPickedClass, verified],
+    [resolvedHistoryInput, activeLookup, liveStanding, walletAddress, effectiveClass, variant, history, userPickedClass, verified],
   );
 
   const riverPassport = useMemo(() => {
@@ -544,13 +541,13 @@ export function HbsTrustCard({
         <button
           type="button"
           data-testid="hbs-class-verified"
-          aria-pressed={selectedClass === "verified_human"}
+          aria-pressed={effectiveClass === "verified_human"}
           onClick={() => {
             setUserPickedClass(true);
             setSelectedClass("verified_human");
           }}
           className={`min-h-[44px] rounded-full border px-3 text-xs font-medium transition-colors ${
-            selectedClass === "verified_human"
+            effectiveClass === "verified_human"
               ? "border-[#1E6FD9] bg-[#1E6FD9]/20 text-sky-200"
               : "border-neutral-700 bg-neutral-950/60 text-neutral-300"
           }`}
@@ -560,13 +557,13 @@ export function HbsTrustCard({
         <button
           type="button"
           data-testid="hbs-class-guest"
-          aria-pressed={selectedClass === "guest_bistander"}
+          aria-pressed={effectiveClass === "guest_bistander"}
           onClick={() => {
             setUserPickedClass(true);
             setSelectedClass("guest_bistander");
           }}
           className={`min-h-[44px] rounded-full border px-3 text-xs font-medium transition-colors ${
-            selectedClass === "guest_bistander"
+            effectiveClass === "guest_bistander"
               ? "border-[#1E6FD9] bg-[#1E6FD9]/20 text-sky-200"
               : "border-neutral-700 bg-neutral-950/60 text-neutral-300"
           }`}
@@ -576,14 +573,14 @@ export function HbsTrustCard({
         <button
           type="button"
           data-testid="hbs-class-hba"
-          aria-pressed={selectedClass === "hba_sponsored"}
+          aria-pressed={effectiveClass === "hba_sponsored"}
           onClick={() => {
             setUserPickedClass(true);
             setHbaRevoked(false);
             setSelectedClass("hba_sponsored");
           }}
           className={`min-h-[44px] rounded-full border px-3 text-xs font-medium transition-colors ${
-            selectedClass === "hba_sponsored"
+            effectiveClass === "hba_sponsored"
               ? "border-[#1E6FD9] bg-[#1E6FD9]/20 text-sky-200"
               : "border-neutral-700 bg-neutral-950/60 text-neutral-300"
           }`}
@@ -593,20 +590,20 @@ export function HbsTrustCard({
       </div>
 
       <p data-testid="hbs-class-summary" className="mt-3 text-xs leading-relaxed text-neutral-300">
-        {selectedClass === "verified_human" && (
+        {effectiveClass === "verified_human" && (
           <>
             Verified Humans span B1–B5 from $50 up to $15,000 USDC per bill, gated by
             earned on-chain closes. Cold start begins calmly at B1 ($50) with zero judgment.
           </>
         )}
-        {selectedClass === "guest_bistander" && (
+        {effectiveClass === "guest_bistander" && (
           <>
             Guest / BiStander friends split freely with zero judgment and equal escrow
             safety. Unverified wallets scale across $25 / $100 / $300 / $500 / $500 up to a
             hard ${GUEST_BISTANDER_CEILING_USDC} USDC per-bill ceiling.
           </>
         )}
-        {selectedClass === "hba_sponsored" && (
+        {effectiveClass === "hba_sponsored" && (
           <>
             Bounded Human-Backed Agents operate strictly inside{" "}
             <code>min(mandate, band, rolling 24h / n)</code> (standalone bots cap permanently
@@ -616,7 +613,7 @@ export function HbsTrustCard({
         )}
       </p>
 
-      {selectedClass === "hba_sponsored" && (
+      {effectiveClass === "hba_sponsored" && (
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -651,6 +648,7 @@ export function HbsTrustCard({
                 setLookupErr("Enter a World @username or 42-character 0x address.");
                 return;
               }
+              setUserPickedClass(false);
               setLookupErr(null);
               setActiveLookup(cleaned);
             }}
@@ -661,16 +659,17 @@ export function HbsTrustCard({
             >
               Inspect any World @username or 0x address
             </label>
-            <div className="flex flex-wrap gap-1.5" aria-label="Sample wallet presets">
+            <div className="flex flex-wrap gap-2" aria-label="Sample wallet presets">
               <button
                 type="button"
                 data-tap-tight="true"
                 onClick={() => {
+                  setUserPickedClass(false);
                   setLookupInput("@samaltman");
                   setLookupErr(null);
                   setActiveLookup("@samaltman");
                 }}
-                className="min-h-[32px] rounded-full border border-neutral-700 bg-neutral-900 px-2.5 text-[11px] font-medium text-neutral-300 hover:border-sky-500/60"
+                className="min-h-[44px] rounded-full border border-neutral-700 bg-neutral-900 px-3 text-[11px] font-medium text-neutral-300 hover:border-sky-500/60"
               >
                 @samaltman
               </button>
@@ -679,11 +678,12 @@ export function HbsTrustCard({
                 data-tap-tight="true"
                 onClick={() => {
                   const vitalikAddr = "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045";
+                  setUserPickedClass(false);
                   setLookupInput(vitalikAddr);
                   setLookupErr(null);
                   setActiveLookup(vitalikAddr);
                 }}
-                className="min-h-[32px] rounded-full border border-neutral-700 bg-neutral-900 px-2.5 text-[11px] font-medium text-neutral-300 hover:border-rose-500/60"
+                className="min-h-[44px] rounded-full border border-neutral-700 bg-neutral-900 px-3 text-[11px] font-medium text-neutral-300 hover:border-rose-500/60"
               >
                 Caution · vitalik.eth
               </button>
@@ -717,6 +717,7 @@ export function HbsTrustCard({
                   type="button"
                   data-testid="hbs-lookup-reset"
                   onClick={() => {
+                    setUserPickedClass(false);
                     setActiveLookup(null);
                     setLookupInput("");
                     setLookupErr(null);
@@ -787,16 +788,32 @@ export function HbsTrustCard({
                 className="rounded-lg border border-[#1E6FD9]/35 bg-[#1E6FD9]/10 p-2.5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span
-                    data-testid="hbs-subject-context-pill"
-                    className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
-                      activeLookup && !isOwnTarget
-                        ? "border-amber-400/40 bg-amber-500/10 text-amber-200"
-                        : "border-emerald-400/40 bg-emerald-500/10 text-emerald-200"
-                    }`}
-                  >
-                    {activeLookup && !isOwnTarget ? "Public Counterparty Check" : "Your Personal Standing"}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span
+                      data-testid="hbs-subject-context-pill"
+                      className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                        activeLookup && !isOwnTarget
+                          ? "border-amber-400/40 bg-amber-500/10 text-amber-200"
+                          : "border-emerald-400/40 bg-emerald-500/10 text-emerald-200"
+                      }`}
+                    >
+                      {activeLookup && !isOwnTarget ? "Public Counterparty Check" : "Your Personal Standing"}
+                    </span>
+                    {liveStanding.trustScore?.classificationLabel && (
+                      <span
+                        data-testid="hbs-classification-badge"
+                        className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                          liveStanding.trustScore.classification === "risky_caution"
+                            ? "border-rose-400/50 bg-rose-500/15 text-rose-200"
+                            : liveStanding.trustScore.classification === "contribution_use"
+                              ? "border-emerald-400/50 bg-emerald-500/15 text-emerald-200"
+                              : "border-sky-400/45 bg-sky-500/15 text-sky-200"
+                        }`}
+                      >
+                        {liveStanding.trustScore.classificationLabel}
+                      </span>
+                    )}
+                  </div>
                   {liveStanding.quota && (
                     <span data-testid="hbs-quota-pill" className="text-[10px] font-medium text-neutral-300 tabular-nums">
                       {liveStanding.quota.selfLookupExempt
@@ -810,6 +827,29 @@ export function HbsTrustCard({
                     {liveStanding.fairEscrowGuideline.verdict}
                   </p>
                 )}
+                {Array.isArray(liveStanding.cautionIndicators) &&
+                  liveStanding.cautionIndicators.length > 0 && (
+                    <div
+                      data-testid="hbs-caution-indicators"
+                      role="region"
+                      aria-label="Caution risk indicators"
+                      className="mt-2 space-y-1.5 rounded-lg border border-rose-500/45 bg-rose-950/35 p-2.5 text-[11px]"
+                    >
+                      <p className="font-bold uppercase tracking-wider text-rose-300">
+                        Caution Signals Detected · Bounded Exact-Amount Escrow Recommended
+                      </p>
+                      <ul className="space-y-1 text-neutral-200">
+                        {liveStanding.cautionIndicators.map((ind) => (
+                          <li key={ind.id} className="leading-relaxed">
+                            <span className="font-semibold text-rose-200">
+                              [{ind.severity.toUpperCase()}] {ind.label}:{" "}
+                            </span>
+                            <span className="text-neutral-300">{ind.detail}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   {activeLookup &&
                     !isOwnTarget &&
@@ -829,7 +869,7 @@ export function HbsTrustCard({
                     target="_blank"
                     rel="noopener noreferrer"
                     data-testid="hbs-trust-bureau-link"
-                    className="inline-flex min-h-[36px] items-center rounded-full border border-[#1E6FD9]/50 bg-[#1E6FD9]/20 px-3 text-[11px] font-semibold text-sky-200 hover:bg-[#1E6FD9]/30"
+                    className="inline-flex min-h-[44px] items-center rounded-full border border-[#1E6FD9]/50 bg-[#1E6FD9]/20 px-3.5 text-[11px] font-semibold text-sky-200 hover:bg-[#1E6FD9]/30"
                   >
                     Open AI Trust Bureau &amp; Share Card ↗
                   </a>
@@ -845,7 +885,7 @@ export function HbsTrustCard({
                       }
                       setTimeout(() => setCopiedTrustLink(""), 2000);
                     }}
-                    className="inline-flex min-h-[36px] items-center rounded-full border border-neutral-700 bg-neutral-900 px-3 text-[11px] font-medium text-neutral-200 hover:border-neutral-500"
+                    className="inline-flex min-h-[44px] items-center rounded-full border border-neutral-700 bg-neutral-900 px-3.5 text-[11px] font-medium text-neutral-200 hover:border-neutral-500"
                   >
                     Copy Trust Link
                   </button>
@@ -1118,12 +1158,13 @@ export function HbsTrustCard({
 
               <div className="rounded border border-sky-500/30 bg-sky-950/20 p-2.5">
                 <p className="text-[11px] font-semibold text-sky-200">Interactive What-If Standing Planner</p>
-                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                <div className="mt-1.5 flex flex-wrap gap-2">
                   <button
                     type="button"
+                    data-tap-tight="true"
                     data-testid="hbs-whatif-settle"
                     onClick={() => setSelectedWhatIf("settle_diverse_circle")}
-                    className={`rounded border px-2 py-1 text-[10px] font-semibold ${
+                    className={`min-h-[44px] rounded-lg border px-3 py-1.5 text-[11px] font-semibold ${
                       selectedWhatIf === "settle_diverse_circle"
                         ? "border-sky-400 bg-sky-500/20 text-sky-200"
                         : "border-neutral-700 bg-neutral-950 text-neutral-300"
@@ -1133,9 +1174,10 @@ export function HbsTrustCard({
                   </button>
                   <button
                     type="button"
+                    data-tap-tight="true"
                     data-testid="hbs-whatif-rescue"
                     onClick={() => setSelectedWhatIf("stewardship_72h_rescue")}
-                    className={`rounded border px-2 py-1 text-[10px] font-semibold ${
+                    className={`min-h-[44px] rounded-lg border px-3 py-1.5 text-[11px] font-semibold ${
                       selectedWhatIf === "stewardship_72h_rescue"
                         ? "border-sky-400 bg-sky-500/20 text-sky-200"
                         : "border-neutral-700 bg-neutral-950 text-neutral-300"
@@ -1145,9 +1187,10 @@ export function HbsTrustCard({
                   </button>
                   <button
                     type="button"
+                    data-tap-tight="true"
                     data-testid="hbs-whatif-verify"
                     onClick={() => setSelectedWhatIf("verify_world_id")}
-                    className={`rounded border px-2 py-1 text-[10px] font-semibold ${
+                    className={`min-h-[44px] rounded-lg border px-3 py-1.5 text-[11px] font-semibold ${
                       selectedWhatIf === "verify_world_id"
                         ? "border-sky-400 bg-sky-500/20 text-sky-200"
                         : "border-neutral-700 bg-neutral-950 text-neutral-300"
@@ -1157,9 +1200,10 @@ export function HbsTrustCard({
                   </button>
                   <button
                     type="button"
+                    data-tap-tight="true"
                     data-testid="hbs-whatif-wash"
                     onClick={() => setSelectedWhatIf("wash_loop_10x")}
-                    className={`rounded border px-2 py-1 text-[10px] font-semibold ${
+                    className={`min-h-[44px] rounded-lg border px-3 py-1.5 text-[11px] font-semibold ${
                       selectedWhatIf === "wash_loop_10x"
                         ? "border-amber-400 bg-amber-500/20 text-amber-200"
                         : "border-neutral-700 bg-neutral-950 text-neutral-300"
@@ -1224,7 +1268,7 @@ export function HbsTrustCard({
                   target="_blank"
                   rel="noreferrer"
                   data-testid="hbs-full-report-link"
-                  className="mt-2 inline-flex min-h-[36px] items-center text-xs font-semibold text-sky-300 underline-offset-4 hover:underline"
+                  className="mt-2 inline-flex min-h-[44px] items-center text-xs font-semibold text-sky-300 underline-offset-4 hover:underline"
                 >
                   Open full wallet report &amp; submit contribution →
                 </a>
@@ -1285,7 +1329,7 @@ export function HbsTrustCard({
                     }
                     setTimeout(() => setCopiedAgentPrompt(""), 2000);
                   }}
-                  className="inline-flex min-h-[36px] items-center rounded-full border border-[#1E6FD9]/50 bg-[#1E6FD9]/20 px-3 text-[11px] font-semibold text-sky-200 hover:bg-[#1E6FD9]/30"
+                  className="inline-flex min-h-[44px] items-center rounded-full border border-[#1E6FD9]/50 bg-[#1E6FD9]/20 px-3.5 text-[11px] font-semibold text-sky-200 hover:bg-[#1E6FD9]/30"
                 >
                   Copy Prompt for My AI
                 </button>
@@ -1301,7 +1345,7 @@ export function HbsTrustCard({
                   href="https://fluxnimbusai.com/tandabill/trust/#agent-mesh"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-[36px] items-center text-[11px] font-semibold text-sky-300 underline-offset-4 hover:underline"
+                  className="inline-flex min-h-[44px] items-center text-[11px] font-semibold text-sky-300 underline-offset-4 hover:underline"
                 >
                   MCP &amp; OpenAPI Setup ↗
                 </a>
