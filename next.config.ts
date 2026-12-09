@@ -79,6 +79,15 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  webpack(config) {
+    if (config.cache && typeof config.cache === 'object') {
+      config.cache = {
+        ...config.cache,
+        version: `${config.cache.version ?? 'next'}-nl-v2-postcss-strip-1`,
+      };
+    }
+    return config;
+  },
   // UX-TRUST P0 (owner brief 12-03) — the split-home fold at the EDGE: true
   // 308s BEFORE middleware/render, so deep links (World App entrypoints,
   // /guide crawlers, stale pushes) never receive a JS-only redirect. The

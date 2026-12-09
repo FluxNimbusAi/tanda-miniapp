@@ -136,7 +136,7 @@ export function BillsDashboard({ address }: { address: string | null }) {
           <Link
             href="/proofs"
             data-testid="bills-preview-link"
-            className="inline text-sky-500 underline underline-offset-2"
+            className="inline-flex min-h-[44px] items-center font-semibold text-sky-500 underline underline-offset-4"
           >
             See real settled bills →
           </Link>
