@@ -91,6 +91,20 @@ export default function ProfilePage() {
             (signed-out) and UserInfo's primary CTA (signed-in). The FIX-4
             absence law for /proofs stands; fix4Cta.golden.test.ts updated to
             pin profile as a no-mount route. */}
+        <div
+          data-testid="profile-circle-studio-link"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-surface-2 px-4 py-3 text-xs"
+        >
+          <span className="font-medium text-foreground">
+            Simulate mixed World circles, 72h rescue &amp; agent leashes
+          </span>
+          <Link
+            href="/circles"
+            className="inline-flex min-h-[44px] items-center font-bold text-sky-500 hover:underline"
+          >
+            Open Circle Studio →
+          </Link>
+        </div>
         <CommunityCard walletAddress={myWallet} />
         {/* M6B: WA strip tagline self-suppresses — the credit lives here. */}
         <CreditLine />
