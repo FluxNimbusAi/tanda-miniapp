@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { encodeFunctionData, getAddress, type Abi, type Address } from "viem";
 import RouterABI from "@/abi/TandaRouter.json";
@@ -11,6 +12,10 @@ import {
   resolveBrowserProvider,
 } from "@/lib/preferredWallet";
 import { TARGET_CHAIN } from "@/lib/wallet";
+import { parseWeb3AddressInput } from "@/lib/web3Address";
+import { parseCreateUrlPrefill } from "@/lib/createUrlPrefill";
+import { parseSeatTokens } from "@/lib/worldUsernames";
+import { classifyTxError, narrateTxError } from "@/lib/txErrorNarrator";
 
 const { miniKitSendMock, isInstalledMock } = vi.hoisted(() => ({
   miniKitSendMock: vi.fn(),
@@ -22,6 +27,13 @@ vi.mock("@worldcoin/minikit-js", () => ({
     sendTransaction: miniKitSendMock,
     isInstalled: isInstalledMock,
   },
+}));
+
+vi.mock("next-auth/react", () => ({
+  useSession: () => ({
+    data: { user: { walletAddress: "0x31509269cFD3c227f5a7b2640bc03Bd1dA44084F" } },
+    status: "authenticated",
+  }),
 }));
 
 const OWNER = getAddress("0x31509269cFD3c227f5a7b2640bc03Bd1dA44084F");
@@ -366,5 +378,203 @@ describe("VPGB multi-rail Web3 connectivity & security guards", () => {
       args: [BILL, BigInt(0)],
     });
     expect(encoded.startsWith("0xaad3ec96")).toBe(true);
+  });
+
+  it("parseWeb3AddressInput validates EIP-55 checksums non-throwing, decodes World ERC-3770/CAIP-10/EIP-681, and blocks cross-chain Safe prefixes", () => {
+    const validLower = OWNER.toLowerCase();
+    const typoMixed = OWNER.slice(0, -1) + (OWNER.endsWith("F") ? "f" : "F");
+
+    expect(parseWeb3AddressInput(OWNER, 480)).toEqual({
+      ok: true,
+      address: OWNER,
+      format: "hex",
+    });
+    expect(parseWeb3AddressInput(validLower, 480)).toEqual({
+      ok: true,
+      address: OWNER,
+      format: "hex",
+    });
+    expect(parseWeb3AddressInput(typoMixed, 480)).toEqual({
+      ok: false,
+      reason: "bad_checksum",
+    });
+
+    // World Chain Safe ERC-3770, CAIP-10, and EIP-681 recipient/transfer URIs
+    expect(parseWeb3AddressInput(`wld:${validLower}`, 480)).toEqual({
+      ok: true,
+      address: OWNER,
+      format: "erc3770",
+    });
+    expect(parseWeb3AddressInput(`eip155:480:${OWNER}`, 480)).toEqual({
+      ok: true,
+      address: OWNER,
+      format: "caip10",
+    });
+    expect(parseWeb3AddressInput(`ethereum:${OWNER}@480`, 480)).toEqual({
+      ok: true,
+      address: OWNER,
+      format: "eip681",
+    });
+    expect(
+      parseWeb3AddressInput(
+        `ethereum:${USDC}@480/transfer?address=${validLower}&uint256=1000000`,
+        480,
+      ),
+    ).toEqual({
+      ok: true,
+      address: OWNER,
+      format: "eip681",
+    });
+
+    // Foreign-chain Safe / CAIP-10 / EIP-681 prefixes & arbitrary contract calls
+    expect(parseWeb3AddressInput(`eth:${OWNER}`, 480)).toEqual({
+      ok: false,
+      reason: "wrong_chain",
+    });
+    expect(parseWeb3AddressInput(`arb1:${OWNER}`, 480)).toEqual({
+      ok: false,
+      reason: "wrong_chain",
+    });
+    expect(parseWeb3AddressInput(`eip155:8453:${OWNER}`, 480)).toEqual({
+      ok: false,
+      reason: "wrong_chain",
+    });
+    expect(parseWeb3AddressInput(`ethereum:${OWNER}@10`, 480)).toEqual({
+      ok: false,
+      reason: "wrong_chain",
+    });
+    expect(parseWeb3AddressInput(`ethereum:${USDC}/approve?spender=${ROUTER}`, 480)).toEqual({
+      ok: false,
+      reason: "not_address",
+    });
+
+    // Rehearsal prefix works only on non-480 lane and stays blocked on 480
+    expect(parseWeb3AddressInput(`wcs:${OWNER}`, 480)).toEqual({
+      ok: false,
+      reason: "wrong_chain",
+    });
+    expect(parseWeb3AddressInput(`wcs:${OWNER}`, 9999)).toEqual({
+      ok: true,
+      address: OWNER,
+      format: "erc3770",
+    });
+  });
+
+  it("wires web3Address security guards into parseCreateUrlPrefill and parseSeatTokens", () => {
+    const typoMixed = OWNER.slice(0, -1) + (OWNER.endsWith("F") ? "f" : "F");
+
+    expect(parseCreateUrlPrefill(`?to=wld:${OWNER}&amount=5.50`, 480)).toEqual({
+      to: OWNER,
+      amount: "5.50",
+      presetMicroPersona: undefined,
+      hasDraft: false,
+    });
+    expect(parseCreateUrlPrefill(`?to=eth:${OWNER}&amount=5.50`, 480)).toEqual({
+      to: undefined,
+      amount: "5.50",
+      presetMicroPersona: undefined,
+      hasDraft: false,
+    });
+    expect(parseCreateUrlPrefill(`?to=${typoMixed}&amount=5.50`, 480)).toEqual({
+      to: undefined,
+      amount: "5.50",
+      presetMicroPersona: undefined,
+      hasDraft: false,
+    });
+
+    const parsedSeats = parseSeatTokens(
+      `wld:${OWNER.toLowerCase()}, eth:${BILL}, ${typoMixed}, @alice`,
+      480,
+    );
+    expect(parsedSeats.addresses).toEqual([OWNER]);
+    expect(parsedSeats.handles).toEqual(["alice"]);
+    expect(parsedSeats.invalid).toEqual([`eth:${BILL}`, typoMixed]);
+  });
+
+  it("maps internal browser & MiniKit error codes cleanly in txErrorNarrator without raw key leaks", () => {
+    const cases: Array<[string, ReturnType<typeof classifyTxError>]> = [
+      ["insufficient_balance: Need 10 USDC", "insufficient_funds"],
+      ["wrong_network: provider_4902", "wrong_network"],
+      ["daily_limit: daily_tx_limit_reached", "daily_limit"],
+      ["not_signed_in: no_account", "wallet_locked"],
+      ["not_ready: no_wallet", "wallet_unreachable"],
+      ["contract_not_allowed: Not on Portal allowlist", "invalid_contract"],
+    ];
+    for (const [raw, expectedKind] of cases) {
+      expect(classifyTxError(raw)).toBe(expectedKind);
+      const sentence = narrateTxError(raw);
+      expect(sentence).not.toMatch(/wrong_network|not_ready|not_signed_in|insufficient_balance|contract_not_allowed|daily_limit/);
+      expect(sentence.length).toBeGreaterThan(20);
+    }
+  });
+
+  it("executes ClaimSweep batches through sendOps -> EIP-5792 browser wallet without calling MiniKit", async () => {
+    const { ClaimSweep } = await import("@/components/ClaimSweep");
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/api/claims")) {
+        return new Response(
+          JSON.stringify({
+            claims: [
+              { bill: BILL, settlement_id: 0, unclaimed_units: 2500000, settled_at: 1800000000 },
+              {
+                bill: "0xfc584eb1e11f32bd9794ff5cac67486d6e33e7fe",
+                settlement_id: 0,
+                unclaimed_units: 1200000,
+                settled_at: 1800000100,
+              },
+            ],
+            indexed: true,
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }
+      return new Response(JSON.stringify({ status: "pending" }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const callsSent: Array<{ calls?: Array<{ to: string; data: string }> }> = [];
+    (window as { ethereum?: unknown }).ethereum = {
+      request: vi.fn(async ({ method, params }: { method: string; params?: unknown }) => {
+        if (method === "eth_accounts") return [OWNER];
+        if (method === "eth_chainId") return TARGET_CHAIN.hex;
+        if (method === "wallet_getCapabilities") {
+          return { [TARGET_CHAIN.hex]: { atomic: { status: "supported" } } };
+        }
+        if (method === "wallet_sendCalls") {
+          callsSent.push((params as Array<{ calls?: Array<{ to: string; data: string }> }>)[0]);
+          return { id: "sweep-batch-1" };
+        }
+        if (method === "wallet_getCallsStatus") {
+          return {
+            status: 200,
+            receipts: [{ status: "0x1", transactionHash: TX1 }],
+          };
+        }
+        throw new Error(`unexpected ${method}`);
+      }),
+    };
+
+    try {
+      const { createElement } = await import("react");
+      render(createElement(ClaimSweep));
+      const sweepBtn = await screen.findByTestId("claim-sweep-cta");
+      fireEvent.click(sweepBtn);
+      const confirmBtn = await screen.findByTestId("confirm-sign");
+      fireEvent.click(confirmBtn);
+      await waitFor(() => {
+        expect(screen.getByTestId("claim-sweep-status")).toHaveTextContent(
+          "Sweep submitted (2 claims).",
+        );
+      });
+      expect(miniKitSendMock).not.toHaveBeenCalled();
+      expect(callsSent).toHaveLength(1);
+      expect(callsSent[0].calls).toHaveLength(2);
+    } finally {
+      cleanup();
+    }
   });
 });

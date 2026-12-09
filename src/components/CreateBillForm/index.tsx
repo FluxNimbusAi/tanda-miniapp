@@ -35,6 +35,7 @@ import { stageCaption } from '@/lib/userOpStatus';
 import { billInvitePath, buildBillInviteUrl } from '@/lib/inviteLink';
 import { splitEvenly, splitPreviewLine } from '@/lib/splitMath';
 import { parseCreateUrlPrefill } from '@/lib/createUrlPrefill';
+import { parseWeb3AddressInput } from '@/lib/web3Address';
 export { parseCreateUrlPrefill };
 // P2A-DEVICE-4: hold/window copy derives from the contract-mirror constants
 // (config/holdConstants), never from a hand-written duration literal.
@@ -56,11 +57,13 @@ import {
 
 const ADDR_RE = /^0x[0-9a-fA-F]{40}$/;
 type Resolved = { kind: 'address' | 'username'; address: string; username?: string } | null;
-type ResolveErr = 'invalid' | 'notfound' | 'network' | null;
+type ResolveErr = 'invalid' | 'checksum' | 'wrong_chain' | 'notfound' | 'network' | null;
 
 // rank-8 UX law: a dead service must never masquerade as a bad handle.
 const RESOLVE_ERR_COPY: Record<Exclude<ResolveErr, null>, string> = {
   invalid: 'Enter a World @username or a valid 0x address.',
+  checksum: 'That 0x address has a checksum typo — double-check capitalization or re-copy it.',
+  wrong_chain: `That address prefix targets another network — paste a ${CHAIN.displayName} address so smart-wallet funds are never stranded.`,
   notfound: 'No World username matches that handle — ask for their 0x address.',
   network: 'Could not reach the World username service — try again, or paste a 0x address.',
 };
@@ -227,7 +230,25 @@ export function CreateBillForm() {
       setResolving(false);
       return;
     }
-    if (ADDR_RE.test(payee)) { setResolved({ kind: 'address', address: getAddress(payee) }); setResolveErr(null); setResolving(false); return; }
+    const parsedAddr = parseWeb3AddressInput(payee, CHAIN.chainId);
+    if (parsedAddr.ok) {
+      setResolved({ kind: 'address', address: parsedAddr.address });
+      setResolveErr(null);
+      setResolving(false);
+      return;
+    }
+    if (parsedAddr.reason === 'bad_checksum') {
+      setResolved(null);
+      setResolveErr('checksum');
+      setResolving(false);
+      return;
+    }
+    if (parsedAddr.reason === 'wrong_chain') {
+      setResolved(null);
+      setResolveErr('wrong_chain');
+      setResolving(false);
+      return;
+    }
     const handle = normalizeHandle(payee); // hyphen-tolerant, canonical lowercase (matches lib goldens)
     if (handle === null) { setResolved(null); setResolveErr('invalid'); setResolving(false); return; }
     setResolving(true);
@@ -317,8 +338,10 @@ export function CreateBillForm() {
         const pre: NonNullable<Resolved>[] = [];
         for (const s of j.seats) {
           if (pre.length >= MAX_SEATS - 1) break; // creator seat keeps us <= cap
-          if (typeof s !== 'string' || !ADDR_RE.test(s)) continue;
-          const a = getAddress(s);
+          if (typeof s !== 'string') continue;
+          const parsedSeat = parseWeb3AddressInput(s, CHAIN.chainId);
+          if (!parsedSeat.ok) continue;
+          const a = parsedSeat.address;
           if (seen.has(a.toLowerCase())) continue;
           seen.add(a.toLowerCase());
           pre.push({ kind: 'address', address: a });

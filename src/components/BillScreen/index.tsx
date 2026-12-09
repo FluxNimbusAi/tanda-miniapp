@@ -423,7 +423,7 @@ export function BillScreen({ billId }: { billId: string }) {
     if (!r.ok) {
       setPending(null);
       const rawErr = `${r.reason}: ${r.detail}`;
-      if (/invalid_contract/i.test(rawErr)) {
+      if (r.reason === 'contract_not_allowed' || /invalid_contract/i.test(rawErr)) {
         setHitInvalidContract(true);
       }
       setTxState(narrateTxError(rawErr));

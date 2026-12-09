@@ -27,6 +27,9 @@
      - **Direct Transaction Receipt Bridge:** `/api/v2/minikit/transaction/[hash]` seamlessly bridges 64-hex direct `txHash`es via JSON-RPC `eth_getTransactionReceipt` (`via: "chain_receipt"`) so `useUserOpStatus` (`pending -> mined -> indexed`) stays unified across both rails.
 3. **Plain Browser Rail (`probeCapability() === "plain"`):**
    - Signed-out CTAs invoke `signInAtIntent()` to launch the canonical universal `https://world.org/mini-app` deep link carrying the exact `/create` or `/bills/[id]` destination.
+4. **Multi-Surface Write & Feed Parity (`/home` `ClaimSweep` & `/bill/[address]` `TandaBill`):**
+   - Multi-bill payout sweeps (`src/components/ClaimSweep/index.tsx`) and `/bill/[address]` writes (`src/components/TandaBill/index.tsx`) route through unified `sendOps()` so connected EIP-6963 / EIP-5792 browser wallets work identically to World App across every bill, create, and claim flow; `TandaBill` probes `router()` on factory clones and forwards `billRouter` to `laneDeposit()`.
+   - Clone-wide `BillInitialized` gap scanning (`src/lib/snapshot.ts`) and `/api/chain-direct` normalize 20-byte addresses cleanly, and `/api/bill-status/[hash]` falls back to `eth_getTransactionReceipt` (`via: "chain_receipt"`) when `?tx=` is omitted on direct L2 transaction hashes.
 
 ---
 
@@ -42,10 +45,12 @@ Client transactions never target ephemeral `45 B` EIP-1167 bill clones directly.
 
 ---
 
-## 3. Exact-Bound Security, AA Receipt Decoding & Exit Guarantees
+## 3. Exact-Bound Security, Address Hygiene, AA Receipt Decoding & Exit Guarantees
 
+- **Address & URI Cryptographic Hygiene (`src/lib/web3Address.ts`):** Recipient, URL-prefill (`src/lib/createUrlPrefill.ts`), and `@handle` / address token parsers (`src/lib/worldUsernames.ts`, `CreateBillForm`) enforce strict EIP-55 mixed-case checksum validation without throwing, parse World Chain ERC-3770 (`wld:`, `wc:`, `worldchain:`), CAIP-10 (`eip155:480:`), and EIP-681 `transfer` QR URIs, reject non-transfer contract call URIs, and fail closed on foreign-chain Safe prefixes (`eth:`, `arb1:`, `base:`, etc.).
 - **Zero Infinite Approvals (`SC1–SC3`):** `uint160.max` is rejected on the `TandaRouter` lane; `ttl <= 300s` (`DEFAULT_DEPOSIT_TTL = 120s` outside World App); `approved == pulled == credited`; residual Permit2 allowance cleared in-tx (`SC2`).
 - **Chain-Derived Witness Cards (`GuardianVisionCard`):** Pre-sign cards derive solely from chain state + Permit2 payload (`src/lib/guardianCard.ts`), failing closed on unknown tokens, mismatched assets, expired windows, or over-asks.
+- **Zero Raw Error Leaks (`src/lib/txErrorNarrator.ts` & `src/lib/deadEnds.ts`):** Every browser & MiniKit error taxonomy code (`insufficient_balance`, `wrong_network`, `not_ready`, `not_signed_in`, `daily_limit`, `contract_not_allowed`, `simulation_failed`) maps to calm human recovery guidance without raw internal keys.
 - **AA & Router-Agnostic Receipt Decoding (`src/lib/chainBillCreated.ts`):** `billCreatedFromReceipt()` verifies `status === "0x1"` and authenticates `BillCreated` logs strictly by `log.address === factory` (`topic0`), supporting `TandaBillFactory`, `TandaRouter`, ERC-4337 `EntryPoint`, `Safe`, and EIP-7702 outer `tx.to` envelopes across multi-RPC failover (`Alchemy -> dRPC -> Tenderly`).
 - **Unstoppable Self-Rescue (`I-1..I-3`, `A10`):** Zero custody, `$0.00` (`0 bps`) live MVP protocol fee, and structurally unpausable `confirm / execute / claim / refund / refundExpired` (72-hour self-rescue with `0` TandaHBS penalty).
 
