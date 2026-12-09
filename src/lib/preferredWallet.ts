@@ -5,11 +5,15 @@ import {
 } from "@/lib/wallet";
 
 export const PREFERRED_RDNS_KEY = "tanda:preferred-wallet-rdns";
+export const PREFERRED_WALLET_NAME_KEY = "tanda:preferred-wallet-name";
 
-export function rememberPreferredRdns(rdns: string): void {
+export function rememberPreferredRdns(rdns: string, walletName?: string): void {
   if (!rdns || typeof window === "undefined") return;
   try {
     window.sessionStorage.setItem(PREFERRED_RDNS_KEY, rdns);
+    if (walletName && walletName.trim().length > 0) {
+      window.sessionStorage.setItem(PREFERRED_WALLET_NAME_KEY, walletName.trim());
+    }
   } catch {
     /* private/sandboxed storage: non-fatal */
   }
@@ -25,10 +29,21 @@ export function readPreferredRdns(): string | null {
   }
 }
 
+export function readPreferredWalletName(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const val = window.sessionStorage.getItem(PREFERRED_WALLET_NAME_KEY);
+    return val && val.trim().length > 0 ? val.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
 export function clearPreferredRdns(): void {
   if (typeof window === "undefined") return;
   try {
     window.sessionStorage.removeItem(PREFERRED_RDNS_KEY);
+    window.sessionStorage.removeItem(PREFERRED_WALLET_NAME_KEY);
   } catch {
     /* non-fatal */
   }

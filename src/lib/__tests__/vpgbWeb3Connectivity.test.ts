@@ -578,3 +578,180 @@ describe("VPGB multi-rail Web3 connectivity & security guards", () => {
     }
   });
 });
+
+describe("VPGB Wave-3: Web3 UX dominance & wallet identity telemetry", () => {
+  it("persists named EIP-6963 wallet identity across mounts and clears it cleanly", async () => {
+    const { rememberPreferredRdns, readPreferredWalletName, clearPreferredRdns } = await import(
+      "@/lib/preferredWallet"
+    );
+    clearPreferredRdns();
+    expect(readPreferredWalletName()).toBeNull();
+    rememberPreferredRdns("io.rabby", "Rabby Wallet");
+    expect(readPreferredWalletName()).toBe("Rabby Wallet");
+    clearPreferredRdns();
+    expect(readPreferredWalletName()).toBeNull();
+  });
+
+  it("derives human TTL and spender role pills and renders them in GuardianVisionCard", async () => {
+    const { deriveWitnessCard, formatTtlHuman } = await import("@/lib/guardianCard");
+    const { GuardianVisionCard } = await import("@/components/GuardianVision");
+    const { createElement } = await import("react");
+
+    expect(formatTtlHuman(300)).toBe("5m 00s");
+    expect(formatTtlHuman(45)).toBe("45s");
+
+    const usdcAddr = "0x79a02482a880bce3f13e09da970dc34db4cd24d1";
+    const routerAddr = "0x720febe8d0856ac74f2c191e4a3ee6130faea0b6";
+    const card = deriveWitnessCard(
+      {
+        billId: "0x1111111111111111111111111111111111111111",
+        intentHash: `0x${"ab".repeat(32)}`,
+        payers: 2,
+        mOfN: 2,
+        shareMinor: BigInt(10_000_000),
+        decimals: 6,
+        asset: usdcAddr,
+        windowEndSec: 1_800_003_600,
+      },
+      {
+        token: usdcAddr,
+        amountMinor: BigInt(10_000_000),
+        expirationSec: 1_800_000_300,
+        spender: routerAddr,
+      },
+      1_800_000_000,
+      (addr) => (addr.toLowerCase() === usdcAddr ? "USDC" : undefined),
+    );
+    expect(card.block).toBeNull();
+    expect(card.eip712?.ttlSec).toBe(300);
+    expect(card.eip712?.spenderRole).toBe("Official Settlement Router");
+
+    try {
+      render(
+        createElement(GuardianVisionCard, {
+          card,
+          onSign: () => {},
+          onDismiss: () => {},
+        }),
+      );
+      const pills = screen.getByTestId("guardian-human-pills");
+      expect(pills).toHaveTextContent("Approval expires in 5m 00s");
+      expect(pills).toHaveTextContent("Spender: Official Settlement Router");
+      expect(pills).toHaveTextContent("$0.00 protocol fee");
+
+      cleanup();
+
+      const sameTxCard = deriveWitnessCard(
+        {
+          billId: "0x1111111111111111111111111111111111111111",
+          intentHash: `0x${"ab".repeat(32)}`,
+          payers: 2,
+          mOfN: 2,
+          shareMinor: BigInt(10_000_000),
+          decimals: 6,
+          asset: usdcAddr,
+          windowEndSec: 1_800_003_600,
+        },
+        {
+          token: usdcAddr,
+          amountMinor: BigInt(10_000_000),
+          sameTxOnly: true,
+          spender: routerAddr,
+        },
+        1_800_000_000,
+        (addr) => (addr.toLowerCase() === usdcAddr ? "USDC" : undefined),
+      );
+      render(
+        createElement(GuardianVisionCard, {
+          card: sameTxCard,
+          onSign: () => {},
+          onDismiss: () => {},
+        }),
+      );
+      expect(screen.getByTestId("guardian-human-pills")).toHaveTextContent(
+        "Same-tx fuse · 0s replay window",
+      );
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("explains zero wallet outflow on settlement/rescue actions without polluting unknown ops in ConfirmPreview", async () => {
+    const { ConfirmPreview } = await import("@/components/ConfirmPreview");
+    const { createElement } = await import("react");
+    const target = "0x2222222222222222222222222222222222222222";
+
+    try {
+      render(
+        createElement(ConfirmPreview, {
+          summary: { fn: "claimSettlement", target },
+          onConfirm: () => {},
+          onCancel: () => {},
+        }),
+      );
+      expect(screen.getByTestId("confirm-zero-outflow")).toHaveTextContent(
+        "Wallet spend: 0.00 · Pulls settled payout into your wallet",
+      );
+      cleanup();
+
+      render(
+        createElement(ConfirmPreview, {
+          summary: { fn: "refundExpired", target },
+          onConfirm: () => {},
+          onCancel: () => {},
+        }),
+      );
+      expect(screen.getByTestId("confirm-zero-outflow")).toHaveTextContent(
+        "Wallet spend: 0.00 · 72h self-rescue back to funders (0 penalty)",
+      );
+      cleanup();
+
+      render(
+        createElement(ConfirmPreview, {
+          summary: { fn: "mysteryOp", target },
+          onConfirm: () => {},
+          onCancel: () => {},
+        }),
+      );
+      expect(screen.queryByTestId("confirm-zero-outflow")).toBeNull();
+      expect(screen.queryByText(/USDC/)).toBeNull();
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("renders 3-step TxFlightStrip milestones, exact stageCaption, and Worldscan explorer proof", async () => {
+    const { TxFlightStrip } = await import("@/components/TxFlightStrip");
+    const { IDLE_SNAPSHOT, stageCaption } = await import("@/lib/userOpStatus");
+    const { createElement } = await import("react");
+
+    const txHash = `0x${"cd".repeat(32)}`;
+    const snapshot = {
+      ...IDLE_SNAPSHOT,
+      stage: "mined" as const,
+      userOpHash: `0x${"ef".repeat(32)}`,
+      txHash,
+      indexedNa: false,
+    };
+
+    try {
+      render(
+        createElement(TxFlightStrip, {
+          snapshot,
+          captionTestId: "create-lifecycle",
+        }),
+      );
+      const strip = screen.getByTestId("tx-flight-strip");
+      expect(strip).toHaveTextContent("1. Signed");
+      expect(strip).toHaveTextContent(/2\. On /);
+      expect(strip).toHaveTextContent("3. Locked in");
+      expect(strip).toHaveTextContent("$0.00 protocol fee · Non-custodial");
+      expect(screen.getByTestId("create-lifecycle")).toHaveTextContent(stageCaption(snapshot));
+      const explorerLink = screen.getByTestId("tx-flight-explorer");
+      expect(explorerLink).toHaveAttribute("href", expect.stringMatching(new RegExp(`/tx/${txHash}$`)));
+    } finally {
+      cleanup();
+    }
+  });
+});
+

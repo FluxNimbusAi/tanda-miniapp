@@ -31,7 +31,9 @@ import { tokensForChain, type TokenSymbol } from '@/config/router2a';
 import { amountPattern } from '@/lib/tokenFormat';
 import { normalizeHandle, resolveHandle, lookupUsernamesForWallets } from '@/lib/worldUsernames';
 import { useUserOpStatus } from '@/lib/useUserOpStatus';
-import { stageCaption } from '@/lib/userOpStatus';
+import { TxFlightStrip } from '@/components/TxFlightStrip';
+import { readPreferredWalletName } from '@/lib/preferredWallet';
+import { fireHaptic } from '@/lib/haptics';
 import { billInvitePath, buildBillInviteUrl } from '@/lib/inviteLink';
 import { splitEvenly, splitPreviewLine } from '@/lib/splitMath';
 import { parseCreateUrlPrefill } from '@/lib/createUrlPrefill';
@@ -117,6 +119,9 @@ export function CreateBillForm() {
   // submit, and the muted label says exactly what the tap will do.
   const signedIn = session.status === "authenticated" || !!myWallet;
   const [railCap, setRailCap] = useState<AuthCapability | null>(null);
+  const [walletName, setWalletName] = useState<string | null>(null);
+  const [addrFormat, setAddrFormat] = useState<'hex' | 'erc3770' | 'caip10' | 'eip681' | null>(null);
+  const [inviteCopied, setInviteCopied] = useState(false);
   useEffect(() => {
     let cap = probeCapability();
     if (cap !== 'worldapp') {
@@ -129,6 +134,7 @@ export function CreateBillForm() {
       }
     }
     setRailCap(cap);
+    setWalletName(readPreferredWalletName());
   }, []);
   // M6-REPEAT-GROUP-SPLIT-AGAIN (t_d803f4b6) G4: a `?draft=` hand-off from a
   // settled receipt pre-fills THIS form only — amount + circle state, never a
@@ -223,10 +229,11 @@ export function CreateBillForm() {
     // with no terminal branch was pinned forever on invalid strings typed
     // after a valid 1-char prefix started a lookup.
     const gen = ++resolveGen.current;
-    if (!payee) { setResolved(null); setResolveErr(null); setResolving(false); return; }
+    if (!payee) { setResolved(null); setResolveErr(null); setAddrFormat(null); setResolving(false); return; }
     if (prefilledContactRef.current && prefilledContactRef.current.payee === payee) {
       setResolved(prefilledContactRef.current.resolved);
       setResolveErr(null);
+      setAddrFormat(null);
       setResolving(false);
       return;
     }
@@ -234,21 +241,25 @@ export function CreateBillForm() {
     if (parsedAddr.ok) {
       setResolved({ kind: 'address', address: parsedAddr.address });
       setResolveErr(null);
+      setAddrFormat(parsedAddr.format);
       setResolving(false);
       return;
     }
     if (parsedAddr.reason === 'bad_checksum') {
       setResolved(null);
       setResolveErr('checksum');
+      setAddrFormat(null);
       setResolving(false);
       return;
     }
     if (parsedAddr.reason === 'wrong_chain') {
       setResolved(null);
       setResolveErr('wrong_chain');
+      setAddrFormat(null);
       setResolving(false);
       return;
     }
+    setAddrFormat(null);
     const handle = normalizeHandle(payee); // hyphen-tolerant, canonical lowercase (matches lib goldens)
     if (handle === null) { setResolved(null); setResolveErr('invalid'); setResolving(false); return; }
     setResolving(true);
@@ -531,6 +542,12 @@ export function CreateBillForm() {
   // Legacy name: perSeatUsdc holds the bill TOTAL (what you front). Per-seat share is
   // derived — payouts are total ÷ seats (L299-306), never a multiplied total.
   const perSeatUsdc = amountOk ? Number(amount) : null;
+  const formattedTotalAmount =
+    perSeatUsdc !== null
+      ? tokenInfo.symbol === 'USDC'
+        ? `$${perSeatUsdc.toFixed(2)} ${tokenInfo.label}`
+        : `${amount} ${tokenInfo.label}`
+      : '';
   // Circle-only state: the payee input was cleared on add — the label must read the
   // LAST added member's truth from `resolved` while it survives, never lie when null.
   const payeeLabel = resolved?.username ? `@${resolved.username}` : resolved?.address ? `${resolved.address.slice(0, 6)}…` : 'a friend';
@@ -819,34 +836,69 @@ export function CreateBillForm() {
       )}
       <label className="flex flex-col gap-1 text-sm text-neutral-300">
         Who are you splitting with?
-        <input
-          data-testid="create-payee"
-          inputMode="text"
-          value={payee}
-          onChange={(e) => {
-            prefilledContactRef.current = null;
-            setPayee(e.target.value.trim());
-          }}
-          placeholder="@username or 0x…"
-          className="rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-3 font-mono text-sm text-neutral-100"
-        />
+        <div className="relative flex items-center">
+          <input
+            data-testid="create-payee"
+            inputMode="text"
+            value={payee}
+            onChange={(e) => {
+              prefilledContactRef.current = null;
+              setPayee(e.target.value.trim());
+            }}
+            placeholder="@username, 0x…, wld:0x…, or wallet QR"
+            className="w-full rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-3 pr-16 font-mono text-sm text-neutral-100"
+          />
+          {payee.length > 0 && (
+            <button
+              type="button"
+              data-testid="create-payee-clear"
+              aria-label="Clear recipient"
+              onClick={() => {
+                prefilledContactRef.current = null;
+                setPayee('');
+                setResolved(null);
+                setResolveErr(null);
+                setAddrFormat(null);
+              }}
+              className="absolute right-2 rounded-lg border border-neutral-700 bg-neutral-950 px-2.5 py-1 text-xs font-medium text-neutral-300 hover:border-neutral-500"
+            >
+              Clear
+            </button>
+          )}
+        </div>
         {payee && resolving && <span data-testid="create-payee-resolving" className="text-xs text-neutral-500">Resolving {payee.replace(/^@/, '')}…</span>}
         {payee && resolved?.address && !resolving && (
           <>
-          <button
-            type="button"
-            data-testid="create-payee-chip"
-            aria-pressed={chipActive}
-            title="Tap to select this seat"
-            onClick={() => setChipActive((a) => !a)}
-            className={`self-start rounded-lg border px-2 py-1 text-xs ${
-              chipActive
-                ? 'border-emerald-500 bg-emerald-500/15 text-emerald-300'
-                : 'border-neutral-700 bg-neutral-900 text-emerald-400 hover:border-emerald-500'
-            }`}
-          >
-            {resolved.kind === 'username' ? `@${resolved.username} → ${resolved.address.slice(0, 8)}…${resolved.address.slice(-4)}` : 'Wallet address ✓'}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-testid="create-payee-chip"
+              aria-pressed={chipActive}
+              title="Tap to select this seat"
+              onClick={() => setChipActive((a) => !a)}
+              className={`self-start rounded-lg border px-2 py-1 text-xs ${
+                chipActive
+                  ? 'border-emerald-500 bg-emerald-500/15 text-emerald-300'
+                  : 'border-neutral-700 bg-neutral-900 text-emerald-400 hover:border-emerald-500'
+              }`}
+            >
+              {resolved.kind === 'username'
+                ? `@${resolved.username} → ${resolved.address.slice(0, 8)}…${resolved.address.slice(-4)}`
+                : `Wallet address ✓ · ${shortAddress(resolved.address)}`}
+            </button>
+            {resolved.kind === 'address' && addrFormat && addrFormat !== 'hex' && (
+              <span
+                data-testid="create-address-format"
+                className="self-start rounded-full border border-sky-500/30 bg-sky-500/10 px-2.5 py-0.5 text-[11px] font-medium text-sky-300"
+              >
+                {addrFormat === 'erc3770'
+                  ? 'Safe chain prefix verified'
+                  : addrFormat === 'eip681'
+                    ? 'Wallet QR URI extracted'
+                    : 'CAIP-10 chain ID verified'}
+              </span>
+            )}
+          </div>
           {/* P2A-DEVICE-4: naming yourself is a fact, not a seat — say so and
               keep the button honestly asleep (seatAddrs drops a self payee). */}
           {isSelfPayee && (
@@ -1132,7 +1184,7 @@ export function CreateBillForm() {
           >
             {circle.length > 0 && shareLine !== null
               ? `Split ${seatsView} ways · ${shareLine}`
-              : `1-to-1 escrow · $${perSeatUsdc.toFixed(2)} ${tokenInfo.label}`}
+              : `1-to-1 escrow · ${formattedTotalAmount}`}
           </p>
         )}
         <span data-testid="create-amount-note" className="text-xs text-neutral-500">
@@ -1145,7 +1197,13 @@ export function CreateBillForm() {
         {amount && !amountOk && <span data-testid="create-amount-error" className="text-xs text-red-400">Numbers only, up to {tDec} decimals, greater than zero.</span>}
         {perSeatUsdc !== null && (
             <p data-testid="create-escrow-preview" className="rounded-xl border border-neutral-800 bg-neutral-900 px-3 py-2 text-xs text-neutral-300">
-              <span data-testid="create-total-line">Total: ${perSeatUsdc.toFixed(2)} {tokenInfo.label}</span>
+              <span data-testid="create-total-line">
+                {tokenInfo.symbol === 'USDC' ? (
+                  <>Total: ${perSeatUsdc.toFixed(2)} {tokenInfo.label}</>
+                ) : (
+                  <>Total: {formattedTotalAmount}</>
+                )}
+              </span>
               {circle.length > 0 && shareLine !== null ? ` · you fund it next · across ${preview!.seats} on-chain seats, ${shareLine}, paid out once everyone confirms plus a ${safetyWindow}.` : ' · held by the contract until everyone confirms.'}
               {hbsComfort && (
                 <span data-testid="create-hbs-comfort" className="mt-1 block text-[11px] text-sky-300">
@@ -1195,14 +1253,52 @@ export function CreateBillForm() {
         <div data-testid="create-invite" className="rounded-2xl border border-neutral-800 bg-neutral-900 p-4">
           <p className="text-[0.78rem] font-bold uppercase tracking-wider text-neutral-500">Seat invite link</p>
           <p className="mt-1 break-all font-mono text-xs text-neutral-300">{invite}</p>
-          <button
-            type="button"
-            data-testid="create-invite-copy"
-            className="mt-2 rounded-lg border border-neutral-600 px-3 py-1.5 text-xs text-neutral-200"
-            onClick={() => void navigator.clipboard?.writeText(invite)}
-          >
-            Copy invite
-          </button>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button
+              type="button"
+              data-testid="create-invite-copy"
+              className="min-h-[36px] rounded-lg border border-neutral-600 px-3 py-1.5 text-xs font-medium text-neutral-200 hover:border-neutral-400"
+              onClick={() => {
+                void navigator.clipboard?.writeText(invite).catch(() => {});
+                void fireHaptic('impact');
+                setInviteCopied(true);
+                setTimeout(() => setInviteCopied(false), 2200);
+              }}
+            >
+              {inviteCopied ? 'Copied invite ✓' : 'Copy invite'}
+            </button>
+            <button
+              type="button"
+              data-testid="create-invite-share"
+              className="min-h-[36px] rounded-lg border border-sky-500/40 bg-sky-500/10 px-3 py-1.5 text-xs font-semibold text-sky-300 hover:border-sky-400"
+              onClick={() => {
+                void (async () => {
+                  try {
+                    if (railCap === 'worldapp' && typeof MiniKit.share === 'function') {
+                      await MiniKit.share({
+                        title: 'TandaBill split invite',
+                        text: 'Review and confirm your share on World Chain.',
+                        url: invite,
+                      });
+                      return;
+                    }
+                    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+                      await navigator.share({ title: 'TandaBill split invite', url: invite });
+                      return;
+                    }
+                  } catch {
+                    /* fall back to clipboard copy on cancelled share sheet */
+                  }
+                  void navigator.clipboard?.writeText(invite).catch(() => {});
+                  void fireHaptic('impact');
+                  setInviteCopied(true);
+                  setTimeout(() => setInviteCopied(false), 2200);
+                })();
+              }}
+            >
+              Share link
+            </button>
+          </div>
         </div>
       )}
 
@@ -1213,8 +1309,12 @@ export function CreateBillForm() {
         >
           <p data-testid="create-receipt-title" className="font-bold text-neutral-100">
             {circle.length > 0
-              ? `Splitting $${perSeatUsdc.toFixed(2)} ${tokenInfo.label} between ${seatsView} people`
-              : `$${perSeatUsdc.toFixed(2)} ${tokenInfo.label} to ${payeeLabel}`}
+              ? tokenInfo.symbol === 'USDC'
+                ? `Splitting $${perSeatUsdc.toFixed(2)} ${tokenInfo.label} between ${seatsView} people`
+                : `Splitting ${amount} ${tokenInfo.label} between ${seatsView} people`
+              : tokenInfo.symbol === 'USDC'
+                ? `$${perSeatUsdc.toFixed(2)} ${tokenInfo.label} to ${payeeLabel}`
+                : `${amount} ${tokenInfo.label} to ${payeeLabel}`}
           </p>
           <p>
             The contract holds the escrow. Payouts unlock only after
@@ -1249,7 +1349,7 @@ export function CreateBillForm() {
           {railCap === 'worldapp'
             ? `World App wallet · ${shortAddress(myWallet)} · ${CHAIN.chipName}`
             : railCap === 'eip1193'
-              ? `Browser wallet · ${shortAddress(myWallet)} · ${CHAIN.chipName}`
+              ? `${walletName ?? 'Browser wallet'} · ${shortAddress(myWallet)} · ${CHAIN.chipName}`
               : `Connected · ${shortAddress(myWallet)} · ${CHAIN.chipName}`}
         </p>
       )}
@@ -1285,9 +1385,7 @@ export function CreateBillForm() {
       </button>
 
       {(inflight || stuck) && (
-        <p role="status" data-testid="create-lifecycle" className="text-center text-xs text-neutral-400">
-          {stageCaption(snapshot)}
-        </p>
+        <TxFlightStrip snapshot={snapshot} captionTestId="create-lifecycle" />
       )}
       {stuck && (
         <button

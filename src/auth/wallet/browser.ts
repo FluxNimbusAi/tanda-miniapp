@@ -22,7 +22,7 @@ export const browserWalletAuth = async (opts?: { redirectTo?: string }): Promise
   }
   const accounts = (await eth.request({ method: "eth_requestAccounts" })) as string[];
   if (!accounts?.length) throw new Error("Wallet permission was declined.");
-  if (chosen?.rdns) rememberPreferredRdns(chosen.rdns);
+  if (chosen?.rdns) rememberPreferredRdns(chosen.rdns, chosen.name);
   const address = getAddress(accounts[0]);
 
   // Same chain law as the connect-preview lane when supported; skip safely for

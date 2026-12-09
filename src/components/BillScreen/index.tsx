@@ -29,6 +29,7 @@ import {
 type Address = `0x${string}`;
 import { SettlementTimeline } from '@/components/SettlementTimeline';
 import { ConfirmPreview, type IntentSummary } from '@/components/ConfirmPreview';
+import { TxFlightStrip } from '@/components/TxFlightStrip';
 import { useUserOpStatus } from '@/lib/useUserOpStatus';
 import { stageCaption, stuckMessage, successCaption } from '@/lib/userOpStatus';
 import { narrateTxError } from '@/lib/txErrorNarrator';
@@ -276,6 +277,7 @@ export function BillScreen({ billId }: { billId: string }) {
   const [hitInvalidContract, setHitInvalidContract] = useState(false);
   const [recreateErr, setRecreateErr] = useState<string | null>(null);
   const [recreatedBill, setRecreatedBill] = useState<Address | null>(null);
+  const [addrCopied, setAddrCopied] = useState(false);
   // PHASE 1C: 1s ticker powering the MAX_HOLD expiry and safety window countdowns.
   const [holdNow, setHoldNow] = useState(0);
   const [proofCopied, setProofCopied] = useState(false);
@@ -935,9 +937,7 @@ export function BillScreen({ billId }: { billId: string }) {
         )}
 
         {lastAction.current !== 'recreate' && lifecycle.isTracking && (
-          <p role="status" data-testid="lifecycle-stage" className="rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-2 text-center text-xs text-neutral-300">
-            {stageCaption(lifecycle.snapshot)}
-          </p>
+          <TxFlightStrip snapshot={lifecycle.snapshot} captionTestId="lifecycle-stage" />
         )}
         {lastAction.current !== 'recreate' && lifecycle.stage === 'failed' && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-700/50 bg-red-950/30 px-3 py-2">
@@ -995,6 +995,32 @@ export function BillScreen({ billId }: { billId: string }) {
         <details className="mt-0.5" data-testid="bill-address-details">
           <summary className="cursor-pointer text-[0.65rem] font-mono text-neutral-500">{billId.slice(0, 10)}…{billId.slice(-6)}</summary>
           <p className="break-all pt-1 font-mono text-[0.65rem] text-neutral-400" data-testid="bill-address-full">{billId}</p>
+          {isAddress(billId) && (
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                data-testid="bill-copy-address"
+                onClick={() => {
+                  void navigator.clipboard?.writeText(getAddress(billId)).catch(() => {});
+                  void fireHaptic('impact');
+                  setAddrCopied(true);
+                  setTimeout(() => setAddrCopied(false), 2000);
+                }}
+                className="rounded-lg border border-neutral-700 bg-neutral-950 px-2.5 py-1 text-[0.65rem] font-semibold text-neutral-300 hover:border-neutral-500"
+              >
+                {addrCopied ? 'Contract copied ✓' : 'Copy contract'}
+              </button>
+              <a
+                data-testid="bill-header-explorer"
+                href={`${CHAIN.explorerBase}/address/${getAddress(billId)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-lg border border-sky-500/35 bg-sky-500/10 px-2.5 py-1 text-[0.65rem] font-semibold text-sky-300 hover:border-sky-400"
+              >
+                Verify contract on Worldscan ↗
+              </a>
+            </div>
+          )}
         </details>
         <p data-testid="bill-state" className="mt-1 text-sm font-semibold text-neutral-100">
           {status ? (degraded ? 'Chain state temporarily unavailable'
@@ -1581,6 +1607,11 @@ export function BillScreen({ billId }: { billId: string }) {
                       {enteredUnits !== null && enteredUnits > BigInt(0) && enteredUnits > ownerBalUnits && (
                         <p data-testid="bill-balance-shortfall" role="status" className="text-xs text-amber-300">
                           This wallet holds {balDisplay} {sym} on {CHAIN.displayName} — add {sym} or adjust the amount before signing.
+                        </p>
+                      )}
+                      {enteredUnits !== null && enteredUnits > BigInt(0) && enteredUnits <= ownerBalUnits && (
+                        <p data-testid="bill-balance-ready" className="text-xs font-medium text-emerald-300">
+                          ✓ Balance covers this share · Exact-amount Permit2 approval
                         </p>
                       )}
                     </>

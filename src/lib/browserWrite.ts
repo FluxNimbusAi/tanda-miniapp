@@ -431,7 +431,7 @@ export async function sendBrowserOps(
     if (!chosen) {
       return { ok: false, reason: "not_ready", detail: "no browser wallet detected" };
     }
-    rememberPreferredRdns(chosen.rdns);
+    rememberPreferredRdns(chosen.rdns, chosen.name);
     const provider = chosen.provider;
 
     let accounts = (await provider
