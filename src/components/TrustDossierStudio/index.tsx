@@ -343,7 +343,7 @@ export function TrustDossierStudio({
       <div
         role="tablist"
         aria-label="TandaHBS Trust Studio sections"
-        className="flex gap-2 overflow-x-auto border-b border-line pb-2"
+        className="grid grid-cols-3 gap-1.5 border-b border-line"
       >
         {TABS.map((tab, idx) => {
           const selected = activeTab === tab.id;
@@ -362,10 +362,10 @@ export function TrustDossierStudio({
               tabIndex={selected ? 0 : -1}
               onClick={() => activateTab(tab.id, false)}
               onKeyDown={(e) => handleTabKeyDown(e, idx)}
-              className={`min-h-[44px] shrink-0 rounded-xl border px-3.5 py-2 text-body font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
+              className={`relative min-h-[44px] px-1.5 py-2 text-center text-xs sm:text-body font-semibold leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
                 selected
-                  ? "border-card-edge bg-surface-2 text-sky-500"
-                  : "border-line bg-surface text-slate-400 hover:text-foreground"
+                  ? "text-sky-500 after:absolute after:inset-x-2 after:bottom-0 after:border-b-2 after:border-sky-500"
+                  : "text-slate-400 hover:text-foreground"
               }`}
             >
               {tab.label}
