@@ -81,6 +81,7 @@ const TOPIC_LABEL: Record<CeFrictionTopic, string> = {
   "guest-limits": "Guest Limits",
   "invite-flow": "Invite Flow",
   "agent-json": "Agent / MCP",
+  "hbs-progression": "HBS Bands & Contributions",
 };
 
 function isTerminalBill(status?: string): boolean {
