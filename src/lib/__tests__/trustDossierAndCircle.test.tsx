@@ -20,7 +20,12 @@ import {
   type CircleSeatStandingInput,
 } from "@/lib/trustCircleEvaluator";
 import { POST as postTrustCircle } from "@/app/api/trust-circle/route";
-import { TrustDossierStudio } from "@/components/TrustDossierStudio";
+import { parseCreateUrlPrefill } from "@/lib/createUrlPrefill";
+import {
+  TrustDossierStudio,
+  normalizeStudioTab,
+  normalizeTrustLocale,
+} from "@/components/TrustDossierStudio";
 
 afterEach(() => {
   cleanup();
@@ -41,6 +46,7 @@ function mockRpcFetchHealthy() {
           { jsonrpc: "2.0", id: 5, result: "0xde0b6b3a7640000" },
           { jsonrpc: "2.0", id: 6, result: "0x10" },
           { jsonrpc: "2.0", id: 7, result: "0x20" },
+          { jsonrpc: "2.0", id: 12, result: "0x40" },
         ]),
         { status: 200, headers: { "content-type": "application/json" } },
       );
@@ -48,11 +54,24 @@ function mockRpcFetchHealthy() {
   );
 }
 
-describe("Wave 3 TandaHBS Trust Evaluator, Circle Pre-Check API & /trust Studio", () => {
+describe("Wave 3 & Wave 4 TandaHBS Trust Evaluator, Circle Pre-Check API & 4-Locale /trust Studio", () => {
   it("computes exact NIST SHA-256 vector for 'abc'", () => {
     expect(sha256HexUtf8("abc")).toBe(
       "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
     );
+  });
+
+  it("normalizes 4-locale and deep-link tab parameters deterministically", () => {
+    expect(normalizeTrustLocale("ES")).toBe("es");
+    expect(normalizeTrustLocale("pt-BR")).toBe("pt");
+    expect(normalizeTrustLocale("id-ID")).toBe("id");
+    expect(normalizeTrustLocale("fr")).toBe("en");
+    expect(normalizeTrustLocale(null)).toBe("en");
+
+    expect(normalizeStudioTab("circle", false)).toBe("circle");
+    expect(normalizeStudioTab("verifier", false)).toBe("verifier");
+    expect(normalizeStudioTab(null, true)).toBe("circle");
+    expect(normalizeStudioTab(null, false)).toBe("dossier");
   });
 
   it("verifies valid, tampered, and expired EIP-712 TrustAttestation envelopes from evaluateMultichainAndTwoPart", async () => {
@@ -186,7 +205,7 @@ describe("Wave 3 TandaHBS Trust Evaluator, Circle Pre-Check API & /trust Studio"
     expect(badRes.status).toBe(400);
   });
 
-  it("renders TrustDossierStudio with WAI-ARIA tabs, keyboard navigation, copy status outside button, Circle Pre-Check POST, and Verifier tamper flow", async () => {
+  it("renders TrustDossierStudio with Modern Web Guidance tabs/forms, Two-Part + 6-chain telemetry, external copy/share statuses, smart /create prefill, and Verifier tamper flow", async () => {
     mockRpcFetchHealthy();
     const realEval = await evaluateMultichainAndTwoPart({
       address: "0x1111111111111111111111111111111111111111",
@@ -213,6 +232,8 @@ describe("Wave 3 TandaHBS Trust Evaluator, Circle Pre-Check API & /trust Studio"
         hbaCapUsdc: 250,
       },
       trustScore: realEval.trustScore,
+      twoPartScore: realEval.twoPartScore,
+      multichainScan: realEval.multichainScan,
       historicInsights: realEval.historicInsights,
       fairnessAudit: realEval.fairnessAudit,
       trustAttestation: realEval.trustAttestation,
@@ -235,6 +256,7 @@ describe("Wave 3 TandaHBS Trust Evaluator, Circle Pre-Check API & /trust Studio"
         },
         {
           address: "0x2222222222222222222222222222222222222222",
+          worldHandle: "@bob",
           score100: 66,
           assurance01: 0.72,
           ci90Halfwidth: 11,
@@ -248,7 +270,7 @@ describe("Wave 3 TandaHBS Trust Evaluator, Circle Pre-Check API & /trust Studio"
       150,
     );
 
-    const writeTextMock = vi.fn(async () => {});
+    const writeTextMock = vi.fn<(val: string) => Promise<void>>(async () => {});
     Object.defineProperty(navigator, "clipboard", {
       value: { writeText: writeTextMock },
       configurable: true,
@@ -278,6 +300,16 @@ describe("Wave 3 TandaHBS Trust Evaluator, Circle Pre-Check API & /trust Studio"
       expect(screen.getByTestId("trust-dossier-results")).toBeInTheDocument();
     });
 
+    // Two-Part breakdown + 6-chain telemetry + 4-horizon Chain-480 cadence render cleanly
+    expect(screen.getByTestId("trust-two-part-breakdown")).toBeInTheDocument();
+    expect(screen.getByTestId("trust-multichain-telemetry")).toBeInTheDocument();
+    expect(screen.getByTestId("trust-cadence480-strip")).toBeInTheDocument();
+
+    // Modern Web Guidance: search landmark, autocorrect="off" on wallet input, no aria-controls on tabs
+    const dossierInput = screen.getByTestId("trust-dossier-input");
+    expect(dossierInput.closest('[role="search"]')).not.toBeNull();
+    expect(dossierInput).toHaveAttribute("autocorrect", "off");
+
     const copyBtn = screen.getByTestId("copy-attestation-button");
     const statusSpan = screen.getByTestId("copy-attestation-status");
     expect(copyBtn.contains(statusSpan)).toBe(false);
@@ -288,14 +320,30 @@ describe("Wave 3 TandaHBS Trust Evaluator, Circle Pre-Check API & /trust Studio"
       expect(statusSpan.textContent).toContain("Copied");
     });
 
+    const shareBtn = screen.getByTestId("share-dossier-link-button");
+    const shareStatusSpan = screen.getByTestId("share-dossier-link-status");
+    expect(shareBtn.contains(shareStatusSpan)).toBe(false);
+    fireEvent.click(shareBtn);
+    await waitFor(() => {
+      expect(shareStatusSpan.textContent).toContain("Link copied");
+    });
+    const lastCopiedLink = String(writeTextMock.mock.calls.at(-1)?.[0] ?? "");
+    expect(lastCopiedLink).toContain("/trust?q=%40alice");
+
     const tabDossier = screen.getByTestId("trust-tab-dossier");
     const tabCircle = screen.getByTestId("trust-tab-circle");
     const tabVerifier = screen.getByTestId("trust-tab-verifier");
+    expect(tabDossier).not.toHaveAttribute("aria-controls");
 
     tabDossier.focus();
     fireEvent.keyDown(tabDossier, { key: "ArrowRight" });
     expect(tabCircle).toHaveAttribute("aria-selected", "true");
     expect(screen.getByTestId("trust-panel-circle")).not.toHaveAttribute("hidden");
+
+    // Before Circle evaluation, /create link has no prefill params; amount input uses inputMode="decimal"
+    expect(screen.getByTestId("circle-create-cta")).toHaveAttribute("href", "/create");
+    expect(screen.getByTestId("circle-bill-total-input")).toHaveAttribute("type", "text");
+    expect(screen.getByTestId("circle-bill-total-input")).toHaveAttribute("inputmode", "decimal");
 
     fireEvent.keyDown(tabCircle, { key: "End" });
     expect(tabVerifier).toHaveAttribute("aria-selected", "true");
@@ -311,7 +359,13 @@ describe("Wave 3 TandaHBS Trust Evaluator, Circle Pre-Check API & /trust Studio"
       expect(screen.getByTestId("circle-results")).toBeInTheDocument();
     });
     expect(screen.getByTestId("circle-verdict-badge")).toHaveTextContent("Milestone Split Recommended");
-    expect(screen.getByTestId("circle-create-cta")).toHaveAttribute("href", "/create");
+
+    // Smart /create prefill link passes parseCreateUrlPrefill cleanly without auto-submitting
+    const prefilledHref = screen.getByTestId("circle-create-cta").getAttribute("href") ?? "";
+    expect(prefilledHref).toBe("/create?amount=50&to=%40bob");
+    const parsedPrefill = parseCreateUrlPrefill(prefilledHref.split("?")[1] ?? "");
+    expect(parsedPrefill.to).toBe("@bob");
+    expect(parsedPrefill.amount).toBe("50");
 
     // Switch to Receipt Verifier, load envelope (valid), then simulate tamper (invalid)
     fireEvent.click(tabVerifier);
@@ -323,5 +377,103 @@ describe("Wave 3 TandaHBS Trust Evaluator, Circle Pre-Check API & /trust Studio"
       "Tampered or Digest Mismatch Detected",
     );
     expect(screen.getByTestId("verifier-reasons")).toHaveTextContent("digest_mismatch");
+  });
+
+  it("supports 4-locale (EN/ES/PT/ID) live switching and auto-evaluates deep-linked Circle Pre-Check params", async () => {
+    const mockStandingPayload = {
+      address: "0x1111111111111111111111111111111111111111",
+      worldHandle: "@samaltman",
+      verified: true,
+      band: { id: "B1", label: "Starter", humanCapUsdc: 50, guestCapUsdc: 25, hbaCapUsdc: 0 },
+      trustScore: {
+        score100: 69,
+        assurance01: 0.85,
+        ci90Halfwidth: 7.2,
+        classification: "normal_use",
+        classificationLabel: "Normal Wallet Use",
+      },
+    };
+    const mockCirclePayload = evaluateCircleStandingRoster(
+      [
+        {
+          address: "0x1111111111111111111111111111111111111111",
+          worldHandle: "@alice",
+          score100: 84,
+          assurance01: 0.92,
+          ci90Halfwidth: 5.5,
+          classification: "trusted_established",
+          bandId: "B3",
+          humanCapUsdc: 1500,
+          guestCapUsdc: 300,
+          cautions: [],
+        },
+        {
+          address: "0x2222222222222222222222222222222222222222",
+          worldHandle: "@bob",
+          score100: 80,
+          assurance01: 0.88,
+          ci90Halfwidth: 6.5,
+          classification: "trusted_established",
+          bandId: "B2",
+          humanCapUsdc: 250,
+          guestCapUsdc: 100,
+          cautions: [],
+        },
+      ],
+      100,
+    );
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: unknown, init?: RequestInit) => {
+        const url = String(input);
+        if (url.startsWith("/api/hbs-standing")) {
+          return new Response(JSON.stringify(mockStandingPayload), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          });
+        }
+        if (url === "/api/trust-circle" && init?.method === "POST") {
+          return new Response(JSON.stringify(mockCirclePayload), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          });
+        }
+        return new Response(JSON.stringify({ error: "not mocked" }), { status: 404 });
+      }),
+    );
+
+    render(
+      <TrustDossierStudio
+        initialLang="es"
+        initialTab="circle"
+        initialQuery="@samaltman"
+        initialWallets={"@alice\n@bob"}
+        initialAmount="100"
+      />,
+    );
+
+    const studio = screen.getByTestId("trust-dossier-studio");
+    expect(studio).toHaveAttribute("lang", "es");
+    expect(screen.getByTestId("trust-tab-circle")).toHaveAttribute("aria-selected", "true");
+
+    await waitFor(() => {
+      expect(screen.getByTestId("circle-results")).toBeInTheDocument();
+    });
+    expect(screen.getByTestId("circle-verdict-badge")).toHaveTextContent("Listo Dentro del Rango");
+    expect(screen.getByTestId("circle-public-web-link").getAttribute("href")).toContain("lang=es");
+
+    // Switch through PT -> ID -> EN and verify lang attribute + localized verdict labels
+    fireEvent.click(screen.getByTestId("trust-lang-pt"));
+    expect(studio).toHaveAttribute("lang", "pt");
+    expect(screen.getByTestId("circle-verdict-badge")).toHaveTextContent("Pronto Dentro da Faixa");
+
+    fireEvent.click(screen.getByTestId("trust-lang-id"));
+    expect(studio).toHaveAttribute("lang", "id");
+    expect(screen.getByTestId("circle-verdict-badge")).toHaveTextContent("Siap Dalam Batas Aman");
+
+    fireEvent.click(screen.getByTestId("trust-lang-en"));
+    expect(studio).toHaveAttribute("lang", "en");
+    expect(screen.getByTestId("circle-verdict-badge")).toHaveTextContent("Ready Within Comfort");
   });
 });
