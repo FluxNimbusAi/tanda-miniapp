@@ -94,13 +94,13 @@ export async function GET(
       );
     }
     return NextResponse.json(body, { status: res.status });
-  } catch (e) {
+  } catch {
     const direct = await tryChainReceiptFallback(hash);
     if (direct !== null) {
       return NextResponse.json(direct, { status: 200 });
     }
     return NextResponse.json(
-      { error: 'upstream unavailable: ' + (e as Error).message.slice(0, 80) },
+      { error: 'upstream unavailable' },
       { status: 502 },
     );
   }

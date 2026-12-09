@@ -155,7 +155,7 @@ export async function GET(req: NextRequest) {
     } finally {
       db.close();
     }
-  } catch (e) {
+  } catch {
     // S29E chain-fallback rung (t_c0534205): the proxy was configured AND is
     // dead, and the local DB is unavailable — decode honestly through the
     // snapshot instead of leaking "index db unavailable" on served prod.
@@ -178,7 +178,7 @@ export async function GET(req: NextRequest) {
       bill_count: 0,
       total_unclaimed_units: 0,
       indexed: false,
-      note: "index db unavailable: " + (e as Error).message.slice(0, 80),
+      note: "index db unavailable",
     });
   }
 }

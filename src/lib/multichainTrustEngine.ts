@@ -89,6 +89,7 @@ export interface ScannedNetworkRow {
   active: boolean;
   txCount: number | null;
   smartAccountTxs?: number;
+  verifiedAa?: boolean;
   contractSubtype?: string | null;
   txTier: string;
   hasContractCode: boolean | null;
@@ -273,15 +274,25 @@ export interface TwoPartTrustResult {
 }
 
 const FOUNDER_EXCLUDED = "0xb3d6c7745d84bcd845dbbc996994fe698dd171f8";
-const QUARANTINED_DUST = "0x07fbbf42c9ab4c400932ff46ae6565f3d92f2142";
+export const QUARANTINED_DUST = "0x07fbbf42c9ab4c400932ff46ae6565f3d92f2142";
 const EIP7702_PREFIX = "0xef0100";
-const SAFE_NONCE_DATA = "0xaffed0e0";
-const ENTRYPOINT_V06 = "0x5FF137D4b0FDCD49DcA30c7CF57E578a026d2789";
-const ENTRYPOINT_V07 = "0x0000000071727De22E5E9d8BAf0edAc6f37da032";
-const ENTRYPOINT_GET_NONCE_SELECTOR = "0x35567e1a";
+export const SAFE_NONCE_DATA = "0xaffed0e0";
+export const ENTRYPOINT_V06 = "0x5FF137D4b0FDCD49DcA30c7CF57E578a026d2789";
+export const ENTRYPOINT_V07 = "0x0000000071727De22E5E9d8BAf0edAc6f37da032";
+export const ENTRYPOINT_GET_NONCE_SELECTOR = "0x35567e1a";
 const CANONICAL_PERMIT2 = "0x000000000022D473030F116dDEE9F6B43aC78BA3";
 const PERMIT2_UNLIMITED_THRESHOLD = BigInt(1) << BigInt(128);
 const STRICT_ABI_UINT64_RE = /^0x0{48}([0-9a-fA-F]{16})$/;
+const EIP1167_PROXY_PREFIX_RE = /^0x363d3d373d3d3d363d73[0-9a-f]{40}5af4/;
+export const MAX_SAFE_AA_NONCE = 10_000_000;
+
+const PUBLIC_EARN_TO_BURN_BOUND = 2.4;
+const PUBLIC_PARTICIPANT_MULTIPLIERS = Object.freeze({
+  verifiedHuman: 1.0,
+  guestBistander: 0.4,
+  hbaSponsored: 0.15,
+  standaloneBot: 0.0,
+});
 const _dynamicArchiveCache = new Map<number, { exp: number; y1: string; d90: string; d30: string }>();
 
 interface ProprietaryProfile {
@@ -341,7 +352,7 @@ interface ProprietaryProfile {
 
 // Coarse neutral offline fallback used strictly when encrypted Vercel env is unset (public CI / Vitest).
 // Live production scoring weights & parameters reside exclusively in encrypted server-side TANDAHBS_PROPRIETARY_PROFILE_V1.
-const _CI_STUB_PROFILE: ProprietaryProfile = {
+export const _CI_STUB_PROFILE: Readonly<ProprietaryProfile> = Object.freeze({
   max_contribution_score: 99,
   part1_subweights: {
     chain_breadth: 0.25,
@@ -383,7 +394,7 @@ const _CI_STUB_PROFILE: ProprietaryProfile = {
     hba_sponsored: 0.15,
     standalone_bot: 0.0,
   },
-  earn_to_burn_alpha_max: 2.4,
+  earn_to_burn_alpha_max: 2.0,
   risk_deductions: {
     quarantined_dust_contract: 50,
     eip7702_delegation_caution: 30,
@@ -402,7 +413,7 @@ const _CI_STUB_PROFILE: ProprietaryProfile = {
     public_sink_min_external_tx: 400,
   },
   quarantined_addresses: [QUARANTINED_DUST],
-};
+});
 
 function loadProprietaryProfile(): ProprietaryProfile {
   const raw = typeof process !== "undefined" ? process.env?.TANDAHBS_PROPRIETARY_PROFILE_V1 : "";
@@ -426,14 +437,25 @@ function loadProprietaryProfile(): ProprietaryProfile {
           thresholds: { ..._CI_STUB_PROFILE.thresholds, ...parsed.thresholds },
           quarantined_addresses: Array.isArray(parsed.quarantined_addresses)
             ? parsed.quarantined_addresses.map((a) => String(a).toLowerCase())
-            : _CI_STUB_PROFILE.quarantined_addresses,
+            : [..._CI_STUB_PROFILE.quarantined_addresses],
         };
       }
     } catch {
       // Malformed env falls back safely to CI stub
     }
   }
-  return _CI_STUB_PROFILE;
+  return {
+    ..._CI_STUB_PROFILE,
+    quarantined_addresses: [..._CI_STUB_PROFILE.quarantined_addresses],
+  };
+}
+
+export function isQuarantinedAddress(addressLower: string): boolean {
+  const lower = String(addressLower ?? "").trim().toLowerCase();
+  if (!lower) return false;
+  if (lower === QUARANTINED_DUST) return true;
+  const profile = loadProprietaryProfile();
+  return profile.quarantined_addresses.includes(lower);
 }
 
 const _scanCache = new Map<string, { exp: number; networks: ScannedNetworkRow[] }>();
@@ -469,23 +491,42 @@ function classifyTxTier(txCount: number | null): string {
   return "high_frequency";
 }
 
-function parseStrictAbiUint64(hexStr: unknown): number | null {
+export function parseStrictAbiUint64(hexStr: unknown): number | null {
   if (typeof hexStr !== "string") return null;
   const m = STRICT_ABI_UINT64_RE.exec(hexStr.trim());
   if (!m) return null;
-  return parseInt(m[1], 16);
+  try {
+    const val = BigInt(`0x${m[1]}`);
+    if (val > BigInt(MAX_SAFE_AA_NONCE)) return MAX_SAFE_AA_NONCE;
+    return Number(val);
+  } catch {
+    return null;
+  }
 }
 
-function classifyContractSubtype(codeHex: string | null, eip7702Delegated: boolean): string {
+export function isVerifiedSafeProxy(codeHexRaw: unknown): boolean {
+  if (typeof codeHexRaw !== "string") return false;
+  const codeHex = codeHexRaw.toLowerCase();
+  if (!codeHex || codeHex === "0x" || codeHex === "0x0") return false;
+  if (codeHex.includes("affed0e0")) return false;
+  if (EIP1167_PROXY_PREFIX_RE.test(codeHex)) return true;
+  return codeHex.length <= 520 && codeHex.includes("a619486e");
+}
+
+function classifyContractSubtype(
+  codeHex: string | null,
+  eip7702Delegated: boolean,
+  verifiedSafeProxy = false,
+): string {
   if (!codeHex || codeHex === "0x" || codeHex === "0x0") return "eoa";
   if (eip7702Delegated) return "eip7702_delegated";
-  if (/^0x363d3d373d3d3d363d73[0-9a-f]{40}5af4/.test(codeHex)) return "eip1167_minimal_proxy";
-  if (codeHex.includes("a619486e")) return "safe_proxy_aa";
+  if (EIP1167_PROXY_PREFIX_RE.test(codeHex)) return "eip1167_minimal_proxy";
+  if (verifiedSafeProxy) return "safe_proxy_aa";
   return "smart_contract";
 }
 
 function isAaNetwork(n: ScannedNetworkRow | undefined | null): boolean {
-  return Boolean(n && (n.hasContractCode === true || (n.smartAccountTxs ?? 0) > 0));
+  return Boolean(n && (n.verifiedAa === true || (n.smartAccountTxs ?? 0) > 0));
 }
 
 function computeEpistemicAssurance01(params: {
@@ -1131,6 +1172,7 @@ async function scanSingleChain(
     active: false,
     txCount: null,
     smartAccountTxs: 0,
+    verifiedAa: false,
     contractSubtype: null,
     txTier: "unavailable",
     hasContractCode: null,
@@ -1193,18 +1235,24 @@ async function scanSingleChain(
       }
     }
 
-    const safeNonce = hasContractCode === true ? parseStrictAbiUint64(byId.get(8)?.result) : null;
+    const verifiedSafeProxy = hasContractCode === true && isVerifiedSafeProxy(codeHex);
+    const safeNonce = verifiedSafeProxy ? parseStrictAbiUint64(byId.get(8)?.result) : null;
     const epNonce = hasContractCode === true ? parseStrictAbiUint64(byId.get(9)?.result) : null;
     const epV06Nonce = hasContractCode === true ? parseStrictAbiUint64(byId.get(11)?.result) : null;
-    const smartAccountTxs =
-      hasContractCode === true ? Math.max(safeNonce ?? 0, epV06Nonce ?? 0, epNonce ?? 0) : 0;
+    const verifiedAa = Boolean(
+      verifiedSafeProxy ||
+        (epNonce !== null && epNonce > 0) ||
+        (epV06Nonce !== null && epV06Nonce > 0),
+    );
+    const smartAccountTxs = verifiedAa ? Math.max(safeNonce ?? 0, epV06Nonce ?? 0, epNonce ?? 0) : 0;
     const effectiveTxCount =
       eoaTxCount !== null
         ? Math.max(eoaTxCount, smartAccountTxs)
-        : hasContractCode === true && (safeNonce !== null || epV06Nonce !== null || epNonce !== null)
+        : verifiedAa && (safeNonce !== null || epV06Nonce !== null || epNonce !== null)
           ? smartAccountTxs
           : null;
-    const contractSubtype = codeHex !== null ? classifyContractSubtype(codeHex, eip7702Delegated) : null;
+    const contractSubtype =
+      codeHex !== null ? classifyContractSubtype(codeHex, eip7702Delegated, verifiedSafeProxy) : null;
 
     const nativeBalance = parseTokenUnits(balWei, 18);
     const usdcBal = parseHexBigInt(byId.get(4)?.result);
@@ -1242,6 +1290,7 @@ async function scanSingleChain(
       active: effectiveTxCount !== null && effectiveTxCount > 0,
       txCount: effectiveTxCount,
       smartAccountTxs,
+      verifiedAa,
       contractSubtype,
       txTier: classifyTxTier(effectiveTxCount),
       hasContractCode,
@@ -1364,7 +1413,7 @@ export async function evaluateMultichainAndTwoPart(input: {
     const balancesKnownEoa = eoaActiveNets.length > 0 && eoaActiveNets.every((n) => n.balanceKnown);
     const allZeroNativeEoa = balancesKnownEoa && eoaActiveNets.every((n) => n.balanceNonzero === false);
     if (
-      chain480?.hasContractCode !== true &&
+      !isAaNetwork(chain480) &&
       totalVerifiedTxs >= thresholds.swept_burner_min_tx &&
       allZeroNativeEoa &&
       !anyStableNonzero &&
@@ -1454,7 +1503,6 @@ export async function evaluateMultichainAndTwoPart(input: {
   const p2w = profile.part2_subweights;
   const p2p = profile.part2_params;
   const icw = profile.internal_composite_weights;
-  const cw = profile.class_weights;
 
   const effEpochs =
     input.cleanEpochs ??
@@ -1567,13 +1615,8 @@ export async function evaluateMultichainAndTwoPart(input: {
         internalBand: "B1",
         pohNonBypassEnforced: true,
         riverStatus: "founder_neutral",
-        participantMultipliers: {
-          verifiedHuman: cw.verified_human,
-          guestBistander: cw.guest_bistander,
-          hbaSponsored: cw.hba_sponsored,
-          standaloneBot: cw.standalone_bot,
-        },
-        earnToBurnBound: profile.earn_to_burn_alpha_max,
+        participantMultipliers: { ...PUBLIC_PARTICIPANT_MULTIPLIERS },
+        earnToBurnBound: PUBLIC_EARN_TO_BURN_BOUND,
         synthesisNote: "Founder Excluded Invariant: pinned permanently at Band 1 (50/100) with zero $TANDA reward claim.",
       },
       multichainScan,
@@ -1669,13 +1712,8 @@ export async function evaluateMultichainAndTwoPart(input: {
         internalBand: "B1",
         pohNonBypassEnforced: true,
         riverStatus: "b1_poh_gate_required",
-        participantMultipliers: {
-          verifiedHuman: cw.verified_human,
-          guestBistander: cw.guest_bistander,
-          hbaSponsored: cw.hba_sponsored,
-          standaloneBot: cw.standalone_bot,
-        },
-        earnToBurnBound: profile.earn_to_burn_alpha_max,
+        participantMultipliers: { ...PUBLIC_PARTICIPANT_MULTIPLIERS },
+        earnToBurnBound: PUBLIC_EARN_TO_BURN_BOUND,
         synthesisNote: "Ready — Complete your first Chain-480 split to initiate $TANDA HBS flow (Value Out < Value In).",
       },
       multichainScan,
@@ -1994,13 +2032,8 @@ export async function evaluateMultichainAndTwoPart(input: {
       internalBand,
       pohNonBypassEnforced,
       riverStatus,
-      participantMultipliers: {
-        verifiedHuman: cw.verified_human,
-        guestBistander: cw.guest_bistander,
-        hbaSponsored: cw.hba_sponsored,
-        standaloneBot: cw.standalone_bot,
-      },
-      earnToBurnBound: profile.earn_to_burn_alpha_max,
+      participantMultipliers: { ...PUBLIC_PARTICIPANT_MULTIPLIERS },
+      earnToBurnBound: PUBLIC_EARN_TO_BURN_BOUND,
       synthesisNote:
         pohNonBypassEnforced && input.settledBills === 0
           ? `Multi-chain wallet score is ${independentScore}/100, while internal $TANDA rewards stay anchored at B1 until verified Chain-480 Proof-of-Human settlements complete (Value Out < Value In).`

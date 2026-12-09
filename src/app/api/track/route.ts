@@ -16,14 +16,10 @@ const TRACK_MAX_PER_WINDOW = 30;
 const MAX_TRACKED_IPS = 4096;
 const trackHits = new Map<string, number[]>();
 
+import { extractTrustedClientIpKey } from "@/lib/csoHbsShield";
+
 function resolveTrackClientIp(headers: Headers): string {
-  const vercelIp = headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim();
-  if (vercelIp) return vercelIp;
-  const realIp = headers.get("x-real-ip")?.split(",")[0]?.trim();
-  if (realIp) return realIp;
-  const xff = headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  if (xff) return xff;
-  return "local";
+  return extractTrustedClientIpKey(headers);
 }
 
 function isTrackRateLimited(ip: string): boolean {
@@ -54,11 +50,11 @@ function isCrossOrigin(req: Request): boolean {
     return true;
   }
   if (!originHost) return true;
-  const xfHost = req.headers
-    .get("x-forwarded-host")
-    ?.split(",")[0]
-    ?.trim()
-    .toLowerCase();
+  // RT-WEB-15: only trust x-forwarded-host when platform-injected on Vercel
+  const xfHost =
+    process.env.VERCEL === "1"
+      ? req.headers.get("x-forwarded-host")?.split(",")[0]?.trim().toLowerCase()
+      : undefined;
   const hostHdr = req.headers.get("host")?.trim().toLowerCase();
   let reqUrlHost = "";
   try {

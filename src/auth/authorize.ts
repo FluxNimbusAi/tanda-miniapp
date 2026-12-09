@@ -137,13 +137,14 @@ export async function authorizeWallet(
     return null;
   }
 
-  // SEC-06: refuse unset or known placeholder HMAC_SECRET_KEY in production
-  // lazily inside the request handler (never at module-import or GET / render).
+  // SEC-06 + RT-WEB-03: refuse unset or known placeholder HMAC_SECRET_KEY in production
+  // (both Vercel and self-hosted Docker NODE_ENV=production) lazily inside the request handler.
   const rawHmacSecret = process.env.HMAC_SECRET_KEY;
   if (
     !rawHmacSecret ||
     rawHmacSecret.trim().length === 0 ||
-    (process.env.VERCEL_ENV === 'production' &&
+    ((process.env.VERCEL_ENV === 'production' ||
+      process.env.NODE_ENV === 'production') &&
       isPlaceholderHmacSecret(rawHmacSecret))
   ) {
     console.log('HMAC oracle unavailable (HMAC_SECRET_KEY unset or placeholder)');
@@ -203,9 +204,56 @@ export async function authorizeWallet(
     console.log('SIWE verification rejected payload');
     return null;
   }
-  if (!result.isValid || !result.siweMessageData.address) {
+  if (!result.isValid || !result.siweMessageData?.address) {
     console.log('Invalid final payload');
     return null;
+  }
+
+  // RT-WEB-14: fail-closed SIWE domain, expiration_time (closing NaN bypass),
+  // and not_before validation whenever present on siweMessageData.
+  const siweMeta = result.siweMessageData as Record<string, unknown>;
+  const rawExp = siweMeta.expiration_time ?? siweMeta.expirationTime;
+  if (rawExp !== undefined && rawExp !== null && String(rawExp).trim() !== '') {
+    const expMs = Date.parse(String(rawExp));
+    if (Number.isNaN(expMs) || expMs <= Date.now()) {
+      console.log('Expired or malformed SIWE expiration_time');
+      return null;
+    }
+  }
+  const rawNbf = siweMeta.not_before ?? siweMeta.notBefore;
+  if (rawNbf !== undefined && rawNbf !== null && String(rawNbf).trim() !== '') {
+    const nbfMs = Date.parse(String(rawNbf));
+    if (Number.isNaN(nbfMs) || nbfMs > Date.now() + 60_000) {
+      console.log('Future or malformed SIWE not_before');
+      return null;
+    }
+  }
+  const rawDomain = siweMeta.domain;
+  if (typeof rawDomain === 'string' && rawDomain.trim() !== '') {
+    const hostOnly = rawDomain.trim().toLowerCase().replace(/:\d+$/, '');
+    let authHost = '';
+    if (process.env.AUTH_URL) {
+      try {
+        authHost = new URL(process.env.AUTH_URL).hostname.toLowerCase();
+      } catch {
+        /* ignore malformed AUTH_URL */
+      }
+    }
+    const domainAllowed =
+      hostOnly === 'app.tandabill.world' ||
+      hostOnly === 'tandabill.world' ||
+      hostOnly === 'fluxnimbusai.com' ||
+      hostOnly === 'localhost' ||
+      hostOnly === '127.0.0.1' ||
+      (authHost !== '' && hostOnly === authHost) ||
+      hostOnly.endsWith('.tandabill.world') ||
+      hostOnly.endsWith('.vercel.app') ||
+      hostOnly.endsWith('.world.org') ||
+      hostOnly.endsWith('.worldcoin.org');
+    if (!domainAllowed) {
+      console.log('Untrusted SIWE domain');
+      return null;
+    }
   }
 
   // Atomic check-and-consume post-SIWE so concurrent replays cannot both pass,

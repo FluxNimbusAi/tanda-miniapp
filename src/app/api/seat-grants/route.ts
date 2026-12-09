@@ -35,7 +35,12 @@ function constantTimeKeyMatch(got: string, expected: string | undefined): boolea
   return timingSafeEqual(a, b);
 }
 
-async function canReadRawNullifier(req: NextRequest): Promise<boolean> {
+interface NullifierAccess {
+  internalAll: boolean;
+  sessionWallet: string | null;
+}
+
+async function resolveNullifierAccess(req: NextRequest): Promise<NullifierAccess> {
   const bearer = req.headers?.get?.("authorization") ?? "";
   if (bearer.startsWith("Bearer ")) {
     const token = bearer.slice(7);
@@ -43,7 +48,7 @@ async function canReadRawNullifier(req: NextRequest): Promise<boolean> {
       constantTimeKeyMatch(token, process.env.NOTIFY_INTERNAL_KEY) ||
       constantTimeKeyMatch(token, process.env.INDEX_WRITE_KEY)
     ) {
-      return true;
+      return { internalAll: true, sessionWallet: null };
     }
   }
   const cookie = req.headers?.get?.("cookie") ?? "";
@@ -51,15 +56,20 @@ async function canReadRawNullifier(req: NextRequest): Promise<boolean> {
     try {
       const { auth } = await import("@/auth");
       const session = await auth();
-      if (session?.user?.walletAddress) return true;
+      if (typeof session?.user?.walletAddress === "string" && ADDRESS_RE.test(session.user.walletAddress)) {
+        return { internalAll: false, sessionWallet: session.user.walletAddress.toLowerCase() };
+      }
     } catch {
       /* unauthenticated or non-Next test runner */
     }
   }
-  return false;
+  return { internalAll: false, sessionWallet: null };
 }
 
-function presentNullifier(raw: string, exposeRaw: boolean): string {
+function presentNullifier(raw: string, seatWalletLower: string, access: NullifierAccess): string {
+  const exposeRaw =
+    access.internalAll ||
+    Boolean(access.sessionWallet && access.sessionWallet === seatWalletLower);
   if (exposeRaw || typeof raw !== "string") return raw;
   if (REAL_NULLIFIER_RE.test(raw)) {
     return `${raw.slice(0, 10)}…`;
@@ -75,7 +85,7 @@ export async function GET(req: NextRequest) {
       { status: 400 },
     );
   }
-  const exposeRaw = await canReadRawNullifier(req);
+  const access = await resolveNullifierAccess(req);
 
   if (INDEX_URL) {
     try {
@@ -91,10 +101,12 @@ export async function GET(req: NextRequest) {
           grants?: Record<string, { nullifier: string }>;
         };
         const grants: Record<string, { nullifier: string }> = {};
-        for (const [w, v] of Object.entries(j.grants ?? {}))
-          grants[w.toLowerCase()] = {
-            nullifier: presentNullifier(v.nullifier, exposeRaw),
+        for (const [w, v] of Object.entries(j.grants ?? {})) {
+          const seatLower = w.toLowerCase();
+          grants[seatLower] = {
+            nullifier: presentNullifier(v.nullifier, seatLower, access),
           };
+        }
         return NextResponse.json({
           grants,
           indexed: true,
@@ -119,10 +131,12 @@ export async function GET(req: NextRequest) {
         )
         .all(bill) as { wallet_address: string; nullifier: string }[];
       const grants: Record<string, { nullifier: string }> = {};
-      for (const r of rows)
-        grants[r.wallet_address.toLowerCase()] = {
-          nullifier: presentNullifier(r.nullifier, exposeRaw),
+      for (const r of rows) {
+        const seatLower = r.wallet_address.toLowerCase();
+        grants[seatLower] = {
+          nullifier: presentNullifier(r.nullifier, seatLower, access),
         };
+      }
       return NextResponse.json({ grants, indexed: true });
     } catch {
       return NextResponse.json({
@@ -151,14 +165,17 @@ export async function GET(req: NextRequest) {
         as_of_block: c.as_of_block,
       });
     } catch (ce) {
+      // RT-WEB-17: scrub filesystem paths and URLs before emitting degraded diagnostic note
+      const scrub = (err: unknown, max: number) =>
+        String((err as Error)?.message ?? "unavailable")
+          .replace(/https?:\/\/[^\s;'")]+/gi, "[url]")
+          .replace(/[A-Za-z]:[\\/][^\s;'")]+/g, "[path]")
+          .replace(/(?:\/[A-Za-z0-9._-]+){2,}/g, "[path]")
+          .slice(0, max);
       return NextResponse.json({
         grants: {},
         indexed: false,
-        note:
-          "index db unavailable: " +
-          (e as Error).message.slice(0, 80) +
-          "; chain: " +
-          (ce as Error).message.slice(0, 40),
+        note: `index db unavailable: ${scrub(e, 80)}; chain: ${scrub(ce, 40)}`,
       });
     }
   }

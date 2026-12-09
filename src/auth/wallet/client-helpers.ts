@@ -25,7 +25,8 @@ export const hashNonce = ({ nonce }: { nonce: string }) => {
     throw new Error('HMAC_SECRET_KEY is not configured');
   }
   if (
-    process.env.VERCEL_ENV === 'production' &&
+    (process.env.VERCEL_ENV === 'production' ||
+      process.env.NODE_ENV === 'production') &&
     isPlaceholderHmacSecret(secret)
   ) {
     throw new Error('HMAC_SECRET_KEY placeholder rejected in production');

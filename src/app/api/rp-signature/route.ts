@@ -50,15 +50,49 @@ async function authorize(req: Request): Promise<'session' | 'internal' | null> {
   return null;
 }
 
-// API-3: prefer platform-injected client IP headers over caller-spoofable XFF.
+// API-3 + RT-WEB-04: prefer platform-injected last-hop client IP normalized to IPv6 /64 subnet.
+import { extractTrustedClientIpKey } from '@/lib/csoHbsShield';
+
 function resolveClientIp(headers: Headers): string {
-  const vercelIp = headers.get('x-vercel-forwarded-for')?.split(',')[0]?.trim();
-  if (vercelIp) return vercelIp;
-  const realIp = headers.get('x-real-ip')?.split(',')[0]?.trim();
-  if (realIp) return realIp;
-  const xff = headers.get('x-forwarded-for')?.split(',')[0]?.trim();
-  if (xff) return xff;
-  return 'local';
+  return extractTrustedClientIpKey(headers);
+}
+
+function isCrossOriginSessionPost(req: Request): boolean {
+  const origin = req.headers.get('origin');
+  if (!origin) return false;
+  let originHost: string;
+  try {
+    originHost = new URL(origin).host.toLowerCase();
+  } catch {
+    return true;
+  }
+  if (!originHost) return true;
+  const hostHdr = req.headers.get('host')?.trim().toLowerCase();
+  const xfHost =
+    process.env.VERCEL === '1'
+      ? req.headers.get('x-forwarded-host')?.split(',')[0]?.trim().toLowerCase()
+      : undefined;
+  let reqUrlHost = '';
+  try {
+    reqUrlHost = new URL(req.url).host.toLowerCase();
+  } catch {
+    /* ignore */
+  }
+  const expectedHost = xfHost || hostHdr || reqUrlHost;
+  if (expectedHost && originHost === expectedHost) return false;
+  if (originHost === 'app.tandabill.world' || originHost === 'tandabill.world') {
+    return false;
+  }
+  if (process.env.AUTH_URL) {
+    try {
+      if (originHost === new URL(process.env.AUTH_URL).host.toLowerCase()) {
+        return false;
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+  return true;
 }
 
 // C1 limiter: see isRateLimited in @/lib/rpSignatureGuard (moved out of this
@@ -99,9 +133,14 @@ export async function POST(req: Request) {
       { status: 503 },
     );
   }
-  if (!(await authorize(req))) {
+  const authMode = await authorize(req);
+  if (!authMode) {
     recordRpDeny('unauthenticated', undefined);
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+  }
+  if (authMode === 'session' && isCrossOriginSessionPost(req)) {
+    recordRpDeny('unauthenticated', undefined);
+    return NextResponse.json({ error: 'cross-origin session request rejected' }, { status: 403 });
   }
   const ip = resolveClientIp(req.headers);
   if (isRateLimited(ip)) {
