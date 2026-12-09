@@ -15,6 +15,7 @@
 //     for the DEPLOYED bill with route:"bills", so the recipient's
 //     /bills/[id] deep link survives a signed-out open (rank 14) — never the
 //     old hand-rolled /bill/<payee>?intent=seat shell.
+import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { MiniKit } from '@worldcoin/minikit-js';
 import { CHAIN } from "@/config/chainProfile";
@@ -793,7 +794,7 @@ export function CreateBillForm() {
       >
         {[
           { label: '1. Circle', done: seatsView > 0 },
-          { label: '2. Amount', done: amountOk },
+          { label: '2. Amount', done: seatsView > 0 && amountOk },
           { label: '3. Share link', done: created !== null },
         ].map((step) => (
           <div
@@ -828,10 +829,16 @@ export function CreateBillForm() {
           className="rounded-xl border border-emerald-600/40 bg-emerald-950/30 px-3 py-2 text-xs leading-relaxed text-emerald-200"
         >
           Practice Micro-Bill pre-filled (0.02 USDC · $0.00 protocol fee). Add a
-          trusted friend by @username or 0x address — every seat pulls 100% of
-          its share via <code>claimSettlement()</code>, or exits{" "}
-          {refundAfter} via <code>refundExpired()</code> with zero TandaHBS
-          penalty.
+          trusted friend by @username or 0x address. Every seat pulls 100% of
+          its confirmed share directly, or refunds in full {refundAfter} with
+          zero TandaHBS penalty.{" "}
+          <Link
+            href="/try"
+            data-testid="create-practice-back-try"
+            className="inline-block font-semibold text-sky-300 underline underline-offset-2 hover:text-sky-200"
+          >
+            ← Replay 60s Try TandaBill guide
+          </Link>
         </p>
       )}
       <label className="flex flex-col gap-1 text-sm text-neutral-300">

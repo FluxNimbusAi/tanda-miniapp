@@ -428,6 +428,8 @@ export async function GET(req: NextRequest) {
     openBills,
     distinctCounterparties,
     billsTotal: settledBills + refundedSelfRescues + openBills,
+    earnedStandingUsdc: syntheticStandingUsdc,
+    cleanEpochs,
     worldUsername: worldUsername ?? null,
     chain480Fallback:
       rpc.txCount !== null
@@ -545,6 +547,9 @@ export async function GET(req: NextRequest) {
     twoPartScore: twoPartBundle.twoPartScore,
     internalRewards: twoPartBundle.internalRewards,
     multichainScan: twoPartBundle.multichainScan,
+    historicInsights: twoPartBundle.historicInsights,
+    fairnessAudit: twoPartBundle.fairnessAudit,
+    trustAttestation: twoPartBundle.trustAttestation,
     cautionIndicators: twoPartBundle.cautionIndicators,
     fairEscrowGuideline: {
       verifiedHumanCapUsdc: derived.band.humanCapUsdc,

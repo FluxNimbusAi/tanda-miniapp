@@ -1,8 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { CONFIG } from "@/lib/config";
+import type {
+  FairnessAuditResult,
+  HistoricInsightsResult,
+  TrustAttestationEnvelope,
+} from "@/lib/multichainTrustEngine";
 import {
   GUEST_BISTANDER_CEILING_USDC,
   HBS_BANDS,
@@ -69,6 +74,8 @@ type LiveStandingResponse = {
   trustBureauUrl?: string;
   trustScore?: {
     score100: number;
+    assurance01?: number;
+    ci90Halfwidth?: number;
     independentOfTandaBill: boolean;
     classification: string;
     classificationLabel: string;
@@ -105,6 +112,8 @@ type LiveStandingResponse = {
     chainsScanned: number;
     chainsReachable: number;
     chainsActive: number;
+    hillEffectiveChains?: number;
+    vintage30dActive?: boolean;
     totalVerifiedTxs: number;
     networks: Array<{
       chainId: number;
@@ -115,6 +124,9 @@ type LiveStandingResponse = {
       eip7702Delegated: boolean;
     }>;
   };
+  historicInsights?: HistoricInsightsResult;
+  fairnessAudit?: FairnessAuditResult;
+  trustAttestation?: TrustAttestationEnvelope;
   cautionIndicators?: Array<{ id: string; severity: string; label: string; detail: string }>;
   quota?: {
     model: string;
@@ -238,6 +250,55 @@ export function HbsTrustCard({
   const [lookingUp, setLookingUp] = useState(false);
   const [copiedTrustLink, setCopiedTrustLink] = useState<"" | "Copied" | "Copy failed">("");
   const [copiedAgentPrompt, setCopiedAgentPrompt] = useState<"" | "Copied" | "Copy failed">("");
+  const [copiedAttestation, setCopiedAttestation] = useState<string>("");
+  const attCopyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const attLastMsgRef = useRef<string>("");
+
+  useEffect(() => {
+    return () => {
+      if (attCopyTimerRef.current) clearTimeout(attCopyTimerRef.current);
+    };
+  }, []);
+
+  const handleCopyAttestation = async () => {
+    const att = liveStanding?.trustAttestation;
+    if (!att) return;
+    const serialized = JSON.stringify(att, null, 2);
+    const reportStatus = (ok: boolean) => {
+      if (attCopyTimerRef.current) clearTimeout(attCopyTimerRef.current);
+      let msg = ok ? "Copied" : "Copy failed";
+      if (msg === attLastMsgRef.current) msg += "\u00A0";
+      attLastMsgRef.current = msg;
+      setCopiedAttestation(msg);
+      attCopyTimerRef.current = setTimeout(() => {
+        setCopiedAttestation("");
+      }, 2000);
+    };
+    try {
+      await navigator.clipboard.writeText(serialized);
+      reportStatus(true);
+    } catch {
+      let fallbackOk = false;
+      if (typeof document !== "undefined") {
+        const prev = document.activeElement as HTMLElement | null;
+        const field = document.createElement("textarea");
+        field.value = serialized;
+        field.setAttribute("readonly", "");
+        field.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+        document.body.append(field);
+        field.select();
+        try {
+          fallbackOk = document.execCommand("copy");
+        } catch {
+          fallbackOk = false;
+        } finally {
+          field.remove();
+          prev?.focus({ preventScroll: true });
+        }
+      }
+      reportStatus(fallbackOk);
+    }
+  };
 
   const effectiveTarget = activeLookup ?? walletAddress;
   const isOwnTarget =
@@ -768,6 +829,29 @@ export function HbsTrustCard({
                       Wallet Trust {liveStanding.trustScore?.score100 ?? liveStanding.twoPartScore.part1WalletUsage.score100}/100
                     </span>
                   </div>
+                  {(liveStanding.historicInsights ||
+                    liveStanding.trustScore?.assurance01 !== undefined) && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {liveStanding.historicInsights && (
+                        <span
+                          data-testid="hbs-archetype-pill"
+                          className="rounded-full border border-sky-500/40 bg-sky-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-sky-300"
+                        >
+                          {liveStanding.historicInsights.archetypeLabel}
+                        </span>
+                      )}
+                      {liveStanding.trustScore?.assurance01 !== undefined && (
+                        <span
+                          data-testid="hbs-assurance-pill"
+                          className="rounded-full border border-neutral-700 bg-neutral-900 px-2.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-neutral-200"
+                        >
+                          {liveStanding.trustScore.assurance01 <= 0.15
+                            ? "Calm B1 Prior · Early Sample"
+                            : `Assurance ${Math.round(liveStanding.trustScore.assurance01 * 100)}% · +/-${(liveStanding.trustScore.ci90Halfwidth ?? liveStanding.fairnessAudit?.ci90Halfwidth ?? 0).toFixed(1)}`}
+                        </span>
+                      )}
+                    </div>
+                  )}
                   <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                     <div className="rounded-lg border border-neutral-800 bg-neutral-900/60 p-2.5">
                       <div className="mb-1.5 flex items-center justify-between text-[11px]">
@@ -824,6 +908,124 @@ export function HbsTrustCard({
                       <p className="mt-1 text-[10px] leading-relaxed text-neutral-300">
                         {liveStanding.internalRewards.synthesisNote}
                       </p>
+                    </div>
+                  )}
+                  {liveStanding.historicInsights && (
+                    <div
+                      data-testid="hbs-historic-insights"
+                      className="space-y-2 rounded-md border border-sky-500/30 bg-neutral-900/75 p-2.5 text-[11px]"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-1.5">
+                        <span className="font-bold uppercase tracking-wider text-sky-300">
+                          Historic Behavior Insights · {liveStanding.historicInsights.steadinessLabel}
+                        </span>
+                        <span className="font-mono text-[10px] tabular-nums text-neutral-300">
+                          Hill N_eff {liveStanding.historicInsights.hillEffectiveChains.toFixed(2)} · {liveStanding.historicInsights.accountArchitecture}
+                        </span>
+                      </div>
+                      <p className="text-[11px] leading-relaxed text-neutral-200">
+                        {liveStanding.historicInsights.narrative}
+                      </p>
+                      {liveStanding.historicInsights.cadence480.available && (
+                        <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+                          <div className="rounded border border-neutral-800 bg-neutral-950/70 px-2 py-1">
+                            <div className="text-[10px] text-neutral-400">1y+ Prior</div>
+                            <div className="font-mono text-xs font-bold tabular-nums text-neutral-100">
+                              {liveStanding.historicInsights.cadence480.prior1y}
+                            </div>
+                          </div>
+                          <div className="rounded border border-neutral-800 bg-neutral-950/70 px-2 py-1">
+                            <div className="text-[10px] text-neutral-400">90d-1y</div>
+                            <div className="font-mono text-xs font-bold tabular-nums text-neutral-100">
+                              {liveStanding.historicInsights.cadence480.window90_365d}
+                            </div>
+                          </div>
+                          <div className="rounded border border-neutral-800 bg-neutral-950/70 px-2 py-1">
+                            <div className="text-[10px] text-neutral-400">30d-90d</div>
+                            <div className="font-mono text-xs font-bold tabular-nums text-neutral-100">
+                              {liveStanding.historicInsights.cadence480.window30_90d}
+                            </div>
+                          </div>
+                          <div className="rounded border border-neutral-800 bg-neutral-950/70 px-2 py-1">
+                            <div className="text-[10px] text-neutral-400">Last 30d</div>
+                            <div className="font-mono text-xs font-bold tabular-nums text-sky-300">
+                              {liveStanding.historicInsights.cadence480.window0_30d}
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                      <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-neutral-300">
+                        <span className="rounded-full border border-neutral-700 bg-neutral-950 px-2 py-0.5">
+                          Permit2: {liveStanding.historicInsights.permit2Hygiene.label} · 0 penalty
+                        </span>
+                        {liveStanding.historicInsights.dominantChain && (
+                          <span className="rounded-full border border-neutral-700 bg-neutral-950 px-2 py-0.5 tabular-nums">
+                            Primary: {liveStanding.historicInsights.dominantChain.name} ({liveStanding.historicInsights.dominantChain.txCount} txs)
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                  {liveStanding.fairnessAudit && (
+                    <div
+                      data-testid="hbs-fairness-audit"
+                      className="space-y-1.5 rounded-md border border-emerald-500/30 bg-emerald-500/5 p-2.5 text-[11px]"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-1.5">
+                        <span className="font-bold uppercase tracking-wider text-emerald-300">
+                          Fairness Shields · Dignity Floor {liveStanding.fairnessAudit.dignityFloorScore}/100
+                        </span>
+                        <span className="text-[10px] font-semibold text-neutral-300">
+                          Zero human overrides
+                        </span>
+                      </div>
+                      <p className="text-[11px] leading-relaxed text-neutral-200">
+                        {liveStanding.fairnessAudit.nextBandUnlock.summary}
+                      </p>
+                      <details className="rounded border border-neutral-800 bg-neutral-950/70 px-2.5 py-0.5">
+                        <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between rounded text-[11px] font-semibold text-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
+                          <span>
+                            Fair Evaluation Guarantees ({liveStanding.fairnessAudit.activeProtections.filter((p) => p.applied).length}/{liveStanding.fairnessAudit.activeProtections.length} active)
+                          </span>
+                          <span aria-hidden="true">+</span>
+                        </summary>
+                        <ul className="space-y-1 pb-2 text-[10px] text-neutral-300">
+                          {liveStanding.fairnessAudit.activeProtections.map((prot) => (
+                            <li key={prot.id} className="flex items-start justify-between gap-2">
+                              <div>
+                                <span className="font-semibold text-neutral-100">{prot.label}: </span>
+                                <span>{prot.detail}</span>
+                              </div>
+                              <span className="shrink-0 rounded-full border border-emerald-500/30 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-300">
+                                {prot.applied ? "Active" : "Ready"}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
+                    </div>
+                  )}
+                  {liveStanding.trustAttestation && (
+                    <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                      <button
+                        type="button"
+                        data-testid="hbs-copy-attestation"
+                        onClick={() => void handleCopyAttestation()}
+                        className="inline-flex min-h-[44px] items-center rounded-full border border-sky-500/40 bg-neutral-900 px-3.5 text-[11px] font-semibold text-sky-200 hover:border-sky-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                      >
+                        Copy EIP-712 Receipt
+                      </button>
+                      <span
+                        role="status"
+                        className={`text-[11px] font-semibold transition-opacity ${
+                          copiedAttestation ? "opacity-100 text-emerald-300" : "opacity-0"
+                        }`}
+                      >
+                        {copiedAttestation}
+                      </span>
+                      <span className="font-mono text-[10px] text-neutral-400">
+                        SHA256 {liveStanding.trustAttestation.digestSha256.slice(0, 12)}…
+                      </span>
                     </div>
                   )}
                 </div>

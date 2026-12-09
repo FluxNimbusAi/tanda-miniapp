@@ -4,7 +4,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { signInAtIntent } from "@/lib/signInIntent";
-import { SHIPPED_CE_LOOPS, type CeDwellBucket } from "@/lib/ceKaizenAirlock";
+import {
+  SHIPPED_CE_LOOPS,
+  VALID_FRICTION_TOPICS,
+  type CeDwellBucket,
+  type CeFrictionTopic,
+  type CeLocale,
+} from "@/lib/ceKaizenAirlock";
 
 export type AdventureTrack = "quick" | "epic";
 export type AdventurePersona = "everyday" | "venture" | "agent";
@@ -297,6 +303,99 @@ const REACTION_OPTIONS: Array<{ id: FeedbackReaction; label: string; tag: string
   { id: "bot", label: "Bot / Agent integration need", tag: "agent-sdk" },
 ];
 
+const LOCALE_META: Record<
+  CeLocale,
+  { code: string; label: string; culturalTag: string; bridgeLine: string; stepPrompt: string }
+> = {
+  en: {
+    code: "EN",
+    label: "English (Shared Tabs)",
+    culturalTag: "Shared Tabs & Splits",
+    bridgeLine:
+      "Split dinner, tickets, or group bills in 3 quick screens. Zero custody (TandaBill holds $0), exact 5-min share approval, and 72h 100% refund exit if someone ghosts.",
+    stepPrompt:
+      "Screen 1: pick your character class. Screen 2: classify your mission. Screen 3: inspect live Chain-480 steps, verify our Anti-Sybil guard, try a 0.01 USDC draft, and drop UX feedback.",
+  },
+  es: {
+    code: "ES",
+    label: "Español (Tandas)",
+    culturalTag: "Tandas y Cuentas Compartidas",
+    bridgeLine:
+      "Divide cenas, boletos o tandas en 3 pasos claros. Cero custodia (TandaBill retiene $0), aprobacion exacta de 5 min y salida 100% en 72h si alguien falla.",
+    stepPrompt:
+      "Pantalla 1: elige tu perfil. Pantalla 2: define la mision. Pantalla 3: simula pasos en Chain 480, prueba el escudo anti-Sybil, ensaya 0.01 USDC y envia tu opinion UX.",
+  },
+  pt: {
+    code: "PT",
+    label: "Português (Vaquinhas)",
+    culturalTag: "Vaquinhas e Divisao Justa",
+    bridgeLine:
+      "Divida jantares, ingressos ou vaquinhas em 3 telas simples. Zero custodia (TandaBill guarda $0), aprovacao exata de 5 min e resgate 100% em 72h se alguem sumir.",
+    stepPrompt:
+      "Tela 1: escolha seu perfil. Tela 2: defina a missao. Tela 3: simule os passos na Chain 480, teste a protecao anti-Sybil, ensaie 0.01 USDC e envie seu feedback.",
+  },
+  id: {
+    code: "ID",
+    label: "Bahasa Indonesia (Arisan)",
+    culturalTag: "Arisan & Patungan Bersama",
+    bridgeLine:
+      "Bagi tagihan makan, tiket, atau arisan dalam 3 layar ringkas. Nol kustodi (TandaBill pegang $0), izin tepat 5 menit, dan refund 100% setelah 72 jam jika ada yang menghilang.",
+    stepPrompt:
+      "Layar 1: pilih peran. Layar 2: pilih misi. Layar 3: lihat simulasi Chain 480, uji pelindung anti-Sybil, coba draf 0.01 USDC, dan kirim masukan UX.",
+  },
+};
+
+const FRICTION_TOPIC_LABELS: Record<CeFrictionTopic, string> = {
+  approvals: "5m Approval & Permit2",
+  "refund-72h": "72h Exit & 1h Hold",
+  "guest-limits": "Guest / Band Caps",
+  "invite-flow": "@name & Invite Link",
+  "agent-json": "Agent JSON / HBA",
+};
+
+const NOTE_PLACEHOLDERS: Record<FeedbackReaction, string> = {
+  clear: "What built your trust most? Tell us what felt crystal clear...",
+  simpler: "Which step, term, or button slowed you down? Humans & agents read every note...",
+  idea: "What group split, currency, or circle scenario should TandaBill support next?",
+  bot: "Which JSON endpoint, MCP tool, or HBA mandate guard would help your agent rail?",
+};
+
+const SAVED_RECEIPTS_KEY = "tandabill.kaizen.receipts.v1";
+const PEER_PREFILL_RE = /^(@[a-zA-Z0-9_.-]{1,32}|0x[a-fA-F0-9]{40})$/;
+
+type SandboxPresetId = "micro" | "dinner" | "cabin" | "milestone";
+
+const SANDBOX_PRESETS: ReadonlyArray<{
+  id: SandboxPresetId;
+  label: string;
+  total: number;
+  defaultSeats: number;
+}> = [
+  { id: "micro", label: "0.02 Practice", total: 0.02, defaultSeats: 2 },
+  { id: "dinner", label: "$24 Dinner", total: 24, defaultSeats: 3 },
+  { id: "cabin", label: "$120 Trip", total: 120, defaultSeats: 4 },
+  { id: "milestone", label: "$1,500 Milestone", total: 1500, defaultSeats: 2 },
+];
+
+interface PeerTrustPreview {
+  ok: boolean;
+  display: string;
+  bandLabel?: string;
+  score?: number;
+  guestCap?: number;
+  humanCap?: number;
+  entityLabel?: string;
+  caution?: string | null;
+}
+
+interface SavedKaizenReceipt {
+  receiptId: string;
+  reaction: FeedbackReaction;
+  persona: AdventurePersona;
+  createdAtIso: string;
+  eligibility: string;
+}
+
 function sanitizeFeedback(raw: string, maxLen: number): string {
   return raw
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
@@ -328,6 +427,7 @@ export function AdventureJourney({
   const [track, setTrack] = useState<AdventureTrack>("quick");
   const [persona, setPersona] = useState<AdventurePersona>("everyday");
   const [mission, setMission] = useState<AdventureMission>("escrow");
+  const [locale, setLocale] = useState<CeLocale>("en");
   const [activeScreen, setActiveScreen] = useState<1 | 2 | 3>(1);
   const [invitedTester, setInvitedTester] = useState<boolean>(false);
   const [shareStatus, setShareStatus] = useState<string | null>(null);
@@ -335,13 +435,22 @@ export function AdventureJourney({
   const [simStep, setSimStep] = useState<number>(0);
   const [rescuePreview, setRescuePreview] = useState<boolean>(false);
   const [chapterIdx, setChapterIdx] = useState<number>(0);
+  const [sandboxPreset, setSandboxPreset] = useState<SandboxPresetId>("micro");
+  const [sandboxSeats, setSandboxSeats] = useState<number>(2);
 
   const [reaction, setReaction] = useState<FeedbackReaction>("clear");
+  const [frictionTopic, setFrictionTopic] = useState<CeFrictionTopic | null>(null);
   const [handleInput, setHandleInput] = useState<string>(
     userHandle ? `@${userHandle}` : walletAddress ?? "",
   );
   const [noteInput, setNoteInput] = useState<string>("");
+  const [peerPrefill, setPeerPrefill] = useState<string>("");
+  const [prefillHint, setPrefillHint] = useState<string | null>(null);
+  const [peerCheckBusy, setPeerCheckBusy] = useState<boolean>(false);
+  const [checkedPeerEver, setCheckedPeerEver] = useState<boolean>(false);
+  const [peerTrustResult, setPeerTrustResult] = useState<PeerTrustPreview | null>(null);
   const [receiptStatus, setReceiptStatus] = useState<string | null>(null);
+  const [savedReceipts, setSavedReceipts] = useState<SavedKaizenReceipt[]>([]);
   const mountedAtRef = useRef<number>(Date.now());
   const prevPersonaRef = useRef<AdventurePersona>("everyday");
   const [visitedSteps, setVisitedSteps] = useState<string[]>(["everyday:0"]);
@@ -387,13 +496,33 @@ export function AdventureJourney({
       const sp = new URLSearchParams(window.location.search);
       const t = sp.get("track");
       const p = sp.get("persona");
+      const lang = sp.get("lang");
       const inv = sp.get("invited");
       const tst = sp.get("tester");
       if (t === "epic" || t === "quick") setTrack(t);
       if (p === "everyday" || p === "venture" || p === "agent") setPersona(p);
+      if (lang === "en" || lang === "es" || lang === "pt" || lang === "id") setLocale(lang);
       if (inv === "1" || inv === "true" || tst === "1") setInvitedTester(true);
     } catch {
       /* ignore URL read failure */
+    }
+    try {
+      const rawSaved = window.localStorage?.getItem(SAVED_RECEIPTS_KEY);
+      if (rawSaved) {
+        const parsed = JSON.parse(rawSaved);
+        if (Array.isArray(parsed)) {
+          setSavedReceipts(
+            parsed
+              .filter(
+                (item): item is SavedKaizenReceipt =>
+                  !!item && typeof item.receiptId === "string" && typeof item.reaction === "string",
+              )
+              .slice(0, 5),
+          );
+        }
+      }
+    } catch {
+      /* ignore storage read failure */
     }
   }, []);
 
@@ -408,6 +537,17 @@ export function AdventureJourney({
   const activeStep = currentPersona.steps[Math.min(simStep, currentPersona.steps.length - 1)];
   const activeChapter = EPIC_CHAPTERS[Math.min(chapterIdx, EPIC_CHAPTERS.length - 1)];
   const personaStepsExplored = visitedSteps.filter((s) => s.startsWith(`${persona}:`)).length;
+  const activeLocale = LOCALE_META[locale];
+  const activePreset = SANDBOX_PRESETS.find((p) => p.id === sandboxPreset) ?? SANDBOX_PRESETS[0];
+  const perSeatUsdc = (activePreset.total / sandboxSeats).toFixed(2);
+  const tierFitLine =
+    activePreset.total <= 25
+      ? "Tier Fit: Guest B1 ($25-$500), Human B1-B5 ($50-$15,000), & Solo Bot ($250) ✓"
+      : activePreset.total <= 250
+        ? "Tier Fit: Guest B2+ ($100-$500), Human B2-B5 ($250-$15,000), & Solo Bot ($250) ✓"
+        : activePreset.total <= 500
+          ? "Tier Fit: Guest B4 ceiling ($500) & Verified Human B3-B5 ($1,500-$15,000) ✓"
+          : "Tier Fit: Verified Human B3-B5 ($1,500-$15,000) or Sponsored HBA ($2,500) · Above $500 Guest cap";
 
   const kaizenPacket = useMemo(() => {
     const cleanHandle = sanitizeFeedback(handleInput, 64) || "anonymous";
@@ -422,14 +562,16 @@ export function AdventureJourney({
       `### TandaBill Kaizen Onboarding Pulse (${receiptId})`,
       `- Track: ${track === "epic" ? "Epic Journey" : "Quick Show Me More"}`,
       `- Persona: ${currentPersona.title}`,
+      `- Locale: ${locale.toUpperCase()}`,
       `- Radial Signal: ${reactionLabel}`,
+      ...(frictionTopic ? [`- Topic Focus: ${frictionTopic}`] : []),
       `- Responder World @username or Wallet: ${cleanHandle}`,
       `- Insight / Suggestion: ${cleanNote || "(Quick radial signal — no extra text)"}`,
       "",
       "Note: Raw pulse clicks earn 0 score to block click-farming. Verified feedback that ships as a TandaBill improvement qualifies for TandaHBS Community & Ecosystem Value standing.",
     ].join("\n");
     return { receiptId, cleanHandle, cleanNote, body, reactionLabel };
-  }, [handleInput, noteInput, reaction, track, persona, currentPersona.title]);
+  }, [handleInput, noteInput, reaction, frictionTopic, locale, track, persona, currentPersona.title]);
 
   async function submitCeDirect() {
     setSubmittingDirect(true);
@@ -445,12 +587,16 @@ export function AdventureJourney({
           persona,
           reaction,
           focusStep: track === "epic" ? chapterIdx : simStep,
+          frictionTopic,
+          locale,
           handle: handleInput,
           note: noteInput,
           interaction: {
             stepsVisited: Math.max(1, visitedSteps.length),
             chaptersVisited: visitedChapters.length,
             testedRescue: testedRescueEver,
+            testedBoss: testedBossEver,
+            checkedPeer: checkedPeerEver,
             personaSwitches,
             dwellBucket,
           },
@@ -460,7 +606,12 @@ export function AdventureJourney({
         ok?: boolean;
         deduped?: boolean;
         error?: string;
-        record?: { receiptId?: string; evidenceSha256?: string };
+        record?: {
+          receiptId?: string;
+          evidenceSha256?: string;
+          stewardshipEligibility?: string;
+          createdAtIso?: string;
+        };
       } | null;
       if (!res.ok || !body?.ok) {
         setDirectResult({
@@ -470,16 +621,95 @@ export function AdventureJourney({
       } else {
         const rid = body.record?.receiptId ?? kaizenPacket.receiptId;
         const sha = body.record?.evidenceSha256;
+        const eligibility =
+          body.record?.stewardshipEligibility ??
+          (noteInput.trim().length >= 12 ? "eligible_on_merged_kaizen_pr" : "telemetry_signal_only");
         setDirectResult({
           ok: true,
           sha256: sha,
           message: `${rid} received by Gate-0 Airlock (${body.deduped ? "deduped" : "logged"}, 0 raw pts until shipped).`,
+        });
+        const nextEntry: SavedKaizenReceipt = {
+          receiptId: rid,
+          reaction,
+          persona,
+          createdAtIso: body.record?.createdAtIso ?? new Date().toISOString(),
+          eligibility,
+        };
+        setSavedReceipts((prev) => {
+          const updated = [nextEntry, ...prev.filter((item) => item.receiptId !== rid)].slice(0, 5);
+          try {
+            window.localStorage?.setItem(SAVED_RECEIPTS_KEY, JSON.stringify(updated));
+          } catch {
+            /* ignore storage failure */
+          }
+          return updated;
         });
       }
     } catch {
       setDirectResult({ ok: false, message: "Network error reaching /api/ce-kaizen." });
     } finally {
       setSubmittingDirect(false);
+    }
+  }
+
+  async function checkPeerStanding() {
+    const cleanPeer = peerPrefill.trim();
+    if (!cleanPeer || !PEER_PREFILL_RE.test(cleanPeer)) {
+      setPrefillHint("Enter @username (with @) or a 42-char 0x address to preview live TandaHBS standing.");
+      return;
+    }
+    setPrefillHint(null);
+    setPeerCheckBusy(true);
+    try {
+      const res = await fetch(`/api/hbs-standing?address=${encodeURIComponent(cleanPeer)}`, {
+        cache: "no-store",
+      });
+      const body = (await res.json().catch(() => null)) as {
+        error?: string;
+        address?: string;
+        worldHandle?: string | null;
+        trustScore?: number;
+        isContract?: boolean | null;
+        cautionIndicators?: Array<{ label?: string }>;
+        band?: {
+          id?: string;
+          label?: string;
+          guestCapUsdc?: number;
+          humanCapUsdc?: number;
+        };
+      } | null;
+      if (!res.ok || !body?.band) {
+        setPeerTrustResult({
+          ok: false,
+          display: body?.error || "Could not resolve handle or wallet right now.",
+        });
+        return;
+      }
+      setCheckedPeerEver(true);
+      const shortAddr = body.address
+        ? `${body.address.slice(0, 6)}...${body.address.slice(-4)}`
+        : cleanPeer;
+      setPeerTrustResult({
+        ok: true,
+        display: body.worldHandle || shortAddr,
+        bandLabel: `${body.band.id ?? "B1"} · ${body.band.label ?? "Starter"}`,
+        score: typeof body.trustScore === "number" ? body.trustScore : undefined,
+        guestCap: body.band.guestCapUsdc,
+        humanCap: body.band.humanCapUsdc,
+        entityLabel: body.isContract ? "Smart Contract / AA" : "Standard Wallet",
+        caution:
+          Array.isArray(body.cautionIndicators) && body.cautionIndicators.length > 0
+            ? "Caution indicator present: start with <= $25 USDC."
+            : null,
+      });
+    } catch {
+      setPeerTrustResult({
+        ok: false,
+        display: "Network error checking /api/hbs-standing right now.",
+      });
+    } finally {
+      setPeerCheckBusy(false);
     }
   }
 
@@ -523,7 +753,14 @@ export function AdventureJourney({
   }
 
   async function launchMicroPractice() {
-    const dest = `/create?preset=micro&persona=${encodeURIComponent(persona)}`;
+    const cleanPeer = peerPrefill.trim();
+    if (cleanPeer && !PEER_PREFILL_RE.test(cleanPeer)) {
+      setPrefillHint("Enter @username (with @) or a 42-char 0x address, or clear the box to prefill amount only.");
+      return;
+    }
+    setPrefillHint(null);
+    const toQuery = cleanPeer ? `&to=${encodeURIComponent(cleanPeer)}` : "";
+    const dest = `/create?preset=micro&persona=${encodeURIComponent(persona)}${toQuery}`;
     if (signedIn) {
       router.push(dest);
       return;
@@ -610,9 +847,40 @@ export function AdventureJourney({
           </span>
         </div>
         <p className="text-xs leading-relaxed text-neutral-300">
-          Screen 1: pick your character class. Screen 2: classify your mission. Screen 3: play through contract levels, test our Ungameable Value shield, try a 0.01 USDC split, and shape Kaizen.
+          {activeLocale.stepPrompt}
         </p>
       </header>
+
+      <div
+        data-testid="cyoa-locale-bar"
+        role="group"
+        aria-label="Guide language"
+        className="mt-2.5 grid grid-cols-4 gap-1.5"
+      >
+        {(["en", "es", "pt", "id"] as const).map((loc) => (
+          <button
+            key={loc}
+            type="button"
+            data-testid={`cyoa-locale-${loc}`}
+            aria-label={LOCALE_META[loc].label}
+            aria-pressed={locale === loc}
+            onClick={() => setLocale(loc)}
+            className="min-h-[44px] rounded-xl text-center text-xs font-semibold transition-colors"
+          >
+            {LOCALE_META[loc].code}
+          </button>
+        ))}
+      </div>
+
+      <div
+        data-testid="cyoa-cultural-bridge"
+        className="mt-2 rounded-xl border border-sky-500/25 bg-neutral-950/60 px-3 py-2 text-[11px] leading-relaxed text-neutral-200"
+      >
+        <span className="mr-1.5 inline-block rounded-full border border-sky-500/40 bg-sky-500/10 px-2 py-0.5 font-semibold text-sky-300">
+          {activeLocale.culturalTag}
+        </span>
+        <span>{activeLocale.bridgeLine}</span>
+      </div>
 
       {invitedTester && (
         <p
@@ -635,7 +903,7 @@ export function AdventureJourney({
           {testedBossEver ? " · shield tested ✓" : ""}
         </span>
         <span className="text-neutral-400">
-          Earn-to-Burn: 0 raw click pts · Shipped fixes &amp; settled splits earn HBS
+          0 raw click pts · Real settlements &amp; shipped ideas build standing
         </span>
       </div>
 
@@ -647,7 +915,7 @@ export function AdventureJourney({
           TandaHBS Path: B1 ($50) → B2 ($250) → B3 ($1,500) → B4 ($5,000) → B5 ($15,000)
         </span>
         <span className="text-neutral-300">
-          Internal $TANDA HBS combines 6-chain Trust + Chain-480 PoH (Value Out &lt; Value In)
+          Honest settlements unlock higher comfort limits
         </span>
       </div>
 
@@ -707,7 +975,11 @@ export function AdventureJourney({
               data-testid={`cyoa-step-btn-${s.n}`}
               aria-pressed={activeScreen === s.n}
               onClick={() => setActiveScreen(s.n)}
-              className="min-h-[44px] rounded-xl px-2 text-center text-[11px] font-semibold transition-colors"
+              className={`min-h-[44px] rounded-xl px-2 text-center text-[11px] font-semibold transition-colors ${
+                activeScreen === s.n
+                  ? "border border-sky-400/70 bg-sky-500/15 text-sky-200"
+                  : "border border-neutral-800 bg-neutral-950/60 text-neutral-400 hover:text-neutral-200"
+              }`}
             >
               {s.label}
             </button>
@@ -724,7 +996,7 @@ export function AdventureJourney({
                 Level 1 · Character Select
               </p>
               <span className="font-mono text-[10px] text-neutral-400">
-                Shield Integrity {currentPersona.shieldBar}%
+                Escrow safety active · {currentPersona.shieldBar}%
               </span>
             </div>
             <div
@@ -1010,6 +1282,164 @@ export function AdventureJourney({
               </pre>
             )}
 
+            {/* Live Seat & Zero-Custody Lockbox Visualizer */}
+            {(() => {
+              const flowNodes = rescuePreview
+                ? [
+                    { title: "1. Your Seat", state: "100% Refunded", tone: "text-emerald-300 border-emerald-500/35" },
+                    { title: "2. Bill Contract", state: "0 Custody · 72h Exit", tone: "text-amber-300 border-amber-500/35" },
+                    { title: "3. Peer Seat", state: "Ghosted · 0 Penalty", tone: "text-neutral-300 border-neutral-700" },
+                  ]
+                : mission === "boss"
+                  ? [
+                      {
+                        title: "1. Wallet A",
+                        state: bossChoice === "guard" ? "Loop A -> B -> A" : "Unique Peer Split",
+                        tone: "text-sky-300 border-sky-500/35",
+                      },
+                      {
+                        title: "2. Permit2 + HBS",
+                        state: bossChoice === "guard" ? "0 HBS · Concave Cap" : "0 Custody · Verified",
+                        tone: bossChoice === "guard" ? "text-amber-300 border-amber-500/35" : "text-emerald-300 border-emerald-500/35",
+                      },
+                      {
+                        title: "3. Wallet B",
+                        state: bossChoice === "guard" ? "Wash Net = ~0" : "Settled Cleanly ✓",
+                        tone: bossChoice === "guard" ? "text-rose-300 border-rose-500/35" : "text-emerald-300 border-emerald-500/35",
+                      },
+                    ]
+                  : simStep === 0
+                    ? [
+                        { title: "1. Your Seat", state: "Drafted ($0 spent)", tone: "text-sky-300 border-sky-500/35" },
+                        { title: "2. Bill Contract", state: "0 Custody Ready", tone: "text-neutral-200 border-neutral-700" },
+                        { title: "3. Peer Seat", state: "Invited (@name / 0x)", tone: "text-neutral-300 border-neutral-700" },
+                      ]
+                    : simStep === 1
+                      ? [
+                          { title: "1. Your Seat", state: "5m Exact Approval", tone: "text-sky-300 border-sky-500/35" },
+                          { title: "2. Bill Contract", state: "Exact Share Locked ($0 Fee)", tone: "text-sky-200 border-sky-500/35" },
+                          { title: "3. Peer Seat", state: "Funding Match", tone: "text-amber-300 border-amber-500/35" },
+                        ]
+                      : simStep === 2
+                        ? [
+                            { title: "1. Your Seat", state: "Confirmed + 1h Hold", tone: "text-emerald-300 border-emerald-500/35" },
+                            { title: "2. Bill Contract", state: "Quorum Clear (0 Custody)", tone: "text-sky-300 border-sky-500/35" },
+                            { title: "3. Peer Seat", state: "Confirmed + 1h Hold", tone: "text-emerald-300 border-emerald-500/35" },
+                          ]
+                        : [
+                            { title: "1. Your Seat", state: "Pulled via claimSettlement()", tone: "text-emerald-300 border-emerald-500/35" },
+                            { title: "2. Bill Contract", state: "Settled ✓ · $0 Held", tone: "text-emerald-300 border-emerald-500/35" },
+                            { title: "3. Peer Seat", state: "Pulled 100% Share", tone: "text-emerald-300 border-emerald-500/35" },
+                          ];
+
+              return (
+                <div
+                  data-testid="cyoa-seat-visualizer"
+                  className="grid grid-cols-3 gap-1.5"
+                  aria-label="Live escrow seat flow"
+                >
+                  {flowNodes.map((node) => (
+                    <div
+                      key={node.title}
+                      className={`rounded-lg border bg-neutral-950/70 px-2 py-1.5 text-center ${node.tone}`}
+                    >
+                      <p className="font-mono text-[10px] font-bold text-neutral-300">{node.title}</p>
+                      <p className="mt-0.5 text-[10px] font-semibold leading-tight">{node.state}</p>
+                    </div>
+                  ))}
+                </div>
+              );
+            })()}
+
+            <div
+              data-testid="cyoa-split-sandbox"
+              className="mt-2.5 rounded-xl border border-neutral-800 bg-neutral-950/70 p-3"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-sky-300">
+                  Try Your Real Split Math
+                </p>
+                <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-200">
+                  $0.00 / 0 bps fee
+                </span>
+              </div>
+              <div
+                role="group"
+                aria-label="Choose split preset amount"
+                className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-4"
+              >
+                {SANDBOX_PRESETS.map((preset) => {
+                  const selected = sandboxPreset === preset.id;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      data-testid={`cyoa-sandbox-preset-${preset.id}`}
+                      aria-pressed={selected}
+                      onClick={() => {
+                        setSandboxPreset(preset.id);
+                        setSandboxSeats(preset.defaultSeats);
+                      }}
+                      className={`min-h-[44px] rounded-xl border px-2 text-xs font-semibold transition-colors ${
+                        selected
+                          ? "border-sky-400 bg-sky-400 text-slate-950 font-bold"
+                          : "border-neutral-700 bg-neutral-900 text-neutral-200 hover:border-sky-400/60"
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] font-medium text-neutral-300">
+                  Participants ({sandboxSeats} seats)
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    data-testid="cyoa-seats-minus"
+                    aria-label="Decrease seats"
+                    data-tap-tight="true"
+                    disabled={sandboxSeats <= 2}
+                    onClick={() => setSandboxSeats((prev) => Math.max(2, prev - 1))}
+                    className="min-h-[44px] min-w-[44px] rounded-xl border border-neutral-700 bg-neutral-900 px-3 text-sm font-bold text-neutral-100 hover:border-sky-400 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    -
+                  </button>
+                  <span
+                    data-testid="cyoa-seats-value"
+                    className="min-w-[64px] text-center font-mono text-xs font-bold text-neutral-100"
+                  >
+                    {sandboxSeats} seats
+                  </span>
+                  <button
+                    type="button"
+                    data-testid="cyoa-seats-plus"
+                    aria-label="Increase seats"
+                    data-tap-tight="true"
+                    disabled={sandboxSeats >= 5}
+                    onClick={() => setSandboxSeats((prev) => Math.min(5, prev + 1))}
+                    className="min-h-[44px] min-w-[44px] rounded-xl border border-neutral-700 bg-neutral-900 px-3 text-sm font-bold text-neutral-100 hover:border-sky-400 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+              <div
+                data-testid="cyoa-sandbox-breakdown"
+                className="mt-2 rounded-lg border border-neutral-800 bg-neutral-900/75 px-2.5 py-2 text-[11px] text-neutral-200"
+              >
+                <p className="font-mono font-bold text-emerald-200">
+                  {perSeatUsdc} USDC/seat · {activePreset.total.toFixed(2)} USDC total ({sandboxSeats} seats)
+                </p>
+                <p className="mt-0.5 text-neutral-300">
+                  5m Exact Permit2 Lock · $0.00 (0 bps) fee
+                </p>
+                <p className="mt-0.5 text-sky-200">{tierFitLine}</p>
+              </div>
+            </div>
+
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
@@ -1041,6 +1471,26 @@ export function AdventureJourney({
               >
                 {rescuePreview ? "Back to Step" : "Test 72h Self-Rescue"}
               </button>
+            </div>
+
+            <div
+              data-testid="cyoa-live-proofs"
+              className="grid grid-cols-1 gap-1.5 sm:grid-cols-2"
+            >
+              <Link
+                href="/bills/0xc0901cFD785c31DCB7c4f93620f46EAd11910222"
+                data-testid="cyoa-proof-settled"
+                className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-neutral-800 bg-neutral-950/70 px-3 text-center text-[11px] font-semibold text-sky-300 hover:border-sky-400"
+              >
+                Verify Real Settled Bill (DF1) ↗
+              </Link>
+              <Link
+                href="/bills/0xfc584eb1e11f32bd9794ff5cac67486d6e33e7fe"
+                data-testid="cyoa-proof-rescued"
+                className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-neutral-800 bg-neutral-950/70 px-3 text-center text-[11px] font-semibold text-amber-200 hover:border-amber-400"
+              >
+                Verify Real 72h Self-Rescue (D1) ↗
+              </Link>
             </div>
           </div>
         );
@@ -1155,15 +1605,126 @@ export function AdventureJourney({
         </div>
       )}
 
-      {/* Real 0.01 USDC First-Handshake Action */}
-      <div className="mt-3 rounded-xl border border-emerald-500/35 bg-emerald-950/20 p-3">
+      {/* Real 0.01 USDC First-Handshake Action + Confidence Readiness Card */}
+      <div
+        data-testid="cyoa-confidence-card"
+        className="mt-3 rounded-xl border border-emerald-500/35 bg-emerald-950/20 p-3"
+      >
         <p className="text-xs font-bold text-emerald-200">
           Ready for a Real On-Chain Handshake? Try 0.01 USDC Per Share
         </p>
-        <p className="mt-1 text-[11px] leading-relaxed text-neutral-300">
-          Pre-fills a 0.02 USDC split (0.01 USDC each · $0.00 / 0 bps fee) so you can verify exact approvals, claim 100% back via{" "}
-          <code>claimSettlement()</code>, or unwind via <code>refundExpired()</code>. Concave Sybil weights stop bots from farming standing by looping pennies.
+        <div
+          data-testid="cyoa-confidence-meter"
+          className="mt-2 grid grid-cols-2 gap-1.5 text-[10px]"
+        >
+          <span
+            className={`rounded-lg border px-2 py-1 text-center font-semibold ${
+              personaStepsExplored >= 2
+                ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-200"
+                : "border-neutral-800 bg-neutral-950/60 text-neutral-300"
+            }`}
+          >
+            Escrow Flow ({personaStepsExplored}/{currentPersona.steps.length})
+          </span>
+          <span
+            className={`rounded-lg border px-2 py-1 text-center font-semibold ${
+              testedRescueEver
+                ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-200"
+                : "border-neutral-800 bg-neutral-950/60 text-neutral-300"
+            }`}
+          >
+            72h Exit ({testedRescueEver ? "Verified ✓" : "Tap Rescue above"})
+          </span>
+          <span
+            className={`rounded-lg border px-2 py-1 text-center font-semibold ${
+              testedBossEver
+                ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-200"
+                : "border-neutral-800 bg-neutral-950/60 text-neutral-300"
+            }`}
+          >
+            Anti-Sybil ({testedBossEver ? "Verified ✓" : "Optional Boss check"})
+          </span>
+          <span
+            className={`rounded-lg border px-2 py-1 text-center font-semibold ${
+              checkedPeerEver
+                ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-200"
+                : "border-neutral-800 bg-neutral-950/60 text-neutral-300"
+            }`}
+          >
+            Peer Trust ({checkedPeerEver ? "Verified ✓" : "Optional @peer check"})
+          </span>
+        </div>
+        <p className="mt-2 text-[11px] leading-relaxed text-neutral-300">
+          Pre-fills a 0.02 USDC split (0.01 USDC each · $0.00 / 0 bps fee) so you can verify exact approvals, claim 100% of your confirmed share directly, or refund 100% after 72 hours with zero penalty. Concave Sybil weights stop bots from farming standing by looping pennies.
         </p>
+        <p
+          data-testid="cyoa-safe-promise"
+          className="mt-1.5 rounded-lg border border-sky-500/25 bg-neutral-950/55 px-2.5 py-1.5 text-[11px] text-sky-200"
+        >
+          Safe Prefill Only: tapping below opens a 0.02 USDC draft (0.01 USDC per seat, $0.00 fee) and never auto-signs or moves funds.
+        </p>
+        <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-end">
+          <label className="flex flex-1 flex-col gap-1 text-[11px] font-medium text-neutral-300">
+            Optional: pre-fill or verify a friend&apos;s @username or 0x address
+            <input
+              type="text"
+              data-testid="cyoa-prefill-peer"
+              value={peerPrefill}
+              onChange={(e) => {
+                setPeerPrefill(e.target.value);
+                if (prefillHint) setPrefillHint(null);
+              }}
+              placeholder="@friend or 0x... (optional)"
+              maxLength={42}
+              autoComplete="off"
+              spellCheck={false}
+              className="min-h-[44px] rounded-xl border border-neutral-700 bg-neutral-900 px-3 font-mono text-xs text-neutral-100 placeholder:text-neutral-500"
+            />
+          </label>
+          <button
+            type="button"
+            data-testid="cyoa-check-peer-btn"
+            disabled={peerCheckBusy}
+            onClick={() => void checkPeerStanding()}
+            className="min-h-[44px] shrink-0 rounded-xl border border-sky-500/45 bg-sky-500/15 px-3.5 text-xs font-semibold text-sky-200 transition-colors hover:border-sky-300 disabled:opacity-50"
+          >
+            {peerCheckBusy ? "Checking..." : "Check @peer Standing"}
+          </button>
+        </div>
+        {prefillHint && (
+          <p data-testid="cyoa-prefill-hint" role="status" className="mt-1 text-[11px] text-amber-300">
+            {prefillHint}
+          </p>
+        )}
+        {peerTrustResult && (
+          <div
+            data-testid="cyoa-peer-trust-preview"
+            role="status"
+            className={`mt-2 rounded-xl border px-3 py-2 text-[11px] ${
+              peerTrustResult.ok
+                ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-100"
+                : "border-amber-500/40 bg-amber-500/10 text-amber-200"
+            }`}
+          >
+            {peerTrustResult.ok ? (
+              <div className="space-y-0.5">
+                <p className="font-semibold text-emerald-200">
+                  {peerTrustResult.display} · {peerTrustResult.bandLabel}
+                  {typeof peerTrustResult.score === "number" ? ` (Trust ${peerTrustResult.score})` : ""}
+                </p>
+                <p className="text-neutral-200">
+                  Guest cap ${peerTrustResult.guestCap ?? 25} · Human cap ${peerTrustResult.humanCap ?? 50} ·{" "}
+                  {peerTrustResult.entityLabel}
+                </p>
+                {peerTrustResult.caution && (
+                  <p className="font-medium text-amber-200">{peerTrustResult.caution}</p>
+                )}
+              </div>
+            ) : (
+              <p>{peerTrustResult.display}</p>
+            )}
+          </div>
+        )}
         <div className="mt-2.5 flex flex-col gap-2">
           <button
             type="button"
@@ -1174,6 +1735,19 @@ export function AdventureJourney({
           >
             Try 0.01 USDC Practice Split →
           </button>
+          {sandboxPreset !== "micro" && (
+            <Link
+              href={`/create?amount=${activePreset.total}${
+                PEER_PREFILL_RE.test(peerPrefill.trim())
+                  ? `&to=${encodeURIComponent(peerPrefill.trim())}`
+                  : ""
+              }`}
+              data-testid="cyoa-draft-scenario"
+              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-sky-400/50 bg-sky-500/15 px-4 text-xs font-semibold text-sky-200 transition-colors hover:border-sky-300"
+            >
+              Draft {activePreset.label} Split ({perSeatUsdc} USDC/seat · {sandboxSeats} seats) →
+            </Link>
+          )}
           <div className="grid grid-cols-2 gap-2">
             <Link
               href="/profile"
@@ -1234,6 +1808,34 @@ export function AdventureJourney({
             })}
           </div>
 
+          <div className="flex flex-col gap-1">
+            <span className="text-[11px] font-medium text-neutral-300">
+              Optional topic focus (routes straight to matching App screen)
+            </span>
+            <div
+              data-testid="kaizen-topic-chips"
+              role="group"
+              aria-label="Friction topic focus"
+              className="flex flex-wrap gap-1.5"
+            >
+              {VALID_FRICTION_TOPICS.map((topic) => {
+                const pressed = frictionTopic === topic;
+                return (
+                  <button
+                    key={topic}
+                    type="button"
+                    data-testid={`kaizen-topic-${topic}`}
+                    aria-pressed={pressed}
+                    onClick={() => setFrictionTopic((prev) => (prev === topic ? null : topic))}
+                    className="min-h-[44px] rounded-full px-3 text-[11px] font-semibold transition-colors"
+                  >
+                    {FRICTION_TOPIC_LABELS[topic]}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           <label className="flex flex-col gap-1 text-[11px] font-medium text-neutral-300">
             World @username or 0x wallet (optional — links credit if shipped)
             <input
@@ -1257,10 +1859,16 @@ export function AdventureJourney({
               onChange={(e) => setNoteInput(e.target.value)}
               rows={2}
               maxLength={500}
-              placeholder="What helped you or tripped you up? Humans & agents read every note…"
+              placeholder={NOTE_PLACEHOLDERS[reaction]}
               className="rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-2 text-xs text-neutral-100 placeholder:text-neutral-500"
             />
           </label>
+
+          <p data-testid="kaizen-eligibility-hint" className="text-[11px] text-neutral-300">
+            {noteInput.trim().length >= 12
+              ? "PR-review ready: this note qualifies for verified TandaHBS credit if shipped."
+              : `Add ${12 - noteInput.trim().length} more characters for Swarm PR-credit eligibility (quick taps still guide hotspots at 0 raw pts).`}
+          </p>
 
           <p data-testid="kaizen-receipt-preview" className="font-mono text-[11px] text-neutral-400">
             Receipt: <span className="text-sky-300">{kaizenPacket.receiptId}</span> · Raw taps = 0 pts (anti-bot); shipped improvements earn verified TandaHBS credit.
@@ -1327,6 +1935,37 @@ export function AdventureJourney({
             <p data-testid="kaizen-copy-status" role="status" className="text-[11px] text-emerald-300">
               {receiptStatus}
             </p>
+          )}
+          {savedReceipts.length > 0 && (
+            <div
+              data-testid="cyoa-saved-receipts"
+              className="rounded-xl border border-neutral-800 bg-neutral-900/60 p-2.5 text-[11px]"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-semibold text-sky-300">
+                  Your Recent Saved Receipts ({savedReceipts.length})
+                </span>
+                <a
+                  href="https://fluxnimbusai.com/tandabill/rewards/#contribute"
+                  target="_blank"
+                  rel="noreferrer"
+                  data-testid="cyoa-portal-link"
+                  className="font-semibold text-emerald-300 underline underline-offset-2 hover:text-emerald-200"
+                >
+                  Full Contributions Portal ↗
+                </a>
+              </div>
+              <ul className="mt-1.5 flex flex-col gap-1 font-mono text-[10px] text-neutral-300">
+                {savedReceipts.map((item) => (
+                  <li key={item.receiptId} className="flex flex-wrap items-center justify-between gap-1">
+                    <span className="text-sky-200">{item.receiptId}</span>
+                    <span className="text-neutral-400">
+                      {item.persona} · {item.eligibility === "eligible_on_merged_kaizen_pr" ? "PR-review eligible" : "signal"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
         </div>
       </details>

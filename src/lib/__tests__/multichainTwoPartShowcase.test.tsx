@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { NextRequest } from "next/server";
 
 vi.mock("next/link", () => ({
@@ -366,5 +366,262 @@ describe("TandaHBS v2.0 Two-Part Multi-Chain Engine & Home Showcase", () => {
     const pohUnv = unv.twoPartScore.part2TandaBillUsage.subcategories.find((s) => s.id === "poh_kaizen_mastery")!.score100;
     const pohVer = ver.twoPartScore.part2TandaBillUsage.subcategories.find((s) => s.id === "poh_kaizen_mastery")!.score100;
     expect(pohVer - pohUnv).toBe(18);
+  });
+
+  it("computes d30 4-horizon cadence and enforces zero-penalty canonical Permit2 posture (Wave 2)", async () => {
+    const ADDR_P2 = "0x9bb0000000000000000000000000000000000003";
+    const mockPermit2 = (unlimited: boolean) =>
+      vi.fn(async (url: unknown) => {
+        const s = String(url);
+        if (s.includes("worldchain")) {
+          return new Response(
+            JSON.stringify([
+              { jsonrpc: "2.0", id: 1, result: "0x3c" },
+              { jsonrpc: "2.0", id: 2, result: "0x" },
+              { jsonrpc: "2.0", id: 3, result: "0xde0b6b3a7640000" },
+              { jsonrpc: "2.0", id: 4, result: "0x5f5e100" },
+              { jsonrpc: "2.0", id: 5, result: "0xde0b6b3a7640000" },
+              { jsonrpc: "2.0", id: 6, result: "0x14" },
+              { jsonrpc: "2.0", id: 7, result: "0x28" },
+              { jsonrpc: "2.0", id: 8, result: "0x" },
+              { jsonrpc: "2.0", id: 9, result: "0x0000000000000000000000000000000000000000000000000000000000000000" },
+              { jsonrpc: "2.0", id: 10, result: "0x17d7840" },
+              { jsonrpc: "2.0", id: 12, result: "0x32" },
+              {
+                jsonrpc: "2.0",
+                id: 13,
+                result: unlimited
+                  ? "0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+                  : "0x0000000000000000000000000000000000000000000000000000000000000000",
+              },
+            ]),
+            { status: 200, headers: { "content-type": "application/json" } },
+          );
+        }
+        return new Response(
+          JSON.stringify([
+            { jsonrpc: "2.0", id: 1, result: "0x40" },
+            { jsonrpc: "2.0", id: 2, result: "0x" },
+            { jsonrpc: "2.0", id: 3, result: "0xde0b6b3a7640000" },
+            { jsonrpc: "2.0", id: 4, result: "0x5f5e100" },
+          ]),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      });
+
+    vi.stubGlobal("fetch", mockPermit2(false));
+    const revRes = await evaluateMultichainAndTwoPart({
+      address: ADDR_P2,
+      verified: true,
+      founderExcluded: false,
+      bandId: "B2",
+      settledBills: 4,
+      refundedSelfRescues: 0,
+      openBills: 0,
+      distinctCounterparties: 3,
+      billsTotal: 4,
+      worldUsername: null,
+      issuedAt: 1765000000,
+    });
+
+    vi.stubGlobal("fetch", mockPermit2(true));
+    const unlRes = await evaluateMultichainAndTwoPart({
+      address: ADDR_P2,
+      verified: true,
+      founderExcluded: false,
+      bandId: "B2",
+      settledBills: 4,
+      refundedSelfRescues: 0,
+      openBills: 0,
+      distinctCounterparties: 3,
+      billsTotal: 4,
+      worldUsername: null,
+      issuedAt: 1765000000,
+    });
+
+    expect(revRes.historicInsights.permit2Hygiene.status).toBe("zero_or_revoked");
+    expect(unlRes.historicInsights.permit2Hygiene.status).toBe("unlimited_standing");
+    expect(revRes.historicInsights.permit2Hygiene.scorePenalty).toBe(0);
+    expect(unlRes.historicInsights.permit2Hygiene.scorePenalty).toBe(0);
+    expect(revRes.historicInsights.permit2Hygiene.punitive).toBe(false);
+    expect(unlRes.historicInsights.permit2Hygiene.punitive).toBe(false);
+    expect(revRes.trustScore.score100).toBe(unlRes.trustScore.score100);
+
+    expect(revRes.historicInsights.cadence480.available).toBe(true);
+    expect(revRes.historicInsights.cadence480.prior1y).toBe(20);
+    expect(revRes.historicInsights.cadence480.window90_365d).toBe(20);
+    expect(revRes.historicInsights.cadence480.window30_90d).toBe(10);
+    expect(revRes.historicInsights.cadence480.window0_30d).toBe(10);
+    expect(revRes.historicInsights.cadence480.vintage30dActive).toBe(true);
+  });
+
+  it("resists dust-poke inflation on Hill N_eff while rewarding balanced multi-chain presence", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: unknown) => {
+        const s = String(url);
+        const txHex = s.includes("ethereum") ? "0x1f4" : s.includes("polygon") ? "0x1" : "0x0";
+        return new Response(
+          JSON.stringify([
+            { jsonrpc: "2.0", id: 1, result: txHex },
+            { jsonrpc: "2.0", id: 2, result: "0x" },
+            { jsonrpc: "2.0", id: 3, result: txHex === "0x0" ? "0x0" : "0xde0b6b3a7640000" },
+            { jsonrpc: "2.0", id: 4, result: "0x0" },
+          ]),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }),
+    );
+
+    const dustRes = await evaluateMultichainAndTwoPart({
+      address: "0x1cc0000000000000000000000000000000000004",
+      verified: false,
+      founderExcluded: false,
+      bandId: "B1",
+      settledBills: 0,
+      refundedSelfRescues: 0,
+      openBills: 0,
+      distinctCounterparties: 0,
+      billsTotal: 0,
+      worldUsername: null,
+    });
+    expect(dustRes.historicInsights.hillEffectiveChains).toBeLessThan(1.05);
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify([
+            { jsonrpc: "2.0", id: 1, result: "0x78" },
+            { jsonrpc: "2.0", id: 2, result: "0x" },
+            { jsonrpc: "2.0", id: 3, result: "0xde0b6b3a7640000" },
+            { jsonrpc: "2.0", id: 4, result: "0x5f5e100" },
+          ]),
+          { status: 200, headers: { "content-type": "application/json" } },
+        ),
+      ),
+    );
+
+    const balancedRes = await evaluateMultichainAndTwoPart({
+      address: "0x1cc0000000000000000000000000000000000005",
+      verified: false,
+      founderExcluded: false,
+      bandId: "B1",
+      settledBills: 0,
+      refundedSelfRescues: 0,
+      openBills: 0,
+      distinctCounterparties: 0,
+      billsTotal: 0,
+      worldUsername: null,
+    });
+    expect(balancedRes.historicInsights.hillEffectiveChains).toBeGreaterThan(5.5);
+  });
+
+  it("renders Wave 2 Historic Behavior Insights, Fairness Shields, and Copy EIP-712 Receipt UX cleanly in WalletTrustShowcase", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: unknown) => {
+        const s = String(input);
+        if (s.includes("worldchain")) {
+          return new Response(
+            JSON.stringify([
+              { jsonrpc: "2.0", id: 1, result: "0x3c" },
+              { jsonrpc: "2.0", id: 2, result: "0x" },
+              { jsonrpc: "2.0", id: 3, result: "0xde0b6b3a7640000" },
+              { jsonrpc: "2.0", id: 4, result: "0x5f5e100" },
+              { jsonrpc: "2.0", id: 5, result: "0xde0b6b3a7640000" },
+              { jsonrpc: "2.0", id: 6, result: "0x10" },
+              { jsonrpc: "2.0", id: 7, result: "0x24" },
+              { jsonrpc: "2.0", id: 12, result: "0x32" },
+              { jsonrpc: "2.0", id: 13, result: "0x0" },
+            ]),
+            { status: 200, headers: { "content-type": "application/json" } },
+          );
+        }
+        return new Response(
+          JSON.stringify([
+            { jsonrpc: "2.0", id: 1, result: "0x80" },
+            { jsonrpc: "2.0", id: 2, result: "0x" },
+            { jsonrpc: "2.0", id: 3, result: "0xde0b6b3a7640000" },
+            { jsonrpc: "2.0", id: 4, result: "0x5f5e100" },
+          ]),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }),
+    );
+
+    const routeRes = await getHbsStanding(
+      makeReq("address=0x2cf606f6ca5a5159816ac3c55eed64c672e54a1b", {
+        "x-forwarded-for": "198.51.100.99",
+      }),
+    );
+    expect(routeRes.status).toBe(200);
+    const payload = (await routeRes.json()) as {
+      historicInsights: { archetypeLabel: string; cadence480: { available: boolean } };
+      fairnessAudit: { dignityFloorScore: number; activeProtections: unknown[]; humanOverridePossible: boolean };
+      trustAttestation: { digestSha256: string; typedData: { primaryType: string } };
+      trustScore: { ci90Halfwidth: number };
+    };
+    expect(payload.trustScore.ci90Halfwidth).toBeGreaterThan(0);
+    expect(payload.fairnessAudit.dignityFloorScore).toBe(50);
+    expect(payload.fairnessAudit.humanOverridePossible).toBe(false);
+    expect(payload.fairnessAudit.activeProtections.length).toBe(7);
+    expect(payload.trustAttestation.digestSha256).toMatch(/^[a-f0-9]{64}$/);
+    expect(payload.trustAttestation.typedData.primaryType).toBe("TrustAttestation");
+
+    const founderRes = await evaluateMultichainAndTwoPart({
+      address: "0xb3d6c7745d84bcd845dbbc996994fe698dd171f8",
+      verified: true,
+      founderExcluded: true,
+      bandId: "B5",
+      settledBills: 100,
+      refundedSelfRescues: 0,
+      openBills: 0,
+      distinctCounterparties: 40,
+      billsTotal: 100,
+      worldUsername: "d3b0m3n",
+    });
+    expect(founderRes.trustScore.score100).toBe(50);
+    expect(founderRes.trustScore.ci90Halfwidth).toBe(0);
+    expect(founderRes.fairnessAudit.nextBandUnlock.isMaxForClass).toBe(true);
+    expect(founderRes.internalRewards.internalBand).toBe("B1");
+
+    const copiedPayloads: string[] = [];
+    const writeTextMock = vi.fn(async (text: string) => {
+      copiedPayloads.push(text);
+    });
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: writeTextMock },
+      configurable: true,
+    });
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        new Response(JSON.stringify(payload), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+      ),
+    );
+
+    render(<WalletTrustShowcase signedIn={false} walletAddress={null} />);
+    await waitFor(() => {
+      expect(screen.getByTestId("showcase-historic-insights")).toBeTruthy();
+      expect(screen.getByTestId("showcase-fairness-audit")).toBeTruthy();
+    });
+    expect(screen.getByTestId("showcase-archetype-pill").textContent).toBe(
+      payload.historicInsights.archetypeLabel,
+    );
+    expect(screen.getByTestId("showcase-assurance-pill").textContent).toMatch(
+      /Assurance \d+% · \+\/-\d+\.\d/,
+    );
+    const copyBtn = screen.getByTestId("showcase-copy-attestation");
+    fireEvent.click(copyBtn);
+    await waitFor(() => {
+      expect(writeTextMock).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole("status").textContent).toContain("Copied");
+    });
+    expect(copiedPayloads[0]).toContain("TrustAttestation");
   });
 });

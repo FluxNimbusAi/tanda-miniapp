@@ -7,7 +7,9 @@ export const dynamic = "force-dynamic";
 function extractCallerKey(req: NextRequest): string | null {
   const fwd =
     (typeof req.headers?.get === "function"
-      ? req.headers.get("x-forwarded-for") ?? req.headers.get("x-real-ip")
+      ? req.headers.get("x-vercel-forwarded-for") ??
+        req.headers.get("x-real-ip") ??
+        req.headers.get("x-forwarded-for")
       : null) ?? "";
   const rawIp = fwd.split(",")[0]?.trim() || "";
   if (!rawIp) return null;
