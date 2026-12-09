@@ -119,6 +119,44 @@ function isSessionRateLimited(walletAddress: string): boolean {
   return false;
 }
 
+function isCrossOriginSessionPost(req: Request): boolean {
+  const origin = req.headers.get('origin');
+  if (!origin) return false;
+  let originHost: string;
+  try {
+    originHost = new URL(origin).host.toLowerCase();
+  } catch {
+    return true;
+  }
+  if (!originHost) return true;
+  const hostHdr = req.headers.get('host')?.trim().toLowerCase();
+  const xfHost =
+    process.env.VERCEL === '1'
+      ? req.headers.get('x-forwarded-host')?.split(',')[0]?.trim().toLowerCase()
+      : undefined;
+  let reqUrlHost = '';
+  try {
+    reqUrlHost = new URL(req.url).host.toLowerCase();
+  } catch {
+    /* ignore */
+  }
+  const expectedHost = xfHost || hostHdr || reqUrlHost;
+  if (expectedHost && originHost === expectedHost) return false;
+  if (originHost === 'app.tandabill.world' || originHost === 'tandabill.world') {
+    return false;
+  }
+  if (process.env.AUTH_URL) {
+    try {
+      if (originHost === new URL(process.env.AUTH_URL).host.toLowerCase()) {
+        return false;
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+  return true;
+}
+
 function resolvePinnedMiniAppPath(rawPath: unknown, appId: string): string | null {
   if (rawPath === undefined) {
     return `worldapp://mini-app?app_id=${appId}&path=/home`;
@@ -132,6 +170,8 @@ function resolvePinnedMiniAppPath(rawPath: unknown, appId: string): string | nul
   }
   if (rawPath.startsWith('/')) {
     if (rawPath.startsWith('//')) return null; // no protocol-relative "//evil" smuggling
+    // RT-WEB-06: block raw '&', '?', or '#' query/fragment smuggling into outer worldapp:// URL
+    if (/[&?#\s]/.test(rawPath)) return null;
     return `worldapp://mini-app?app_id=${appId}&path=${rawPath}`;
   }
   if (!rawPath.startsWith('worldapp://')) return null;
@@ -166,6 +206,12 @@ export async function POST(req: Request): Promise<Response> {
   const authCtx = await authorize(req);
   if (!authCtx) {
     return Response.json({ ok: false, error: 'unauthorized' }, { status: 401 });
+  }
+  if (authCtx.mode === 'session' && isCrossOriginSessionPost(req)) {
+    return Response.json(
+      { ok: false, error: 'cross-origin session request rejected' },
+      { status: 403 },
+    );
   }
 
   const apiKey = process.env.MINIKIT_API_KEY;
@@ -224,24 +270,12 @@ export async function POST(req: Request): Promise<Response> {
     return bad('external URLs are not permitted in session notification copy');
   }
 
-  // P1.1b seam fix + API-1 deep-link pin: the cadence-nudge engine sends a
-  // ROOT-RELATIVE mini_app_path ("/home" — spec §3 link column, pinned by its
-  // self-test) because the engine never knows our app_id. This route owns the
-  // app_id, so resolve root-relative paths into the canonical worldapp:// deep
-  // link here (W10 spec §3 form). Full worldapp://mini-app links pass through
-  // ONLY when their parsed app_id strictly equals this server's appId; foreign
-  // app_id deep-link relays, protocol-relative, or anything else are rejected.
   const miniAppPath = resolvePinnedMiniAppPath(body.mini_app_path, appId);
   if (!miniAppPath) {
     return bad('mini_app_path must be /root-relative or a worldapp://mini-app deep link for this app_id');
   }
 
-  // C3 HARD ENFORCEMENT (Flux scan 11-26: the doc claimed the key required,
-  // runtime made it optional — notifications could re-dispatch on every retry).
-  // Law: key REQUIRED and well-formed (400 otherwise); replay of a KNOWN key
-  // stays 200+deduped (idempotency semantics: the caller retries to confirm,
-  // not to be punished) — the ledger is the wall, the 400 closes the bypass.
-  const KEY_RE = /^[A-Za-z0-9:._-]{8,128}$/; // dot allowed: engine emits n2b:<addr>:<bill>:<ts>:<rand> keys
+  const KEY_RE = /^[A-Za-z0-9:._-]{8,128}$/;
   if (typeof body.idempotency_key !== "string" || !KEY_RE.test(body.idempotency_key)) {
     return bad("idempotency_key required: [A-Za-z0-9:._-]{8,128}");
   }
@@ -257,8 +291,6 @@ export async function POST(req: Request): Promise<Response> {
   }
   markSeen(body.idempotency_key);
 
-  // Network egress note: this host blocks outbound TLS to developer.worldcoin.org
-  // (verified 2026-11-16); Vercel/serverless egress reaches it fine. Fail clean.
   let upstream: Response | null = null;
   try {
     const ac = new AbortController();
@@ -287,22 +319,22 @@ export async function POST(req: Request): Promise<Response> {
   }
 
   const text = await upstream.text();
-  // P1.1b seam fix #2 (t_p11b_nudge_render): the engine's dispatcher contract
-  // (cadence-nudge spec §5) is `ok:true` on send success — but World's raw
-  // schema is {status:"success",…} with NO `ok` field, and a verbatim
-  // pass-through made every real send look failed to the engine (retry ×3 →
-  // dead-letter). 2xx merges the upstream JSON with ok:true (fields kept for
-  // in-app callers); non-2xx stays verbatim so the engine keeps 'queued'.
   if (upstream.ok) {
     try {
       const parsed = JSON.parse(text) as Record<string, unknown>;
       return Response.json({ ...parsed, ok: true }, { status: upstream.status });
     } catch {
-      return Response.json({ ok: true, raw: text }, { status: upstream.status });
+      return Response.json({ ok: true }, { status: upstream.status });
     }
   }
-  return new Response(text, {
-    status: upstream.status,
-    headers: { 'content-type': upstream.headers.get('content-type') ?? 'application/json' },
-  });
+  // RT-WEB-06: never reflect raw non-JSON upstream HTML content-type; always emit application/json
+  try {
+    const parsedErr = JSON.parse(text) as Record<string, unknown>;
+    return Response.json(parsedErr, { status: upstream.status });
+  } catch {
+    return Response.json(
+      { status: 'error', error: 'upstream non-json error', upstream_status: upstream.status },
+      { status: upstream.status },
+    );
+  }
 }

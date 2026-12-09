@@ -9,7 +9,22 @@ export const dynamic = "force-dynamic";
 import { createHash, createHmac } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { getAddress } from "viem";
-import { evaluateMultichainAndTwoPart } from "@/lib/multichainTrustEngine";
+import {
+  ENTRYPOINT_V06,
+  ENTRYPOINT_V07,
+  SAFE_NONCE_DATA,
+  evaluateMultichainAndTwoPart,
+  isQuarantinedAddress,
+  isVerifiedSafeProxy,
+  parseStrictAbiUint64,
+} from "@/lib/multichainTrustEngine";
+import {
+  applyStandingGradientMasking,
+  evaluateExtractionShield,
+  extractTrustedClientIpKey,
+  recordTargetActivityOutcome,
+  resetCsoHbsShield,
+} from "@/lib/csoHbsShield";
 import { CHAIN } from "@/config/chainProfile";
 import { loadSnapshot } from "@/lib/snapshot";
 import { billsForPayee } from "@/lib/snapshot-view";
@@ -27,15 +42,24 @@ import {
   type HbsBandId,
 } from "@/lib/hbsBand";
 import {
+  claimUnverifiedRequesterForIp,
   evaluateStandingQuota,
+  isGuestQuotaExhaustedForHandle,
+  isHandleMissThrottled,
+  recordHandleMiss,
+  registerStandingQuotaResetHook,
+  tagLastQuotaHitWithHandle,
   type StandingQuotaTier,
 } from "@/lib/standingQuota";
 import { buildRiverUtilityPassport } from "@/lib/tandaRiverUtility";
+
+registerStandingQuotaResetHook(resetCsoHbsShield);
 
 const ADDR_RE = /^0x[a-fA-F0-9]{40}$/;
 const INDEX_URL = (process.env.BILL_INDEX_URL ?? "").replace(/\/+$/, "");
 const D1_REFUNDED_BILL = "0xfc584eb1e11f32bd9794ff5cac67486d6e33e7fe";
 const FOUNDER_EXCLUDED = "0xb3d6c7745d84bcd845dbbc996994fe698dd171f8";
+const NO_STORE_HEADERS = { "Cache-Control": "no-store" } as const;
 
 export type StandingPillarTier = "Exemplary" | "Established" | "Building" | "Baseline";
 
@@ -45,6 +69,23 @@ export interface StandingPillar {
   tier: StandingPillarTier;
   fillPct: number;
   summary: string;
+}
+
+async function resolveVerifiedSessionWallet(req: NextRequest): Promise<string | null> {
+  const cookie =
+    typeof req.headers?.get === "function" ? req.headers.get("cookie") ?? "" : "";
+  if (!cookie) return null;
+  try {
+    const { auth } = await import("@/auth");
+    const session = await auth();
+    const w = session?.user?.walletAddress;
+    if (typeof w === "string" && ADDR_RE.test(w)) {
+      return w.toLowerCase();
+    }
+  } catch {
+    /* non-Next test runner or unauthenticated */
+  }
+  return null;
 }
 
 async function reverseLookupUsername(lower: string): Promise<string | null> {
@@ -67,11 +108,7 @@ async function fetchChainMetrics(lower: string): Promise<{
   txCount: number | null;
   isContract: boolean | null;
 }> {
-  const safeNonceData = "0xaffed0e0";
-  const entryPointV06 = "0x5FF137D4b0FDCD49DcA30c7CF57E578a026d2789";
-  const entryPointV07 = "0x0000000071727De22E5E9d8BAf0edAc6f37da032";
   const getNonceData = `0x35567e1a${lower.slice(2).padStart(64, "0")}${"0".repeat(64)}`;
-  const strictAbiUint64Re = /^0x0{48}([0-9a-fA-F]{16})$/;
   try {
     const r = await fetch(CHAIN.rpcUrl, {
       method: "POST",
@@ -79,9 +116,9 @@ async function fetchChainMetrics(lower: string): Promise<{
       body: JSON.stringify([
         { jsonrpc: "2.0", id: 1, method: "eth_getTransactionCount", params: [lower, "latest"] },
         { jsonrpc: "2.0", id: 2, method: "eth_getCode", params: [lower, "latest"] },
-        { jsonrpc: "2.0", id: 3, method: "eth_call", params: [{ to: lower, data: safeNonceData }, "latest"] },
-        { jsonrpc: "2.0", id: 4, method: "eth_call", params: [{ to: entryPointV07, data: getNonceData }, "latest"] },
-        { jsonrpc: "2.0", id: 5, method: "eth_call", params: [{ to: entryPointV06, data: getNonceData }, "latest"] },
+        { jsonrpc: "2.0", id: 3, method: "eth_call", params: [{ to: lower, data: SAFE_NONCE_DATA }, "latest"] },
+        { jsonrpc: "2.0", id: 4, method: "eth_call", params: [{ to: ENTRYPOINT_V07, data: getNonceData }, "latest"] },
+        { jsonrpc: "2.0", id: 5, method: "eth_call", params: [{ to: ENTRYPOINT_V06, data: getNonceData }, "latest"] },
       ]),
       signal: AbortSignal.timeout(3000),
       cache: "no-store",
@@ -98,20 +135,22 @@ async function fetchChainMetrics(lower: string): Promise<{
       typeof codeHex === "string" && codeHex.startsWith("0x")
         ? codeHex !== "0x" && codeHex !== "0x0"
         : null;
-    const parseStrict = (raw: unknown): number | null => {
-      if (typeof raw !== "string") return null;
-      const m = strictAbiUint64Re.exec(raw.trim());
-      return m ? parseInt(m[1], 16) : null;
-    };
-    const safeNonce = isContract === true ? parseStrict(byId.get(3)) : null;
-    const epV07Nonce = isContract === true ? parseStrict(byId.get(4)) : null;
-    const epV06Nonce = isContract === true ? parseStrict(byId.get(5)) : null;
+    // RT-WEB-10: only trust self-reported Safe nonce() when bytecode matches a bounded proxy without self-implemented 0xaffed0e0
+    const verifiedSafeProxy = isContract === true && isVerifiedSafeProxy(codeHex);
+    const safeNonce = verifiedSafeProxy ? parseStrictAbiUint64(byId.get(3)) : null;
+    const epV07Nonce = isContract === true ? parseStrictAbiUint64(byId.get(4)) : null;
+    const epV06Nonce = isContract === true ? parseStrictAbiUint64(byId.get(5)) : null;
+    const verifiedAa = Boolean(
+      verifiedSafeProxy ||
+        (epV07Nonce !== null && epV07Nonce > 0) ||
+        (epV06Nonce !== null && epV06Nonce > 0),
+    );
     const smartAccountTxs =
-      isContract === true ? Math.max(safeNonce ?? 0, epV06Nonce ?? 0, epV07Nonce ?? 0) : 0;
+      verifiedAa ? Math.max(safeNonce ?? 0, epV06Nonce ?? 0, epV07Nonce ?? 0) : 0;
     const txCount =
       eoaTxCount !== null
         ? Math.max(eoaTxCount, smartAccountTxs)
-        : isContract === true && (safeNonce !== null || epV06Nonce !== null || epV07Nonce !== null)
+        : verifiedAa && (safeNonce !== null || epV06Nonce !== null || epV07Nonce !== null)
           ? smartAccountTxs
           : null;
     return { ok: txCount !== null || isContract !== null, txCount, isContract };
@@ -129,8 +168,10 @@ export async function GET(req: NextRequest) {
     ""
   ).trim();
 
+  const ipKey = extractTrustedClientIpKey(req.headers);
   let lower = "";
   let worldUsername: string | null = null;
+  let resolvedHandleToken: string | null = null;
 
   if (ADDR_RE.test(raw)) {
     lower = raw.toLowerCase();
@@ -139,19 +180,43 @@ export async function GET(req: NextRequest) {
     if (!handle) {
       return NextResponse.json(
         { error: "address must be 0x + 40 hex or World @username" },
-        { status: 400 },
+        { status: 400, headers: NO_STORE_HEADERS },
+      );
+    }
+    if (isHandleMissThrottled(ipKey)) {
+      return NextResponse.json(
+        {
+          error: "Too many unrecognized @username lookups; try again shortly or query a 0x address.",
+          code: "username_miss_throttled",
+        },
+        { status: 429, headers: NO_STORE_HEADERS },
+      );
+    }
+    const handleToken = `@${handle}`;
+    const guestHandlePrecheck = isGuestQuotaExhaustedForHandle(ipKey, handleToken);
+    if (guestHandlePrecheck.exhausted) {
+      return NextResponse.json(
+        {
+          error:
+            "Daily fair-use lookup allowance reached — connect your wallet or build TandaHBS standing for 40–2,500 daily checks (zero paywalls).",
+          code: "hbs_daily_quota_reached",
+          quota: guestHandlePrecheck.quota,
+        },
+        { status: 429, headers: NO_STORE_HEADERS },
       );
     }
     try {
       const rec = await resolveHandle(handle);
       if (rec === null) {
+        recordHandleMiss(ipKey);
         return NextResponse.json(
           { error: `No World @username matches @${handle}`, code: "username_not_found" },
-          { status: 404 },
+          { status: 404, headers: NO_STORE_HEADERS },
         );
       }
       lower = rec.address.toLowerCase();
       worldUsername = rec.username;
+      resolvedHandleToken = handleToken;
     } catch (err) {
       const msg =
         err instanceof UsernameServiceError
@@ -159,9 +224,44 @@ export async function GET(req: NextRequest) {
           : "World username lookup failed";
       return NextResponse.json(
         { error: msg, code: "username_service_unavailable" },
-        { status: 502 },
+        { status: 502, headers: NO_STORE_HEADERS },
       );
     }
+  }
+
+  // RT-WEB-01 + RT-WEB-04: evaluate quota & CSO HBS Behavioral Shield BEFORE upstream RPC/indexer work.
+  const verifiedSessionWallet = await resolveVerifiedSessionWallet(req);
+  const requesterRaw = (req.nextUrl.searchParams.get("requester") ?? "").trim().toLowerCase();
+  const claimedRequester = ADDR_RE.test(requesterRaw) ? requesterRaw : null;
+  const sessionMatchesRequester = Boolean(
+    verifiedSessionWallet && (!claimedRequester || verifiedSessionWallet === claimedRequester),
+  );
+  const effectiveRequester = verifiedSessionWallet
+    ? verifiedSessionWallet
+    : claimedRequester && claimUnverifiedRequesterForIp(ipKey, claimedRequester)
+      ? claimedRequester
+      : null;
+
+  // Bind unauthenticated callers strictly to their IPv6 /64 or IPv4 ipKey bucket so rotating ?requester cannot mint new buckets.
+  const callerKey = sessionMatchesRequester && verifiedSessionWallet ? `w:${verifiedSessionWallet}` : ipKey;
+  const selfLookupExempt = Boolean(effectiveRequester && effectiveRequester === lower);
+
+  const shieldPre = evaluateExtractionShield({
+    ipKey,
+    target: lower,
+    operation: "check_wallet",
+    source: "miniapp_hbs_standing",
+    isAuthenticated: Boolean(verifiedSessionWallet),
+  });
+  if (shieldPre.blocked && !selfLookupExempt) {
+    return NextResponse.json(
+      {
+        error:
+          "Automated model-extraction or grid-sweep pattern throttled by TandaHBS Sovereign Shield.",
+        code: "cso_shield_blocked",
+      },
+      { status: 429, headers: NO_STORE_HEADERS },
+    );
   }
 
   const verified = req.nextUrl.searchParams.get("verified") === "1";
@@ -252,30 +352,35 @@ export async function GET(req: NextRequest) {
 
   const distinctCounterparties = peers.size;
   const founderExcluded = lower === FOUNDER_EXCLUDED;
+  // RT-WEB-05: clamp quarantined addresses to neutral Band 1 alongside FOUNDER_EXCLUDED
+  const quarantinedTarget = isQuarantinedAddress(lower);
+  const clampBandToB1 = founderExcluded || quarantinedTarget;
   const cleanEpochs = settledBills >= 3 ? Math.min(16, Math.max(2, settledBills)) : settledBills;
   const syntheticStandingUsdc =
-    founderExcluded
+    clampBandToB1
       ? 0
       : Math.max(Math.round(snapSettledUsdc), settledBills * 180 + distinctCounterparties * 60);
 
   const actorClass = verified ? "verified_human" : "guest_bistander";
   const derived = deriveHbsProfile({
     actorClass,
-    settledBills: founderExcluded ? 0 : settledBills,
-    cleanEpochs: founderExcluded ? 0 : cleanEpochs,
-    distinctCounterparties: founderExcluded ? 0 : distinctCounterparties,
+    settledBills: clampBandToB1 ? 0 : settledBills,
+    cleanEpochs: clampBandToB1 ? 0 : cleanEpochs,
+    distinctCounterparties: clampBandToB1 ? 0 : distinctCounterparties,
     earnedStandingUsdc: syntheticStandingUsdc,
-    victimSelfRescueRefunds: refundedSelfRescues,
+    victimSelfRescueRefunds: clampBandToB1 ? 0 : refundedSelfRescues,
   });
 
   const currentIdx = HBS_BANDS.findIndex((b) => b.id === derived.band.id);
   const nextBand = HBS_BANDS[Math.min(HBS_BANDS.length - 1, currentIdx + 1)];
   const isTopBand = derived.band.id === "B5";
   const nextReqBills = Math.max(1, nextBand.minSettledBills - derived.band.minSettledBills);
-  const billDelta = Math.max(0, settledBills - derived.band.minSettledBills);
-  const progressPct = isTopBand
-    ? 100
-    : Math.max(8, Math.min(95, Math.round((billDelta / nextReqBills) * 100)));
+  const billDelta = Math.max(0, (clampBandToB1 ? 0 : settledBills) - derived.band.minSettledBills);
+  const progressPct = clampBandToB1
+    ? 8
+    : isTopBand
+      ? 100
+      : Math.max(8, Math.min(95, Math.round((billDelta / nextReqBills) * 100)));
 
   const reliabilityTier: StandingPillarTier =
     settledBills >= 10 ? "Exemplary" : settledBills >= 3 ? "Established" : settledBills >= 1 ? "Building" : "Baseline";
@@ -337,35 +442,22 @@ export async function GET(req: NextRequest) {
     },
   ];
 
-  // nextSteps assembled after twoPartBundle so entity type & caution indicators guide recommendations.
-
-  const requesterRaw = (req.nextUrl.searchParams.get("requester") ?? "").trim().toLowerCase();
-  const requesterLower = ADDR_RE.test(requesterRaw) ? requesterRaw : null;
-  const fwd =
-    (typeof req.headers?.get === "function"
-      ? req.headers.get("x-forwarded-for") ?? req.headers.get("x-real-ip")
-      : null) ?? "";
-  const rawIp = fwd.split(",")[0]?.trim() || "";
-  const callerKey = requesterLower
-    ? `w:${requesterLower}`
-    : rawIp
-      ? `ip:${createHash("sha256").update(rawIp).digest("hex").slice(0, 16)}`
-      : null;
-  const selfLookupExempt = Boolean(requesterLower && requesterLower === lower);
-
   let requesterTier: StandingQuotaTier = "open_guest";
-  if (requesterLower) {
-    if (requesterLower === FOUNDER_EXCLUDED) {
+  if (effectiveRequester) {
+    if (effectiveRequester === FOUNDER_EXCLUDED || isQuarantinedAddress(effectiveRequester)) {
       requesterTier = "B1";
+    } else if (!sessionMatchesRequester) {
+      // Unauthenticated ?requester claims are capped strictly at B1 (40/day) and pinned 1:1 to ipKey.
+      requesterTier = selfLookupExempt ? derived.band.id : "B1";
     } else if (selfLookupExempt) {
       requesterTier = derived.band.id;
     } else if (loadedSnap) {
-      const reqRows = billsForPayee(loadedSnap, requesterLower);
+      const reqRows = billsForPayee(loadedSnap, effectiveRequester);
       let reqSettled = 0;
       const reqPeers = new Set<string>();
       for (const r of reqRows) {
         if (r.status === "executed" || r.status === "settled") reqSettled += 1;
-        if (r.counterparty && ADDR_RE.test(r.counterparty) && r.counterparty.toLowerCase() !== requesterLower) {
+        if (r.counterparty && ADDR_RE.test(r.counterparty) && r.counterparty.toLowerCase() !== effectiveRequester) {
           reqPeers.add(r.counterparty.toLowerCase());
         }
       }
@@ -389,6 +481,9 @@ export async function GET(req: NextRequest) {
     requesterTier,
     selfLookupExempt,
   });
+  if (resolvedHandleToken && !quotaEval.blocked) {
+    tagLastQuotaHitWithHandle(callerKey, resolvedHandleToken);
+  }
   if (quotaEval.blocked) {
     return NextResponse.json(
       {
@@ -397,7 +492,7 @@ export async function GET(req: NextRequest) {
         code: "hbs_daily_quota_reached",
         quota: quotaEval.quota,
       },
-      { status: 429 },
+      { status: 429, headers: NO_STORE_HEADERS },
     );
   }
 
@@ -443,6 +538,25 @@ export async function GET(req: NextRequest) {
         : null,
   });
 
+  const shieldPost = recordTargetActivityOutcome({
+    ipKey,
+    target: lower,
+    isZeroActivity: twoPartBundle.trustScore.classification === "new",
+    preDecision: shieldPre,
+  });
+  if (shieldPost?.blocked && !selfLookupExempt) {
+    return NextResponse.json(
+      {
+        error:
+          "Automated model-extraction or grid-sweep pattern throttled by TandaHBS Sovereign Shield.",
+        code: "cso_shield_blocked",
+      },
+      { status: 429, headers: NO_STORE_HEADERS },
+    );
+  }
+  const activeShield =
+    shieldPost && shieldPost.anomalyScore >= shieldPre.anomalyScore ? shieldPost : shieldPre;
+
   const actorParam = (req.nextUrl.searchParams.get("actor") ?? "").trim().toLowerCase();
   const isUnnamedContractOrAgent = (rpc.isContract === true && !worldUsername) || actorParam === "agent";
 
@@ -455,9 +569,9 @@ export async function GET(req: NextRequest) {
         `Review flagged signal (${twoPartBundle.cautionIndicators[0].label}) before raising escrow amounts above starter bounds.`,
       );
     }
-    if (settledBills < 3) {
+    if (settledBills < 3 || clampBandToB1) {
       nextSteps.push(
-        `Complete ${Math.max(1, 3 - settledBills)} more clean bill settlement${3 - settledBills === 1 ? "" : "s"} with real peers to advance toward Band 2 ($250 Human / $100 Guest).`,
+        `Complete ${Math.max(1, 3 - (clampBandToB1 ? 0 : settledBills))} more clean bill settlement${3 - (clampBandToB1 ? 0 : settledBills) === 1 ? "" : "s"} with real peers to advance toward Band 2 ($250 Human / $100 Guest).`,
       );
     } else if (!isTopBand) {
       nextSteps.push(
@@ -520,7 +634,7 @@ export async function GET(req: NextRequest) {
   const queryToken = worldUsername ? `@${worldUsername}` : lower;
   const trustBureauUrl = `https://fluxnimbusai.com/tandabill/trust/?q=${encodeURIComponent(queryToken)}`;
 
-  return NextResponse.json({
+  const rawPayload = {
     schema: "tanda-hbs-standing/v1",
     address: lower,
     worldUsername: worldUsername ?? null,
@@ -562,7 +676,7 @@ export async function GET(req: NextRequest) {
       guestBistanderCapUsdc: derived.band.guestCapUsdc,
       sponsoredAgentCapUsdc: derived.band.hbaCapUsdc,
       standaloneBotCeilingUsdc: STANDALONE_BOT_CEILING_USDC,
-      firstSplitSuggestionUsdc: founderExcluded ? 10 : settledBills >= 3 ? 100 : settledBills >= 1 ? 25 : 10,
+      firstSplitSuggestionUsdc: clampBandToB1 ? 10 : settledBills >= 3 ? 100 : settledBills >= 1 ? 25 : 10,
       verdict: comfortVerdict,
     },
     backgroundCheck: {
@@ -585,16 +699,22 @@ export async function GET(req: NextRequest) {
       walletAddress: lower,
       actorClass,
       verified,
-      settledBills,
-      cleanEpochs,
-      distinctCounterparties,
+      settledBills: clampBandToB1 ? 0 : settledBills,
+      cleanEpochs: clampBandToB1 ? 0 : cleanEpochs,
+      distinctCounterparties: clampBandToB1 ? 0 : distinctCounterparties,
       earnedStandingUsdc: syntheticStandingUsdc,
-      victimSelfRescueRefunds: refundedSelfRescues,
+      victimSelfRescueRefunds: clampBandToB1 ? 0 : refundedSelfRescues,
       isFounder: founderExcluded,
     }),
     pillars,
     nextSteps,
     governanceNote:
       "Internal scoring weights are 100% AI-adjudicated and proprietary under FluxNimbusAi stewardship to prevent gaming and unwarranted disputes. Surgical Kaizen updates honor earned band standing with zero bait-and-switch.",
-  });
+  };
+
+  const finalPayload = selfLookupExempt
+    ? rawPayload
+    : applyStandingGradientMasking(rawPayload, activeShield);
+
+  return NextResponse.json(finalPayload, { headers: NO_STORE_HEADERS });
 }

@@ -328,10 +328,9 @@ export function evaluateCeKaizenSubmission(
   const dateTag = `${dt.getUTCFullYear()}${String(dt.getUTCMonth() + 1).padStart(2, "0")}${String(dt.getUTCDate()).padStart(2, "0")}`;
   const receiptId = `KZ-${dateTag}-${reaction.toUpperCase()}-${stableShortHex(canonical)}`;
 
-  const callerKey = opts?.callerKey ?? null;
-  const activeTimes = callerKey
-    ? (_callerLog.get(callerKey) ?? []).filter((ts) => now - ts < CE_WINDOW_MS)
-    : [];
+  const callerKey =
+    opts?.callerKey && opts.callerKey.trim().length > 0 ? opts.callerKey.trim() : "ip:anon";
+  const activeTimes = (_callerLog.get(callerKey) ?? []).filter((ts) => now - ts < CE_WINDOW_MS);
 
   const existing = _hashIndex.get(evidenceSha256);
   if (existing) {
@@ -348,7 +347,7 @@ export function evaluateCeKaizenSubmission(
     };
   }
 
-  if (callerKey && activeTimes.length >= CE_DAILY_SUBMISSION_LIMIT) {
+  if (activeTimes.length >= CE_DAILY_SUBMISSION_LIMIT) {
     _callerLog.set(callerKey, activeTimes);
     return {
       ok: false,
@@ -364,7 +363,7 @@ export function evaluateCeKaizenSubmission(
     };
   }
 
-  if (callerKey) {
+  {
     const nextTimes = [...activeTimes, now];
     if (_callerLog.size >= MAX_CE_CALLERS && !_callerLog.has(callerKey)) {
       const oldest = _callerLog.keys().next().value;
@@ -412,7 +411,7 @@ export function evaluateCeKaizenSubmission(
   _records.push(record);
   _hashIndex.set(evidenceSha256, record);
 
-  const usedNow = callerKey ? (_callerLog.get(callerKey) ?? []).length : 0;
+  const usedNow = (_callerLog.get(callerKey) ?? []).length;
   return {
     ok: true,
     status: 200,
@@ -424,6 +423,13 @@ export function evaluateCeKaizenSubmission(
       remaining24h: Math.max(0, CE_DAILY_SUBMISSION_LIMIT - usedNow),
     },
   };
+}
+
+function redactDigestHandle(handle: string): string {
+  if (!handle || handle === "anonymous") return "anonymous";
+  const bare = handle.replace(/^@+/, "");
+  if (bare.length <= 2) return "@**";
+  return `@${bare.slice(0, 2)}***`;
 }
 
 export function getCeKaizenDigest() {
@@ -496,7 +502,14 @@ export function getCeKaizenDigest() {
       byStep,
     },
     symbioticKaizenQueue,
-    recentCleanItems: _records.slice(-12).reverse(),
+    recentCleanItems: _records
+      .slice(-12)
+      .reverse()
+      .map((rec) => ({
+        ...rec,
+        handle: redactDigestHandle(rec.handle),
+        note: rec.note.length > 140 ? `${rec.note.slice(0, 140)}…` : rec.note,
+      })),
     shippedLoops: SHIPPED_CE_LOOPS,
   };
 }

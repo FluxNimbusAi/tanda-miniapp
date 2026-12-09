@@ -259,8 +259,15 @@ describe("TandaHBS v2.0 Two-Part Multi-Chain Engine & Home Showcase", () => {
     const fs = await import("node:fs");
     const path = await import("node:path");
     const src = fs.readFileSync(path.join(process.cwd(), "src", "lib", "multichainTrustEngine.ts"), "utf8");
-    for (const secret of ["tx_log_coef: 11.2", "settlement_log_coef: 16.5", "chain_breadth: 0.24", "wallet_hbs: 0.35"]) {
-      expect(src.includes(secret)).toBe(false);
+    expect(src.includes("TANDAHBS_PROPRIETARY_PROFILE_V1")).toBe(true);
+    for (const neutralStub of [
+      "chain_breadth: 0.25",
+      "tx_log_coef: 10.0",
+      "settlement_log_coef: 15.0",
+      "wallet_hbs: 0.5",
+      "earn_to_burn_alpha_max: 2.0",
+    ]) {
+      expect(src.includes(neutralStub)).toBe(true);
     }
   });
 
