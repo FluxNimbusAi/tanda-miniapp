@@ -10,11 +10,21 @@ export const VALID_TRACKS = ["quick", "epic"] as const;
 export const VALID_PERSONAS = ["everyday", "venture", "agent"] as const;
 export const VALID_REACTIONS = ["clear", "simpler", "idea", "bot"] as const;
 export const VALID_DWELL_BUCKETS = ["glance", "engaged", "deep"] as const;
+export const VALID_FRICTION_TOPICS = [
+  "approvals",
+  "refund-72h",
+  "guest-limits",
+  "invite-flow",
+  "agent-json",
+] as const;
+export const VALID_CE_LOCALES = ["en", "es", "pt", "id"] as const;
 
 export type CeTrack = (typeof VALID_TRACKS)[number];
 export type CePersona = (typeof VALID_PERSONAS)[number];
 export type CeReaction = (typeof VALID_REACTIONS)[number];
 export type CeDwellBucket = (typeof VALID_DWELL_BUCKETS)[number];
+export type CeFrictionTopic = (typeof VALID_FRICTION_TOPICS)[number];
+export type CeLocale = (typeof VALID_CE_LOCALES)[number];
 
 export interface ShippedCeLoop {
   id: string;
@@ -42,12 +52,26 @@ export const SHIPPED_CE_LOOPS: readonly ShippedCeLoop[] = [
     summary: "Removed GitHub-account barrier in Curated Experiences with deterministic prompt-injection screening.",
     source: "Swarm-Card t_9c2e1001",
   },
+  {
+    id: "KZ-SHIPPED-04",
+    title: "Trust -> Create ?to= Prefill & Calm B1 Starter",
+    summary: "Added ?to=&amount= escrow prefill from Trust lookups and calm Band 1 cold-start guidance on /create.",
+    source: "tanda-miniapp PR #332 + #334",
+  },
+  {
+    id: "KZ-SHIPPED-05",
+    title: "Direct Contributions Portal CTA & Smart Account AA Guidance",
+    summary: "Wired direct Contributions Portal link on /profile and bytecode-aware Smart Account framing in Trust scans.",
+    source: "FB-20261209-UX-246F00 · PR #333 + #67",
+  },
 ] as const;
 
 export interface CeInteractionTelemetry {
   stepsVisited: number;
   chaptersVisited: number;
   testedRescue: boolean;
+  testedBoss?: boolean;
+  checkedPeer?: boolean;
   personaSwitches: number;
   dwellBucket: CeDwellBucket;
 }
@@ -59,6 +83,8 @@ export interface CeKaizenRecord {
   persona: CePersona;
   reaction: CeReaction;
   focusStep: number;
+  frictionTopic: CeFrictionTopic | null;
+  locale: CeLocale;
   handle: string;
   note: string;
   interaction: CeInteractionTelemetry;
@@ -66,6 +92,13 @@ export interface CeKaizenRecord {
   immediateHbsPoints: 0;
   stewardshipEligibility: "eligible_on_merged_kaizen_pr" | "telemetry_signal_only";
   createdAtIso: string;
+}
+
+export interface SymbioticKaizenItem {
+  key: string;
+  frictionCount: number;
+  targetAppSurface: string;
+  symbioticAction: string;
 }
 
 export interface CeQuotaStatus {
@@ -136,6 +169,46 @@ function stableShortHex(input: string): string {
   return sha256Hex(input).slice(0, 6).toUpperCase();
 }
 
+function mapSymbioticSurface(key: string): { targetAppSurface: string; symbioticAction: string } {
+  switch (key) {
+    case "approvals":
+    case "step_1":
+      return {
+        targetAppSurface: "/create & TxLane Permit2 copy",
+        symbioticAction:
+          "Clarify single-bill 5-minute Permit2 approval bounds and exact-share math in CreateBillForm and TxLane.",
+      };
+    case "refund-72h":
+    case "step_2":
+    case "step_3":
+      return {
+        targetAppSurface: "/bills/[id] & StewardshipCloseoutCard",
+        symbioticAction:
+          "Clarify the 1h safety hold vs 72h refundExpired() self-rescue exit and claimSettlement() pull flow.",
+      };
+    case "guest-limits":
+      return {
+        targetAppSurface: "/profile & HbsTrustCard",
+        symbioticAction:
+          "Highlight calm BiStander ($25-$500) vs Verified Human B1-B5 ($50-$15,000) limits without judgment chrome.",
+      };
+    case "invite-flow":
+    case "step_0":
+      return {
+        targetAppSurface: "/create & worldUsernames",
+        symbioticAction:
+          "Streamline @username resolution, ?to= prefill validation, and shareable invite preview before locking funds.",
+      };
+    case "agent-json":
+    default:
+      return {
+        targetAppSurface: "/api/hbs-standing & /mcp",
+        symbioticAction:
+          "Improve machine-readable Chain-480 calldata snippets, $250 solo HBA bounds, and MCP schema discoverability.",
+      };
+  }
+}
+
 export function evaluateCeKaizenSubmission(
   raw: unknown,
   opts?: { callerKey?: string | null; now?: number },
@@ -163,6 +236,17 @@ export function evaluateCeKaizenSubmission(
   if (!VALID_REACTIONS.includes(reaction)) {
     return { ok: false, status: 400, code: "INVALID_CE_PAYLOAD", error: "Invalid CE reaction." };
   }
+
+  const rawTopic = typeof body.frictionTopic === "string" ? body.frictionTopic : null;
+  const frictionTopic: CeFrictionTopic | null =
+    rawTopic && VALID_FRICTION_TOPICS.includes(rawTopic as CeFrictionTopic)
+      ? (rawTopic as CeFrictionTopic)
+      : null;
+
+  const rawLocale = typeof body.locale === "string" ? body.locale : "en";
+  const locale: CeLocale = VALID_CE_LOCALES.includes(rawLocale as CeLocale)
+    ? (rawLocale as CeLocale)
+    : "en";
 
   const rawHandle = typeof body.handle === "string" ? body.handle : "";
   const rawNote = typeof body.note === "string" ? body.note : "";
@@ -210,6 +294,8 @@ export function evaluateCeKaizenSubmission(
     Math.min(10, Math.round(Number(rawInt.chaptersVisited ?? 0) || 0)),
   );
   const testedRescue = Boolean(rawInt.testedRescue);
+  const testedBoss = Boolean(rawInt.testedBoss);
+  const checkedPeer = Boolean(rawInt.checkedPeer);
   const personaSwitches = Math.max(
     0,
     Math.min(20, Math.round(Number(rawInt.personaSwitches ?? 0) || 0)),
@@ -279,12 +365,16 @@ export function evaluateCeKaizenSubmission(
     persona,
     reaction,
     focusStep,
+    frictionTopic,
+    locale,
     handle: cleanHandle,
     note: cleanNote,
     interaction: {
       stepsVisited,
       chaptersVisited,
       testedRescue,
+      testedBoss,
+      checkedPeer,
       personaSwitches,
       dwellBucket,
     },
@@ -323,16 +413,50 @@ export function evaluateCeKaizenSubmission(
 export function getCeKaizenDigest() {
   const byPersona: Record<CePersona, number> = { everyday: 0, venture: 0, agent: 0 };
   const byReaction: Record<CeReaction, number> = { clear: 0, simpler: 0, idea: 0, bot: 0 };
+  const byTopic: Record<CeFrictionTopic, number> = {
+    approvals: 0,
+    "refund-72h": 0,
+    "guest-limits": 0,
+    "invite-flow": 0,
+    "agent-json": 0,
+  };
   const byStep: Record<string, number> = {};
+  const frictionCounts = new Map<string, number>();
   let rescueTestedCount = 0;
+  let bossTestedCount = 0;
+  let peerCheckedCount = 0;
+  let prEligibleCount = 0;
 
   for (const item of _records) {
     byPersona[item.persona] += 1;
     byReaction[item.reaction] += 1;
+    if (item.frictionTopic) {
+      byTopic[item.frictionTopic] += 1;
+    }
     const stepKey = `${item.track}:${item.persona}:step_${item.focusStep}`;
     byStep[stepKey] = (byStep[stepKey] ?? 0) + 1;
     if (item.interaction.testedRescue) rescueTestedCount += 1;
+    if (item.interaction.testedBoss) bossTestedCount += 1;
+    if (item.interaction.checkedPeer) peerCheckedCount += 1;
+    if (item.stewardshipEligibility === "eligible_on_merged_kaizen_pr") prEligibleCount += 1;
+
+    if (item.reaction !== "clear") {
+      const queueKey = item.frictionTopic ?? `step_${item.focusStep}`;
+      frictionCounts.set(queueKey, (frictionCounts.get(queueKey) ?? 0) + 1);
+    }
   }
+
+  const symbioticKaizenQueue: SymbioticKaizenItem[] = [...frictionCounts.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([key, frictionCount]) => {
+      const mapped = mapSymbioticSurface(key);
+      return {
+        key,
+        frictionCount,
+        targetAppSurface: mapped.targetAppSurface,
+        symbioticAction: mapped.symbioticAction,
+      };
+    });
 
   return {
     schema: "tanda-ce-kaizen-digest/v1",
@@ -341,12 +465,17 @@ export function getCeKaizenDigest() {
     totals: {
       submissions: _records.length,
       rescueTestedCount,
+      bossTestedCount,
+      peerCheckedCount,
+      prEligibleCount,
     },
     hotspots: {
       byPersona,
       byReaction,
+      byTopic,
       byStep,
     },
+    symbioticKaizenQueue,
     recentCleanItems: _records.slice(-12).reverse(),
     shippedLoops: SHIPPED_CE_LOOPS,
   };
