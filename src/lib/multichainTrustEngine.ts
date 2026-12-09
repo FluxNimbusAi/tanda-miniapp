@@ -228,41 +228,43 @@ interface ProprietaryProfile {
   quarantined_addresses: string[];
 }
 
+// Coarse neutral offline fallback used strictly when encrypted Vercel env is unset (public CI / Vitest).
+// Live production scoring weights & parameters reside exclusively in encrypted server-side TANDAHBS_PROPRIETARY_PROFILE_V1.
 const _CI_STUB_PROFILE: ProprietaryProfile = {
   max_contribution_score: 99,
   part1_subweights: {
-    chain_breadth: 0.24,
-    alltime_depth: 0.32,
-    economic_posture: 0.22,
-    hygiene_shield: 0.22,
+    chain_breadth: 0.25,
+    alltime_depth: 0.25,
+    economic_posture: 0.25,
+    hygiene_shield: 0.25,
   },
   part1_params: {
-    tx_log_coef: 11.2,
-    tx_log_base: 8.0,
-    entropy_bonus: 22.0,
-    breadth_scale: 64.0,
-    vintage_1y_bonus: 9.0,
-    vintage_90d_bonus: 6.0,
-    l1_maturity_bonus: 10.0,
-    native_reserve_max: 30.0,
+    tx_log_coef: 10.0,
+    tx_log_base: 10.0,
+    entropy_bonus: 15.0,
+    breadth_scale: 60.0,
+    vintage_1y_bonus: 8.0,
+    vintage_90d_bonus: 4.0,
+    l1_maturity_bonus: 8.0,
+    native_reserve_max: 25.0,
     stable_reserve_max: 20.0,
   },
   part2_subweights: {
-    settlement_reliability: 0.35,
-    circle_diversity: 0.30,
-    escrow_stewardship: 0.20,
-    poh_kaizen_mastery: 0.15,
+    settlement_reliability: 0.25,
+    circle_diversity: 0.25,
+    escrow_stewardship: 0.25,
+    poh_kaizen_mastery: 0.25,
   },
   part2_params: {
-    settlement_log_coef: 16.5,
-    peer_sqrt_coef: 13.0,
-    stewardship_rescue_bonus: 8.0,
-    corroboration_max_lift: 8.0,
-    corroboration_log_coef: 2.5,
+    settlement_log_coef: 15.0,
+    peer_sqrt_coef: 10.0,
+    stewardship_rescue_bonus: 5.0,
+    corroboration_max_lift: 5.0,
+    corroboration_log_coef: 2.0,
   },
   internal_composite_weights: {
-    wallet_hbs: 0.35,
-    tandabill_activity: 0.65,
+    wallet_hbs: 0.5,
+    tandabill_activity: 0.5,
   },
   class_weights: {
     verified_human: 1.0,
@@ -272,21 +274,21 @@ const _CI_STUB_PROFILE: ProprietaryProfile = {
   },
   earn_to_burn_alpha_max: 2.4,
   risk_deductions: {
-    quarantined_dust_contract: 40,
-    eip7702_delegation_caution: 26,
-    swept_burner_posture: 22,
-    extreme_automation_velocity: 14,
-    unfunded_draft_abandonment: 12,
-    single_peer_loop_pattern: 16,
-    public_sink_low_poh_usage: 8,
+    quarantined_dust_contract: 50,
+    eip7702_delegation_caution: 30,
+    swept_burner_posture: 25,
+    extreme_automation_velocity: 15,
+    unfunded_draft_abandonment: 10,
+    single_peer_loop_pattern: 15,
+    public_sink_low_poh_usage: 10,
   },
   thresholds: {
-    swept_burner_min_tx: 50,
-    extreme_velocity_min_tx: 10000,
-    abandoned_drafts_min: 5,
-    single_peer_loop_bills: 4,
+    swept_burner_min_tx: 40,
+    extreme_velocity_min_tx: 8000,
+    abandoned_drafts_min: 4,
+    single_peer_loop_bills: 3,
     single_peer_loop_settled: 2,
-    public_sink_min_external_tx: 500,
+    public_sink_min_external_tx: 400,
   },
   quarantined_addresses: [QUARANTINED_DUST],
 };
@@ -975,7 +977,9 @@ export async function evaluateMultichainAndTwoPart(input: {
             detail:
               cautionIndicators.length > 0
                 ? `${cautionIndicators.length} observable risk caution signal${cautionIndicators.length === 1 ? "" : "s"} active.`
-                : "Clean EOA security — zero EIP-7702 delegation overrides, zero burner sweep signals.",
+                : (chain480?.hasContractCode ?? input.chain480Fallback?.isContract)
+                  ? "Smart Contract / AA bytecode verified — zero EIP-7702 delegation overrides, zero burner sweep signals."
+                  : "Clean EOA security — zero EIP-7702 delegation overrides, zero burner sweep signals.",
           },
         ],
       },

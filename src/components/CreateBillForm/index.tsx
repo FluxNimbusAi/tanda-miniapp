@@ -560,6 +560,11 @@ export function CreateBillForm() {
     guestCapUsdc: number;
     settledBills: number;
     trustBureauUrl: string;
+    trustScore100: number | null;
+    classification: string | null;
+    classificationLabel: string | null;
+    isContract: boolean | null;
+    cautionLabel: string | null;
   } | null>(null);
 
   useEffect(() => {
@@ -588,6 +593,10 @@ export function CreateBillForm() {
         const queryHandle = resolved?.username
           ? `@${resolved.username}`
           : String(d.worldHandle ?? targetAddr);
+        const firstCaution =
+          Array.isArray(d.cautionIndicators) && d.cautionIndicators[0]?.label
+            ? String(d.cautionIndicators[0].label)
+            : null;
         setPeerTrust({
           bandId: String(d.band.id),
           bandLabel: String(d.band.label ?? 'first trust'),
@@ -598,6 +607,16 @@ export function CreateBillForm() {
             typeof d.trustBureauUrl === 'string' && d.trustBureauUrl
               ? d.trustBureauUrl
               : `https://fluxnimbusai.com/tandabill/trust/?q=${encodeURIComponent(queryHandle)}`,
+          trustScore100:
+            typeof d.trustScore?.score100 === 'number' ? d.trustScore.score100 : null,
+          classification:
+            typeof d.trustScore?.classification === 'string' ? d.trustScore.classification : null,
+          classificationLabel:
+            typeof d.trustScore?.classificationLabel === 'string'
+              ? d.trustScore.classificationLabel
+              : null,
+          isContract: typeof d.isContract === 'boolean' ? d.isContract : null,
+          cautionLabel: firstCaution,
         });
       })
       .catch(() => {
@@ -802,19 +821,35 @@ export function CreateBillForm() {
           {peerTrust && !isSelfPayee && (
             <div
               data-testid="create-counterparty-trust"
-              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#1E6FD9]/35 bg-[#1E6FD9]/10 px-3 py-2 text-xs text-neutral-200"
+              className={`flex flex-col gap-1.5 rounded-xl border px-3 py-2 text-xs text-neutral-200 ${
+                peerTrust.classification === 'risky_caution' || peerTrust.cautionLabel
+                  ? 'border-rose-500/50 bg-rose-950/25'
+                  : 'border-[#1E6FD9]/35 bg-[#1E6FD9]/10'
+              }`}
             >
-              <span>
-                AI Swarm Check: <strong>{peerTrust.bandId}</strong> ({peerTrust.bandLabel}) · comfort up to ${peerTrust.humanCapUsdc} USDC (${peerTrust.guestCapUsdc} Guest) · {peerTrust.settledBills} settled
-              </span>
-              <a
-                href={peerTrust.trustBureauUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-semibold text-sky-300 underline-offset-4 hover:underline"
-              >
-                Trust Report ↗
-              </a>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span>
+                  AI Swarm Check: <strong>{peerTrust.bandId}</strong> ({peerTrust.bandLabel})
+                  {peerTrust.trustScore100 !== null && (
+                    <> · <strong>Trust {peerTrust.trustScore100}/100</strong>{peerTrust.classificationLabel ? ` (${peerTrust.classificationLabel})` : ''}</>
+                  )}
+                  {peerTrust.isContract === true && ' · Smart Contract / AA'}
+                  {' '}· comfort up to ${peerTrust.humanCapUsdc} USDC (${peerTrust.guestCapUsdc} Guest) · {peerTrust.settledBills} settled
+                </span>
+                <a
+                  href={peerTrust.trustBureauUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-sky-300 underline-offset-4 hover:underline"
+                >
+                  Trust Report ↗
+                </a>
+              </div>
+              {(peerTrust.classification === 'risky_caution' || peerTrust.cautionLabel) && (
+                <p data-testid="create-counterparty-caution" className="font-semibold text-rose-200">
+                  Caution: {peerTrust.cautionLabel ?? 'Risk indicators detected'} — keep first split bounded inside non-custodial escrow.
+                </p>
+              )}
             </div>
           )}
           </>

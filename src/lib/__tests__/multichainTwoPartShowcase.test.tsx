@@ -215,4 +215,52 @@ describe("TandaHBS v2.0 Two-Part Multi-Chain Engine & Home Showcase", () => {
     expect(res.cautionIndicators.some((c) => c.id === "public_sink_low_poh_usage")).toBe(true);
     expect(res.trustScore.score100).toBeLessThanOrEqual(64);
   });
+
+  it("labels Smart Contract / AA wallets accurately in hygiene_shield and keeps proprietary weights absent from public stub", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: unknown) => {
+        const s = String(url);
+        if (s.includes("worldchain")) {
+          return new Response(
+            JSON.stringify([
+              { jsonrpc: "2.0", id: 1, result: "0x2" },
+              { jsonrpc: "2.0", id: 2, result: "0x60806040" },
+              { jsonrpc: "2.0", id: 3, result: "0x0" },
+            ]),
+            { status: 200, headers: { "content-type": "application/json" } },
+          );
+        }
+        return new Response(
+          JSON.stringify([
+            { jsonrpc: "2.0", id: 1, result: "0x0" },
+            { jsonrpc: "2.0", id: 2, result: "0x" },
+          ]),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }),
+    );
+
+    const res = await evaluateMultichainAndTwoPart({
+      address: "0x7777777777777777777777777777777777777777",
+      verified: false,
+      founderExcluded: false,
+      bandId: "B1",
+      settledBills: 0,
+      refundedSelfRescues: 0,
+      openBills: 0,
+      distinctCounterparties: 0,
+      billsTotal: 0,
+      worldUsername: null,
+    });
+    const hygiene = res.twoPartScore.part1WalletUsage.subcategories.find((s) => s.id === "hygiene_shield");
+    expect(hygiene?.detail).toContain("Smart Contract / AA bytecode verified");
+
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const src = fs.readFileSync(path.join(process.cwd(), "src", "lib", "multichainTrustEngine.ts"), "utf8");
+    for (const secret of ["tx_log_coef: 11.2", "settlement_log_coef: 16.5", "chain_breadth: 0.24", "wallet_hbs: 0.35"]) {
+      expect(src.includes(secret)).toBe(false);
+    }
+  });
 });
