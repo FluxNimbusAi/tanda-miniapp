@@ -311,26 +311,7 @@ export async function GET(req: NextRequest) {
     },
   ];
 
-  const nextSteps: string[] = [];
-  if (settledBills < 3) {
-    nextSteps.push(
-      `Complete ${Math.max(1, 3 - settledBills)} more clean bill settlement${3 - settledBills === 1 ? "" : "s"} with real peers to advance toward Band 2 ($250 Human / $100 Guest).`,
-    );
-  } else if (!isTopBand) {
-    nextSteps.push(
-      `Continue settling across diverse circles toward ${nextBand.id} (${nextBand.label} — $${nextBand.humanCapUsdc.toLocaleString("en-US")} Human / $${nextBand.guestCapUsdc.toLocaleString("en-US")} Guest).`,
-    );
-  } else {
-    nextSteps.push("Full Faith standing achieved — maintain clean settlements across healthy epochs.");
-  }
-  if (!verified) {
-    nextSteps.push(
-      "Verify once with World ID when ready to expand human reach beyond the $500 Guest ceiling and qualify for $TANDA River standing.",
-    );
-  }
-  nextSteps.push(
-    "Submit product feedback, verified bug reports, or code PRs on the Contributions Portal to compound your TandaHBS standing.",
-  );
+  // nextSteps assembled after twoPartBundle so entity type & caution indicators guide recommendations.
 
   const requesterRaw = (req.nextUrl.searchParams.get("requester") ?? "").trim().toLowerCase();
   const requesterLower = ADDR_RE.test(requesterRaw) ? requesterRaw : null;
@@ -433,6 +414,43 @@ export async function GET(req: NextRequest) {
         ? { txCount: rpc.txCount, isContract: Boolean(rpc.isContract) }
         : null,
   });
+
+  const actorParam = (req.nextUrl.searchParams.get("actor") ?? "").trim().toLowerCase();
+  const isUnnamedContractOrAgent = (rpc.isContract === true && !worldUsername) || actorParam === "agent";
+
+  const nextSteps: string[] = [];
+  if (founderExcluded) {
+    nextSteps.push("Founder wallets stay permanently pinned at neutral Band 1 with zero score advantage.");
+  } else {
+    if (twoPartBundle.cautionIndicators.length > 0) {
+      nextSteps.push(
+        `Review flagged signal (${twoPartBundle.cautionIndicators[0].label}) before raising escrow amounts above starter bounds.`,
+      );
+    }
+    if (settledBills < 3) {
+      nextSteps.push(
+        `Complete ${Math.max(1, 3 - settledBills)} more clean bill settlement${3 - settledBills === 1 ? "" : "s"} with real peers to advance toward Band 2 ($250 Human / $100 Guest).`,
+      );
+    } else if (!isTopBand) {
+      nextSteps.push(
+        `Continue settling across diverse circles toward ${nextBand.id} (${nextBand.label} — $${nextBand.humanCapUsdc.toLocaleString("en-US")} Human / $${nextBand.guestCapUsdc.toLocaleString("en-US")} Guest).`,
+      );
+    } else {
+      nextSteps.push("Full Faith standing achieved — maintain clean settlements across healthy epochs.");
+    }
+    if (isUnnamedContractOrAgent) {
+      nextSteps.push(
+        "Smart Contract / Account-Abstraction or agent wallet detected — operate within bounded contract / agent caps (or pair an accountable Verified Human sponsor / ERC-8004 anchor); standalone contract and agent wallets do not use biometric World ID.",
+      );
+    } else if (!verified) {
+      nextSteps.push(
+        "Verify once with World ID when ready to expand human reach beyond the $500 Guest ceiling and qualify for $TANDA River standing.",
+      );
+    }
+    nextSteps.push(
+      "Submit product feedback, verified bug reports, or code PRs on the Contributions Portal to compound your TandaHBS standing.",
+    );
+  }
 
   const comfortVerdict = founderExcluded
     ? "Founder Neutrality baseline (50 USDC Human / 25 USDC Guest) inside non-custodial escrow ($0.00 / 0 bps) with claimSettlement() and 72h refundExpired()."

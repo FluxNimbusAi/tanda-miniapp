@@ -321,7 +321,16 @@ export function HbsTrustCard({
   const effectiveBillTotal = billTotalUsdc !== null ? billTotalUsdc : livePreviewTotal;
 
   const profile = useMemo(() => {
-    const base = DEFAULT_HISTORY_BY_CLASS[selectedClass];
+    const base =
+      variant === "create" && !history && selectedClass === "guest_bistander"
+        ? {
+            settledBills: 0,
+            cleanEpochs: 0,
+            distinctCounterparties: 0,
+            earnedStandingUsdc: 0,
+            victimSelfRescueRefunds: 0,
+          }
+        : DEFAULT_HISTORY_BY_CLASS[selectedClass];
     const hasLiveMetrics = variant === "profile" && !history && liveStanding !== null;
     const liveSettled = hasLiveMetrics ? liveStanding.metrics.settledBills : base.settledBills;
     const livePeers = hasLiveMetrics

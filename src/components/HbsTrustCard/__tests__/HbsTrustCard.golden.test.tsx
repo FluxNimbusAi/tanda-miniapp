@@ -69,4 +69,9 @@ describe("HbsTrustCard golden UI [TandaHBS v0.3]", () => {
     expect(cta).toHaveAttribute("target", "_blank");
     expect(cta.textContent).toContain("Contributions Portal");
   });
+
+  it("starts signed-out /create cold start truthfully at B1 first trust ($25 Guest) rather than B4", () => {
+    render(<HbsTrustCard variant="create" verified={false} />);
+    expect(screen.getByTestId("hbs-active-band").textContent).toContain("B1 · first trust · up to $25 USDC");
+  });
 });
