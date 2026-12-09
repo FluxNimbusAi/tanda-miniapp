@@ -29,6 +29,10 @@ function readRel(relPath) {
 
 function runOfflineAudit() {
   const adventureSrc = readRel("src/components/AdventureJourney/index.tsx");
+  const hbsLabSrc = readRel("src/components/AdventureJourney/HbsContributionLab.tsx");
+  const tryOgSrc = readRel("src/app/(protected)/try/opengraph-image.tsx");
+  const tryOgRouteSrc = readRel("src/app/api/og/try/route.ts");
+  const tryLayoutSrc = readRel("src/app/(protected)/try/layout.tsx");
   const airlockSrc = readRel("src/lib/ceKaizenAirlock.ts");
   const ceRouteSrc = readRel("src/app/api/ce-kaizen/route.ts");
   const createFormSrc = readRel("src/components/CreateBillForm/index.tsx");
@@ -47,14 +51,19 @@ function runOfflineAudit() {
     },
     {
       pillar: "2_trust",
-      name: "Live Zero-Custody Lockbox Visualizer, Split Sandbox & Chain-480 DF1/D1 Proofs",
+      name: "Live Zero-Custody Lockbox Visualizer, Split Sandbox, Chain-480 Proofs & Dedicated /try OG",
       ok:
         adventureSrc.includes('data-testid="cyoa-seat-visualizer"') &&
         adventureSrc.includes('data-testid="cyoa-split-sandbox"') &&
         adventureSrc.includes('data-testid="cyoa-sandbox-breakdown"') &&
         adventureSrc.includes('data-testid="cyoa-live-proofs"') &&
         adventureSrc.includes("0xc0901cFD785c31DCB7c4f93620f46EAd11910222") &&
-        adventureSrc.includes("0xfc584eb1e11f32bd9794ff5cac67486d6e33e7fe"),
+        adventureSrc.includes("0xfc584eb1e11f32bd9794ff5cac67486d6e33e7fe") &&
+        tryOgSrc.includes("ImageResponse") &&
+        tryOgSrc.includes("width: 1200") &&
+        tryOgSrc.includes("height: 630") &&
+        tryOgRouteSrc.includes("TryOpenGraphImage") &&
+        tryLayoutSrc.includes("/api/og/try"),
     },
     {
       pillar: "3_confidence",
@@ -70,24 +79,32 @@ function runOfflineAudit() {
     },
     {
       pillar: "4_feedback",
-      name: "Gate-0 Airlock, Friction Topics, PR Eligibility Hint & Saved Receipts",
+      name: "Gate-0 Airlock, Friction Topics, PR Eligibility Hint, Saved Receipts & Contribution Passport",
       ok:
         airlockSrc.includes("PROMPT_INJECTION_QUARANTINE") &&
         airlockSrc.includes("KEY_CUSTODY_BOUNDARY_DENY") &&
         ceRouteSrc.includes("x-vercel-forwarded-for") &&
         adventureSrc.includes('data-testid="kaizen-topic-chips"') &&
         adventureSrc.includes('data-testid="kaizen-eligibility-hint"') &&
-        adventureSrc.includes('data-testid="cyoa-saved-receipts"'),
+        adventureSrc.includes('data-testid="cyoa-saved-receipts"') &&
+        hbsLabSrc.includes('data-testid="cyoa-copy-receipt-proof"'),
     },
     {
       pillar: "5_symbiotic_kaizen",
-      name: "Symbiotic Hotspot Queue, Peer Telemetry, Shipped Loops Parity & Clean Patterns",
+      name: "Symbiotic Hotspot Queue, HBS Pathfinder Lab, Shipped Loops Parity & Clean Patterns",
       ok:
         airlockSrc.includes("symbioticKaizenQueue") &&
         airlockSrc.includes("peerCheckedCount") &&
-        airlockSrc.includes("KZ-SHIPPED-05") &&
+        airlockSrc.includes("hbsSimCount") &&
+        airlockSrc.includes("KZ-SHIPPED-06") &&
+        adventureSrc.includes("<HbsContributionLab") &&
+        hbsLabSrc.includes('data-testid="cyoa-hbs-growth-lab"') &&
+        hbsLabSrc.includes("deriveHbsProfile") &&
+        hbsLabSrc.includes('data-testid="cyoa-contribution-lanes"') &&
+        !/<svg[\s>]/i.test(hbsLabSrc) &&
         !/pattern="[^"]*\.-/i.test(adventureSrc) &&
-        !/\$WLD|TBTS|\bloyalty perks\b/i.test(adventureSrc),
+        !/\$WLD|TBTS|\bloyalty perks\b/i.test(adventureSrc) &&
+        !/\$WLD|TBTS|\bloyalty perks\b/i.test(hbsLabSrc),
     },
   ];
 
@@ -129,10 +146,32 @@ async function probePage(url, expectedMarker) {
   };
 }
 
+async function probeImage(url) {
+  const t0 = Date.now();
+  const res = await fetch(url, {
+    headers: { "user-agent": "TandaVPG-TryKaizen/1.0" },
+    redirect: "follow",
+  });
+  const buf = await res.arrayBuffer();
+  const contentType = res.headers.get("content-type") || "";
+  const findings = [];
+  if (res.status !== 200) findings.push(`HTTP ${res.status}`);
+  if (!contentType.includes("image/png")) findings.push(`Unexpected content-type: ${contentType || "none"}`);
+  if (buf.byteLength < 1000) findings.push(`OG PNG suspiciously small (${buf.byteLength} bytes)`);
+  return {
+    url,
+    status: res.status,
+    latencyMs: Date.now() - t0,
+    bytes: buf.byteLength,
+    findings,
+  };
+}
+
 async function runLiveAudit() {
   const offline = runOfflineAudit();
   const surfaces = await Promise.all([
-    probePage(`${baseUrl}/try?invited=1`, "Try TandaBill"),
+    probePage(`${baseUrl}/try?invited=1`, "/api/og/try"),
+    probeImage(`${baseUrl}/api/og/try`),
     probePage(`${baseUrl}/create?preset=micro`, "Create"),
     probePage(`${marketingBaseUrl}/`, "app.tandabill.world/try?invited=1"),
     probePage(`${webBaseUrl}/tandabill/`, "app.tandabill.world/try?invited=1"),
@@ -165,6 +204,7 @@ async function runLiveAudit() {
           rescueTestedCount: digest.totals?.rescueTestedCount ?? 0,
           bossTestedCount: digest.totals?.bossTestedCount ?? 0,
           peerCheckedCount: digest.totals?.peerCheckedCount ?? 0,
+          hbsSimCount: digest.totals?.hbsSimCount ?? 0,
           prEligibleCount: digest.totals?.prEligibleCount ?? 0,
           symbioticKaizenQueue: digest.symbioticKaizenQueue ?? [],
           shippedCount: Array.isArray(digest.shippedLoops) ? digest.shippedLoops.length : 0,
@@ -181,7 +221,7 @@ async function main() {
     console.log(JSON.stringify(report, null, 2));
   } else {
     console.log(
-      `[VPG Try TandaBill Audit] ok=${report.ok} surfaces=${report.surfaces.length} submissions=${report.digestSummary?.submissions ?? "err"}`,
+      `[VPG Try TandaBill Audit] ok=${report.ok} surfaces=${report.surfaces.length} submissions=${report.digestSummary?.submissions ?? "err"} hbsSims=${report.digestSummary?.hbsSimCount ?? "err"}`,
     );
     for (const s of report.surfaces) {
       console.log(`  - ${s.url}: HTTP ${s.status} (${s.latencyMs}ms) findings=${s.findings.length}`);

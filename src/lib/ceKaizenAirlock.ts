@@ -16,6 +16,7 @@ export const VALID_FRICTION_TOPICS = [
   "guest-limits",
   "invite-flow",
   "agent-json",
+  "hbs-progression",
 ] as const;
 export const VALID_CE_LOCALES = ["en", "es", "pt", "id"] as const;
 
@@ -64,6 +65,12 @@ export const SHIPPED_CE_LOOPS: readonly ShippedCeLoop[] = [
     summary: "Wired direct Contributions Portal link on /profile and bytecode-aware Smart Account framing in Trust scans.",
     source: "FB-20261209-UX-246F00 · PR #333 + #67",
   },
+  {
+    id: "KZ-SHIPPED-06",
+    title: "Interactive TandaHBS Growth & Contribution Lab + /try Share Card",
+    summary: "Added live B1-B5 (3/10/25/60) & [A4] zero-penalty simulator, 4 contribution lanes, copyable KZ receipt passport, and 1200x630 /try OG card.",
+    source: "Swarm-Card t_9cf50102 · VPG-Try-TandaBill",
+  },
 ] as const;
 
 export interface CeInteractionTelemetry {
@@ -72,6 +79,7 @@ export interface CeInteractionTelemetry {
   testedRescue: boolean;
   testedBoss?: boolean;
   checkedPeer?: boolean;
+  simulatedHbsGrowth?: boolean;
   personaSwitches: number;
   dwellBucket: CeDwellBucket;
 }
@@ -199,6 +207,12 @@ function mapSymbioticSurface(key: string): { targetAppSurface: string; symbiotic
         symbioticAction:
           "Streamline @username resolution, ?to= prefill validation, and shareable invite preview before locking funds.",
       };
+    case "hbs-progression":
+      return {
+        targetAppSurface: "/profile, HbsTrustCard & /try HbsContributionLab",
+        symbioticAction:
+          "Clarify B1-B5 (3/10/25/60) unlock thresholds, [A4] zero-penalty 72h self-rescue, and PR-eligible contribution paths.",
+      };
     case "agent-json":
     default:
       return {
@@ -296,6 +310,7 @@ export function evaluateCeKaizenSubmission(
   const testedRescue = Boolean(rawInt.testedRescue);
   const testedBoss = Boolean(rawInt.testedBoss);
   const checkedPeer = Boolean(rawInt.checkedPeer);
+  const simulatedHbsGrowth = Boolean(rawInt.simulatedHbsGrowth);
   const personaSwitches = Math.max(
     0,
     Math.min(20, Math.round(Number(rawInt.personaSwitches ?? 0) || 0)),
@@ -375,6 +390,7 @@ export function evaluateCeKaizenSubmission(
       testedRescue,
       testedBoss,
       checkedPeer,
+      simulatedHbsGrowth,
       personaSwitches,
       dwellBucket,
     },
@@ -419,12 +435,14 @@ export function getCeKaizenDigest() {
     "guest-limits": 0,
     "invite-flow": 0,
     "agent-json": 0,
+    "hbs-progression": 0,
   };
   const byStep: Record<string, number> = {};
   const frictionCounts = new Map<string, number>();
   let rescueTestedCount = 0;
   let bossTestedCount = 0;
   let peerCheckedCount = 0;
+  let hbsSimCount = 0;
   let prEligibleCount = 0;
 
   for (const item of _records) {
@@ -438,6 +456,7 @@ export function getCeKaizenDigest() {
     if (item.interaction.testedRescue) rescueTestedCount += 1;
     if (item.interaction.testedBoss) bossTestedCount += 1;
     if (item.interaction.checkedPeer) peerCheckedCount += 1;
+    if (item.interaction.simulatedHbsGrowth) hbsSimCount += 1;
     if (item.stewardshipEligibility === "eligible_on_merged_kaizen_pr") prEligibleCount += 1;
 
     if (item.reaction !== "clear") {
@@ -467,6 +486,7 @@ export function getCeKaizenDigest() {
       rescueTestedCount,
       bossTestedCount,
       peerCheckedCount,
+      hbsSimCount,
       prEligibleCount,
     },
     hotspots: {
