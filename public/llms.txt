@@ -20,7 +20,7 @@
 - Personalized Share Card (1200x630 PNG + QR): [`GET /api/og/welcome`](https://app.tandabill.world/api/og/welcome?lang=en)
 - Streamable HTTP MCP Server: [https://fluxnimbusai.com/mcp](https://fluxnimbusai.com/mcp)
 - Agent Skill Instructions: [`SKILL.md`](https://app.tandabill.world/skills/tandabill-miniapp/SKILL.md) & [`agent-skills/index.json`](https://app.tandabill.world/.well-known/agent-skills/index.json)
-- OpenAPI Schema: [openapi.json](https://fluxnimbusai.com/openapi.json)
+- OpenAPI Schemas: [app.tandabill.world/openapi.json](https://app.tandabill.world/openapi.json) · [fluxnimbusai.com/openapi.json](https://fluxnimbusai.com/openapi.json)
 - 4-Locale Dual-Door Welcome & Split Rehearsal (`en` / `es` / `pt` / `id`): [Welcome Concierge Studio](https://app.tandabill.world/welcome)
 - Interactive CYOA Quest Walkthrough (Humans, BiStanders & Bots): [Try TandaBill CYOA](https://app.tandabill.world/try?invited=1)
 - Trust & Cultural Circles Studios: [Trust Studio](https://app.tandabill.world/trust) · [Circles Studio](https://app.tandabill.world/circles) · [TandaHBS Trust Bureau](https://fluxnimbusai.com/tandabill/trust/) · [Printable QR Invite Kit](https://fluxnimbusai.com/tandabill/invite/)

@@ -86,5 +86,54 @@ describe("VPGU app.tandabill.world agent & co-builder discovery surface", () => 
     expect(entry?.url).toBe("https://app.tandabill.world/skills/tandabill-miniapp/SKILL.md");
     expect(entry?.digest).toBe(`sha256:${expectedSha}`);
     expect(entry?.sha256).toBe(expectedSha);
+    expect(readPublic(path.join(".well-known", "agent-skills", "index.json"))).toContain("When to use:");
+  });
+
+  it("ships valid OpenAPI 3.1.0 spec with typed ErrorResponse schemas and wires layout.tsx JSON-LD + canonical", () => {
+    const openapi = JSON.parse(readPublic("openapi.json")) as {
+      openapi: string;
+      paths: Record<string, unknown>;
+      components: { schemas: { ErrorResponse?: unknown } };
+    };
+    expect(openapi.openapi).toBe("3.1.0");
+    expect(openapi.paths["/api/hbs-standing"]).toBeDefined();
+    expect(openapi.paths["/api/ce-kaizen"]).toBeDefined();
+    expect(openapi.paths["/api/og/welcome"]).toBeDefined();
+    expect(openapi.components.schemas.ErrorResponse).toBeDefined();
+    expect(JSON.stringify(openapi)).not.toMatch(/sepolia|testnet|4801/i);
+
+    const layoutSrc = fs.readFileSync(path.join(ROOT, "src", "app", "layout.tsx"), "utf8");
+    expect(layoutSrc).toContain("alternates: { canonical: 'https://app.tandabill.world/' }");
+    expect(layoutSrc).toContain('type="application/ld+json"');
+    expect(layoutSrc).toContain("WebApplication");
+    expect(layoutSrc).toContain("Organization");
+    expect(layoutSrc).toContain('rel="service-desc" href="/openapi.json"');
+  });
+
+  it("negotiates Markdown 200 on known routes, Markdown 404 on unknown routes, and preserves Vary: Accept on HTML", async () => {
+    const { middleware, prefersMarkdown } = await import("@/middleware");
+    const { NextRequest } = await import("next/server");
+
+    expect(prefersMarkdown("text/markdown")).toBe(true);
+    expect(prefersMarkdown("text/html,application/xhtml+xml;q=0.9")).toBe(false);
+    expect(prefersMarkdown("text/markdown;q=0.5, text/html;q=0.9")).toBe(false);
+
+    const mdHome = middleware(new NextRequest("https://app.tandabill.world/", { headers: { accept: "text/markdown" } }));
+    expect(mdHome.status).toBe(200);
+    expect(mdHome.headers.get("content-type")).toContain("text/markdown");
+    expect(mdHome.headers.get("vary")).toContain("Accept");
+    expect(await mdHome.text()).toContain("https://app.tandabill.world/welcome");
+
+    const md404 = middleware(
+      new NextRequest("https://app.tandabill.world/__nonexistent-probe", { headers: { accept: "text/markdown" } }),
+    );
+    expect(md404.status).toBe(404);
+    expect(md404.headers.get("content-type")).toContain("text/markdown");
+    expect(await md404.text()).toContain("https://app.tandabill.world/llms.txt");
+
+    const htmlReq = middleware(
+      new NextRequest("https://app.tandabill.world/welcome", { headers: { accept: "text/html" } }),
+    );
+    expect(htmlReq.headers.get("vary")).toContain("Accept");
   });
 });
