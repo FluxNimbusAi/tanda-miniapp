@@ -325,7 +325,7 @@ export const HowItWorks = () => (
           href="https://tandabill.world"
           target="_blank"
           rel="noreferrer"
-          className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-line bg-surface px-2 font-medium text-slate-300 hover:border-sky-400/50"
+          className="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-xl border border-line bg-surface px-2 text-[11px] font-medium text-slate-300 hover:border-sky-400/50"
         >
           tandabill.world ↗
         </a>

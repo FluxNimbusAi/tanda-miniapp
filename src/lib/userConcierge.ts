@@ -490,7 +490,7 @@ export const WELCOME_UI_COPY: Record<CeLocale, WelcomeUiCopy> = {
 export const CONCIERGE_UI_COPY: Record<CeLocale, ConciergeUiCopy> = {
   en: {
     slaBadge: "24h Swarm reply · $0.00 MVP fee",
-    titleDefault: "Personal Users & Retention Concierge",
+    titleDefault: "Personal TandaBill Concierge",
     titleWithHandle: "Personal Concierge",
     titleInvitedBy: "Personal Concierge · Invited by",
     stepperLabel: "Explore your 6 lifecycle milestones",
@@ -553,7 +553,7 @@ export const CONCIERGE_UI_COPY: Record<CeLocale, ConciergeUiCopy> = {
   },
   es: {
     slaBadge: "Respuesta < 24h · Tarifa $0.00",
-    titleDefault: "Concierge Personal y Retencion",
+    titleDefault: "Conserje Personal de TandaBill",
     titleWithHandle: "Concierge Personal",
     titleInvitedBy: "Concierge · Invitacion de",
     stepperLabel: "Explora tus 6 etapas de uso",
@@ -616,7 +616,7 @@ export const CONCIERGE_UI_COPY: Record<CeLocale, ConciergeUiCopy> = {
   },
   pt: {
     slaBadge: "Resposta < 24h · Taxa $0.00",
-    titleDefault: "Concierge Pessoal e Retencao",
+    titleDefault: "Concierge Pessoal TandaBill",
     titleWithHandle: "Concierge Pessoal",
     titleInvitedBy: "Concierge · Convite de",
     stepperLabel: "Explore suas 6 etapas de uso",
@@ -679,7 +679,7 @@ export const CONCIERGE_UI_COPY: Record<CeLocale, ConciergeUiCopy> = {
   },
   id: {
     slaBadge: "Balasan < 24j · Biaya $0.00",
-    titleDefault: "Concierge Pribadi & Retensi",
+    titleDefault: "Concierge Pribadi TandaBill",
     titleWithHandle: "Concierge Pribadi",
     titleInvitedBy: "Concierge · Undangan dari",
     stepperLabel: "Jelajahi 6 tahap penggunaan Anda",
