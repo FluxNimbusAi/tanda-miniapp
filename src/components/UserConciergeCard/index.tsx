@@ -502,7 +502,7 @@ export function UserConciergeCard({
       className="w-full rounded-2xl border border-card-edge/40 bg-surface p-4 text-foreground"
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-[14rem] flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span
               data-testid="concierge-stage-badge"

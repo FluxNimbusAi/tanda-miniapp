@@ -1147,7 +1147,7 @@ export function CreateBillForm() {
             )}
           </div>
         )}
-        <div data-testid="create-quick-chips" className="flex flex-wrap gap-2">
+        <div data-testid="create-quick-chips" className="flex flex-wrap gap-1.5">
           {['0.02', '1', '5'].map((val) => (
             <button
               key={val}
@@ -1155,7 +1155,7 @@ export function CreateBillForm() {
               data-tap-tight
               data-testid={`create-quick-${val.replace('.', '_')}`}
               aria-pressed={amount === val}
-              className="min-h-[36px] rounded-full px-3 text-xs font-semibold"
+              className="min-h-[36px] rounded-full px-2.5 text-xs font-semibold"
               onClick={() => {
                 userEditedAmount.current = true;
                 setPrefillSource(null);
@@ -1172,7 +1172,7 @@ export function CreateBillForm() {
               data-tap-tight
               data-testid={`create-quick-${q}`}
               aria-pressed={Number(amount) === q}
-              className="min-h-[36px] rounded-full px-3 text-xs font-semibold"
+              className="min-h-[36px] rounded-full px-2.5 text-xs font-semibold"
               onClick={() => {
                 userEditedAmount.current = true;
                 setPrefillSource(null);

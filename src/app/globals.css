@@ -71,10 +71,13 @@
   --color-slate-400: #a7adc0;
   --color-slate-500: #8b90a3;
   --color-slate-600: #6f7589;
+  --color-sky-300: #7dd3fc;
+  --color-sky-400: #38bdf8;
   --color-sky-500: #56CCF2;
   --color-sky-600: #1fa9e0;
   --color-blue-500: #56CCF2;
   --color-blue-600: #1fa9e0;
+  --color-emerald-300: #6ee7b7;
   --color-emerald-400: #5eead4;
   --color-emerald-500: #2dd4bf;
   --color-emerald-600: #14b8a6;
@@ -83,6 +86,7 @@
   --color-amber-500: #fbbf24;
   --color-amber-600: #d9a514;
   --color-amber-700: #b98a12;
+  --color-rose-300: #fda4af;
   --color-rose-500: #FF3B9A;  /* Baton C: neon pink = primary CTA + active nav accent */
   --color-rose-600: #E02E6B;
   --color-red-500: #FF3B9A;
@@ -533,6 +537,9 @@ button[data-tap-tight][aria-pressed="true"] {
   color: var(--foreground);
   box-shadow: 0 0 0 1px rgba(86, 204, 242, 0.28);
 }
+[data-testid="create-quick-chips"] > button[data-tap-tight] {
+  padding-inline: 0.45rem;
+}
 
 /* Wave V3: prevent unlayered button box/border/padding bleed onto APG underline tabs & compact 3/4-col CYOA steppers */
 [role="tablist"] > button[role="tab"]:not([data-tap-tight]):not([data-cta]) {
@@ -560,4 +567,24 @@ a.text-slate-950,
 a.bg-sky-500,
 a.bg-emerald-500 {
   color: var(--background);
+}
+
+/* Override UI Kit unlayered `a { color: inherit }` on semantic text links across Tabs 1-5 */
+a.text-sky-500:not(.text-slate-950):not([data-cta]):not([data-btn-tone]) {
+  color: var(--color-sky-500);
+}
+a.text-sky-400:not(.text-slate-950):not([data-cta]):not([data-btn-tone]) {
+  color: var(--color-sky-400);
+}
+a.text-sky-300:not(.text-slate-950):not([data-cta]):not([data-btn-tone]) {
+  color: var(--color-sky-300);
+}
+a.text-emerald-400:not(.text-slate-950):not([data-cta]):not([data-btn-tone]) {
+  color: var(--color-emerald-400);
+}
+a.text-emerald-300:not(.text-slate-950):not([data-cta]):not([data-btn-tone]) {
+  color: var(--color-emerald-300);
+}
+a.text-rose-300:not(.text-slate-950):not([data-cta]):not([data-btn-tone]) {
+  color: var(--color-rose-300);
 }
