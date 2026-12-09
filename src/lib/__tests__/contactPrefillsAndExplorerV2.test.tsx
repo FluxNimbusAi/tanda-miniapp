@@ -379,7 +379,9 @@ describe("contact-aware prefills, signed-in bills clarity, and Explorer v2", () 
 
     const openLink = await screen.findByTestId("create-open-bill");
     expect(openLink.getAttribute("href")).toBe(`/bills/${BILL_CREATED}?amount=0.20`);
-    expect(readBillContext(BILL_CREATED)?.plannedAmount).toBe("0.20");
+    await waitFor(() => {
+      expect(readBillContext(BILL_CREATED)?.plannedAmount).toBe("0.20");
+    });
   });
 
   it("LiveExplorer supports GET-only @username dossier lookup and viewer/status filters", async () => {

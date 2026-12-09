@@ -61,6 +61,31 @@ export const metadata: Metadata = {
   // source set live under /public/brand. Receipts pinned in proofs/batonB-brand.sha256.
   icons: { icon: '/brand/favicon-32.png', apple: '/brand/apple-touch-icon.png' },
   manifest: MANIFEST_URL,
+  alternates: { canonical: 'https://app.tandabill.world/' },
+};
+
+const APP_JSON_LD = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Organization',
+      name: 'FluxNimbusAi',
+      url: 'https://fluxnimbusai.com/',
+      email: 'support@fluxnimbusai.com',
+      sameAs: ['https://github.com/FluxNimbusAi', 'https://github.com/FluxNimbusAi/tanda', 'https://tandabill.world/'],
+    },
+    {
+      '@type': 'WebApplication',
+      name: 'TandaBill',
+      applicationCategory: 'FinanceApplication',
+      operatingSystem: 'Web, World App',
+      url: 'https://app.tandabill.world/',
+      description:
+        'Non-custodial World Chain Mainnet (480) group bill splitting and cultural savings circles. USDC and WLD only, $0.00 MVP fee, claimSettlement(), and permissionless 72-hour refundExpired().',
+      offers: { '@type': 'Offer', price: '0.00', priceCurrency: 'USDC' },
+      publisher: { '@type': 'Organization', name: 'FluxNimbusAi' },
+    },
+  ],
 };
 
 // SSR-SHELL (V5 audit card 1, white-screen kill): an unbounded `await auth()`
@@ -92,6 +117,12 @@ export default async function RootLayout({
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
       <head>
         <link rel="preload" href={MANIFEST_URL} as="fetch" crossOrigin="anonymous" />
+        <link rel="alternate" type="text/markdown" href="/llms.txt" title="TandaBill Mini-App Agent Reference" />
+        <link rel="service-desc" href="/openapi.json" />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(APP_JSON_LD) }}
+        />
       </head>
 
       <body>

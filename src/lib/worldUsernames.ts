@@ -11,6 +11,8 @@
 // module throws only the typed UsernameServiceError for callers that choose
 // to catch it.
 import { getAddress, isAddress, type Address } from 'viem';
+import { CHAIN } from '@/config/chainProfile';
+import { parseWeb3AddressInput } from '@/lib/web3Address';
 
 export const USERNAME_SERVICE_BASE = 'https://usernames.worldcoin.org';
 
@@ -63,7 +65,10 @@ export function normalizeHandle(raw: string): string | null {
  * @handles and invalid tokens. Addresses come back EIP-55 checksummed so the
  * wire payload is canonical regardless of how they were pasted.
  */
-export function parseSeatTokens(input: string): {
+export function parseSeatTokens(
+  input: string,
+  chainId = CHAIN.chainId,
+): {
   addresses: Address[];
   handles: string[];
   invalid: string[];
@@ -78,9 +83,13 @@ export function parseSeatTokens(input: string): {
     push();
   };
   for (const tok of input.split(/[\s,]+/).filter(Boolean)) {
-    if (isAddress(tok)) {
-      const a = getAddress(tok);
-      add(a.toLowerCase(), () => addresses.push(a));
+    const parsed = parseWeb3AddressInput(tok, chainId);
+    if (parsed.ok) {
+      add(parsed.address.toLowerCase(), () => addresses.push(parsed.address));
+      continue;
+    }
+    if (parsed.reason === 'bad_checksum' || parsed.reason === 'wrong_chain') {
+      invalid.push(tok);
       continue;
     }
     const h = normalizeHandle(tok);

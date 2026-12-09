@@ -53,14 +53,40 @@ export default function Terms() {
           . We answer in the order received.
         </p>
       </section>
-      <div className="flex gap-4">
-        <Link href="/privacy" className="text-sky-500 underline">
+      <nav
+        aria-label="Legal navigation"
+        data-testid="legal-nav"
+        className="flex flex-wrap items-center gap-3 border-t border-line pt-4"
+      >
+        <Link
+          href="/"
+          data-testid="legal-back-home"
+          className="inline-flex min-h-[44px] items-center rounded-xl border border-line bg-surface px-3.5 text-xs font-semibold text-sky-400 hover:border-sky-500/50"
+        >
+          ← Back to Home
+        </Link>
+        <Link
+          href="/privacy"
+          className="inline-flex min-h-[44px] items-center rounded-xl border border-line bg-surface px-3.5 text-xs font-medium text-slate-300 hover:border-sky-500/40"
+        >
           Privacy
         </Link>
-        <Link href="/" className="text-sky-500 underline">
-          Back to Tanda
+        <Link
+          href="/terms"
+          aria-current="page"
+          className="inline-flex min-h-[44px] items-center rounded-xl border border-sky-500/40 bg-sky-500/10 px-3.5 text-xs font-semibold text-sky-400"
+        >
+          Terms
         </Link>
-      </div>
+        <a
+          href="https://fluxnimbusai.com/tandabill/support"
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex min-h-[44px] items-center rounded-xl border border-line bg-surface px-3.5 text-xs font-medium text-slate-300 hover:border-sky-500/40"
+        >
+          Support Center ↗
+        </a>
+      </nav>
     </main>
   );
 }

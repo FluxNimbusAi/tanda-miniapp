@@ -1,4 +1,5 @@
 import React from "react";
+import Link from "next/link";
 import { CONFIG } from "@/lib/config";
 // UX-TRUST §3 viewport 2 (owner brief 2026-12-03) — the #how-it-works scroll
 // section that REPLACES the D-grade /guide page: relatable use-case cards, a
@@ -261,9 +262,9 @@ export const HowItWorks = () => (
           <details
             key={f.q}
             data-testid={`hiw-faq-${f.q.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/-+$/, "")}`}
-            className="group rounded-xl border border-card-edge bg-neutral-900/70 px-4 py-3 open:border-sky-500/30"
+            className="group rounded-xl border border-card-edge bg-neutral-900/70 px-4 py-1 open:border-sky-500/30 open:pb-3"
           >
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-neutral-100 [&::-webkit-details-marker]:hidden">
+            <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-neutral-100 [&::-webkit-details-marker]:hidden">
               {f.q}
               <span
                 aria-hidden
@@ -272,7 +273,7 @@ export const HowItWorks = () => (
                 &#9662;
               </span>
             </summary>
-            <p className="mt-2 text-xs leading-relaxed text-slate-400">{f.a}</p>
+            <p className="mt-1 text-xs leading-relaxed text-slate-400">{f.a}</p>
           </details>
         ))}
       </div>
@@ -285,7 +286,7 @@ export const HowItWorks = () => (
         href="/create"
         data-cta
         data-testid="hiw-cta-create"
-        className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-rose-500 px-4 text-sm font-bold text-white hover:bg-rose-600"
+        className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-rose-500 px-4 text-sm font-bold text-background hover:bg-rose-600"
       >
         Create your first bill
       </a>
@@ -307,6 +308,40 @@ export const HowItWorks = () => (
       >
         Support &amp; 72h Self-Rescue Guide ↗
       </a>
+      <a
+        href="https://fluxnimbusai.com/tandabill/"
+        target="_blank"
+        rel="noreferrer"
+        data-testid="hiw-cta-hub"
+        className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-sky-500/20 bg-neutral-900/60 px-4 text-sm font-medium text-sky-300 active:bg-sky-500/10 hover:border-sky-400/50"
+      >
+        TandaBill Hub &amp; Trust Guides ↗
+      </a>
+      <div
+        data-testid="hiw-containment-links"
+        className="grid grid-cols-3 gap-1.5 pt-1 text-center text-[11px]"
+      >
+        <a
+          href="https://tandabill.world"
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-xl border border-line bg-surface px-1.5 text-[11px] font-medium text-sky-300 hover:border-sky-400/50"
+        >
+          tandabill.world ↗
+        </a>
+        <Link
+          href="/privacy"
+          className="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-xl border border-line bg-surface px-1.5 font-medium text-sky-300 hover:border-sky-400/50"
+        >
+          Privacy
+        </Link>
+        <Link
+          href="/terms"
+          className="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-xl border border-line bg-surface px-1.5 font-medium text-sky-300 hover:border-sky-400/50"
+        >
+          Terms
+        </Link>
+      </div>
     </div>
   </section>
 );

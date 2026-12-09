@@ -1,8 +1,13 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import type { TwoPartTrustResult } from "@/lib/multichainTrustEngine";
+import type {
+  FairnessAuditResult,
+  HistoricInsightsResult,
+  TrustAttestationEnvelope,
+  TwoPartTrustResult,
+} from "@/lib/multichainTrustEngine";
 
 interface ShowcaseStandingResponse {
   schema?: string;
@@ -29,6 +34,9 @@ interface ShowcaseStandingResponse {
   twoPartScore?: TwoPartTrustResult["twoPartScore"];
   internalRewards?: TwoPartTrustResult["internalRewards"];
   multichainScan?: TwoPartTrustResult["multichainScan"];
+  historicInsights?: HistoricInsightsResult;
+  fairnessAudit?: FairnessAuditResult;
+  trustAttestation?: TrustAttestationEnvelope;
   cautionIndicators?: TwoPartTrustResult["cautionIndicators"];
   swarmEvaluation?: {
     evidenceSha256?: string;
@@ -41,6 +49,7 @@ interface ShowcaseStandingResponse {
 interface Props {
   signedIn?: boolean;
   walletAddress?: string | null;
+  compactOnHome?: boolean;
 }
 
 const DEFAULT_SHOWCASE_WALLET = "0x2cF606F6cA5a5159816AC3C55eed64c672e54a1b";
@@ -50,13 +59,63 @@ const FRESH_WALLET = "0x0000000000000000000000000000000000000001";
 const FOUNDER_HANDLE = "@d3b0m3n";
 const QUERY_RE = /^(0x[a-fA-F0-9]{40}|@?[a-zA-Z0-9][a-zA-Z0-9_.\-]{0,31})$/;
 
-export function WalletTrustShowcase({ signedIn = false, walletAddress = null }: Props) {
+export function WalletTrustShowcase({ signedIn = false, walletAddress = null, compactOnHome = false }: Props) {
   const initialTarget = signedIn && walletAddress ? walletAddress : DEFAULT_SHOWCASE_WALLET;
   const [queryInput, setQueryInput] = useState("");
   const [activeTarget, setActiveTarget] = useState(initialTarget);
   const [data, setData] = useState<ShowcaseStandingResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [copiedAttestation, setCopiedAttestation] = useState<string>("");
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastAnnouncedRef = useRef<string>("");
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
+  const announceCopyStatus = useCallback((ok: boolean) => {
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    let msg = ok ? "Copied" : "Copy failed";
+    if (msg === lastAnnouncedRef.current) msg += "\u00A0";
+    lastAnnouncedRef.current = msg;
+    setCopiedAttestation(msg);
+    copyTimerRef.current = setTimeout(() => {
+      setCopiedAttestation("");
+    }, 2000);
+  }, []);
+
+  const handleCopyAttestation = useCallback(async () => {
+    const attPayload = data?.trustAttestation;
+    if (!attPayload) return;
+    const serialized = JSON.stringify(attPayload, null, 2);
+    try {
+      await navigator.clipboard.writeText(serialized);
+      announceCopyStatus(true);
+    } catch {
+      let fallbackOk = false;
+      if (typeof document !== "undefined") {
+        const prev = document.activeElement as HTMLElement | null;
+        const field = document.createElement("textarea");
+        field.value = serialized;
+        field.setAttribute("readonly", "");
+        field.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+        document.body.append(field);
+        field.select();
+        try {
+          fallbackOk = document.execCommand("copy");
+        } catch {
+          fallbackOk = false;
+        } finally {
+          field.remove();
+          prev?.focus({ preventScroll: true });
+        }
+      }
+      announceCopyStatus(fallbackOk);
+    }
+  }, [announceCopyStatus, data?.trustAttestation]);
 
   const runScan = useCallback(
     async (rawTarget: string) => {
@@ -66,6 +125,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null }: 
         return;
       }
       setErrorMsg(null);
+      setCopiedAttestation("");
       setLoading(true);
       try {
         const isOwn =
@@ -110,6 +170,9 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null }: 
   const tp = data?.twoPartScore;
   const ir = data?.internalRewards;
   const mc = data?.multichainScan;
+  const hi = data?.historicInsights;
+  const fa = data?.fairnessAudit;
+  const att = data?.trustAttestation;
   const cautions = data?.cautionIndicators ?? [];
 
   const scoreVal = ts?.score100 ?? 50;
@@ -155,11 +218,8 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null }: 
       className="mt-8 w-full min-w-0 rounded-2xl border border-card-edge/60 bg-surface p-4 shadow-lg sm:p-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-2 rounded-full border border-sky-500/35 bg-sky-500/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-sky-400">
-          6 EVM Chains · $0 APIs · Sovereign AI
-        </span>
-        <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-300">
-          Private IP Weights Protected
+        <span className="inline-flex items-center gap-2 rounded-full border border-sky-500/35 bg-sky-500/10 px-3 py-1 text-[11px] font-semibold tracking-wide text-sky-300">
+          6-Chain Read-Only Check · $0 Fee
         </span>
       </div>
 
@@ -170,9 +230,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null }: 
         Multi-Chain TandaHBS Wallet Trust Scan
       </h2>
       <p className="mt-1 text-sm text-slate-400">
-        Independent 6-chain wallet trust score paired with Chain-480 TandaBill
-        cooperative history and internal $TANDA rewards synthesis under HBR Code
-        of Ethics.
+        Check any World @username or 0x wallet across 6 chains before splitting in escrow.
       </p>
 
       <div className="mt-3 flex flex-wrap gap-2" aria-label="Sample wallet presets">
@@ -187,7 +245,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null }: 
               setActiveTarget(p.target);
               void runScan(p.target);
             }}
-            className="min-h-[38px] rounded-full px-3 text-xs font-semibold transition"
+            className="min-h-[44px] rounded-full px-3 text-xs font-semibold transition"
           >
             {p.label}
           </button>
@@ -285,6 +343,24 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null }: 
                 <span className="rounded-full border border-slate-600/60 bg-background px-2.5 py-0.5 text-xs font-semibold text-slate-300">
                   PoH Band {data.band.id} · {data.band.label}
                 </span>
+                {hi && (
+                  <span
+                    data-testid="showcase-archetype-pill"
+                    className="rounded-full border border-sky-500/40 bg-sky-500/10 px-2.5 py-0.5 text-xs font-semibold text-sky-300"
+                  >
+                    {hi.archetypeLabel}
+                  </span>
+                )}
+                {ts && (
+                  <span
+                    data-testid="showcase-assurance-pill"
+                    className="rounded-full border border-slate-600/60 bg-surface-2 px-2.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-slate-300"
+                  >
+                    {ts.assurance01 <= 0.15
+                      ? "Calm B1 Prior · Early Sample"
+                      : `Assurance ${Math.round(ts.assurance01 * 100)}% · +/-${(ts.ci90Halfwidth ?? fa?.ci90Halfwidth ?? 0).toFixed(1)}`}
+                  </span>
+                )}
               </div>
               <div className="truncate font-mono text-xs text-slate-300" title={data.address}>
                 {subjectLabel}
@@ -318,8 +394,11 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null }: 
             </div>
           )}
 
-          {/* Two-Part Proprietary Score Breakdown */}
-          {tp && (
+          {(() => {
+            const deepBreakdown = (
+              <>
+                {/* Two-Part Proprietary Score Breakdown */}
+                {tp && (
             <div
               data-testid="showcase-twopart-grid"
               className="grid grid-cols-1 gap-3 md:grid-cols-2"
@@ -403,6 +482,108 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null }: 
             </div>
           )}
 
+          {/* Historic Behavior Insights & 4-Horizon Cadence */}
+          {hi && (
+            <div
+              data-testid="showcase-historic-insights"
+              className="space-y-2.5 rounded-xl border border-sky-500/30 bg-surface-2/60 p-3.5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-sky-400">
+                    Historic Behavior Insights · 4-Horizon Cadence
+                  </div>
+                  <div className="text-sm font-bold text-foreground">
+                    {hi.steadinessLabel} · Hill N_eff{" "}
+                    <span className="font-mono tabular-nums">{hi.hillEffectiveChains.toFixed(2)}</span>
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-1.5 text-[11px]">
+                  <span className="rounded-full border border-sky-500/30 bg-background/70 px-2.5 py-0.5 text-slate-200">
+                    {hi.accountArchitecture}
+                  </span>
+                  <span className="rounded-full border border-emerald-500/30 bg-background/70 px-2.5 py-0.5 text-emerald-300">
+                    Permit2: {hi.permit2Hygiene.label} · 0 penalty
+                  </span>
+                </div>
+              </div>
+              <p className="text-xs leading-relaxed text-slate-200">{hi.narrative}</p>
+              {hi.cadence480.available && (
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  <div className="rounded-lg border border-line bg-background/60 px-2.5 py-1.5">
+                    <div className="text-[10px] text-slate-400">1y+ Prior</div>
+                    <div className="font-mono text-xs font-bold tabular-nums text-foreground">
+                      {hi.cadence480.prior1y}
+                    </div>
+                  </div>
+                  <div className="rounded-lg border border-line bg-background/60 px-2.5 py-1.5">
+                    <div className="text-[10px] text-slate-400">90d-1y</div>
+                    <div className="font-mono text-xs font-bold tabular-nums text-foreground">
+                      {hi.cadence480.window90_365d}
+                    </div>
+                  </div>
+                  <div className="rounded-lg border border-line bg-background/60 px-2.5 py-1.5">
+                    <div className="text-[10px] text-slate-400">30d-90d</div>
+                    <div className="font-mono text-xs font-bold tabular-nums text-foreground">
+                      {hi.cadence480.window30_90d}
+                    </div>
+                  </div>
+                  <div className="rounded-lg border border-line bg-background/60 px-2.5 py-1.5">
+                    <div className="text-[10px] text-slate-400">Last 30d</div>
+                    <div className="font-mono text-xs font-bold tabular-nums text-sky-300">
+                      {hi.cadence480.window0_30d}
+                    </div>
+                  </div>
+                </div>
+              )}
+              {hi.dominantChain && (
+                <div className="text-[11px] text-slate-300 tabular-nums">
+                  Primary footprint: <span className="font-semibold text-foreground">{hi.dominantChain.name}</span>{" "}
+                  ({hi.dominantChain.txCount.toLocaleString("en-US")} verified txs) · {hi.permit2Hygiene.detail}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Fair Evaluation Shields & Next-Band Path */}
+          {fa && (
+            <div
+              data-testid="showcase-fairness-audit"
+              className="space-y-2 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3.5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-300">
+                  Fairness Shields · Dignity Floor {fa.dignityFloorScore}/100
+                </div>
+                <span className="font-mono text-[11px] text-slate-300 tabular-nums">
+                  0 human overrides · {fa.assuranceLabel}
+                </span>
+              </div>
+              <p className="text-xs leading-relaxed text-slate-200">{fa.nextBandUnlock.summary}</p>
+              <details className="rounded-lg border border-line bg-background/50 px-3 py-1">
+                <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between rounded text-xs font-semibold text-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
+                  <span>
+                    Fair Evaluation Guarantees ({fa.activeProtections.filter((p) => p.applied).length}/{fa.activeProtections.length} active · Zero paid boosts)
+                  </span>
+                  <span aria-hidden="true">+</span>
+                </summary>
+                <ul className="space-y-1.5 pb-2 text-xs text-slate-300">
+                  {fa.activeProtections.map((prot) => (
+                    <li key={prot.id} className="flex items-start justify-between gap-2">
+                      <div>
+                        <span className="font-semibold text-foreground">{prot.label}: </span>
+                        <span>{prot.detail}</span>
+                      </div>
+                      <span className="shrink-0 rounded-full border border-emerald-500/35 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+                        {prot.applied ? "Active" : "Ready"}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            </div>
+          )}
+
           {/* Internal $TANDA HBS Rewards Index Banner */}
           {ir && (
             <div
@@ -442,6 +623,26 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null }: 
               </div>
             </div>
           )}
+              </>
+            );
+
+            if (compactOnHome) {
+              return (
+                <details
+                  data-testid="showcase-deep-breakdown"
+                  className="rounded-xl border border-sky-500/25 bg-surface-2/50 px-3.5 py-2"
+                >
+                  <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between text-xs font-bold text-sky-400">
+                    <span>8-Subcategory Breakdown, 4-Horizon Cadence &amp; $TANDA Index</span>
+                    <span aria-hidden="true">+</span>
+                  </summary>
+                  <div className="mt-3 space-y-3">{deepBreakdown}</div>
+                </details>
+              );
+            }
+
+            return deepBreakdown;
+          })()}
 
           {/* Collapsible 6-Chain Live Breakdown */}
           {mc && mc.networks.length > 0 && (
@@ -517,6 +718,26 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null }: 
             >
               Open Shareable Bureau Report ↗
             </a>
+            {att && (
+              <div className="inline-flex items-center gap-2">
+                <button
+                  type="button"
+                  data-testid="showcase-copy-attestation"
+                  onClick={() => void handleCopyAttestation()}
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-sky-500/40 bg-surface-2 px-4 text-xs font-semibold text-sky-300 hover:border-sky-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                >
+                  Copy EIP-712 Receipt
+                </button>
+                <span
+                  role="status"
+                  className={`text-xs font-semibold transition-opacity ${
+                    copiedAttestation ? "opacity-100 text-emerald-300" : "opacity-0"
+                  }`}
+                >
+                  {copiedAttestation}
+                </span>
+              </div>
+            )}
           </div>
         </div>
       )}

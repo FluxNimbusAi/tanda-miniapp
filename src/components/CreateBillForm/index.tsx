@@ -15,11 +15,15 @@
 //     for the DEPLOYED bill with route:"bills", so the recipient's
 //     /bills/[id] deep link survives a signed-out open (rank 14) — never the
 //     old hand-rolled /bill/<payee>?intent=seat shell.
+import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { MiniKit } from '@worldcoin/minikit-js';
 import { CHAIN } from "@/config/chainProfile";
 import { useSession } from 'next-auth/react';
 import { getAddress, isAddress, type Address } from 'viem';
 import { sendOps } from '@/components/TxLane';
+import { probeCapability, type AuthCapability } from '@/lib/capability';
+import { shortAddress } from '@/lib/wallet';
 // PHASE 2A §3.5: USDC/WLD picker on /create + the single-switch write-lane
 // facade (factory lane today = byte-identical createBillData; router lane =
 // TandaRouter.createBill on the static Portal entrypoint).
@@ -28,9 +32,14 @@ import { tokensForChain, type TokenSymbol } from '@/config/router2a';
 import { amountPattern } from '@/lib/tokenFormat';
 import { normalizeHandle, resolveHandle, lookupUsernamesForWallets } from '@/lib/worldUsernames';
 import { useUserOpStatus } from '@/lib/useUserOpStatus';
-import { stageCaption } from '@/lib/userOpStatus';
+import { TxFlightStrip } from '@/components/TxFlightStrip';
+import { WalletRailStatus } from '@/components/WalletRailStatus';
+import { fireHaptic } from '@/lib/haptics';
 import { billInvitePath, buildBillInviteUrl } from '@/lib/inviteLink';
 import { splitEvenly, splitPreviewLine } from '@/lib/splitMath';
+import { parseCreateUrlPrefill } from '@/lib/createUrlPrefill';
+import { parseWeb3AddressInput } from '@/lib/web3Address';
+export { parseCreateUrlPrefill };
 // P2A-DEVICE-4: hold/window copy derives from the contract-mirror constants
 // (config/holdConstants), never from a hand-written duration literal.
 import { refundAfterCopyFor, safetyWindowCopyFor } from '@/config/holdConstants';
@@ -51,11 +60,13 @@ import {
 
 const ADDR_RE = /^0x[0-9a-fA-F]{40}$/;
 type Resolved = { kind: 'address' | 'username'; address: string; username?: string } | null;
-type ResolveErr = 'invalid' | 'notfound' | 'network' | null;
+type ResolveErr = 'invalid' | 'checksum' | 'wrong_chain' | 'notfound' | 'network' | null;
 
 // rank-8 UX law: a dead service must never masquerade as a bad handle.
 const RESOLVE_ERR_COPY: Record<Exclude<ResolveErr, null>, string> = {
   invalid: 'Enter a World @username or a valid 0x address.',
+  checksum: 'That 0x address has a checksum typo — double-check capitalization or re-copy it.',
+  wrong_chain: `That address prefix targets another network — paste a ${CHAIN.displayName} address so smart-wallet funds are never stranded.`,
   notfound: 'No World username matches that handle — ask for their 0x address.',
   network: 'Could not reach the World username service — try again, or paste a 0x address.',
 };
@@ -108,6 +119,23 @@ export function CreateBillForm() {
   // landed session wallet. Signed-out taps run the intent prompt, never a dead
   // submit, and the muted label says exactly what the tap will do.
   const signedIn = session.status === "authenticated" || !!myWallet;
+  const [railCap, setRailCap] = useState<AuthCapability | null>(null);
+  const [addrFormat, setAddrFormat] = useState<'hex' | 'erc3770' | 'caip10' | 'eip681' | null>(null);
+  const [checksumSuggestion, setChecksumSuggestion] = useState<Address | null>(null);
+  const [inviteCopied, setInviteCopied] = useState(false);
+  useEffect(() => {
+    let cap = probeCapability();
+    if (cap !== 'worldapp') {
+      try {
+        if (typeof MiniKit?.isInstalled === 'function' && MiniKit.isInstalled()) {
+          cap = 'worldapp';
+        }
+      } catch {
+        /* ignore hostile SDK probe */
+      }
+    }
+    setRailCap(cap);
+  }, []);
   // M6-REPEAT-GROUP-SPLIT-AGAIN (t_d803f4b6) G4: a `?draft=` hand-off from a
   // settled receipt pre-fills THIS form only — amount + circle state, never a
   // submit, never a signature. Draft is untrusted URL input: every field is
@@ -121,7 +149,7 @@ export function CreateBillForm() {
   // ONE golden lifecycle for the create op: pending -> mined -> indexed, and
   // the indexed snapshot CARRIES the bill address (by-userop / chain rung).
   const lifecycle = useUserOpStatus();
-  const { snapshot, track, retry, reset } = lifecycle;
+  const { snapshot, retry, reset } = lifecycle;
   const inflight = !snapshot.terminal && (snapshot.stage === 'pending' || snapshot.stage === 'mined');
   const created =
     snapshot.stage === 'indexed' && snapshot.billAddress && isAddress(snapshot.billAddress)
@@ -201,14 +229,42 @@ export function CreateBillForm() {
     // with no terminal branch was pinned forever on invalid strings typed
     // after a valid 1-char prefix started a lookup.
     const gen = ++resolveGen.current;
-    if (!payee) { setResolved(null); setResolveErr(null); setResolving(false); return; }
+    if (!payee) { setResolved(null); setResolveErr(null); setAddrFormat(null); setChecksumSuggestion(null); setResolving(false); return; }
     if (prefilledContactRef.current && prefilledContactRef.current.payee === payee) {
       setResolved(prefilledContactRef.current.resolved);
       setResolveErr(null);
+      setAddrFormat(null);
+      setChecksumSuggestion(null);
       setResolving(false);
       return;
     }
-    if (ADDR_RE.test(payee)) { setResolved({ kind: 'address', address: getAddress(payee) }); setResolveErr(null); setResolving(false); return; }
+    const parsedAddr = parseWeb3AddressInput(payee, CHAIN.chainId);
+    if (parsedAddr.ok) {
+      setResolved({ kind: 'address', address: parsedAddr.address });
+      setResolveErr(null);
+      setAddrFormat(parsedAddr.format);
+      setChecksumSuggestion(null);
+      setResolving(false);
+      return;
+    }
+    if (parsedAddr.reason === 'bad_checksum') {
+      setResolved(null);
+      setResolveErr('checksum');
+      setAddrFormat(null);
+      setChecksumSuggestion(parsedAddr.suggestedChecksum);
+      setResolving(false);
+      return;
+    }
+    if (parsedAddr.reason === 'wrong_chain') {
+      setResolved(null);
+      setResolveErr('wrong_chain');
+      setAddrFormat(null);
+      setChecksumSuggestion(null);
+      setResolving(false);
+      return;
+    }
+    setAddrFormat(null);
+    setChecksumSuggestion(null);
     const handle = normalizeHandle(payee); // hyphen-tolerant, canonical lowercase (matches lib goldens)
     if (handle === null) { setResolved(null); setResolveErr('invalid'); setResolving(false); return; }
     setResolving(true);
@@ -239,8 +295,8 @@ export function CreateBillForm() {
     });
   }, [myWallet]);
 
-  // G4 draft & practice micro-bill prefill lane (reads window.location directly — NO useSearchParams, so
-  // /create stays static-prerender-safe without an added Suspense boundary).
+  // G4 draft, Trust->Create (?to=&?amount=), & practice micro-bill prefill lane (reads
+  // window.location directly — NO useSearchParams, so /create stays static-prerender-safe).
   const draftApplied = useRef(false);
   useEffect(() => {
     if (draftApplied.current) return;
@@ -253,9 +309,17 @@ export function CreateBillForm() {
     }
     const raw = params.get('draft');
     if (!raw) {
-      if (params.get('preset') === 'micro') {
-        const persona = params.get('persona');
-        setAmount('0.02');
+      const prefill = parseCreateUrlPrefill(window.location.search);
+      if (prefill.to) {
+        setPayee(prefill.to);
+      }
+      if (prefill.amount) {
+        userEditedAmount.current = true;
+        setAmount(prefill.amount);
+      }
+      if (prefill.presetMicroPersona !== undefined) {
+        const persona = prefill.presetMicroPersona;
+        if (!prefill.amount) setAmount('0.02');
         setNote(
           persona === 'agent'
             ? 'Agent rail micro-check'
@@ -290,8 +354,10 @@ export function CreateBillForm() {
         const pre: NonNullable<Resolved>[] = [];
         for (const s of j.seats) {
           if (pre.length >= MAX_SEATS - 1) break; // creator seat keeps us <= cap
-          if (typeof s !== 'string' || !ADDR_RE.test(s)) continue;
-          const a = getAddress(s);
+          if (typeof s !== 'string') continue;
+          const parsedSeat = parseWeb3AddressInput(s, CHAIN.chainId);
+          if (!parsedSeat.ok) continue;
+          const a = parsedSeat.address;
           if (seen.has(a.toLowerCase())) continue;
           seen.add(a.toLowerCase());
           pre.push({ kind: 'address', address: a });
@@ -481,6 +547,12 @@ export function CreateBillForm() {
   // Legacy name: perSeatUsdc holds the bill TOTAL (what you front). Per-seat share is
   // derived — payouts are total ÷ seats (L299-306), never a multiplied total.
   const perSeatUsdc = amountOk ? Number(amount) : null;
+  const formattedTotalAmount =
+    perSeatUsdc !== null
+      ? tokenInfo.symbol === 'USDC'
+        ? `$${perSeatUsdc.toFixed(2)} ${tokenInfo.label}`
+        : `${amount} ${tokenInfo.label}`
+      : '';
   // Circle-only state: the payee input was cleared on add — the label must read the
   // LAST added member's truth from `resolved` while it survives, never lie when null.
   const payeeLabel = resolved?.username ? `@${resolved.username}` : resolved?.address ? `${resolved.address.slice(0, 6)}…` : 'a friend';
@@ -550,6 +622,11 @@ export function CreateBillForm() {
     guestCapUsdc: number;
     settledBills: number;
     trustBureauUrl: string;
+    trustScore100: number | null;
+    classification: string | null;
+    classificationLabel: string | null;
+    isContract: boolean | null;
+    cautionLabel: string | null;
   } | null>(null);
 
   useEffect(() => {
@@ -578,6 +655,10 @@ export function CreateBillForm() {
         const queryHandle = resolved?.username
           ? `@${resolved.username}`
           : String(d.worldHandle ?? targetAddr);
+        const firstCaution =
+          Array.isArray(d.cautionIndicators) && d.cautionIndicators[0]?.label
+            ? String(d.cautionIndicators[0].label)
+            : null;
         setPeerTrust({
           bandId: String(d.band.id),
           bandLabel: String(d.band.label ?? 'first trust'),
@@ -588,6 +669,16 @@ export function CreateBillForm() {
             typeof d.trustBureauUrl === 'string' && d.trustBureauUrl
               ? d.trustBureauUrl
               : `https://fluxnimbusai.com/tandabill/trust/?q=${encodeURIComponent(queryHandle)}`,
+          trustScore100:
+            typeof d.trustScore?.score100 === 'number' ? d.trustScore.score100 : null,
+          classification:
+            typeof d.trustScore?.classification === 'string' ? d.trustScore.classification : null,
+          classificationLabel:
+            typeof d.trustScore?.classificationLabel === 'string'
+              ? d.trustScore.classificationLabel
+              : null,
+          isContract: typeof d.isContract === 'boolean' ? d.isContract : null,
+          cautionLabel: firstCaution,
         });
       })
       .catch(() => {
@@ -675,8 +766,10 @@ export function CreateBillForm() {
       return;
     }
     const r = await sendOps(built.ops);
-    if (r.ok && r.hash) lifecycle.track(r.hash); // S29B-3 census: create sign rides the golden lifecycle
-    if (r.ok && r.hash) { track(r.hash); return; }
+    if (r.ok && r.hash) {
+      lifecycle.track(r.hash); // S29B-3 census: create sign rides the golden lifecycle
+      return;
+    }
     // S29B-4 rank 11: a user cancel, a wrong chain, a daily cap or a dry
     // wallet are DECISIONS/FACTS, not a generic collapse — show the honest
     // per-reason line and keep the form. Only a wallet we truly can't reach
@@ -705,17 +798,17 @@ export function CreateBillForm() {
       >
         {[
           { label: '1. Circle', done: seatsView > 0 },
-          { label: '2. Amount', done: amountOk },
+          { label: '2. Amount', done: seatsView > 0 && amountOk },
           { label: '3. Share link', done: created !== null },
         ].map((step) => (
           <div
             key={step.label}
             role="listitem"
             data-done={step.done ? 'yes' : 'no'}
-            className={`rounded-lg px-2 py-1 text-center font-semibold ${
+            className={`rounded-lg border px-2 py-1 text-center font-semibold ${
               step.done
-                ? 'bg-sky-500/15 text-sky-300'
-                : 'bg-neutral-950/60 text-neutral-500'
+                ? 'border-sky-500/40 bg-sky-500/15 text-sky-200'
+                : 'border-neutral-800 bg-neutral-950/60 text-neutral-300'
             }`}
           >
             {step.done ? `✓ ${step.label}` : step.label}
@@ -740,42 +833,84 @@ export function CreateBillForm() {
           className="rounded-xl border border-emerald-600/40 bg-emerald-950/30 px-3 py-2 text-xs leading-relaxed text-emerald-200"
         >
           Practice Micro-Bill pre-filled (0.02 USDC · $0.00 protocol fee). Add a
-          trusted friend by @username or 0x address — every seat pulls 100% of
-          its share via <code>claimSettlement()</code>, or exits{" "}
-          {refundAfter} via <code>refundExpired()</code> with zero TandaHBS
-          penalty.
+          trusted friend by @username or 0x address. Every seat pulls 100% of
+          its confirmed share directly, or refunds in full {refundAfter} with
+          zero TandaHBS penalty.{" "}
+          <Link
+            href="/try"
+            data-testid="create-practice-back-try"
+            className="inline-block font-semibold text-sky-300 underline underline-offset-2 hover:text-sky-200"
+          >
+            ← Replay 60s Try TandaBill guide
+          </Link>
         </p>
       )}
       <label className="flex flex-col gap-1 text-sm text-neutral-300">
         Who are you splitting with?
-        <input
-          data-testid="create-payee"
-          inputMode="text"
-          value={payee}
-          onChange={(e) => {
-            prefilledContactRef.current = null;
-            setPayee(e.target.value.trim());
-          }}
-          placeholder="@username or 0x…"
-          className="rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-3 font-mono text-sm text-neutral-100"
-        />
+        <div className="relative flex items-center">
+          <input
+            data-testid="create-payee"
+            inputMode="text"
+            value={payee}
+            onChange={(e) => {
+              prefilledContactRef.current = null;
+              setPayee(e.target.value.trim());
+            }}
+            placeholder="@username, 0x…, wld:0x…, or wallet QR"
+            className="w-full rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-3 pr-16 font-mono text-sm text-neutral-100"
+          />
+          {payee.length > 0 && (
+            <button
+              type="button"
+              data-testid="create-payee-clear"
+              aria-label="Clear recipient"
+              onClick={() => {
+                prefilledContactRef.current = null;
+                setPayee('');
+                setResolved(null);
+                setResolveErr(null);
+                setAddrFormat(null);
+                setChecksumSuggestion(null);
+              }}
+              className="absolute right-2 rounded-lg border border-neutral-700 bg-neutral-950 px-2.5 py-1 text-xs font-medium text-neutral-300 hover:border-neutral-500"
+            >
+              Clear
+            </button>
+          )}
+        </div>
         {payee && resolving && <span data-testid="create-payee-resolving" className="text-xs text-neutral-500">Resolving {payee.replace(/^@/, '')}…</span>}
         {payee && resolved?.address && !resolving && (
           <>
-          <button
-            type="button"
-            data-testid="create-payee-chip"
-            aria-pressed={chipActive}
-            title="Tap to select this seat"
-            onClick={() => setChipActive((a) => !a)}
-            className={`self-start rounded-lg border px-2 py-1 text-xs ${
-              chipActive
-                ? 'border-emerald-500 bg-emerald-500/15 text-emerald-300'
-                : 'border-neutral-700 bg-neutral-900 text-emerald-400 hover:border-emerald-500'
-            }`}
-          >
-            {resolved.kind === 'username' ? `@${resolved.username} → ${resolved.address.slice(0, 8)}…${resolved.address.slice(-4)}` : 'Wallet address ✓'}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-testid="create-payee-chip"
+              aria-pressed={chipActive}
+              title="Tap to select this seat"
+              onClick={() => setChipActive((a) => !a)}
+              className={`min-h-[44px] self-start rounded-lg border px-3 py-2 text-xs ${
+                chipActive
+                  ? 'border-emerald-500 bg-emerald-500/15 text-emerald-300'
+                  : 'border-neutral-700 bg-neutral-900 text-emerald-400 hover:border-emerald-500'
+              }`}
+            >
+              {resolved.kind === 'username'
+                ? `@${resolved.username} → ${resolved.address.slice(0, 8)}…${resolved.address.slice(-4)}`
+                : `Wallet address ✓ · ${shortAddress(resolved.address)}`}
+            </button>
+            {resolved.kind === 'address' && addrFormat && addrFormat !== 'hex' && (
+              <span
+                data-testid="create-address-format"
+                className="self-start rounded-full border border-sky-500/30 bg-sky-500/10 px-2.5 py-0.5 text-[11px] font-medium text-sky-300"
+              >
+                {addrFormat === 'erc3770'
+                  ? 'Safe chain prefix verified'
+                  : addrFormat === 'eip681'
+                    ? 'Wallet QR URI extracted'
+                    : 'CAIP-10 chain ID verified'}
+              </span>
+            )}
+          </div>
           {/* P2A-DEVICE-4: naming yourself is a fact, not a seat — say so and
               keep the button honestly asleep (seatAddrs drops a self payee). */}
           {isSelfPayee && (
@@ -792,19 +927,35 @@ export function CreateBillForm() {
           {peerTrust && !isSelfPayee && (
             <div
               data-testid="create-counterparty-trust"
-              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#1E6FD9]/35 bg-[#1E6FD9]/10 px-3 py-2 text-xs text-neutral-200"
+              className={`flex flex-col gap-1.5 rounded-xl border px-3 py-2 text-xs text-neutral-200 ${
+                peerTrust.classification === 'risky_caution' || peerTrust.cautionLabel
+                  ? 'border-rose-500/50 bg-rose-950/25'
+                  : 'border-[#1E6FD9]/35 bg-[#1E6FD9]/10'
+              }`}
             >
-              <span>
-                AI Swarm Check: <strong>{peerTrust.bandId}</strong> ({peerTrust.bandLabel}) · comfort up to ${peerTrust.humanCapUsdc} USDC (${peerTrust.guestCapUsdc} Guest) · {peerTrust.settledBills} settled
-              </span>
-              <a
-                href={peerTrust.trustBureauUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-semibold text-sky-300 underline-offset-4 hover:underline"
-              >
-                Trust Report ↗
-              </a>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span>
+                  AI Swarm Check: <strong>{peerTrust.bandId}</strong> ({peerTrust.bandLabel})
+                  {peerTrust.trustScore100 !== null && (
+                    <> · <strong>Trust {peerTrust.trustScore100}/100</strong>{peerTrust.classificationLabel ? ` (${peerTrust.classificationLabel})` : ''}</>
+                  )}
+                  {peerTrust.isContract === true && ' · Smart Contract / AA'}
+                  {' '}· comfort up to ${peerTrust.humanCapUsdc} USDC (${peerTrust.guestCapUsdc} Guest) · {peerTrust.settledBills} settled
+                </span>
+                <a
+                  href={peerTrust.trustBureauUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[44px] items-center font-semibold text-sky-300 underline-offset-4 hover:underline"
+                >
+                  Trust Report ↗
+                </a>
+              </div>
+              {(peerTrust.classification === 'risky_caution' || peerTrust.cautionLabel) && (
+                <p data-testid="create-counterparty-caution" className="font-semibold text-rose-200">
+                  Caution: {peerTrust.cautionLabel ?? 'Risk indicators detected'} — keep first split bounded inside non-custodial escrow.
+                </p>
+              )}
             </div>
           )}
           </>
@@ -826,7 +977,20 @@ export function CreateBillForm() {
           </div>
         )}
         {payee && !resolved?.address && !resolving && resolveErr && (
-          <span data-testid="create-payee-error" className="text-xs text-red-400">{RESOLVE_ERR_COPY[resolveErr]}</span>
+          <div className="flex flex-col gap-1.5">
+            <span data-testid="create-payee-error" className="text-xs text-red-400">{RESOLVE_ERR_COPY[resolveErr]}</span>
+            {resolveErr === 'checksum' && checksumSuggestion && (
+              <button
+                type="button"
+                data-tap-tight
+                data-testid="create-apply-checksum"
+                onClick={() => setPayee(checksumSuggestion)}
+                className="min-h-[44px] self-start rounded-lg border border-amber-500/40 bg-amber-950/30 px-3 py-2 font-mono text-xs font-semibold text-amber-200 hover:border-amber-400"
+              >
+                {`Use verified EIP-55 checksum (${shortAddress(checksumSuggestion)})`}
+              </button>
+            )}
+          </div>
         )}
       </label>
 
@@ -846,7 +1010,7 @@ export function CreateBillForm() {
                   type="button"
                   data-tap-tight
                   aria-pressed={isSelected}
-                  className="min-h-[36px] rounded-full px-3 text-xs font-semibold"
+                  className="min-h-[44px] min-w-[44px] rounded-full px-3.5 text-xs font-semibold"
                   onClick={() => {
                     if (!payee && circle.length === 0) {
                       const checksummed = getAddress(c.address);
@@ -917,7 +1081,7 @@ export function CreateBillForm() {
             data-testid="create-token-usdc"
             aria-pressed={tokenSym === 'USDC'}
             onClick={() => setTokenSym('USDC')}
-            className={`min-h-[36px] rounded-full border px-3 text-xs font-semibold ${
+            className={`min-h-[44px] min-w-[64px] rounded-full border px-4 text-xs font-semibold ${
               tokenSym === 'USDC'
                 ? 'border-emerald-500 bg-emerald-500/15 text-emerald-300'
                 : 'border-neutral-700 bg-neutral-900 text-neutral-300'
@@ -931,7 +1095,7 @@ export function CreateBillForm() {
             aria-pressed={tokenSym === 'WLD'}
             disabled={!wldAvailable}
             onClick={() => wldAvailable && setTokenSym('WLD')}
-            className={`min-h-[36px] rounded-full border px-3 text-xs font-semibold disabled:opacity-50 ${
+            className={`min-h-[44px] min-w-[64px] rounded-full border px-4 text-xs font-semibold disabled:opacity-50 ${
               tokenSym === 'WLD'
                 ? 'border-sky-500 bg-sky-500/15 text-sky-300'
                 : 'border-neutral-700 bg-neutral-900 text-neutral-300'
@@ -957,7 +1121,7 @@ export function CreateBillForm() {
               type="button"
               data-tap-tight
               aria-pressed={amount === activeContact.lastAmount}
-              className="min-h-[36px] rounded-full px-3 text-xs font-semibold"
+              className="min-h-[44px] min-w-[44px] rounded-full px-3.5 text-xs font-semibold"
               onClick={() => {
                 userEditedAmount.current = true;
                 setAmount(activeContact.lastAmount!);
@@ -971,7 +1135,7 @@ export function CreateBillForm() {
                 type="button"
                 data-tap-tight
                 aria-pressed={amount === activeContact.halfAmount}
-                className="min-h-[36px] rounded-full px-3 text-xs font-semibold"
+                className="min-h-[44px] min-w-[44px] rounded-full px-3.5 text-xs font-semibold"
                 onClick={() => {
                   userEditedAmount.current = true;
                   setAmount(activeContact.halfAmount!);
@@ -983,7 +1147,7 @@ export function CreateBillForm() {
             )}
           </div>
         )}
-        <div data-testid="create-quick-chips" className="flex flex-wrap gap-2">
+        <div data-testid="create-quick-chips" className="flex flex-wrap gap-1.5">
           {['0.02', '1', '5'].map((val) => (
             <button
               key={val}
@@ -991,7 +1155,7 @@ export function CreateBillForm() {
               data-tap-tight
               data-testid={`create-quick-${val.replace('.', '_')}`}
               aria-pressed={amount === val}
-              className="min-h-[36px] rounded-full px-3 text-xs font-semibold"
+              className="min-h-[44px] min-w-[44px] rounded-full px-3 text-xs font-semibold"
               onClick={() => {
                 userEditedAmount.current = true;
                 setPrefillSource(null);
@@ -1005,9 +1169,10 @@ export function CreateBillForm() {
             <button
               key={q}
               type="button"
+              data-tap-tight
               data-testid={`create-quick-${q}`}
               aria-pressed={Number(amount) === q}
-              className="rounded-lg border border-neutral-700 px-3 py-1.5 text-sm text-neutral-200 hover:border-rose-500"
+              className="min-h-[44px] min-w-[44px] rounded-full px-3 text-xs font-semibold"
               onClick={() => {
                 userEditedAmount.current = true;
                 setPrefillSource(null);
@@ -1045,7 +1210,7 @@ export function CreateBillForm() {
           >
             {circle.length > 0 && shareLine !== null
               ? `Split ${seatsView} ways · ${shareLine}`
-              : `1-to-1 escrow · $${perSeatUsdc.toFixed(2)} ${tokenInfo.label}`}
+              : `1-to-1 escrow · ${formattedTotalAmount}`}
           </p>
         )}
         <span data-testid="create-amount-note" className="text-xs text-neutral-500">
@@ -1058,7 +1223,13 @@ export function CreateBillForm() {
         {amount && !amountOk && <span data-testid="create-amount-error" className="text-xs text-red-400">Numbers only, up to {tDec} decimals, greater than zero.</span>}
         {perSeatUsdc !== null && (
             <p data-testid="create-escrow-preview" className="rounded-xl border border-neutral-800 bg-neutral-900 px-3 py-2 text-xs text-neutral-300">
-              <span data-testid="create-total-line">Total: ${perSeatUsdc.toFixed(2)} {tokenInfo.label}</span>
+              <span data-testid="create-total-line">
+                {tokenInfo.symbol === 'USDC' ? (
+                  <>Total: ${perSeatUsdc.toFixed(2)} {tokenInfo.label}</>
+                ) : (
+                  <>Total: {formattedTotalAmount}</>
+                )}
+              </span>
               {circle.length > 0 && shareLine !== null ? ` · you fund it next · across ${preview!.seats} on-chain seats, ${shareLine}, paid out once everyone confirms plus a ${safetyWindow}.` : ' · held by the contract until everyone confirms.'}
               {hbsComfort && (
                 <span data-testid="create-hbs-comfort" className="mt-1 block text-[11px] text-sky-300">
@@ -1108,14 +1279,52 @@ export function CreateBillForm() {
         <div data-testid="create-invite" className="rounded-2xl border border-neutral-800 bg-neutral-900 p-4">
           <p className="text-[0.78rem] font-bold uppercase tracking-wider text-neutral-500">Seat invite link</p>
           <p className="mt-1 break-all font-mono text-xs text-neutral-300">{invite}</p>
-          <button
-            type="button"
-            data-testid="create-invite-copy"
-            className="mt-2 rounded-lg border border-neutral-600 px-3 py-1.5 text-xs text-neutral-200"
-            onClick={() => void navigator.clipboard?.writeText(invite)}
-          >
-            Copy invite
-          </button>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button
+              type="button"
+              data-testid="create-invite-copy"
+              className="min-h-[44px] rounded-lg border border-neutral-600 px-3.5 py-2 text-xs font-medium text-neutral-200 hover:border-neutral-400"
+              onClick={() => {
+                void navigator.clipboard?.writeText(invite).catch(() => {});
+                void fireHaptic('impact');
+                setInviteCopied(true);
+                setTimeout(() => setInviteCopied(false), 2200);
+              }}
+            >
+              {inviteCopied ? 'Copied invite ✓' : 'Copy invite'}
+            </button>
+            <button
+              type="button"
+              data-testid="create-invite-share"
+              className="min-h-[44px] rounded-lg border border-sky-500/40 bg-sky-500/10 px-3.5 py-2 text-xs font-semibold text-sky-300 hover:border-sky-400"
+              onClick={() => {
+                void (async () => {
+                  try {
+                    if (railCap === 'worldapp' && typeof MiniKit.share === 'function') {
+                      await MiniKit.share({
+                        title: 'TandaBill split invite',
+                        text: 'Review and confirm your share on World Chain.',
+                        url: invite,
+                      });
+                      return;
+                    }
+                    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+                      await navigator.share({ title: 'TandaBill split invite', url: invite });
+                      return;
+                    }
+                  } catch {
+                    /* fall back to clipboard copy on cancelled share sheet */
+                  }
+                  void navigator.clipboard?.writeText(invite).catch(() => {});
+                  void fireHaptic('impact');
+                  setInviteCopied(true);
+                  setTimeout(() => setInviteCopied(false), 2200);
+                })();
+              }}
+            >
+              Share link
+            </button>
+          </div>
         </div>
       )}
 
@@ -1126,8 +1335,12 @@ export function CreateBillForm() {
         >
           <p data-testid="create-receipt-title" className="font-bold text-neutral-100">
             {circle.length > 0
-              ? `Splitting $${perSeatUsdc.toFixed(2)} ${tokenInfo.label} between ${seatsView} people`
-              : `$${perSeatUsdc.toFixed(2)} ${tokenInfo.label} to ${payeeLabel}`}
+              ? tokenInfo.symbol === 'USDC'
+                ? `Splitting $${perSeatUsdc.toFixed(2)} ${tokenInfo.label} between ${seatsView} people`
+                : `Splitting ${amount} ${tokenInfo.label} between ${seatsView} people`
+              : tokenInfo.symbol === 'USDC'
+                ? `$${perSeatUsdc.toFixed(2)} ${tokenInfo.label} to ${payeeLabel}`
+                : `${amount} ${tokenInfo.label} to ${payeeLabel}`}
           </p>
           <p>
             The contract holds the escrow. Payouts unlock only after
@@ -1153,6 +1366,9 @@ export function CreateBillForm() {
         <p data-testid="create-ready-hint" className="text-xs text-neutral-500">
           Add at least one person and an amount to continue.
         </p>
+      )}
+      {signedIn && myWallet && !created && (
+        <WalletRailStatus sessionWallet={myWallet} testId="create-wallet-rail" />
       )}
       <button
         type="button"
@@ -1186,16 +1402,14 @@ export function CreateBillForm() {
       </button>
 
       {(inflight || stuck) && (
-        <p role="status" data-testid="create-lifecycle" className="text-center text-xs text-neutral-400">
-          {stageCaption(snapshot)}
-        </p>
+        <TxFlightStrip snapshot={snapshot} captionTestId="create-lifecycle" onRetry={() => retry()} />
       )}
       {stuck && (
         <button
           type="button"
           data-testid="create-retry"
           onClick={() => retry()}
-          className="mx-auto rounded-lg border border-amber-500/60 px-3 py-1.5 text-xs text-amber-300"
+          className="mx-auto min-h-[44px] rounded-lg border border-amber-500/60 px-3.5 py-2 text-xs text-amber-300"
         >
           Retry tracking this bill
         </button>
@@ -1205,7 +1419,7 @@ export function CreateBillForm() {
         <a
           href={`/bills/${encodeURIComponent(created)}${amountOk ? `?amount=${encodeURIComponent(amount)}` : ''}`}
           data-testid="create-open-bill"
-          className="text-center text-sm text-cyan-400"
+          className="inline-flex min-h-[44px] items-center justify-center text-center text-sm text-cyan-400"
         >
           Open your bill →
         </a>

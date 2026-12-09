@@ -34,7 +34,7 @@ import { Navigation } from "@/components/Navigation";
 import { SettlementTimeline } from "@/components/SettlementTimeline";
 import { TrailPending } from "@/components/TrailPending";
 import { parseInviteParams } from "@/lib/inviteLink";
-import { resolveCanonicalBillAlias } from "@/lib/canonicalBills";
+import { isKnownTerminalProofBill, resolveCanonicalBillAlias } from "@/lib/canonicalBills";
 import { Marble, TopBar } from "@worldcoin/mini-apps-ui-kit-react";
 import { isAddress, type Address } from "viem";
 
@@ -87,7 +87,7 @@ export default async function BillProfile({
           startAdornment={
             <Image src="/brand/navbar-mark.png" alt="TandaBill brand mark" width={36} height={36} unoptimized className="object-contain" data-testid="navbar-brand-mark" />
           }
-          title="Bill invite"
+          title="Bill"
           endAdornment={
             <div className="flex items-center gap-2">
               {session?.user ? (
@@ -152,13 +152,28 @@ export default async function BillProfile({
               </div>
               {bill ? (
                 <>
-                  <Link
-                    href={`/bills/${bill}${ctx.amount || ctx.who ? `?${new URLSearchParams({ ...(ctx.amount ? { amount: ctx.amount } : {}), ...(ctx.who ? { who: ctx.who } : {}) }).toString()}` : ""}`}
-                    data-testid="open-interactive-bill"
-                    className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-rose-500 px-4 py-2.5 text-sm font-bold text-[#0a0b10] hover:bg-rose-600"
-                  >
-                    Open interactive bill receipt (fund, confirm &amp; claim) →
-                  </Link>
+                  {(() => {
+                    const isProofTerminal = isKnownTerminalProofBill(bill);
+                    const receiptHref = `/bills/${bill}${ctx.amount || ctx.who ? `?${new URLSearchParams({ ...(ctx.amount ? { amount: ctx.amount } : {}), ...(ctx.who ? { who: ctx.who } : {}) }).toString()}` : ""}`;
+                    return isProofTerminal ? (
+                      <Link
+                        href={receiptHref}
+                        data-testid="open-interactive-bill"
+                        className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-card-edge bg-[#171C2B] px-4 py-2.5 text-sm font-semibold text-sky-400 hover:border-sky-400"
+                      >
+                        Open verified Living Receipt →
+                      </Link>
+                    ) : (
+                      <Link
+                        href={receiptHref}
+                        data-cta
+                        data-testid="open-interactive-bill"
+                        className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-rose-500 px-4 py-2.5 text-sm font-bold text-[#090B10] hover:bg-rose-600"
+                      >
+                        Open bill receipt →
+                      </Link>
+                    );
+                  })()}
                   {/* W2.5-4: invite landing = full shell, read-only auto-probe;
                       every write still requires the normal in-app gates. */}
                   <TandaBill initialBill={bill} hidePromo />
@@ -179,7 +194,7 @@ export default async function BillProfile({
           <Link
             href={ctx.redirect ?? "/"}
             data-testid="open-tandabill"
-            className="text-sm text-sky-500 underline"
+            className="inline-flex min-h-[44px] items-center self-start text-sm text-sky-500 underline"
           >
             Open in app
           </Link>

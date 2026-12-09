@@ -1,3 +1,5 @@
+import { HBS_BANDS } from "./hbsBand";
+
 // TandaHBS v2.0 Two-Part Multi-Chain Wallet Intelligence & Internal $TANDA HBS Synthesizer.
 // Scans 6 EVM chains in parallel via zero-cost JSON-RPC batches (zero indexing APIs).
 // Proprietary scoring weights load strictly from process.env.TANDAHBS_PROPRIETARY_PROFILE_V1;
@@ -12,7 +14,7 @@ export interface ScanChainConfig {
   pohRoot: boolean;
   usdcAddress: string;
   wldAddress?: string;
-  archiveBlocks?: { y1: string; d90: string };
+  archiveBlocks?: { y1: string; d90: string; d30?: string };
 }
 
 export const SCAN_CHAINS: ScanChainConfig[] = [
@@ -25,7 +27,7 @@ export const SCAN_CHAINS: ScanChainConfig[] = [
     pohRoot: true,
     usdcAddress: "0x79A02482A880bCE3F13e09Da970dC34db4CD24d1",
     wldAddress: "0x2cFc85d8E48F8EAB294be644d9E25C3030863003",
-    archiveBlocks: { y1: "0x1600000", d90: "0x2100000" },
+    archiveBlocks: { y1: "0x1600000", d90: "0x2100000", d30: "0x2520000" },
   },
   {
     chainId: 1,
@@ -75,6 +77,7 @@ export const SCAN_CHAINS: ScanChainConfig[] = [
 ];
 
 export type BehaviorClassification = "new" | "normal_use" | "contribution_use" | "risky_caution";
+export type Permit2Status = "zero_or_revoked" | "bounded_exact" | "unlimited_standing" | "unavailable";
 
 export interface ScannedNetworkRow {
   chainId: number;
@@ -85,6 +88,9 @@ export interface ScannedNetworkRow {
   reachable: boolean;
   active: boolean;
   txCount: number | null;
+  smartAccountTxs?: number;
+  verifiedAa?: boolean;
+  contractSubtype?: string | null;
   txTier: string;
   hasContractCode: boolean | null;
   eip7702Delegated: boolean;
@@ -96,6 +102,11 @@ export interface ScannedNetworkRow {
   wldBalance: number | null;
   vintage1yActive: boolean | null;
   vintage90dActive: boolean | null;
+  vintage30dActive: boolean | null;
+  nonce1y: number | null;
+  nonce90d: number | null;
+  nonce30d: number | null;
+  permit2Status: Permit2Status;
 }
 
 export interface SubscoreCategory {
@@ -113,9 +124,97 @@ export interface CautionIndicator {
   detail: string;
 }
 
+export interface HistoricInsightsResult {
+  schema: "tandahbs-historic-insights/v1";
+  archetypeId: string;
+  archetypeLabel: string;
+  accountArchitecture: string;
+  cadenceSteadiness: string;
+  steadinessLabel: string;
+  dominantChain: { chainId: number; name: string; txCount: number } | null;
+  hillEffectiveChains: number;
+  cadence480: {
+    available: boolean;
+    prior1y: number;
+    window90_365d: number;
+    window30_90d: number;
+    window0_30d: number;
+    vintage1yActive: boolean;
+    vintage90dActive: boolean;
+    vintage30dActive: boolean;
+  };
+  permit2Hygiene: {
+    status: Permit2Status;
+    label: string;
+    scorePenalty: 0;
+    punitive: false;
+    detail: string;
+  };
+  narrative: string;
+}
+
+export interface FairnessProtectionItem {
+  id: string;
+  label: string;
+  applied: boolean;
+  constitutionallyGuaranteed: true;
+  detail: string;
+}
+
+export interface FairnessAuditResult {
+  schema: "tandahbs-fairness-audit/v1";
+  dignityFloorScore: 50;
+  humanOverridePossible: false;
+  paidBoostsPossible: false;
+  assuranceLabel: string;
+  ci90Halfwidth: number;
+  activeProtections: FairnessProtectionItem[];
+  nextBandUnlock: {
+    currentBandId: string;
+    nextBandId: string;
+    nextBandLabel: string;
+    isMaxForClass: boolean;
+    remainingSettledBills: number;
+    remainingCleanEpochs: number;
+    remainingDistinctPeers: number;
+    remainingPstiStandingUsdc: number;
+    summary: string;
+  };
+}
+
+export interface TrustAttestationEnvelope {
+  schema: "tandahbs-eip712-attestation/v3";
+  typedData: {
+    types: {
+      EIP712Domain: Array<{ name: string; type: string }>;
+      TrustAttestation: Array<{ name: string; type: string }>;
+    };
+    primaryType: "TrustAttestation";
+    domain: {
+      name: string;
+      version: string;
+      chainId: number;
+    };
+    message: {
+      subject: string;
+      chainMask: number;
+      headBlockRoot: string;
+      score100: number;
+      confidenceBp: number;
+      bandId: string;
+      cautionBitmap: number;
+      issuedAt: number;
+      expiresAt: number;
+    };
+  };
+  digestSha256: string;
+}
+
 export interface TwoPartTrustResult {
   trustScore: {
     score100: number;
+    assurance01: number;
+    ci90Halfwidth: number;
     independentOfTandaBill: boolean;
     classification: BehaviorClassification;
     classificationLabel: string;
@@ -159,19 +258,42 @@ export interface TwoPartTrustResult {
     chainsScanned: number;
     chainsReachable: number;
     chainsActive: number;
+    hillEffectiveChains: number;
     totalVerifiedTxs: number;
     totalUsdcReserve: number;
     worldWldReserve: number;
     vintage1yActive: boolean;
     vintage90dActive: boolean;
+    vintage30dActive: boolean;
     networks: ScannedNetworkRow[];
   };
+  historicInsights: HistoricInsightsResult;
+  fairnessAudit: FairnessAuditResult;
+  trustAttestation: TrustAttestationEnvelope;
   cautionIndicators: CautionIndicator[];
 }
 
 const FOUNDER_EXCLUDED = "0xb3d6c7745d84bcd845dbbc996994fe698dd171f8";
-const QUARANTINED_DUST = "0x07fbbf42c9ab4c400932ff46ae6565f3d92f2142";
+export const QUARANTINED_DUST = "0x07fbbf42c9ab4c400932ff46ae6565f3d92f2142";
 const EIP7702_PREFIX = "0xef0100";
+export const SAFE_NONCE_DATA = "0xaffed0e0";
+export const ENTRYPOINT_V06 = "0x5FF137D4b0FDCD49DcA30c7CF57E578a026d2789";
+export const ENTRYPOINT_V07 = "0x0000000071727De22E5E9d8BAf0edAc6f37da032";
+export const ENTRYPOINT_GET_NONCE_SELECTOR = "0x35567e1a";
+const CANONICAL_PERMIT2 = "0x000000000022D473030F116dDEE9F6B43aC78BA3";
+const PERMIT2_UNLIMITED_THRESHOLD = BigInt(1) << BigInt(128);
+const STRICT_ABI_UINT64_RE = /^0x0{48}([0-9a-fA-F]{16})$/;
+const EIP1167_PROXY_PREFIX_RE = /^0x363d3d373d3d3d363d73[0-9a-f]{40}5af4/;
+export const MAX_SAFE_AA_NONCE = 10_000_000;
+
+const PUBLIC_EARN_TO_BURN_BOUND = 2.4;
+const PUBLIC_PARTICIPANT_MULTIPLIERS = Object.freeze({
+  verifiedHuman: 1.0,
+  guestBistander: 0.4,
+  hbaSponsored: 0.15,
+  standaloneBot: 0.0,
+});
+const _dynamicArchiveCache = new Map<number, { exp: number; y1: string; d90: string; d30: string }>();
 
 interface ProprietaryProfile {
   max_contribution_score: number;
@@ -228,41 +350,43 @@ interface ProprietaryProfile {
   quarantined_addresses: string[];
 }
 
-const _CI_STUB_PROFILE: ProprietaryProfile = {
+// Coarse neutral offline fallback used strictly when encrypted Vercel env is unset (public CI / Vitest).
+// Live production scoring weights & parameters reside exclusively in encrypted server-side TANDAHBS_PROPRIETARY_PROFILE_V1.
+export const _CI_STUB_PROFILE: Readonly<ProprietaryProfile> = Object.freeze({
   max_contribution_score: 99,
   part1_subweights: {
-    chain_breadth: 0.24,
-    alltime_depth: 0.32,
-    economic_posture: 0.22,
-    hygiene_shield: 0.22,
+    chain_breadth: 0.25,
+    alltime_depth: 0.25,
+    economic_posture: 0.25,
+    hygiene_shield: 0.25,
   },
   part1_params: {
-    tx_log_coef: 11.2,
-    tx_log_base: 8.0,
-    entropy_bonus: 22.0,
-    breadth_scale: 64.0,
-    vintage_1y_bonus: 9.0,
-    vintage_90d_bonus: 6.0,
-    l1_maturity_bonus: 10.0,
-    native_reserve_max: 30.0,
+    tx_log_coef: 10.0,
+    tx_log_base: 10.0,
+    entropy_bonus: 15.0,
+    breadth_scale: 60.0,
+    vintage_1y_bonus: 8.0,
+    vintage_90d_bonus: 4.0,
+    l1_maturity_bonus: 8.0,
+    native_reserve_max: 25.0,
     stable_reserve_max: 20.0,
   },
   part2_subweights: {
-    settlement_reliability: 0.35,
-    circle_diversity: 0.30,
-    escrow_stewardship: 0.20,
-    poh_kaizen_mastery: 0.15,
+    settlement_reliability: 0.25,
+    circle_diversity: 0.25,
+    escrow_stewardship: 0.25,
+    poh_kaizen_mastery: 0.25,
   },
   part2_params: {
-    settlement_log_coef: 16.5,
-    peer_sqrt_coef: 13.0,
-    stewardship_rescue_bonus: 8.0,
-    corroboration_max_lift: 8.0,
-    corroboration_log_coef: 2.5,
+    settlement_log_coef: 15.0,
+    peer_sqrt_coef: 10.0,
+    stewardship_rescue_bonus: 5.0,
+    corroboration_max_lift: 5.0,
+    corroboration_log_coef: 2.0,
   },
   internal_composite_weights: {
-    wallet_hbs: 0.35,
-    tandabill_activity: 0.65,
+    wallet_hbs: 0.5,
+    tandabill_activity: 0.5,
   },
   class_weights: {
     verified_human: 1.0,
@@ -270,26 +394,26 @@ const _CI_STUB_PROFILE: ProprietaryProfile = {
     hba_sponsored: 0.15,
     standalone_bot: 0.0,
   },
-  earn_to_burn_alpha_max: 2.4,
+  earn_to_burn_alpha_max: 2.0,
   risk_deductions: {
-    quarantined_dust_contract: 40,
-    eip7702_delegation_caution: 26,
-    swept_burner_posture: 22,
-    extreme_automation_velocity: 14,
-    unfunded_draft_abandonment: 12,
-    single_peer_loop_pattern: 16,
-    public_sink_low_poh_usage: 8,
+    quarantined_dust_contract: 50,
+    eip7702_delegation_caution: 30,
+    swept_burner_posture: 25,
+    extreme_automation_velocity: 15,
+    unfunded_draft_abandonment: 10,
+    single_peer_loop_pattern: 15,
+    public_sink_low_poh_usage: 10,
   },
   thresholds: {
-    swept_burner_min_tx: 50,
-    extreme_velocity_min_tx: 10000,
-    abandoned_drafts_min: 5,
-    single_peer_loop_bills: 4,
+    swept_burner_min_tx: 40,
+    extreme_velocity_min_tx: 8000,
+    abandoned_drafts_min: 4,
+    single_peer_loop_bills: 3,
     single_peer_loop_settled: 2,
-    public_sink_min_external_tx: 500,
+    public_sink_min_external_tx: 400,
   },
   quarantined_addresses: [QUARANTINED_DUST],
-};
+});
 
 function loadProprietaryProfile(): ProprietaryProfile {
   const raw = typeof process !== "undefined" ? process.env?.TANDAHBS_PROPRIETARY_PROFILE_V1 : "";
@@ -313,14 +437,25 @@ function loadProprietaryProfile(): ProprietaryProfile {
           thresholds: { ..._CI_STUB_PROFILE.thresholds, ...parsed.thresholds },
           quarantined_addresses: Array.isArray(parsed.quarantined_addresses)
             ? parsed.quarantined_addresses.map((a) => String(a).toLowerCase())
-            : _CI_STUB_PROFILE.quarantined_addresses,
+            : [..._CI_STUB_PROFILE.quarantined_addresses],
         };
       }
     } catch {
       // Malformed env falls back safely to CI stub
     }
   }
-  return _CI_STUB_PROFILE;
+  return {
+    ..._CI_STUB_PROFILE,
+    quarantined_addresses: [..._CI_STUB_PROFILE.quarantined_addresses],
+  };
+}
+
+export function isQuarantinedAddress(addressLower: string): boolean {
+  const lower = String(addressLower ?? "").trim().toLowerCase();
+  if (!lower) return false;
+  if (lower === QUARANTINED_DUST) return true;
+  const profile = loadProprietaryProfile();
+  return profile.quarantined_addresses.includes(lower);
 }
 
 const _scanCache = new Map<string, { exp: number; networks: ScannedNetworkRow[] }>();
@@ -356,10 +491,634 @@ function classifyTxTier(txCount: number | null): string {
   return "high_frequency";
 }
 
+export function parseStrictAbiUint64(hexStr: unknown): number | null {
+  if (typeof hexStr !== "string") return null;
+  const m = STRICT_ABI_UINT64_RE.exec(hexStr.trim());
+  if (!m) return null;
+  try {
+    const val = BigInt(`0x${m[1]}`);
+    if (val > BigInt(MAX_SAFE_AA_NONCE)) return MAX_SAFE_AA_NONCE;
+    return Number(val);
+  } catch {
+    return null;
+  }
+}
+
+export function isVerifiedSafeProxy(codeHexRaw: unknown): boolean {
+  if (typeof codeHexRaw !== "string") return false;
+  const codeHex = codeHexRaw.toLowerCase();
+  if (!codeHex || codeHex === "0x" || codeHex === "0x0") return false;
+  if (codeHex.includes("affed0e0")) return false;
+  if (EIP1167_PROXY_PREFIX_RE.test(codeHex)) return true;
+  return codeHex.length <= 520 && codeHex.includes("a619486e");
+}
+
+function classifyContractSubtype(
+  codeHex: string | null,
+  eip7702Delegated: boolean,
+  verifiedSafeProxy = false,
+): string {
+  if (!codeHex || codeHex === "0x" || codeHex === "0x0") return "eoa";
+  if (eip7702Delegated) return "eip7702_delegated";
+  if (EIP1167_PROXY_PREFIX_RE.test(codeHex)) return "eip1167_minimal_proxy";
+  if (verifiedSafeProxy) return "safe_proxy_aa";
+  return "smart_contract";
+}
+
+function isAaNetwork(n: ScannedNetworkRow | undefined | null): boolean {
+  return Boolean(n && (n.verifiedAa === true || (n.smartAccountTxs ?? 0) > 0));
+}
+
+function computeEpistemicAssurance01(params: {
+  isFounder: boolean;
+  isNew: boolean;
+  chainsReachable: number;
+  chainsActive: number;
+  totalVerifiedTxs: number;
+  settled: number;
+  distinctCounterparties: number;
+  degraded?: boolean;
+}): number {
+  if (params.isFounder) return 1;
+  if (params.isNew) return 0.05;
+  const reachFactor = Math.min(1, Math.max(0.25, params.chainsReachable / 6));
+  const evidenceMass =
+    2.5 * Math.log1p(Math.max(0, params.totalVerifiedTxs)) +
+    2.2 * Math.max(0, params.chainsActive) +
+    3.5 * Math.max(0, params.settled) +
+    1.8 * Math.max(0, params.distinctCounterparties);
+  const raw = (1 - Math.exp(-evidenceMass / 16)) * (params.degraded ? 0.5 : reachFactor);
+  return Number(Math.max(0.05, Math.min(0.999, raw)).toFixed(4));
+}
+
+function sha256Hex(input: string): string {
+  const bytes = new TextEncoder().encode(input);
+  const k = [
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+  ];
+  const h = [
+    0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+    0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
+  ];
+  const bitLen = bytes.length * 8;
+  const padLen = ((bytes.length + 9 + 63) & ~63);
+  const padded = new Uint8Array(padLen);
+  padded.set(bytes);
+  padded[bytes.length] = 0x80;
+  const view = new DataView(padded.buffer);
+  view.setUint32(padLen - 8, Math.floor(bitLen / 0x100000000), false);
+  view.setUint32(padLen - 4, bitLen >>> 0, false);
+
+  const w = new Uint32Array(64);
+  const rotr = (n: number, bits: number) => (n >>> bits) | (n << (32 - bits));
+  for (let offset = 0; offset < padLen; offset += 64) {
+    for (let i = 0; i < 16; i += 1) {
+      w[i] = view.getUint32(offset + i * 4, false);
+    }
+    for (let i = 16; i < 64; i += 1) {
+      const s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+      const s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+    }
+    let [a, b, c, d, e, f, g, hh] = h;
+    for (let i = 0; i < 64; i += 1) {
+      const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+      const ch = (e & f) ^ (~e & g);
+      const temp1 = (hh + S1 + ch + k[i] + w[i]) >>> 0;
+      const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const temp2 = (S0 + maj) >>> 0;
+      hh = g;
+      g = f;
+      f = e;
+      e = (d + temp1) >>> 0;
+      d = c;
+      c = b;
+      b = a;
+      a = (temp1 + temp2) >>> 0;
+    }
+    h[0] = (h[0] + a) >>> 0;
+    h[1] = (h[1] + b) >>> 0;
+    h[2] = (h[2] + c) >>> 0;
+    h[3] = (h[3] + d) >>> 0;
+    h[4] = (h[4] + e) >>> 0;
+    h[5] = (h[5] + f) >>> 0;
+    h[6] = (h[6] + g) >>> 0;
+    h[7] = (h[7] + hh) >>> 0;
+  }
+  return h.map((word) => word.toString(16).padStart(8, "0")).join("");
+}
+
+function canonicalJson(val: unknown): string {
+  if (val === null || typeof val !== "object") {
+    return JSON.stringify(val);
+  }
+  if (Array.isArray(val)) {
+    return `[${val.map((item) => canonicalJson(item)).join(",")}]`;
+  }
+  const rec = val as Record<string, unknown>;
+  const keys = Object.keys(rec).sort();
+  return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJson(rec[k])}`).join(",")}}`;
+}
+
+function computeCi90Halfwidth(params: {
+  isFounder: boolean;
+  isNew: boolean;
+  chainsActive: number;
+  totalVerifiedTxs: number;
+  settled: number;
+  distinctCounterparties: number;
+}): number {
+  if (params.isFounder) return 0;
+  if (params.isNew) return 24.5;
+  const evidenceMass =
+    2.5 * Math.log1p(Math.max(0, params.totalVerifiedTxs)) +
+    2.2 * Math.max(0, params.chainsActive) +
+    3.5 * Math.max(0, params.settled) +
+    1.8 * Math.max(0, params.distinctCounterparties);
+  return Number((25.0 / Math.sqrt(1.0 + evidenceMass)).toFixed(1));
+}
+
+function dustDampedTxMass(n: number): number {
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  if (n <= 200) {
+    return n * (1 - Math.exp(-n / 3));
+  }
+  const base200 = 200 * (1 - Math.exp(-200 / 3));
+  return base200 + 80 * Math.log1p((n - 200) / 50);
+}
+
+function computePublicHillEffectiveChains(networks: ScannedNetworkRow[]): {
+  hillEffectiveChains: number;
+  dominantChain: { chainId: number; name: string; txCount: number } | null;
+} {
+  const utilities: number[] = [];
+  let totalU = 0;
+  let dominantChain: { chainId: number; name: string; txCount: number } | null = null;
+  let maxTx = 0;
+  for (const n of networks) {
+    const effTx = Math.max(0, n.txCount ?? 0, n.smartAccountTxs ?? 0);
+    if (effTx > maxTx) {
+      maxTx = effTx;
+      dominantChain = { chainId: n.chainId, name: n.name, txCount: effTx };
+    }
+    const u = dustDampedTxMass(effTx);
+    if (u > 0) {
+      utilities.push(u);
+      totalU += u;
+    }
+  }
+  if (totalU <= 0) {
+    return { hillEffectiveChains: 0, dominantChain };
+  }
+  let shannon = 0;
+  for (const u of utilities) {
+    const p = u / totalU;
+    if (p > 0) shannon -= p * Math.log(p);
+  }
+  return {
+    hillEffectiveChains: Number(Math.exp(shannon).toFixed(2)),
+    dominantChain,
+  };
+}
+
+function analyzePublicPermit2Posture(chain480: ScannedNetworkRow | undefined): HistoricInsightsResult["permit2Hygiene"] {
+  const status: Permit2Status = chain480?.permit2Status ?? "unavailable";
+  if (status === "zero_or_revoked") {
+    return {
+      status,
+      label: "Zero / Exact-Use Only",
+      scorePenalty: 0,
+      punitive: false,
+      detail: "Zero standing canonical Permit2 USDC allowance on World Chain 480; TandaBill uses exact-amount approvals.",
+    };
+  }
+  if (status === "bounded_exact") {
+    return {
+      status,
+      label: "Bounded USDC Permit2",
+      scorePenalty: 0,
+      punitive: false,
+      detail: "Bounded canonical Permit2 USDC allowance active on World Chain 480 with a finite ceiling.",
+    };
+  }
+  if (status === "unlimited_standing") {
+    return {
+      status,
+      label: "Unlimited Standing Permit2",
+      scorePenalty: 0,
+      punitive: false,
+      detail: "Unlimited canonical Permit2 allowance observed (standard in DEX/World App swaps); zero Trust Score penalty.",
+    };
+  }
+  return {
+    status: "unavailable",
+    label: "Permit2 status unavailable",
+    scorePenalty: 0,
+    punitive: false,
+    detail: "Canonical Permit2 allowance slot was unavailable on Chain-480 RPC; zero impact on standing.",
+  };
+}
+
+function buildHistoricInsights(params: {
+  lower: string;
+  isFounder: boolean;
+  isQuarantined: boolean;
+  networks: ScannedNetworkRow[];
+  chain480: ScannedNetworkRow | undefined;
+  chainsActive: number;
+  totalVerifiedTxs: number;
+  anyNativeNonzero: boolean;
+  anyStableNonzero: boolean;
+  settledBills: number;
+  vintage1yActive: boolean;
+  vintage90dActive: boolean;
+  vintage30dActive: boolean;
+  hillEffectiveChains: number;
+  dominantChain: { chainId: number; name: string; txCount: number } | null;
+  cautionIndicators: CautionIndicator[];
+}): HistoricInsightsResult {
+  const {
+    isFounder,
+    isQuarantined,
+    networks,
+    chain480,
+    chainsActive,
+    totalVerifiedTxs,
+    anyNativeNonzero,
+    anyStableNonzero,
+    settledBills,
+    vintage1yActive,
+    vintage90dActive,
+    vintage30dActive,
+    hillEffectiveChains,
+    dominantChain,
+    cautionIndicators,
+  } = params;
+  const cautionIds = new Set(cautionIndicators.map((c) => c.id));
+  const subtypes = new Set(networks.map((n) => n.contractSubtype).filter(Boolean));
+  const has480Safe = chain480?.contractSubtype === "safe_proxy_aa" || (chain480?.smartAccountTxs ?? 0) > 0;
+
+  let archetypeId = "emerging_explorer";
+  let archetypeLabel = "Emerging On-Chain Explorer";
+  if (isFounder) {
+    archetypeId = "founder_neutral_anchor";
+    archetypeLabel = "Founder Neutrality Anchor";
+  } else if (isQuarantined || cautionIds.has("quarantined_dust_contract")) {
+    archetypeId = "quarantined_contract";
+    archetypeLabel = "Quarantined Contract Boundary";
+  } else if (cautionIds.has("eip7702_delegation_caution")) {
+    archetypeId = "eip7702_delegated_account";
+    archetypeLabel = "EIP-7702 Delegated Account";
+  } else if (cautionIds.has("public_sink_low_poh_usage")) {
+    archetypeId = "public_token_sink";
+    archetypeLabel = "Passive Public Token Sink";
+  } else if (cautionIds.has("extreme_automation_velocity")) {
+    archetypeId = "automated_high_velocity_relay";
+    archetypeLabel = "High-Velocity Automated Relay";
+  } else if (
+    totalVerifiedTxs === 0 &&
+    !anyNativeNonzero &&
+    !anyStableNonzero &&
+    settledBills === 0 &&
+    cautionIds.size === 0
+  ) {
+    archetypeId = "fresh_clean_slate";
+    archetypeLabel = "Fresh Clean Slate";
+  } else if (settledBills >= 3 && cautionIds.size === 0) {
+    archetypeId = "cooperative_circle_steward";
+    archetypeLabel = "Cooperative Circle Steward";
+  } else if (has480Safe) {
+    archetypeId = "world_safe_smart_account";
+    archetypeLabel = "World App Safe Smart Account";
+  } else if (subtypes.has("eip1167_minimal_proxy")) {
+    archetypeId = "erc4337_minimal_proxy";
+    archetypeLabel = "ERC-4337 Smart Account Proxy";
+  } else if (hillEffectiveChains >= 2.2 && totalVerifiedTxs >= 50 && cautionIds.size === 0) {
+    archetypeId = "multichain_veteran";
+    archetypeLabel = "Multi-Chain Ecosystem Veteran";
+  }
+
+  const latest480 = Math.max(0, chain480?.txCount ?? 0);
+  const y1 = chain480?.nonce1y ?? null;
+  const d90 = chain480?.nonce90d ?? null;
+  const d30 = chain480?.nonce30d ?? null;
+  const cadenceAvailable = y1 !== null && d90 !== null && d30 !== null;
+  let prior1y = 0;
+  let window90_365d = 0;
+  let window30_90d = 0;
+  let window0_30d = 0;
+  if (cadenceAvailable && y1 !== null && d90 !== null && d30 !== null) {
+    const safeD30 = Math.min(latest480, Math.max(0, d30));
+    const safeD90 = Math.min(safeD30, Math.max(0, d90));
+    const safeY1 = Math.min(safeD90, Math.max(0, y1));
+    prior1y = safeY1;
+    window90_365d = safeD90 - safeY1;
+    window30_90d = safeD30 - safeD90;
+    window0_30d = latest480 - safeD30;
+  }
+
+  let cadenceSteadiness = "recent_onboarding";
+  let steadinessLabel = "Recent Onboarding Activity";
+  if (totalVerifiedTxs === 0 && settledBills === 0) {
+    cadenceSteadiness = "clean_slate_uninitiated";
+    steadinessLabel = "Clean Slate · Ready";
+  } else if (vintage1yActive) {
+    cadenceSteadiness = "long_horizon_veteran";
+    steadinessLabel = "Long-Horizon Steady";
+  } else if (vintage90dActive && vintage30dActive) {
+    cadenceSteadiness = "organic_steady";
+    steadinessLabel = "Organic Multi-Window Cadence";
+  } else if (chainsActive >= 2) {
+    cadenceSteadiness = "multichain_active";
+    steadinessLabel = "Active Multi-Chain Presence";
+  }
+
+  const accountArchitecture =
+    chain480?.contractSubtype === "safe_proxy_aa"
+      ? "World App Safe Smart Account (AA)"
+      : chain480?.contractSubtype === "eip1167_minimal_proxy"
+        ? "ERC-4337 Minimal Proxy Clone"
+        : chain480?.eip7702Delegated
+          ? "EIP-7702 Delegated Account"
+          : chain480?.hasContractCode
+            ? "Smart Contract Wallet"
+            : "Standard EOA";
+
+  const permit2Hygiene = analyzePublicPermit2Posture(chain480);
+
+  let narrative: string;
+  if (isFounder) {
+    narrative =
+      "Founder wallet permanently pinned to Band 1 (50/100) with 0 $TANDA reward claim so founder activity never outranks community participants.";
+  } else if (archetypeId === "fresh_clean_slate") {
+    narrative =
+      "No historical outbound activity or caution flags across 6 EVM chains — begins cleanly at the 50/100 Cold-Start Dignity baseline.";
+  } else if (cautionIds.size > 0) {
+    narrative = `${archetypeLabel}: verifiable caution telemetry flagged (${cautionIndicators.map((c) => c.label).join("; ")}) across ${totalVerifiedTxs.toLocaleString("en-US")} verified txs (${chainsActive}/6 chains, Neff ${hillEffectiveChains}).`;
+  } else {
+    narrative = `${archetypeLabel} active across ${chainsActive} of 6 scanned networks (Hill Neff ${hillEffectiveChains}, ${totalVerifiedTxs.toLocaleString("en-US")} verified outbound/AA txs) with ${settledBills} settled Chain-480 TandaBill${settledBills === 1 ? "" : "s"}.`;
+  }
+
+  return {
+    schema: "tandahbs-historic-insights/v1",
+    archetypeId,
+    archetypeLabel,
+    accountArchitecture,
+    cadenceSteadiness,
+    steadinessLabel,
+    dominantChain,
+    hillEffectiveChains,
+    cadence480: {
+      available: cadenceAvailable,
+      prior1y,
+      window90_365d,
+      window30_90d,
+      window0_30d,
+      vintage1yActive,
+      vintage90dActive,
+      vintage30dActive,
+    },
+    permit2Hygiene,
+    narrative,
+  };
+}
+
+function buildFairnessAudit(params: {
+  classification: BehaviorClassification;
+  isFounder: boolean;
+  networks: ScannedNetworkRow[];
+  chainsActive: number;
+  settledBills: number;
+  refundedSelfRescues: number;
+  cleanEpochs: number;
+  distinctCounterparties: number;
+  earnedStandingUsdc: number;
+  assurance01: number;
+  ci90Halfwidth: number;
+  bandId: string;
+}): FairnessAuditResult {
+  const {
+    classification,
+    isFounder,
+    networks,
+    chainsActive,
+    settledBills,
+    refundedSelfRescues,
+    cleanEpochs,
+    distinctCounterparties,
+    earnedStandingUsdc,
+    assurance01,
+    ci90Halfwidth,
+    bandId,
+  } = params;
+  const hasAaAccount = networks.some((n) => isAaNetwork(n));
+  const assuranceLabel = isFounder
+    ? "Verified Neutral Anchor"
+    : assurance01 <= 0.15
+      ? "Calm B1 Prior · Early Sample"
+      : assurance01 >= 0.75
+        ? "High-Confidence Sample"
+        : "Growing Telemetry Sample";
+
+  const activeProtections: FairnessProtectionItem[] = [
+    {
+      id: "cold_start_dignity_prior",
+      label: "Cold-Start 50/100 Dignity",
+      applied: classification === "new" || settledBills === 0,
+      constitutionallyGuaranteed: true,
+      detail: "Fresh or thin history starts calmly at 50/100 Baseline (B1) — never flagged red or treated as negative standing.",
+    },
+    {
+      id: "aa_paymaster_neutrality",
+      label: "Gasless AA Paymaster Neutral",
+      applied: hasAaAccount,
+      constitutionallyGuaranteed: true,
+      detail: "World App Safe and ERC-4337 smart accounts with zero native ETH are recognized via Safe/EntryPoint nonces.",
+    },
+    {
+      id: "a4_self_rescue_mercy",
+      label: "[A4] 0-Penalty 72h Self-Rescue",
+      applied: true,
+      constitutionallyGuaranteed: true,
+      detail:
+        refundedSelfRescues > 0
+          ? `${refundedSelfRescues} permissionless 72h refundExpired() self-rescue recorded with strictly zero TandaHBS penalty.`
+          : "Permissionless 72h refundExpired() exits carry strictly zero TandaHBS penalty.",
+    },
+    {
+      id: "hill_dust_poke_immunity",
+      label: "Hill Dust-Poke Immunity",
+      applied: chainsActive >= 1,
+      constitutionallyGuaranteed: true,
+      detail: "1-tx sidechain spam pokes shift Hill Effective Chain Diversity by under 0.02 alongside mature usage.",
+    },
+    {
+      id: "a1_wash_cycle_netting",
+      label: "[A1] Wash-Cycle Netting",
+      applied: true,
+      constitutionallyGuaranteed: true,
+      detail: "Circular counterparty loops cancel cleanly in peer diversity and band advancement.",
+    },
+    {
+      id: "epistemic_assurance_separation",
+      label: "Epistemic Uncertainty Honesty",
+      applied: true,
+      constitutionallyGuaranteed: true,
+      detail: `Separates score precision from sample thickness (assurance ${Math.round(assurance01 * 100)}%, +/-${ci90Halfwidth}).`,
+    },
+    {
+      id: "zero_human_override_lock",
+      label: "Zero Human Score Overrides",
+      applied: true,
+      constitutionallyGuaranteed: true,
+      detail: "100% deterministic code & autonomous AI calibration — zero manual boosts, zero paid fast-tracks.",
+    },
+  ];
+
+  const curIdx = Math.max(0, HBS_BANDS.findIndex((b) => b.id === bandId));
+  const isMaxForClass = isFounder || bandId === "B5";
+  let nextBandUnlock: FairnessAuditResult["nextBandUnlock"];
+  if (isMaxForClass) {
+    const spec = HBS_BANDS[curIdx];
+    nextBandUnlock = {
+      currentBandId: bandId,
+      nextBandId: bandId,
+      nextBandLabel: spec.label,
+      isMaxForClass: true,
+      remainingSettledBills: 0,
+      remainingCleanEpochs: 0,
+      remainingDistinctPeers: 0,
+      remainingPstiStandingUsdc: 0,
+      summary: isFounder
+        ? "Founder wallet remains permanently neutral at Band 1."
+        : "Full Faith standing reached (B5 · 15,000 USDC Human / 500 USDC Guest ceiling).",
+    };
+  } else {
+    const nextSpec = HBS_BANDS[Math.min(HBS_BANDS.length - 1, curIdx + 1)];
+    const remBills = Math.max(0, nextSpec.minSettledBills - Math.max(0, settledBills));
+    const remEpochs = Math.max(0, nextSpec.minCleanEpochs - Math.max(0, cleanEpochs));
+    const remPeers = Math.max(0, nextSpec.minCounterparties - Math.max(0, distinctCounterparties));
+    const effStanding = Math.floor(Math.max(0, earnedStandingUsdc));
+    const remPsti = Math.max(0, nextSpec.humanCapUsdc + 1 - effStanding);
+    nextBandUnlock = {
+      currentBandId: bandId,
+      nextBandId: nextSpec.id,
+      nextBandLabel: nextSpec.label,
+      isMaxForClass: false,
+      remainingSettledBills: remBills,
+      remainingCleanEpochs: remEpochs,
+      remainingDistinctPeers: remPeers,
+      remainingPstiStandingUsdc: remPsti,
+      summary: `To unlock ${nextSpec.id} (${nextSpec.label}): ${remBills} more settled bill${remBills === 1 ? "" : "s"}, ${remPeers} distinct peer${remPeers === 1 ? "" : "s"}, ${remEpochs} clean epoch${remEpochs === 1 ? "" : "s"}, and above $${nextSpec.humanCapUsdc.toLocaleString("en-US")} PSTI settled volume.`,
+    };
+  }
+
+  return {
+    schema: "tandahbs-fairness-audit/v1",
+    dignityFloorScore: 50,
+    humanOverridePossible: false,
+    paidBoostsPossible: false,
+    assuranceLabel,
+    ci90Halfwidth,
+    activeProtections,
+    nextBandUnlock,
+  };
+}
+
+function buildEip712TrustAttestation(params: {
+  lower: string;
+  networks: ScannedNetworkRow[];
+  score100: number;
+  assurance01: number;
+  bandId: string;
+  cautionIndicators: CautionIndicator[];
+  issuedAt: number;
+}): TrustAttestationEnvelope {
+  let chainMask = 0;
+  for (const n of params.networks) {
+    if (!n.active) continue;
+    if (n.chainId === 480) chainMask |= 1;
+    else if (n.chainId === 1) chainMask |= 2;
+    else if (n.chainId === 8453) chainMask |= 4;
+    else if (n.chainId === 42161) chainMask |= 8;
+    else if (n.chainId === 10) chainMask |= 16;
+    else if (n.chainId === 137) chainMask |= 32;
+  }
+
+  let cautionBitmap = 0;
+  for (const c of params.cautionIndicators) {
+    if (c.id === "quarantined_dust_contract") cautionBitmap |= 1;
+    else if (c.id === "eip7702_delegation_caution") cautionBitmap |= 2;
+    else if (c.id === "swept_burner_posture") cautionBitmap |= 4;
+    else if (c.id === "extreme_automation_velocity") cautionBitmap |= 8;
+    else if (c.id === "public_sink_low_poh_usage") cautionBitmap |= 16;
+    else if (c.id === "unfunded_draft_abandonment") cautionBitmap |= 32;
+    else if (c.id === "single_peer_loop_pattern") cautionBitmap |= 64;
+  }
+
+  const rootSrc = canonicalJson(
+    params.networks
+      .filter((n) => n.reachable)
+      .map((n) => ({ c: n.chainId, n: n.txCount ?? 0 })),
+  );
+  const headBlockRoot = `0x${sha256Hex(rootSrc)}`;
+  const typedData: TrustAttestationEnvelope["typedData"] = {
+    types: {
+      EIP712Domain: [
+        { name: "name", type: "string" },
+        { name: "version", type: "string" },
+        { name: "chainId", type: "uint256" },
+      ],
+      TrustAttestation: [
+        { name: "subject", type: "address" },
+        { name: "chainMask", type: "uint256" },
+        { name: "headBlockRoot", type: "bytes32" },
+        { name: "score100", type: "uint8" },
+        { name: "confidenceBp", type: "uint16" },
+        { name: "bandId", type: "string" },
+        { name: "cautionBitmap", type: "uint32" },
+        { name: "issuedAt", type: "uint64" },
+        { name: "expiresAt", type: "uint64" },
+      ],
+    },
+    primaryType: "TrustAttestation",
+    domain: {
+      name: "TandaHBS Trust Oracle",
+      version: "3.0",
+      chainId: 480,
+    },
+    message: {
+      subject: params.lower,
+      chainMask,
+      headBlockRoot,
+      score100: params.score100,
+      confidenceBp: Math.round(params.assurance01 * 10000),
+      bandId: params.bandId,
+      cautionBitmap,
+      issuedAt: params.issuedAt,
+      expiresAt: params.issuedAt + 3600,
+    },
+  };
+  return {
+    schema: "tandahbs-eip712-attestation/v3",
+    typedData,
+    digestSha256: sha256Hex(canonicalJson(typedData)),
+  };
+}
+
 function tierForSubscore(score: number): string {
-  if (score >= 80) return "Exemplary";
-  if (score >= 62) return "Established";
-  if (score >= 35) return "Building";
+  if (score >= 85) return "Exemplary";
+  if (score >= 68) return "Established";
+  if (score >= 52) return "Building";
+  if (score < 45) return "Caution";
   return "Baseline";
 }
 
@@ -367,7 +1126,12 @@ async function scanSingleChain(
   chain: ScanChainConfig,
   lower: string,
 ): Promise<ScannedNetworkRow> {
+  const cachedArchive = _dynamicArchiveCache.get(chain.chainId);
+  const archiveBlocks = cachedArchive && cachedArchive.exp > Date.now() ? cachedArchive : chain.archiveBlocks;
   const balanceOfCall = `0x70a08231000000000000000000000000${lower.slice(2)}`;
+  const addrPadded = lower.slice(2).padStart(64, "0");
+  const getNonceData = `${ENTRYPOINT_GET_NONCE_SELECTOR}${addrPadded}${"0".repeat(64)}`;
+  const allowanceData = `0xdd62ed3e${addrPadded}${CANONICAL_PERMIT2.slice(2).toLowerCase().padStart(64, "0")}`;
   const payload: Array<Record<string, unknown>> = [
     { jsonrpc: "2.0", id: 1, method: "eth_getTransactionCount", params: [lower, "latest"] },
     { jsonrpc: "2.0", id: 2, method: "eth_getCode", params: [lower, "latest"] },
@@ -377,11 +1141,25 @@ async function scanSingleChain(
   if (chain.wldAddress) {
     payload.push({ jsonrpc: "2.0", id: 5, method: "eth_call", params: [{ to: chain.wldAddress, data: balanceOfCall }, "latest"] });
   }
-  if (chain.archiveBlocks?.y1) {
-    payload.push({ jsonrpc: "2.0", id: 6, method: "eth_getTransactionCount", params: [lower, chain.archiveBlocks.y1] });
+  if (archiveBlocks?.y1) {
+    payload.push({ jsonrpc: "2.0", id: 6, method: "eth_getTransactionCount", params: [lower, archiveBlocks.y1] });
   }
-  if (chain.archiveBlocks?.d90) {
-    payload.push({ jsonrpc: "2.0", id: 7, method: "eth_getTransactionCount", params: [lower, chain.archiveBlocks.d90] });
+  if (archiveBlocks?.d90) {
+    payload.push({ jsonrpc: "2.0", id: 7, method: "eth_getTransactionCount", params: [lower, archiveBlocks.d90] });
+  }
+  payload.push(
+    { jsonrpc: "2.0", id: 8, method: "eth_call", params: [{ to: lower, data: SAFE_NONCE_DATA }, "latest"] },
+    { jsonrpc: "2.0", id: 9, method: "eth_call", params: [{ to: ENTRYPOINT_V07, data: getNonceData }, "latest"] },
+    { jsonrpc: "2.0", id: 11, method: "eth_call", params: [{ to: ENTRYPOINT_V06, data: getNonceData }, "latest"] },
+  );
+  if (chain.archiveBlocks) {
+    payload.push({ jsonrpc: "2.0", id: 10, method: "eth_blockNumber", params: [] });
+  }
+  if (archiveBlocks?.d30) {
+    payload.push({ jsonrpc: "2.0", id: 12, method: "eth_getTransactionCount", params: [lower, archiveBlocks.d30] });
+  }
+  if (chain.usdcAddress) {
+    payload.push({ jsonrpc: "2.0", id: 13, method: "eth_call", params: [{ to: chain.usdcAddress, data: allowanceData }, "latest"] });
   }
 
   const fallbackRow: ScannedNetworkRow = {
@@ -393,6 +1171,9 @@ async function scanSingleChain(
     reachable: false,
     active: false,
     txCount: null,
+    smartAccountTxs: 0,
+    verifiedAa: false,
+    contractSubtype: null,
     txTier: "unavailable",
     hasContractCode: null,
     eip7702Delegated: false,
@@ -404,6 +1185,11 @@ async function scanSingleChain(
     wldBalance: null,
     vintage1yActive: null,
     vintage90dActive: null,
+    vintage30dActive: null,
+    nonce1y: null,
+    nonce90d: null,
+    nonce30d: null,
+    permit2Status: "unavailable",
   };
 
   try {
@@ -428,7 +1214,7 @@ async function scanSingleChain(
     const codeHexRaw = byId.get(2)?.result;
     const codeHex = typeof codeHexRaw === "string" ? codeHexRaw.toLowerCase() : null;
     const balWei = parseHexBigInt(byId.get(3)?.result);
-    const txCount = typeof txHex === "string" && /^0x[0-9a-fA-F]+$/.test(txHex) ? parseInt(txHex, 16) : null;
+    const eoaTxCount = typeof txHex === "string" && /^0x[0-9a-fA-F]+$/.test(txHex) ? parseInt(txHex, 16) : null;
     const eip7702Delegated = Boolean(
       codeHex && codeHex.startsWith(EIP7702_PREFIX) && codeHex.length === 48,
     );
@@ -436,6 +1222,37 @@ async function scanSingleChain(
       codeHex && codeHex.startsWith("0x")
         ? codeHex !== "0x" && codeHex !== "0x0" && !eip7702Delegated
         : null;
+
+    if (chain.archiveBlocks) {
+      const headBlock = parseHexBigInt(byId.get(10)?.result);
+      if (headBlock !== null && headBlock > BigInt(20_000_000)) {
+        _dynamicArchiveCache.set(chain.chainId, {
+          exp: Date.now() + 60_000,
+          y1: `0x${(headBlock - BigInt(15_768_000)).toString(16)}`,
+          d90: `0x${(headBlock - BigInt(3_888_000)).toString(16)}`,
+          d30: `0x${(headBlock - BigInt(1_296_000)).toString(16)}`,
+        });
+      }
+    }
+
+    const verifiedSafeProxy = hasContractCode === true && isVerifiedSafeProxy(codeHex);
+    const safeNonce = verifiedSafeProxy ? parseStrictAbiUint64(byId.get(8)?.result) : null;
+    const epNonce = hasContractCode === true ? parseStrictAbiUint64(byId.get(9)?.result) : null;
+    const epV06Nonce = hasContractCode === true ? parseStrictAbiUint64(byId.get(11)?.result) : null;
+    const verifiedAa = Boolean(
+      verifiedSafeProxy ||
+        (epNonce !== null && epNonce > 0) ||
+        (epV06Nonce !== null && epV06Nonce > 0),
+    );
+    const smartAccountTxs = verifiedAa ? Math.max(safeNonce ?? 0, epV06Nonce ?? 0, epNonce ?? 0) : 0;
+    const effectiveTxCount =
+      eoaTxCount !== null
+        ? Math.max(eoaTxCount, smartAccountTxs)
+        : verifiedAa && (safeNonce !== null || epV06Nonce !== null || epNonce !== null)
+          ? smartAccountTxs
+          : null;
+    const contractSubtype =
+      codeHex !== null ? classifyContractSubtype(codeHex, eip7702Delegated, verifiedSafeProxy) : null;
 
     const nativeBalance = parseTokenUnits(balWei, 18);
     const usdcBal = parseHexBigInt(byId.get(4)?.result);
@@ -449,8 +1266,19 @@ async function scanSingleChain(
       stableNonzero = (usdcBal !== null && usdcBal > ZERO_BIGINT) || (wldBal !== null && wldBal > ZERO_BIGINT);
     }
 
-    const tx1y = chain.archiveBlocks?.y1 ? parseHexBigInt(byId.get(6)?.result) : null;
-    const tx90d = chain.archiveBlocks?.d90 ? parseHexBigInt(byId.get(7)?.result) : null;
+    const tx1y = archiveBlocks?.y1 ? parseHexBigInt(byId.get(6)?.result) : null;
+    const tx90d = archiveBlocks?.d90 ? parseHexBigInt(byId.get(7)?.result) : null;
+    const tx30d = archiveBlocks?.d30 ? parseHexBigInt(byId.get(12)?.result) : null;
+    const permit2Raw = chain.usdcAddress ? parseHexBigInt(byId.get(13)?.result) : null;
+    let permit2Status: Permit2Status = "unavailable";
+    if (permit2Raw !== null) {
+      permit2Status =
+        permit2Raw === ZERO_BIGINT
+          ? "zero_or_revoked"
+          : permit2Raw >= PERMIT2_UNLIMITED_THRESHOLD
+            ? "unlimited_standing"
+            : "bounded_exact";
+    }
 
     return {
       chainId: chain.chainId,
@@ -458,10 +1286,13 @@ async function scanSingleChain(
       name: chain.name,
       role: chain.role,
       pohRoot: chain.pohRoot,
-      reachable: txCount !== null || codeHex !== null,
-      active: txCount !== null && txCount > 0,
-      txCount,
-      txTier: classifyTxTier(txCount),
+      reachable: effectiveTxCount !== null || codeHex !== null,
+      active: effectiveTxCount !== null && effectiveTxCount > 0,
+      txCount: effectiveTxCount,
+      smartAccountTxs,
+      verifiedAa,
+      contractSubtype,
+      txTier: classifyTxTier(effectiveTxCount),
       hasContractCode,
       eip7702Delegated,
       balanceKnown: balWei !== null,
@@ -472,6 +1303,11 @@ async function scanSingleChain(
       wldBalance: wldBalance !== null ? Number(wldBalance.toFixed(2)) : null,
       vintage1yActive: tx1y !== null ? tx1y > ZERO_BIGINT : null,
       vintage90dActive: tx90d !== null ? tx90d > ZERO_BIGINT : null,
+      vintage30dActive: tx30d !== null ? tx30d > ZERO_BIGINT : null,
+      nonce1y: tx1y !== null ? Number(tx1y) : null,
+      nonce90d: tx90d !== null ? Number(tx90d) : null,
+      nonce30d: tx30d !== null ? Number(tx30d) : null,
+      permit2Status,
     };
   } catch {
     return fallbackRow;
@@ -505,6 +1341,9 @@ export async function evaluateMultichainAndTwoPart(input: {
   distinctCounterparties: number;
   billsTotal: number;
   worldUsername: string | null;
+  earnedStandingUsdc?: number;
+  cleanEpochs?: number;
+  issuedAt?: number;
   chain480Fallback?: { txCount: number; isContract: boolean } | null;
 }): Promise<TwoPartTrustResult> {
   const lower = input.address.toLowerCase();
@@ -542,6 +1381,8 @@ export async function evaluateMultichainAndTwoPart(input: {
   const worldWldReserve = Number((chain480?.wldBalance || 0).toFixed(2));
   const vintage1yActive = networks.some((n) => n.vintage1yActive === true);
   const vintage90dActive = networks.some((n) => n.vintage90dActive === true);
+  const vintage30dActive = networks.some((n) => n.vintage30dActive === true);
+  const { hillEffectiveChains, dominantChain } = computePublicHillEffectiveChains(networks);
 
   const quarantinedSet = new Set(profile.quarantined_addresses);
   const isQuarantined = quarantinedSet.has(lower);
@@ -568,11 +1409,13 @@ export async function evaluateMultichainAndTwoPart(input: {
         detail: `EIP-7702 delegation designator active on ${delegated.join(", ")} — verify delegate target before signing permits.`,
       });
     }
-    const balancesKnownActive = activeNets.length > 0 && activeNets.every((n) => n.balanceKnown);
-    const allZeroNative = balancesKnownActive && activeNets.every((n) => n.balanceNonzero === false);
+    const eoaActiveNets = activeNets.filter((n) => !isAaNetwork(n));
+    const balancesKnownEoa = eoaActiveNets.length > 0 && eoaActiveNets.every((n) => n.balanceKnown);
+    const allZeroNativeEoa = balancesKnownEoa && eoaActiveNets.every((n) => n.balanceNonzero === false);
     if (
+      !isAaNetwork(chain480) &&
       totalVerifiedTxs >= thresholds.swept_burner_min_tx &&
-      allZeroNative &&
+      allZeroNativeEoa &&
       !anyStableNonzero &&
       input.settledBills === 0
     ) {
@@ -660,7 +1503,16 @@ export async function evaluateMultichainAndTwoPart(input: {
   const p2w = profile.part2_subweights;
   const p2p = profile.part2_params;
   const icw = profile.internal_composite_weights;
-  const cw = profile.class_weights;
+
+  const effEpochs =
+    input.cleanEpochs ??
+    (input.settledBills >= 3 ? Math.min(16, Math.max(2, input.settledBills)) : input.settledBills);
+  const effStanding =
+    input.earnedStandingUsdc ?? (input.settledBills * 180 + input.distinctCounterparties * 60);
+  const issuedAtSec =
+    typeof input.issuedAt === "number" && Number.isFinite(input.issuedAt)
+      ? Math.floor(input.issuedAt)
+      : Math.floor(Date.now() / 60000) * 60;
 
   const multichainScan = {
     zeroExpensiveApis: true,
@@ -668,18 +1520,63 @@ export async function evaluateMultichainAndTwoPart(input: {
     chainsScanned: networks.length,
     chainsReachable,
     chainsActive,
+    hillEffectiveChains,
     totalVerifiedTxs,
     totalUsdcReserve,
     worldWldReserve,
     vintage1yActive,
     vintage90dActive,
+    vintage30dActive,
     networks,
   };
 
   if (isFounder) {
+    const founderInsights = buildHistoricInsights({
+      lower,
+      isFounder: true,
+      isQuarantined: false,
+      networks,
+      chain480,
+      chainsActive,
+      totalVerifiedTxs,
+      anyNativeNonzero,
+      anyStableNonzero,
+      settledBills: 0,
+      vintage1yActive,
+      vintage90dActive,
+      vintage30dActive,
+      hillEffectiveChains,
+      dominantChain,
+      cautionIndicators: [],
+    });
+    const founderFairness = buildFairnessAudit({
+      classification,
+      isFounder: true,
+      networks,
+      chainsActive,
+      settledBills: 0,
+      refundedSelfRescues: input.refundedSelfRescues,
+      cleanEpochs: 0,
+      distinctCounterparties: 0,
+      earnedStandingUsdc: 0,
+      assurance01: 1,
+      ci90Halfwidth: 0,
+      bandId: "B1",
+    });
+    const founderAtt = buildEip712TrustAttestation({
+      lower,
+      networks,
+      score100: 50,
+      assurance01: 1,
+      bandId: "B1",
+      cautionIndicators: [],
+      issuedAt: issuedAtSec,
+    });
     return {
       trustScore: {
         score100: 50,
+        assurance01: 1,
+        ci90Halfwidth: 0,
         independentOfTandaBill: true,
         classification,
         classificationLabel,
@@ -718,24 +1615,65 @@ export async function evaluateMultichainAndTwoPart(input: {
         internalBand: "B1",
         pohNonBypassEnforced: true,
         riverStatus: "founder_neutral",
-        participantMultipliers: {
-          verifiedHuman: cw.verified_human,
-          guestBistander: cw.guest_bistander,
-          hbaSponsored: cw.hba_sponsored,
-          standaloneBot: cw.standalone_bot,
-        },
-        earnToBurnBound: profile.earn_to_burn_alpha_max,
+        participantMultipliers: { ...PUBLIC_PARTICIPANT_MULTIPLIERS },
+        earnToBurnBound: PUBLIC_EARN_TO_BURN_BOUND,
         synthesisNote: "Founder Excluded Invariant: pinned permanently at Band 1 (50/100) with zero $TANDA reward claim.",
       },
       multichainScan,
+      historicInsights: founderInsights,
+      fairnessAudit: founderFairness,
+      trustAttestation: founderAtt,
       cautionIndicators: [],
     };
   }
 
   if (classification === "new") {
+    const newInsights = buildHistoricInsights({
+      lower,
+      isFounder: false,
+      isQuarantined: false,
+      networks,
+      chain480,
+      chainsActive: 0,
+      totalVerifiedTxs: 0,
+      anyNativeNonzero: false,
+      anyStableNonzero: false,
+      settledBills: 0,
+      vintage1yActive: false,
+      vintage90dActive: false,
+      vintage30dActive: false,
+      hillEffectiveChains: 0,
+      dominantChain: null,
+      cautionIndicators,
+    });
+    const newFairness = buildFairnessAudit({
+      classification: "new",
+      isFounder: false,
+      networks,
+      chainsActive: 0,
+      settledBills: 0,
+      refundedSelfRescues: input.refundedSelfRescues,
+      cleanEpochs: effEpochs,
+      distinctCounterparties: input.distinctCounterparties,
+      earnedStandingUsdc: effStanding,
+      assurance01: 0.05,
+      ci90Halfwidth: 24.5,
+      bandId: input.bandId,
+    });
+    const newAtt = buildEip712TrustAttestation({
+      lower,
+      networks,
+      score100: 50,
+      assurance01: 0.05,
+      bandId: input.bandId,
+      cautionIndicators,
+      issuedAt: issuedAtSec,
+    });
     return {
       trustScore: {
         score100: 50,
+        assurance01: 0.05,
+        ci90Halfwidth: 24.5,
         independentOfTandaBill: true,
         classification: "new",
         classificationLabel,
@@ -774,16 +1712,14 @@ export async function evaluateMultichainAndTwoPart(input: {
         internalBand: "B1",
         pohNonBypassEnforced: true,
         riverStatus: "b1_poh_gate_required",
-        participantMultipliers: {
-          verifiedHuman: cw.verified_human,
-          guestBistander: cw.guest_bistander,
-          hbaSponsored: cw.hba_sponsored,
-          standaloneBot: cw.standalone_bot,
-        },
-        earnToBurnBound: profile.earn_to_burn_alpha_max,
+        participantMultipliers: { ...PUBLIC_PARTICIPANT_MULTIPLIERS },
+        earnToBurnBound: PUBLIC_EARN_TO_BURN_BOUND,
         synthesisNote: "Ready — Complete your first Chain-480 split to initiate $TANDA HBS flow (Value Out < Value In).",
       },
       multichainScan,
+      historicInsights: newInsights,
+      fairnessAudit: newFairness,
+      trustAttestation: newAtt,
       cautionIndicators,
     };
   }
@@ -811,11 +1747,12 @@ export async function evaluateMultichainAndTwoPart(input: {
       : 50.0;
 
   const balancesKnownActive = activeNets.length > 0 && activeNets.every((n) => n.balanceKnown);
-  const nativeFunded = activeNets.filter((n) => n.balanceKnown && n.balanceNonzero).length;
+  const hasAaActive = activeNets.some((n) => isAaNetwork(n));
+  const nativeFunded = activeNets.filter((n) => (n.balanceKnown && n.balanceNonzero) || isAaNetwork(n)).length;
   const stableFunded = networks.filter((n) => n.reachable && n.stableNonzero).length;
   let economicScore = 50.0;
   if (chainsActive > 0) {
-    if (balancesKnownActive && nativeFunded === 0 && !anyStableNonzero && totalVerifiedTxs >= 50) {
+    if (balancesKnownActive && nativeFunded === 0 && !anyStableNonzero && !hasAaActive && totalVerifiedTxs >= 50) {
       economicScore = 18.0;
     } else if (!anyBalanceKnown) {
       economicScore = clampScore(48.0 + p1p.native_reserve_max * 0.5, 12.0, 99.0);
@@ -870,7 +1807,7 @@ export async function evaluateMultichainAndTwoPart(input: {
     if (cautionIndicators.some((c) => c.id === "unfunded_draft_abandonment")) stewRaw -= 28.0;
     stewScore = clampScore(stewRaw, 10.0, 99.0);
 
-    const isPoHVerified = Boolean(input.verified || input.settledBills >= 1);
+    const isPoHVerified = Boolean(input.verified);
     pohKScore = clampScore(
       58.0 + (isPoHVerified ? 18.0 : 0.0) + (input.worldUsername || worldTxs > 0 ? 8.0 : 0.0) + Math.min(14.0, 3.0 * input.settledBills),
       10.0,
@@ -926,10 +1863,71 @@ export async function evaluateMultichainAndTwoPart(input: {
   const divInt = Math.round(divScore);
   const stewInt = Math.round(stewScore);
   const pohKInt = Math.round(pohKScore);
+  const assurance01 = computeEpistemicAssurance01({
+    isFounder: false,
+    isNew: false,
+    chainsReachable,
+    chainsActive,
+    totalVerifiedTxs,
+    settled: input.settledBills,
+    distinctCounterparties: input.distinctCounterparties,
+    degraded: chainsReachable === 0,
+  });
+  const ci90Halfwidth = computeCi90Halfwidth({
+    isFounder: false,
+    isNew: false,
+    chainsActive,
+    totalVerifiedTxs,
+    settled: input.settledBills,
+    distinctCounterparties: input.distinctCounterparties,
+  });
+  const historicInsights = buildHistoricInsights({
+    lower,
+    isFounder: false,
+    isQuarantined,
+    networks,
+    chain480,
+    chainsActive,
+    totalVerifiedTxs,
+    anyNativeNonzero,
+    anyStableNonzero,
+    settledBills: input.settledBills,
+    vintage1yActive,
+    vintage90dActive,
+    vintage30dActive,
+    hillEffectiveChains,
+    dominantChain,
+    cautionIndicators,
+  });
+  const fairnessAudit = buildFairnessAudit({
+    classification,
+    isFounder: false,
+    networks,
+    chainsActive,
+    settledBills: input.settledBills,
+    refundedSelfRescues: input.refundedSelfRescues,
+    cleanEpochs: effEpochs,
+    distinctCounterparties: input.distinctCounterparties,
+    earnedStandingUsdc: effStanding,
+    assurance01,
+    ci90Halfwidth,
+    bandId: internalBand,
+  });
+  const trustAttestation = buildEip712TrustAttestation({
+    lower,
+    networks,
+    score100: independentScore,
+    assurance01,
+    bandId: internalBand,
+    cautionIndicators,
+    issuedAt: issuedAtSec,
+  });
 
   return {
     trustScore: {
       score100: independentScore,
+      assurance01,
+      ci90Halfwidth,
       independentOfTandaBill: true,
       classification,
       classificationLabel,
@@ -975,7 +1973,9 @@ export async function evaluateMultichainAndTwoPart(input: {
             detail:
               cautionIndicators.length > 0
                 ? `${cautionIndicators.length} observable risk caution signal${cautionIndicators.length === 1 ? "" : "s"} active.`
-                : "Clean EOA security — zero EIP-7702 delegation overrides, zero burner sweep signals.",
+                : (chain480?.hasContractCode ?? input.chain480Fallback?.isContract)
+                  ? "Smart Contract / AA bytecode verified — zero EIP-7702 delegation overrides, zero burner sweep signals."
+                  : "Clean EOA security — zero EIP-7702 delegation overrides, zero burner sweep signals.",
           },
         ],
       },
@@ -1032,19 +2032,17 @@ export async function evaluateMultichainAndTwoPart(input: {
       internalBand,
       pohNonBypassEnforced,
       riverStatus,
-      participantMultipliers: {
-        verifiedHuman: cw.verified_human,
-        guestBistander: cw.guest_bistander,
-        hbaSponsored: cw.hba_sponsored,
-        standaloneBot: cw.standalone_bot,
-      },
-      earnToBurnBound: profile.earn_to_burn_alpha_max,
+      participantMultipliers: { ...PUBLIC_PARTICIPANT_MULTIPLIERS },
+      earnToBurnBound: PUBLIC_EARN_TO_BURN_BOUND,
       synthesisNote:
         pohNonBypassEnforced && input.settledBills === 0
           ? `Multi-chain wallet score is ${independentScore}/100, while internal $TANDA rewards stay anchored at B1 until verified Chain-480 Proof-of-Human settlements complete (Value Out < Value In).`
           : `Internal $TANDA HBS Index (${compositeInt}/100 · ${internalBand}) combines 6-chain HBS trust (${independentScore}/100) with cooperative TandaBill standing (${part2Int}/100) under Value Out < Value In conservation.`,
     },
     multichainScan,
+    historicInsights,
+    fairnessAudit,
+    trustAttestation,
     cautionIndicators,
   };
 }

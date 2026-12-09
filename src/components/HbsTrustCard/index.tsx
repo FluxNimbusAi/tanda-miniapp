@@ -1,7 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { CONFIG } from "@/lib/config";
+import type {
+  FairnessAuditResult,
+  HistoricInsightsResult,
+  TrustAttestationEnvelope,
+} from "@/lib/multichainTrustEngine";
 import {
   GUEST_BISTANDER_CEILING_USDC,
   HBS_BANDS,
@@ -11,6 +17,12 @@ import {
   type HbsActorClass,
   type HbsHistoryInput,
 } from "@/lib/hbsBand";
+import {
+  buildRiverUtilityPassport,
+  simulateRiverWhatIf,
+  type RiverUtilityPassport,
+  type RiverWhatIfScenarioId,
+} from "@/lib/tandaRiverUtility";
 
 export interface HbsTrustCardProps {
   variant?: "profile" | "create";
@@ -68,6 +80,8 @@ type LiveStandingResponse = {
   trustBureauUrl?: string;
   trustScore?: {
     score100: number;
+    assurance01?: number;
+    ci90Halfwidth?: number;
     independentOfTandaBill: boolean;
     classification: string;
     classificationLabel: string;
@@ -104,6 +118,8 @@ type LiveStandingResponse = {
     chainsScanned: number;
     chainsReachable: number;
     chainsActive: number;
+    hillEffectiveChains?: number;
+    vintage30dActive?: boolean;
     totalVerifiedTxs: number;
     networks: Array<{
       chainId: number;
@@ -114,6 +130,9 @@ type LiveStandingResponse = {
       eip7702Delegated: boolean;
     }>;
   };
+  historicInsights?: HistoricInsightsResult;
+  fairnessAudit?: FairnessAuditResult;
+  trustAttestation?: TrustAttestationEnvelope;
   cautionIndicators?: Array<{ id: string; severity: string; label: string; detail: string }>;
   quota?: {
     model: string;
@@ -123,6 +142,7 @@ type LiveStandingResponse = {
     remaining24h: number;
     selfLookupExempt: boolean;
   };
+  riverUtility?: RiverUtilityPassport;
   pillars: Array<{
     id: string;
     label: string;
@@ -143,11 +163,11 @@ const DEFAULT_HISTORY_BY_CLASS: Record<UiClassChoice, Omit<HbsHistoryInput, "act
     victimSelfRescueRefunds: 0,
   },
   guest_bistander: {
-    settledBills: 25,
-    cleanEpochs: 8,
-    distinctCounterparties: 8,
-    earnedStandingUsdc: 2500,
-    victimSelfRescueRefunds: 1,
+    settledBills: 0,
+    cleanEpochs: 0,
+    distinctCounterparties: 0,
+    earnedStandingUsdc: 0,
+    victimSelfRescueRefunds: 0,
   },
   hba_sponsored: {
     settledBills: 12,
@@ -237,6 +257,57 @@ export function HbsTrustCard({
   const [lookingUp, setLookingUp] = useState(false);
   const [copiedTrustLink, setCopiedTrustLink] = useState<"" | "Copied" | "Copy failed">("");
   const [copiedAgentPrompt, setCopiedAgentPrompt] = useState<"" | "Copied" | "Copy failed">("");
+  const [copiedAttestation, setCopiedAttestation] = useState<string>("");
+  const attCopyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const attLastMsgRef = useRef<string>("");
+
+  useEffect(() => {
+    return () => {
+      if (attCopyTimerRef.current) clearTimeout(attCopyTimerRef.current);
+    };
+  }, []);
+
+  const handleCopyAttestation = async () => {
+    const att = liveStanding?.trustAttestation;
+    if (!att) return;
+    const serialized = JSON.stringify(att, null, 2);
+    const reportStatus = (ok: boolean) => {
+      if (attCopyTimerRef.current) clearTimeout(attCopyTimerRef.current);
+      let msg = ok ? "Copied" : "Copy failed";
+      if (msg === attLastMsgRef.current) msg += "\u00A0";
+      attLastMsgRef.current = msg;
+      setCopiedAttestation(msg);
+      attCopyTimerRef.current = setTimeout(() => {
+        setCopiedAttestation("");
+      }, 2000);
+    };
+    try {
+      await navigator.clipboard.writeText(serialized);
+      reportStatus(true);
+    } catch {
+      let fallbackOk = false;
+      if (typeof document !== "undefined") {
+        const prev = document.activeElement as HTMLElement | null;
+        const field = document.createElement("textarea");
+        field.value = serialized;
+        field.setAttribute("readonly", "");
+        field.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+        document.body.append(field);
+        field.select();
+        try {
+          fallbackOk = document.execCommand("copy");
+        } catch {
+          fallbackOk = false;
+        } finally {
+          field.remove();
+          prev?.focus({ preventScroll: true });
+        }
+      }
+      reportStatus(fallbackOk);
+    }
+  };
+  const [selectedWhatIf, setSelectedWhatIf] =
+    useState<RiverWhatIfScenarioId>("settle_diverse_circle");
 
   const effectiveTarget = activeLookup ?? walletAddress;
   const isOwnTarget =
@@ -318,16 +389,22 @@ export function HbsTrustCard({
   }, [variant, billTotalUsdc, userPickedClass, initialClass, verified]);
 
   const effectiveBillTotal = billTotalUsdc !== null ? billTotalUsdc : livePreviewTotal;
+  const effectiveClass: UiClassChoice =
+    variant === "profile" && !history && !userPickedClass && liveStanding !== null && activeLookup && !isOwnTarget
+      ? liveStanding.verified
+        ? "verified_human"
+        : "guest_bistander"
+      : selectedClass;
 
-  const profile = useMemo(() => {
-    const base = DEFAULT_HISTORY_BY_CLASS[selectedClass];
-    const hasLiveMetrics = variant === "profile" && !history && liveStanding !== null;
-    const liveSettled = hasLiveMetrics ? liveStanding.metrics.settledBills : base.settledBills;
+  const resolvedHistoryInput = useMemo(() => {
+    const base = DEFAULT_HISTORY_BY_CLASS[effectiveClass];
+    const hasLiveMetrics = variant === "profile" && !history && Boolean(liveStanding?.metrics);
+    const liveSettled = hasLiveMetrics ? (liveStanding?.metrics?.settledBills ?? base.settledBills) : base.settledBills;
     const livePeers = hasLiveMetrics
-      ? liveStanding.metrics.distinctCounterparties
+      ? (liveStanding?.metrics?.distinctCounterparties ?? base.distinctCounterparties)
       : base.distinctCounterparties;
     const liveRescues = hasLiveMetrics
-      ? liveStanding.metrics.refundedSelfRescues
+      ? (liveStanding?.metrics?.refundedSelfRescues ?? base.victimSelfRescueRefunds)
       : base.victimSelfRescueRefunds;
     const liveEpochs = hasLiveMetrics
       ? Math.min(16, liveSettled >= 3 ? Math.max(2, liveSettled) : liveSettled)
@@ -337,14 +414,14 @@ export function HbsTrustCard({
       : base.earnedStandingUsdc;
 
     const mergedMandate =
-      selectedClass === "hba_sponsored"
+      effectiveClass === "hba_sponsored"
         ? {
             ...(history?.mandate ?? base.mandate!),
             revoked: hbaRevoked,
           }
         : undefined;
-    return deriveHbsProfile({
-      actorClass: selectedClass,
+    return {
+      actorClass: effectiveClass,
       settledBills: history?.settledBills ?? liveSettled,
       cleanEpochs: history?.cleanEpochs ?? liveEpochs,
       distinctCounterparties: history?.distinctCounterparties ?? livePeers,
@@ -352,8 +429,38 @@ export function HbsTrustCard({
       victimSelfRescueRefunds: history?.victimSelfRescueRefunds ?? liveRescues,
       initiatedDefaults: history?.initiatedDefaults ?? 0,
       mandate: mergedMandate,
-    });
-  }, [selectedClass, hbaRevoked, history, variant, liveStanding]);
+    };
+  }, [effectiveClass, hbaRevoked, history, variant, liveStanding]);
+
+  const profile = useMemo(
+    () => deriveHbsProfile(resolvedHistoryInput),
+    [resolvedHistoryInput],
+  );
+
+  const resolvedRiverInput = useMemo(
+    () => ({
+      ...resolvedHistoryInput,
+      walletAddress: activeLookup ? (liveStanding?.address ?? activeLookup) : walletAddress,
+      verified:
+        effectiveClass === "verified_human" ||
+        Boolean(variant === "profile" && !history && !userPickedClass && liveStanding?.verified) ||
+        Boolean(verified && effectiveClass === "hba_sponsored"),
+      isFounder: Boolean(liveStanding?.founderExcluded),
+    }),
+    [resolvedHistoryInput, activeLookup, liveStanding, walletAddress, effectiveClass, variant, history, userPickedClass, verified],
+  );
+
+  const riverPassport = useMemo(() => {
+    if (variant === "profile" && !history && !userPickedClass && liveStanding?.riverUtility) {
+      return liveStanding.riverUtility;
+    }
+    return buildRiverUtilityPassport(resolvedRiverInput);
+  }, [variant, history, userPickedClass, liveStanding, resolvedRiverInput]);
+
+  const whatIfPreview = useMemo(
+    () => simulateRiverWhatIf(resolvedRiverInput, selectedWhatIf),
+    [resolvedRiverInput, selectedWhatIf],
+  );
 
   const comfort = useMemo(() => {
     if (effectiveBillTotal === null || !Number.isFinite(effectiveBillTotal) || effectiveBillTotal <= 0) {
@@ -411,6 +518,11 @@ export function HbsTrustCard({
               {displayAddr ? `${displayAddr.slice(0, 6)}…${displayAddr.slice(-4)}` : ""} · Proprietary AI Calibration
             </p>
           )}
+          {variant === "profile" && !displayAddr && !displayHandle && (
+            <p data-testid="hbs-preview-subtitle" className="mt-0.5 text-[11px] text-sky-400">
+              Band Explorer Preview · Connect wallet above for your live standing
+            </p>
+          )}
         </div>
         <span
           data-testid="hbs-active-band"
@@ -429,13 +541,13 @@ export function HbsTrustCard({
         <button
           type="button"
           data-testid="hbs-class-verified"
-          aria-pressed={selectedClass === "verified_human"}
+          aria-pressed={effectiveClass === "verified_human"}
           onClick={() => {
             setUserPickedClass(true);
             setSelectedClass("verified_human");
           }}
           className={`min-h-[44px] rounded-full border px-3 text-xs font-medium transition-colors ${
-            selectedClass === "verified_human"
+            effectiveClass === "verified_human"
               ? "border-[#1E6FD9] bg-[#1E6FD9]/20 text-sky-200"
               : "border-neutral-700 bg-neutral-950/60 text-neutral-300"
           }`}
@@ -445,13 +557,13 @@ export function HbsTrustCard({
         <button
           type="button"
           data-testid="hbs-class-guest"
-          aria-pressed={selectedClass === "guest_bistander"}
+          aria-pressed={effectiveClass === "guest_bistander"}
           onClick={() => {
             setUserPickedClass(true);
             setSelectedClass("guest_bistander");
           }}
           className={`min-h-[44px] rounded-full border px-3 text-xs font-medium transition-colors ${
-            selectedClass === "guest_bistander"
+            effectiveClass === "guest_bistander"
               ? "border-[#1E6FD9] bg-[#1E6FD9]/20 text-sky-200"
               : "border-neutral-700 bg-neutral-950/60 text-neutral-300"
           }`}
@@ -461,14 +573,14 @@ export function HbsTrustCard({
         <button
           type="button"
           data-testid="hbs-class-hba"
-          aria-pressed={selectedClass === "hba_sponsored"}
+          aria-pressed={effectiveClass === "hba_sponsored"}
           onClick={() => {
             setUserPickedClass(true);
             setHbaRevoked(false);
             setSelectedClass("hba_sponsored");
           }}
           className={`min-h-[44px] rounded-full border px-3 text-xs font-medium transition-colors ${
-            selectedClass === "hba_sponsored"
+            effectiveClass === "hba_sponsored"
               ? "border-[#1E6FD9] bg-[#1E6FD9]/20 text-sky-200"
               : "border-neutral-700 bg-neutral-950/60 text-neutral-300"
           }`}
@@ -478,20 +590,20 @@ export function HbsTrustCard({
       </div>
 
       <p data-testid="hbs-class-summary" className="mt-3 text-xs leading-relaxed text-neutral-300">
-        {selectedClass === "verified_human" && (
+        {effectiveClass === "verified_human" && (
           <>
             Verified Humans span B1–B5 from $50 up to $15,000 USDC per bill, gated by
             earned on-chain closes. Cold start begins calmly at B1 ($50) with zero judgment.
           </>
         )}
-        {selectedClass === "guest_bistander" && (
+        {effectiveClass === "guest_bistander" && (
           <>
             Guest / BiStander friends split freely with zero judgment and equal escrow
             safety. Unverified wallets scale across $25 / $100 / $300 / $500 / $500 up to a
             hard ${GUEST_BISTANDER_CEILING_USDC} USDC per-bill ceiling.
           </>
         )}
-        {selectedClass === "hba_sponsored" && (
+        {effectiveClass === "hba_sponsored" && (
           <>
             Bounded Human-Backed Agents operate strictly inside{" "}
             <code>min(mandate, band, rolling 24h / n)</code> (standalone bots cap permanently
@@ -501,7 +613,7 @@ export function HbsTrustCard({
         )}
       </p>
 
-      {selectedClass === "hba_sponsored" && (
+      {effectiveClass === "hba_sponsored" && (
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -536,6 +648,7 @@ export function HbsTrustCard({
                 setLookupErr("Enter a World @username or 42-character 0x address.");
                 return;
               }
+              setUserPickedClass(false);
               setLookupErr(null);
               setActiveLookup(cleaned);
             }}
@@ -546,16 +659,17 @@ export function HbsTrustCard({
             >
               Inspect any World @username or 0x address
             </label>
-            <div className="flex flex-wrap gap-1.5" aria-label="Sample wallet presets">
+            <div className="flex flex-wrap gap-2" aria-label="Sample wallet presets">
               <button
                 type="button"
                 data-tap-tight="true"
                 onClick={() => {
+                  setUserPickedClass(false);
                   setLookupInput("@samaltman");
                   setLookupErr(null);
                   setActiveLookup("@samaltman");
                 }}
-                className="min-h-[32px] rounded-full border border-neutral-700 bg-neutral-900 px-2.5 text-[11px] font-medium text-neutral-300 hover:border-sky-500/60"
+                className="min-h-[44px] rounded-full border border-neutral-700 bg-neutral-900 px-3 text-[11px] font-medium text-neutral-300 hover:border-sky-500/60"
               >
                 @samaltman
               </button>
@@ -564,11 +678,12 @@ export function HbsTrustCard({
                 data-tap-tight="true"
                 onClick={() => {
                   const vitalikAddr = "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045";
+                  setUserPickedClass(false);
                   setLookupInput(vitalikAddr);
                   setLookupErr(null);
                   setActiveLookup(vitalikAddr);
                 }}
-                className="min-h-[32px] rounded-full border border-neutral-700 bg-neutral-900 px-2.5 text-[11px] font-medium text-neutral-300 hover:border-rose-500/60"
+                className="min-h-[44px] rounded-full border border-neutral-700 bg-neutral-900 px-3 text-[11px] font-medium text-neutral-300 hover:border-rose-500/60"
               >
                 Caution · vitalik.eth
               </button>
@@ -602,6 +717,7 @@ export function HbsTrustCard({
                   type="button"
                   data-testid="hbs-lookup-reset"
                   onClick={() => {
+                    setUserPickedClass(false);
                     setActiveLookup(null);
                     setLookupInput("");
                     setLookupErr(null);
@@ -672,16 +788,32 @@ export function HbsTrustCard({
                 className="rounded-lg border border-[#1E6FD9]/35 bg-[#1E6FD9]/10 p-2.5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span
-                    data-testid="hbs-subject-context-pill"
-                    className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
-                      activeLookup && !isOwnTarget
-                        ? "border-amber-400/40 bg-amber-500/10 text-amber-200"
-                        : "border-emerald-400/40 bg-emerald-500/10 text-emerald-200"
-                    }`}
-                  >
-                    {activeLookup && !isOwnTarget ? "Public Counterparty Check" : "Your Personal Standing"}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span
+                      data-testid="hbs-subject-context-pill"
+                      className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                        activeLookup && !isOwnTarget
+                          ? "border-amber-400/40 bg-amber-500/10 text-amber-200"
+                          : "border-emerald-400/40 bg-emerald-500/10 text-emerald-200"
+                      }`}
+                    >
+                      {activeLookup && !isOwnTarget ? "Public Counterparty Check" : "Your Personal Standing"}
+                    </span>
+                    {liveStanding.trustScore?.classificationLabel && (
+                      <span
+                        data-testid="hbs-classification-badge"
+                        className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                          liveStanding.trustScore.classification === "risky_caution"
+                            ? "border-rose-400/50 bg-rose-500/15 text-rose-200"
+                            : liveStanding.trustScore.classification === "contribution_use"
+                              ? "border-emerald-400/50 bg-emerald-500/15 text-emerald-200"
+                              : "border-sky-400/45 bg-sky-500/15 text-sky-200"
+                        }`}
+                      >
+                        {liveStanding.trustScore.classificationLabel}
+                      </span>
+                    )}
+                  </div>
                   {liveStanding.quota && (
                     <span data-testid="hbs-quota-pill" className="text-[10px] font-medium text-neutral-300 tabular-nums">
                       {liveStanding.quota.selfLookupExempt
@@ -695,13 +827,49 @@ export function HbsTrustCard({
                     {liveStanding.fairEscrowGuideline.verdict}
                   </p>
                 )}
+                {Array.isArray(liveStanding.cautionIndicators) &&
+                  liveStanding.cautionIndicators.length > 0 && (
+                    <div
+                      data-testid="hbs-caution-indicators"
+                      role="region"
+                      aria-label="Caution risk indicators"
+                      className="mt-2 space-y-1.5 rounded-lg border border-rose-500/45 bg-rose-950/35 p-2.5 text-[11px]"
+                    >
+                      <p className="font-bold uppercase tracking-wider text-rose-300">
+                        Caution Signals Detected · Bounded Exact-Amount Escrow Recommended
+                      </p>
+                      <ul className="space-y-1 text-neutral-200">
+                        {liveStanding.cautionIndicators.map((ind) => (
+                          <li key={ind.id} className="leading-relaxed">
+                            <span className="font-semibold text-rose-200">
+                              [{ind.severity.toUpperCase()}] {ind.label}:{" "}
+                            </span>
+                            <span className="text-neutral-300">{ind.detail}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                 <div className="mt-2 flex flex-wrap items-center gap-2">
+                  {activeLookup &&
+                    !isOwnTarget &&
+                    (liveStanding.trustScore?.classification ??
+                      liveStanding.twoPartScore?.part1WalletUsage?.classification) !==
+                      "risky_caution" && (
+                      <Link
+                        href={`/create?to=${encodeURIComponent(liveStanding.worldHandle ?? liveStanding.address)}`}
+                        data-testid="hbs-split-in-escrow-link"
+                        className="inline-flex min-h-[44px] items-center rounded-full border border-emerald-400/50 bg-emerald-500/20 px-3.5 text-[11px] font-bold text-emerald-200 hover:bg-emerald-500/30"
+                      >
+                        Split in Escrow →
+                      </Link>
+                    )}
                   <a
                     href={trustBureauHref}
                     target="_blank"
                     rel="noopener noreferrer"
                     data-testid="hbs-trust-bureau-link"
-                    className="inline-flex min-h-[36px] items-center rounded-full border border-[#1E6FD9]/50 bg-[#1E6FD9]/20 px-3 text-[11px] font-semibold text-sky-200 hover:bg-[#1E6FD9]/30"
+                    className="inline-flex min-h-[44px] items-center rounded-full border border-[#1E6FD9]/50 bg-[#1E6FD9]/20 px-3.5 text-[11px] font-semibold text-sky-200 hover:bg-[#1E6FD9]/30"
                   >
                     Open AI Trust Bureau &amp; Share Card ↗
                   </a>
@@ -717,7 +885,7 @@ export function HbsTrustCard({
                       }
                       setTimeout(() => setCopiedTrustLink(""), 2000);
                     }}
-                    className="inline-flex min-h-[36px] items-center rounded-full border border-neutral-700 bg-neutral-900 px-3 text-[11px] font-medium text-neutral-200 hover:border-neutral-500"
+                    className="inline-flex min-h-[44px] items-center rounded-full border border-neutral-700 bg-neutral-900 px-3.5 text-[11px] font-medium text-neutral-200 hover:border-neutral-500"
                   >
                     Copy Trust Link
                   </button>
@@ -745,6 +913,29 @@ export function HbsTrustCard({
                       Wallet Trust {liveStanding.trustScore?.score100 ?? liveStanding.twoPartScore.part1WalletUsage.score100}/100
                     </span>
                   </div>
+                  {(liveStanding.historicInsights ||
+                    liveStanding.trustScore?.assurance01 !== undefined) && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {liveStanding.historicInsights && (
+                        <span
+                          data-testid="hbs-archetype-pill"
+                          className="rounded-full border border-sky-500/40 bg-sky-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-sky-300"
+                        >
+                          {liveStanding.historicInsights.archetypeLabel}
+                        </span>
+                      )}
+                      {liveStanding.trustScore?.assurance01 !== undefined && (
+                        <span
+                          data-testid="hbs-assurance-pill"
+                          className="rounded-full border border-neutral-700 bg-neutral-900 px-2.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-neutral-200"
+                        >
+                          {liveStanding.trustScore.assurance01 <= 0.15
+                            ? "Calm B1 Prior · Early Sample"
+                            : `Assurance ${Math.round(liveStanding.trustScore.assurance01 * 100)}% · +/-${(liveStanding.trustScore.ci90Halfwidth ?? liveStanding.fairnessAudit?.ci90Halfwidth ?? 0).toFixed(1)}`}
+                        </span>
+                      )}
+                    </div>
+                  )}
                   <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                     <div className="rounded-lg border border-neutral-800 bg-neutral-900/60 p-2.5">
                       <div className="mb-1.5 flex items-center justify-between text-[11px]">
@@ -803,10 +994,233 @@ export function HbsTrustCard({
                       </p>
                     </div>
                   )}
+                  {liveStanding.historicInsights && (
+                    <div
+                      data-testid="hbs-historic-insights"
+                      className="space-y-2 rounded-md border border-sky-500/30 bg-neutral-900/75 p-2.5 text-[11px]"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-1.5">
+                        <span className="font-bold uppercase tracking-wider text-sky-300">
+                          Historic Behavior Insights · {liveStanding.historicInsights.steadinessLabel}
+                        </span>
+                        <span className="font-mono text-[10px] tabular-nums text-neutral-300">
+                          Hill N_eff {liveStanding.historicInsights.hillEffectiveChains.toFixed(2)} · {liveStanding.historicInsights.accountArchitecture}
+                        </span>
+                      </div>
+                      <p className="text-[11px] leading-relaxed text-neutral-200">
+                        {liveStanding.historicInsights.narrative}
+                      </p>
+                      {liveStanding.historicInsights.cadence480.available && (
+                        <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+                          <div className="rounded border border-neutral-800 bg-neutral-950/70 px-2 py-1">
+                            <div className="text-[10px] text-neutral-400">1y+ Prior</div>
+                            <div className="font-mono text-xs font-bold tabular-nums text-neutral-100">
+                              {liveStanding.historicInsights.cadence480.prior1y}
+                            </div>
+                          </div>
+                          <div className="rounded border border-neutral-800 bg-neutral-950/70 px-2 py-1">
+                            <div className="text-[10px] text-neutral-400">90d-1y</div>
+                            <div className="font-mono text-xs font-bold tabular-nums text-neutral-100">
+                              {liveStanding.historicInsights.cadence480.window90_365d}
+                            </div>
+                          </div>
+                          <div className="rounded border border-neutral-800 bg-neutral-950/70 px-2 py-1">
+                            <div className="text-[10px] text-neutral-400">30d-90d</div>
+                            <div className="font-mono text-xs font-bold tabular-nums text-neutral-100">
+                              {liveStanding.historicInsights.cadence480.window30_90d}
+                            </div>
+                          </div>
+                          <div className="rounded border border-neutral-800 bg-neutral-950/70 px-2 py-1">
+                            <div className="text-[10px] text-neutral-400">Last 30d</div>
+                            <div className="font-mono text-xs font-bold tabular-nums text-sky-300">
+                              {liveStanding.historicInsights.cadence480.window0_30d}
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                      <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-neutral-300">
+                        <span className="rounded-full border border-neutral-700 bg-neutral-950 px-2 py-0.5">
+                          Permit2: {liveStanding.historicInsights.permit2Hygiene.label} · 0 penalty
+                        </span>
+                        {liveStanding.historicInsights.dominantChain && (
+                          <span className="rounded-full border border-neutral-700 bg-neutral-950 px-2 py-0.5 tabular-nums">
+                            Primary: {liveStanding.historicInsights.dominantChain.name} ({liveStanding.historicInsights.dominantChain.txCount} txs)
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                  {liveStanding.fairnessAudit && (
+                    <div
+                      data-testid="hbs-fairness-audit"
+                      className="space-y-1.5 rounded-md border border-emerald-500/30 bg-emerald-500/5 p-2.5 text-[11px]"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-1.5">
+                        <span className="font-bold uppercase tracking-wider text-emerald-300">
+                          Fairness Shields · Dignity Floor {liveStanding.fairnessAudit.dignityFloorScore}/100
+                        </span>
+                        <span className="text-[10px] font-semibold text-neutral-300">
+                          Zero human overrides
+                        </span>
+                      </div>
+                      <p className="text-[11px] leading-relaxed text-neutral-200">
+                        {liveStanding.fairnessAudit.nextBandUnlock.summary}
+                      </p>
+                      <details className="rounded border border-neutral-800 bg-neutral-950/70 px-2.5 py-0.5">
+                        <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between rounded text-[11px] font-semibold text-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
+                          <span>
+                            Fair Evaluation Guarantees ({liveStanding.fairnessAudit.activeProtections.filter((p) => p.applied).length}/{liveStanding.fairnessAudit.activeProtections.length} active)
+                          </span>
+                          <span aria-hidden="true">+</span>
+                        </summary>
+                        <ul className="space-y-1 pb-2 text-[10px] text-neutral-300">
+                          {liveStanding.fairnessAudit.activeProtections.map((prot) => (
+                            <li key={prot.id} className="flex items-start justify-between gap-2">
+                              <div>
+                                <span className="font-semibold text-neutral-100">{prot.label}: </span>
+                                <span>{prot.detail}</span>
+                              </div>
+                              <span className="shrink-0 rounded-full border border-emerald-500/30 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-300">
+                                {prot.applied ? "Active" : "Ready"}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
+                    </div>
+                  )}
+                  {liveStanding.trustAttestation && (
+                    <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                      <button
+                        type="button"
+                        data-testid="hbs-copy-attestation"
+                        onClick={() => void handleCopyAttestation()}
+                        className="inline-flex min-h-[44px] items-center rounded-full border border-sky-500/40 bg-neutral-900 px-3.5 text-[11px] font-semibold text-sky-200 hover:border-sky-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                      >
+                        Copy EIP-712 Receipt
+                      </button>
+                      <span
+                        role="status"
+                        className={`text-[11px] font-semibold transition-opacity ${
+                          copiedAttestation ? "opacity-100 text-emerald-300" : "opacity-0"
+                        }`}
+                      >
+                        {copiedAttestation}
+                      </span>
+                      <span className="font-mono text-[10px] text-neutral-400">
+                        SHA256 {liveStanding.trustAttestation.digestSha256.slice(0, 12)}…
+                      </span>
+                    </div>
+                  )}
                 </div>
               )}
             </>
           )}
+
+          <details data-testid="hbs-river-utility-passport" className="rounded-lg border border-neutral-800/80 bg-neutral-900/50 px-3 py-1">
+            <summary className="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 text-xs font-semibold text-amber-300">
+              <span>$TANDA River &amp; HBS Utility Passport</span>
+              <span className="font-mono text-[10px] text-neutral-300 tabular-nums">
+                {riverPassport.ascentUnlockedTanda}/{riverPassport.totalPossibleAscentTanda} $TANDA · {riverPassport.dailyLookupAllowance}/day
+              </span>
+            </summary>
+            <div className="flex flex-col gap-2.5 pb-2.5 pt-1 text-[11px] text-neutral-300">
+              <div className="flex flex-wrap items-center justify-between gap-1 rounded border border-neutral-800 bg-neutral-950/70 px-2.5 py-2">
+                <span className="font-medium text-neutral-200">
+                  Checkout uses USDC only — 0 $TANDA required
+                </span>
+                <span className="font-mono text-[10px] text-emerald-300">
+                  {riverPassport.founderExcluded
+                    ? "Founder Pinned B1 (0 $TANDA)"
+                    : riverPassport.provisionalHoldActive
+                      ? "BiStander Provisional Tree"
+                      : `Verified Human Tree (${riverPassport.validAscentMaskHex})`}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+                {riverPassport.milestones.map((m) => (
+                  <div
+                    key={m.bandId}
+                    data-testid={`hbs-ascent-milestone-${m.bandId}`}
+                    className="rounded border border-neutral-800 bg-neutral-950/70 px-2 py-1.5"
+                  >
+                    <div className="flex items-center justify-between gap-1 font-semibold">
+                      <span className="text-neutral-100">{m.bandId}</span>
+                      <span className="text-amber-300">{m.tandaAward} $TANDA</span>
+                    </div>
+                    <p className="mt-0.5 text-[10px] text-neutral-400">
+                      ${m.trustCeilingUsdc.toLocaleString("en-US")} cap · {m.status === "unlocked" ? "Unlocked" : m.status === "provisional_ready" ? "Ready upon ID" : m.status === "founder_excluded" ? "Excluded" : "Next milestone"}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="rounded border border-sky-500/30 bg-sky-950/20 p-2.5">
+                <p className="text-[11px] font-semibold text-sky-200">Interactive What-If Standing Planner</p>
+                <div className="mt-1.5 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    data-tap-tight="true"
+                    data-testid="hbs-whatif-settle"
+                    onClick={() => setSelectedWhatIf("settle_diverse_circle")}
+                    className={`min-h-[44px] rounded-lg border px-3 py-1.5 text-[11px] font-semibold ${
+                      selectedWhatIf === "settle_diverse_circle"
+                        ? "border-sky-400 bg-sky-500/20 text-sky-200"
+                        : "border-neutral-700 bg-neutral-950 text-neutral-300"
+                    }`}
+                  >
+                    +1 Diverse Settlement
+                  </button>
+                  <button
+                    type="button"
+                    data-tap-tight="true"
+                    data-testid="hbs-whatif-rescue"
+                    onClick={() => setSelectedWhatIf("stewardship_72h_rescue")}
+                    className={`min-h-[44px] rounded-lg border px-3 py-1.5 text-[11px] font-semibold ${
+                      selectedWhatIf === "stewardship_72h_rescue"
+                        ? "border-sky-400 bg-sky-500/20 text-sky-200"
+                        : "border-neutral-700 bg-neutral-950 text-neutral-300"
+                    }`}
+                  >
+                    72h Self-Rescue
+                  </button>
+                  <button
+                    type="button"
+                    data-tap-tight="true"
+                    data-testid="hbs-whatif-verify"
+                    onClick={() => setSelectedWhatIf("verify_world_id")}
+                    className={`min-h-[44px] rounded-lg border px-3 py-1.5 text-[11px] font-semibold ${
+                      selectedWhatIf === "verify_world_id"
+                        ? "border-sky-400 bg-sky-500/20 text-sky-200"
+                        : "border-neutral-700 bg-neutral-950 text-neutral-300"
+                    }`}
+                  >
+                    Verify World ID
+                  </button>
+                  <button
+                    type="button"
+                    data-tap-tight="true"
+                    data-testid="hbs-whatif-wash"
+                    onClick={() => setSelectedWhatIf("wash_loop_10x")}
+                    className={`min-h-[44px] rounded-lg border px-3 py-1.5 text-[11px] font-semibold ${
+                      selectedWhatIf === "wash_loop_10x"
+                        ? "border-amber-400 bg-amber-500/20 text-amber-200"
+                        : "border-neutral-700 bg-neutral-950 text-neutral-300"
+                    }`}
+                  >
+                    10x Wash Loop
+                  </button>
+                </div>
+                <div data-testid="hbs-whatif-result" className="mt-2 space-y-1 text-[10px] text-neutral-200">
+                  <p>{whatIfPreview.summary}</p>
+                  <p className="font-mono text-neutral-400">
+                    Delta: +${whatIfPreview.capDeltaUsdc} USDC cap · +{whatIfPreview.quotaDelta}/day checks · +{whatIfPreview.ascentDeltaTanda} $TANDA Ascent
+                  </p>
+                </div>
+              </div>
+            </div>
+          </details>
 
           <details data-testid="hbs-standing-pillars" className="rounded-lg border border-neutral-800/80 bg-neutral-900/50 px-3 py-1">
             <summary className="flex min-h-[44px] cursor-pointer items-center justify-between text-xs font-semibold text-sky-300">
@@ -854,9 +1268,23 @@ export function HbsTrustCard({
                   target="_blank"
                   rel="noreferrer"
                   data-testid="hbs-full-report-link"
-                  className="mt-2 inline-flex min-h-[36px] items-center text-xs font-semibold text-sky-300 underline-offset-4 hover:underline"
+                  className="mt-2 inline-flex min-h-[44px] items-center text-xs font-semibold text-sky-300 underline-offset-4 hover:underline"
                 >
                   Open full wallet report &amp; submit contribution →
+                </a>
+                {/* FB-20261209-UX-246F00: the live next-step copy names the
+                    Contributions Portal but rendered no route to it. Surface a
+                    direct CTA. The Gate-0 /api/contributions form lives on the
+                    rewards portal — CONFIG.rewardsGuideUrl is the SSOT (no
+                    literal in the component, per config.ts contract law). */}
+                <a
+                  href={CONFIG.rewardsGuideUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  data-testid="hbs-contributions-portal-link"
+                  className="mt-2 inline-flex min-h-[44px] items-center rounded-full border border-sky-500/50 bg-sky-500/15 px-3.5 text-[11px] font-bold text-sky-200 hover:bg-sky-500/25"
+                >
+                  Open Contributions Portal →
                 </a>
               </div>
 
@@ -901,7 +1329,7 @@ export function HbsTrustCard({
                     }
                     setTimeout(() => setCopiedAgentPrompt(""), 2000);
                   }}
-                  className="inline-flex min-h-[36px] items-center rounded-full border border-[#1E6FD9]/50 bg-[#1E6FD9]/20 px-3 text-[11px] font-semibold text-sky-200 hover:bg-[#1E6FD9]/30"
+                  className="inline-flex min-h-[44px] items-center rounded-full border border-[#1E6FD9]/50 bg-[#1E6FD9]/20 px-3.5 text-[11px] font-semibold text-sky-200 hover:bg-[#1E6FD9]/30"
                 >
                   Copy Prompt for My AI
                 </button>
@@ -917,7 +1345,7 @@ export function HbsTrustCard({
                   href="https://fluxnimbusai.com/tandabill/trust/#agent-mesh"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-[36px] items-center text-[11px] font-semibold text-sky-300 underline-offset-4 hover:underline"
+                  className="inline-flex min-h-[44px] items-center text-[11px] font-semibold text-sky-300 underline-offset-4 hover:underline"
                 >
                   MCP &amp; OpenAPI Setup ↗
                 </a>
