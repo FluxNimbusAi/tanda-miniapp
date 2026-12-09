@@ -881,7 +881,7 @@ export function AdventureJourney({
 
       <div
         data-testid="cyoa-cultural-bridge"
-        className="mt-2 rounded-xl border border-sky-500/25 bg-neutral-950/60 px-3 py-2 text-[11px] leading-relaxed text-neutral-200"
+        className="mt-1.5 rounded-xl border border-sky-500/25 bg-neutral-950/60 px-3 py-1.5 text-[11px] leading-relaxed text-neutral-200"
       >
         <span className="mr-1.5 inline-block rounded-full border border-sky-500/40 bg-sky-500/10 px-2 py-0.5 font-semibold text-sky-300">
           {activeLocale.culturalTag}
@@ -892,7 +892,7 @@ export function AdventureJourney({
       {invitedTester && (
         <p
           data-testid="cyoa-invited-banner"
-          className="mt-2.5 rounded-xl border border-emerald-500/35 bg-emerald-950/25 px-3 py-2 text-[11px] leading-relaxed text-emerald-200"
+          className="mt-1.5 rounded-xl border border-emerald-500/35 bg-emerald-950/25 px-3 py-1.5 text-[11px] leading-relaxed text-emerald-200"
         >
           Friendly Tester Mode · Walk through 3 quick screens (~60s) and tap a reaction below. No wallet or login required.
         </p>
@@ -900,7 +900,7 @@ export function AdventureJourney({
 
       <div
         data-testid="ce-progress-strip"
-        className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-500/25 bg-neutral-950/60 px-3 py-2 text-[11px]"
+        className="mt-1.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-500/25 bg-neutral-950/60 px-3 py-1.5 text-[11px]"
       >
         <span className="font-semibold text-sky-200 tabular-nums">
           {track === "epic"
@@ -916,7 +916,7 @@ export function AdventureJourney({
 
       <div
         data-testid="adventure-stage-strip"
-        className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3 py-1.5 text-[11px] text-amber-100"
+        className="mt-1.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3 py-1.5 text-[11px] text-amber-100"
       >
         <span className="font-semibold text-amber-300">
           TandaHBS Path: B1 ($50) → B2 ($250) → B3 ($1,500) → B4 ($5,000) → B5 ($15,000)
@@ -930,7 +930,7 @@ export function AdventureJourney({
       <div
         role="tablist"
         aria-label="Onboarding track"
-        className="mt-3 flex gap-2 border-b border-neutral-800"
+        className="mt-2 flex gap-2 border-b border-neutral-800"
       >
         <button
           type="button"

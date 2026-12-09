@@ -201,17 +201,63 @@ describe("VPGU Users (New & Retention) concierge & dual-door welcome", () => {
     expect(screen.getByTestId("welcome-heading").textContent).toContain("Bienvenido");
     expect(screen.getByTestId("concierge-stage-badge").textContent).toContain("Etapa 1");
 
-    // Run zero-wallet TandaHBS standing check and verify 5-band comfort scale renders
-    fireEvent.click(screen.getByTestId("welcome-trust-submit"));
+    // Run 1-tap sample chip lookup and verify 5-band scale, checkedPeer persistence, and micro-split CTA
+    fireEvent.click(screen.getByTestId("welcome-sample-chip-alice"));
     await waitFor(() => {
       expect(screen.getByTestId("welcome-trust-result")).toBeInTheDocument();
     });
     expect(screen.getByTestId("welcome-trust-result").textContent).toContain("B3 · Trusted");
     expect(screen.getByTestId("welcome-band-scale").textContent).toContain("● B3");
-    expect(screen.getByTestId("welcome-split-peer-cta").getAttribute("href")).toContain("to=%40alice");
+    expect(screen.getByTestId("welcome-split-peer-cta").getAttribute("href")).toBe(
+      "/create?preset=micro&to=%40alice",
+    );
+    const savedMem = JSON.parse(window.localStorage.getItem(CONCIERGE_STORAGE_KEY) || "{}");
+    expect(savedMem.checkedPeer).toBe(true);
   });
 
-  it("UserConciergeCard supports 6-stage interactive stepper, Gate-0 feedback, and local memory wipe", async () => {
+  it("WelcomeConciergeView surfaces calm caution guidance without split coercion when peer has caution signals", async () => {
+    const fetchMock = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          address: "0x1111111111111111111111111111111111111111",
+          worldHandle: "@flagged",
+          band: { id: "B1", label: "Starter", humanCapUsdc: 50, guestCapUsdc: 25 },
+          trustScore: { score100: 28, classification: "risky_caution" },
+          cautionIndicators: [{ id: "churn", label: "Fresh burner pattern" }],
+          trustBureauUrl: "https://fluxnimbusai.com/tandabill/trust/?q=%40flagged",
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <WelcomeConciergeView
+        door="trust"
+        who={null}
+        lang="en"
+        signedIn={false}
+        userHandle={null}
+        walletAddress={null}
+      />,
+    );
+
+    fireEvent.change(screen.getByTestId("welcome-trust-input"), {
+      target: { value: "@flagged" },
+    });
+    fireEvent.click(screen.getByTestId("welcome-trust-submit"));
+    await waitFor(() => {
+      expect(screen.getByTestId("welcome-trust-caution-note")).toBeInTheDocument();
+    });
+    expect(screen.getByTestId("welcome-trust-caution-note")).toHaveAttribute("role", "status");
+    expect(screen.getByTestId("welcome-trust-caution-note").textContent).toContain(
+      "Fresh burner pattern",
+    );
+    expect(screen.queryByTestId("welcome-split-peer-cta")).not.toBeInTheDocument();
+    expect(screen.getByTestId("welcome-caution-try-cta")).toBeInTheDocument();
+  });
+
+  it("UserConciergeCard supports 6-stage interactive stepper, humanized title, printable QR kit link, Gate-0 feedback, and local memory wipe", async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
       if (url.includes("/api/ce-kaizen")) {
@@ -241,6 +287,13 @@ describe("VPGU Users (New & Retention) concierge & dual-door welcome", () => {
 
     render(<UserConciergeCard variant="welcome" initialDoor="both" initialLocale="en" />);
 
+    expect(screen.getByTestId("user-concierge-card").textContent).toContain(
+      "Personal TandaBill Concierge",
+    );
+    expect(screen.getByTestId("concierge-printable-kit-link").getAttribute("href")).toBe(
+      "https://fluxnimbusai.com/tandabill/invite/?lang=en",
+    );
+
     // Interactive 6-stage milestone previewing & reset
     expect(screen.getByTestId("concierge-stage-progress")).toHaveAttribute("value", "1");
     fireEvent.click(screen.getByTestId("concierge-stage-step-4"));
@@ -249,7 +302,16 @@ describe("VPGU Users (New & Retention) concierge & dual-door welcome", () => {
     fireEvent.click(screen.getByTestId("concierge-reset-preview"));
     expect(screen.getByTestId("concierge-stage-badge").textContent).toContain("Stage 1");
 
-    // Door switching updates canonical URL
+    // Door switching updates canonical URL & locale switch updates printable kit URL
+    fireEvent.click(screen.getByTestId("concierge-lang-es"));
+    expect(screen.getByTestId("user-concierge-card").textContent).toContain(
+      "Conserje Personal de TandaBill",
+    );
+    expect(screen.getByTestId("concierge-printable-kit-link").getAttribute("href")).toBe(
+      "https://fluxnimbusai.com/tandabill/invite/?lang=es",
+    );
+    fireEvent.click(screen.getByTestId("concierge-lang-en"));
+
     fireEvent.click(screen.getByTestId("concierge-door-trust"));
     expect((screen.getByTestId("concierge-share-url") as HTMLInputElement).value).toContain(
       "door=trust",

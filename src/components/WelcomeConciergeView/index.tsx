@@ -34,6 +34,8 @@ interface QuickStandingResult {
   trustScore100: number | null;
   trustBureauUrl: string;
   verdict: string;
+  isCaution: boolean;
+  cautionLabel: string | null;
 }
 
 const PEER_INPUT_RE = /^(0x[a-fA-F0-9]{40}|@?[a-zA-Z0-9][a-zA-Z0-9_.-]{0,31})$/;
@@ -130,7 +132,8 @@ export function WelcomeConciergeView({
             address?: string;
             worldHandle?: string | null;
             band?: { id?: string; label?: string; humanCapUsdc?: number; guestCapUsdc?: number };
-            trustScore?: { score100?: number };
+            trustScore?: { score100?: number; classification?: string };
+            cautionIndicators?: Array<{ label?: string }>;
             trustBureauUrl?: string;
             fairEscrowGuideline?: { verdict?: string };
           }
@@ -139,6 +142,13 @@ export function WelcomeConciergeView({
         setLookupError(data?.error ?? ui.trustUnavailableError);
         return;
       }
+      const firstCaution =
+        Array.isArray(data.cautionIndicators) && data.cautionIndicators[0]?.label
+          ? String(data.cautionIndicators[0].label)
+          : null;
+      const isCaution =
+        data.trustScore?.classification === "risky_caution" ||
+        (Array.isArray(data.cautionIndicators) && data.cautionIndicators.length > 0);
       setLookupResult({
         address: data.address,
         worldHandle: data.worldHandle ?? null,
@@ -156,7 +166,10 @@ export function WelcomeConciergeView({
         verdict:
           data.fairEscrowGuideline?.verdict ??
           "Zero custody escrow with claimSettlement() and 72h refundExpired().",
+        isCaution,
+        cautionLabel: firstCaution,
       });
+      writeConciergeMemory({ checkedPeer: true });
     } catch {
       setLookupError(ui.trustTimeoutError);
     } finally {
@@ -470,6 +483,7 @@ export function WelcomeConciergeView({
                     setPeerInput(s.value);
                     setPeerTouched(false);
                     setLookupError(null);
+                    void runTrustLookup(s.value);
                   }}
                   className="min-h-[32px] rounded-full border border-sky-500/35 bg-sky-500/10 px-2.5 text-[11px] font-medium text-sky-300"
                 >
@@ -570,6 +584,34 @@ export function WelcomeConciergeView({
                 </div>
               </div>
 
+              {lookupResult.isCaution && (
+                <div
+                  role="status"
+                  data-testid="welcome-trust-caution-note"
+                  className="mt-2.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[11px] leading-relaxed text-amber-100"
+                >
+                  <p className="font-semibold text-amber-300">
+                    {activeLang === "es"
+                      ? "Nota de cautela: "
+                      : activeLang === "pt"
+                        ? "Nota de cautela: "
+                        : activeLang === "id"
+                          ? "Catatan kehati-hatian: "
+                          : "Caution signal: "}
+                    {lookupResult.cautionLabel ?? "Elevated caution signal"}
+                  </p>
+                  <p className="mt-0.5 text-amber-100/90">
+                    {activeLang === "es"
+                      ? "Revisa el reporte completo en TandaHBS Trust o prueba primero la guia interactiva de 60s antes de dividir fondos."
+                      : activeLang === "pt"
+                        ? "Confira o relatorio completo no TandaHBS Trust ou teste primeiro o guia de 60s antes de dividir valores."
+                        : activeLang === "id"
+                          ? "Periksa laporan lengkap di TandaHBS Trust atau coba panduan 60 detik terlebih dahulu sebelum mengirim dana."
+                          : "Review the full TandaHBS Trust report or walk through the 60s sandbox first before sending live funds."}
+                  </p>
+                </div>
+              )}
+
               <div className="mt-2.5 flex flex-wrap gap-2">
                 <a
                   href={lookupResult.trustBureauUrl}
@@ -580,13 +622,26 @@ export function WelcomeConciergeView({
                 >
                   {ui.openTrustBureauLabel}
                 </a>
-                <Link
-                  href={`/create?to=${encodeURIComponent(lookupResult.worldHandle ?? lookupResult.address)}`}
-                  data-testid="welcome-split-peer-cta"
-                  className="inline-flex min-h-[44px] items-center rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 text-xs font-semibold text-emerald-300"
-                >
-                  {ui.splitWithPeerLabel}
-                </Link>
+                {lookupResult.isCaution ? (
+                  <Link
+                    href={`/try?invited=1&lang=${activeLang}`}
+                    data-testid="welcome-caution-try-cta"
+                    className="inline-flex min-h-[44px] items-center rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 text-xs font-semibold text-amber-200"
+                  >
+                    {ui.tryCtaLabel} →
+                  </Link>
+                ) : (
+                  (!walletAddress ||
+                    walletAddress.toLowerCase() !== lookupResult.address.toLowerCase()) && (
+                    <Link
+                      href={`/create?preset=micro&to=${encodeURIComponent(lookupResult.worldHandle ?? lookupResult.address)}`}
+                      data-testid="welcome-split-peer-cta"
+                      className="inline-flex min-h-[44px] items-center rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 text-xs font-semibold text-emerald-300"
+                    >
+                      {ui.splitWithPeerLabel}
+                    </Link>
+                  )
+                )}
               </div>
             </div>
           )}
