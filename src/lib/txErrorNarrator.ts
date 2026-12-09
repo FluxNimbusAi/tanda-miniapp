@@ -21,6 +21,7 @@ export type TxErrorKind =
   | 'invalid_contract'
   | 'wrong_network'
   | 'daily_limit'
+  | 'account_mismatch'
   | 'wallet_locked'
   | 'wallet_unreachable'
   | 'simulation_failed'
@@ -92,6 +93,9 @@ export function classifyTxError(raw: string): TxErrorKind {
   if (/daily_limit|daily_tx_limit_reached/i.test(s)) {
     return 'daily_limit';
   }
+  if (/wallet_account_mismatch|account_mismatch|differs from signed-in/i.test(s)) {
+    return 'account_mismatch';
+  }
   if (/not_signed_in|no_account|provider_4100|provider_32002|auth_required/i.test(s)) {
     return 'wallet_locked';
   }
@@ -126,6 +130,8 @@ export function narrateTxError(raw: string | undefined | null): string {
       return `Your wallet is on a different network — switch to ${CHAIN.displayName} and tap again. Nothing was sent.`;
     case 'daily_limit':
       return "World App allows 100 transactions per day and today's limit is reached — nothing was lost; retry after the daily reset or use a connected browser wallet.";
+    case 'account_mismatch':
+      return 'Your browser wallet switched to a different account — switch back to your signed-in wallet (or sign in with the active account) and tap again. Nothing was sent.';
     case 'wallet_locked':
       return 'Unlock or connect your wallet account first, then tap again — nothing was sent.';
     case 'wallet_unreachable':

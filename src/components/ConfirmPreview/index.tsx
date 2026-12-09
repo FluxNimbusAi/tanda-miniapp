@@ -34,6 +34,12 @@ const ZERO_OUTFLOW_NOTE: Record<string, string> = {
   rotateSeatWallet: "Wallet spend: 0.00 · Updates your seat wallet address only",
 };
 
+const INFLOW_NOTE: Record<string, string> = {
+  claimSettlement: "Incoming payout to your wallet · Wallet spend: 0.00",
+  refundSettlement: "Incoming escrow refund · Wallet spend: 0.00",
+  refundExpired: "Incoming 72h self-rescue refund · Wallet spend: 0.00",
+};
+
 export type IntentSummary = {
   fn: string;
   amount?: string; // human decimal figure in the bill's own units
@@ -55,7 +61,8 @@ export const ConfirmPreview = ({
     / USDC /g,
     summary.token ?? "USDC",
   );
-  const zeroOutflow = summary.amount === undefined ? ZERO_OUTFLOW_NOTE[summary.fn] : undefined;
+  const zeroOutflow =
+    summary.amount === undefined ? ZERO_OUTFLOW_NOTE[summary.fn] : INFLOW_NOTE[summary.fn];
   return (
     <section
       aria-labelledby="confirm-preview-heading"

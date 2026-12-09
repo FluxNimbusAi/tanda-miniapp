@@ -6,7 +6,11 @@
 import { signIn } from "next-auth/react";
 import { getAddress, stringToHex } from "viem";
 import { TARGET_CHAIN, ensureTargetChain, walletErrorCopy, type Eip1193Provider } from "@/lib/wallet";
-import { rememberPreferredRdns, resolveBrowserProvider } from "@/lib/preferredWallet";
+import {
+  rememberPreferredRdns,
+  rememberPreferredSessionWallet,
+  resolveBrowserProvider,
+} from "@/lib/preferredWallet";
 import { safeRedirect } from "@/lib/inviteLink";
 
 type EthWindow = Window & { ethereum?: Eip1193Provider };
@@ -85,6 +89,7 @@ export const browserWalletAuth = async (opts?: { redirectTo?: string }): Promise
   if (res?.error) {
     throw new Error(walletErrorCopy(new Error(res.error)));
   }
+  rememberPreferredSessionWallet(address);
   const candidate =
     opts?.redirectTo ?? new URLSearchParams(w.location.search).get("redirect") ?? undefined;
   const redirectTo = candidate !== undefined && safeRedirect(candidate) ? candidate : "/";

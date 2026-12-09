@@ -6,6 +6,7 @@ import {
 
 export const PREFERRED_RDNS_KEY = "tanda:preferred-wallet-rdns";
 export const PREFERRED_WALLET_NAME_KEY = "tanda:preferred-wallet-name";
+export const PREFERRED_SESSION_WALLET_KEY = "tanda:preferred-session-wallet";
 
 export function rememberPreferredRdns(rdns: string, walletName?: string): void {
   if (!rdns || typeof window === "undefined") return;
@@ -16,6 +17,20 @@ export function rememberPreferredRdns(rdns: string, walletName?: string): void {
     }
   } catch {
     /* private/sandboxed storage: non-fatal */
+  }
+}
+
+export function rememberPreferredSessionWallet(address: string | null | undefined): void {
+  if (typeof window === "undefined") return;
+  try {
+    const trimmed = typeof address === "string" ? address.trim() : "";
+    if (/^0x[0-9a-fA-F]{40}$/.test(trimmed)) {
+      window.sessionStorage.setItem(PREFERRED_SESSION_WALLET_KEY, trimmed);
+    } else {
+      window.sessionStorage.removeItem(PREFERRED_SESSION_WALLET_KEY);
+    }
+  } catch {
+    /* non-fatal */
   }
 }
 
@@ -39,20 +54,52 @@ export function readPreferredWalletName(): string | null {
   }
 }
 
+export function readPreferredSessionWallet(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const val = window.sessionStorage.getItem(PREFERRED_SESSION_WALLET_KEY);
+    const trimmed = val?.trim() ?? "";
+    return /^0x[0-9a-fA-F]{40}$/.test(trimmed) ? trimmed : null;
+  } catch {
+    return null;
+  }
+}
+
 export function clearPreferredRdns(): void {
   if (typeof window === "undefined") return;
   try {
     window.sessionStorage.removeItem(PREFERRED_RDNS_KEY);
     window.sessionStorage.removeItem(PREFERRED_WALLET_NAME_KEY);
+    window.sessionStorage.removeItem(PREFERRED_SESSION_WALLET_KEY);
   } catch {
     /* non-fatal */
   }
 }
 
-async function hasAuthorizedAccounts(
+export async function listBrowserWallets(
+  win: (Window & { ethereum?: Eip1193Provider }) | undefined = typeof window === "undefined"
+    ? undefined
+    : (window as Window & { ethereum?: Eip1193Provider }),
+): Promise<AnnouncedProvider[]> {
+  if (!win) return [];
+  const list = await collectProviders(win).catch(() => [] as AnnouncedProvider[]);
+  if (list.length === 0 && win.ethereum && typeof win.ethereum.request === "function") {
+    return [
+      {
+        rdns: "legacy.window.ethereum",
+        uuid: "legacy.window.ethereum",
+        name: "Browser Wallet",
+        provider: win.ethereum,
+      },
+    ];
+  }
+  return list;
+}
+
+async function readAuthorizedAccounts(
   provider: Eip1193Provider,
   timeoutMs = 400,
-): Promise<boolean> {
+): Promise<string[]> {
   let timer: ReturnType<typeof setTimeout> | null = null;
   try {
     const accounts = await Promise.race([
@@ -61,9 +108,11 @@ async function hasAuthorizedAccounts(
         timer = setTimeout(() => resolve(null), timeoutMs);
       }),
     ]);
-    return Array.isArray(accounts) && accounts.length > 0;
+    return Array.isArray(accounts)
+      ? accounts.filter((a): a is string => typeof a === "string" && /^0x[0-9a-fA-F]{40}$/.test(a))
+      : [];
   } catch {
-    return false;
+    return [];
   } finally {
     if (timer !== null) clearTimeout(timer);
   }
@@ -71,26 +120,16 @@ async function hasAuthorizedAccounts(
 
 /**
  * Resolve the single deterministic browser wallet provider using EIP-6963
- * discovery + session RDNS pinning, avoiding legacy multi-injector races.
+ * discovery + session RDNS & signed-in signer pinning, avoiding legacy multi-injector races.
  */
 export async function resolveBrowserProvider(
   win: (Window & { ethereum?: Eip1193Provider }) | undefined = typeof window === "undefined"
     ? undefined
     : (window as Window & { ethereum?: Eip1193Provider }),
+  expectedAccount?: string | null,
 ): Promise<AnnouncedProvider | null> {
-  if (!win) return null;
-  const list = await collectProviders(win).catch(() => [] as AnnouncedProvider[]);
-  if (list.length === 0) {
-    if (win.ethereum && typeof win.ethereum.request === "function") {
-      return {
-        rdns: "legacy.window.ethereum",
-        uuid: "legacy.window.ethereum",
-        name: "Browser Wallet",
-        provider: win.ethereum,
-      };
-    }
-    return null;
-  }
+  const list = await listBrowserWallets(win);
+  if (list.length === 0) return null;
   if (list.length === 1) return list[0];
 
   const preferred = readPreferredRdns();
@@ -99,11 +138,21 @@ export async function resolveBrowserProvider(
     if (pinned) return pinned;
   }
 
-  const authorized = await Promise.all(
-    list.map(async (p) => ((await hasAuthorizedAccounts(p.provider)) ? p : null)),
+  const probeResults = await Promise.all(
+    list.map(async (p) => ({
+      provider: p,
+      accounts: await readAuthorizedAccounts(p.provider),
+    })),
   );
-  const active = authorized.find((p) => p !== null);
-  if (active) return active;
+  const target = (expectedAccount ?? readPreferredSessionWallet())?.toLowerCase() ?? null;
+  if (target) {
+    const matched = probeResults.find((r) =>
+      r.accounts.some((a) => a.toLowerCase() === target),
+    );
+    if (matched) return matched.provider;
+  }
+  const active = probeResults.find((r) => r.accounts.length > 0);
+  if (active) return active.provider;
 
   return list.find((p) => p.rdns !== "legacy.window.ethereum") ?? list[0];
 }
