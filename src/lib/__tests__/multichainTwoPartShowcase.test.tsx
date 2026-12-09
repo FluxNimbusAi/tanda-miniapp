@@ -279,14 +279,15 @@ describe("TandaHBS v2.0 Two-Part Multi-Chain Engine & Home Showcase", () => {
         if (s.includes("worldchain")) {
           const rawBody = typeof init?.body === "string" ? init.body : "";
           const parsed = rawBody ? (JSON.parse(rawBody) as Array<{ id?: number; method?: string }>) : [];
-          // Handle both 4-call fetchChainMetrics (id 1..4) and 10-call multichain batch
-          if (parsed.length <= 4) {
+          // Handle both 5-call fetchChainMetrics (id 1..5) and 11-call multichain batch
+          if (parsed.length <= 5) {
             return new Response(
               JSON.stringify([
                 { jsonrpc: "2.0", id: 1, result: "0x1" },
                 { jsonrpc: "2.0", id: 2, result: "0x60806040527fa619486e00000000" },
                 { jsonrpc: "2.0", id: 3, result: `0x${"0".repeat(62)}4b` },
                 { jsonrpc: "2.0", id: 4, result: "0x" },
+                { jsonrpc: "2.0", id: 5, result: "0x" },
               ]),
               { status: 200, headers: { "content-type": "application/json" } },
             );

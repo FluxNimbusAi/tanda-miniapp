@@ -30,6 +30,7 @@ import {
   evaluateStandingQuota,
   type StandingQuotaTier,
 } from "@/lib/standingQuota";
+import { buildRiverUtilityPassport } from "@/lib/tandaRiverUtility";
 
 const ADDR_RE = /^0x[a-fA-F0-9]{40}$/;
 const INDEX_URL = (process.env.BILL_INDEX_URL ?? "").replace(/\/+$/, "");
@@ -67,6 +68,7 @@ async function fetchChainMetrics(lower: string): Promise<{
   isContract: boolean | null;
 }> {
   const safeNonceData = "0xaffed0e0";
+  const entryPointV06 = "0x5FF137D4b0FDCD49DcA30c7CF57E578a026d2789";
   const entryPointV07 = "0x0000000071727De22E5E9d8BAf0edAc6f37da032";
   const getNonceData = `0x35567e1a${lower.slice(2).padStart(64, "0")}${"0".repeat(64)}`;
   const strictAbiUint64Re = /^0x0{48}([0-9a-fA-F]{16})$/;
@@ -79,6 +81,7 @@ async function fetchChainMetrics(lower: string): Promise<{
         { jsonrpc: "2.0", id: 2, method: "eth_getCode", params: [lower, "latest"] },
         { jsonrpc: "2.0", id: 3, method: "eth_call", params: [{ to: lower, data: safeNonceData }, "latest"] },
         { jsonrpc: "2.0", id: 4, method: "eth_call", params: [{ to: entryPointV07, data: getNonceData }, "latest"] },
+        { jsonrpc: "2.0", id: 5, method: "eth_call", params: [{ to: entryPointV06, data: getNonceData }, "latest"] },
       ]),
       signal: AbortSignal.timeout(3000),
       cache: "no-store",
@@ -101,12 +104,14 @@ async function fetchChainMetrics(lower: string): Promise<{
       return m ? parseInt(m[1], 16) : null;
     };
     const safeNonce = isContract === true ? parseStrict(byId.get(3)) : null;
-    const epNonce = isContract === true ? parseStrict(byId.get(4)) : null;
-    const smartAccountTxs = isContract === true ? Math.max(safeNonce ?? 0, epNonce ?? 0) : 0;
+    const epV07Nonce = isContract === true ? parseStrict(byId.get(4)) : null;
+    const epV06Nonce = isContract === true ? parseStrict(byId.get(5)) : null;
+    const smartAccountTxs =
+      isContract === true ? Math.max(safeNonce ?? 0, epV06Nonce ?? 0, epV07Nonce ?? 0) : 0;
     const txCount =
       eoaTxCount !== null
         ? Math.max(eoaTxCount, smartAccountTxs)
-        : isContract === true && (safeNonce !== null || epNonce !== null)
+        : isContract === true && (safeNonce !== null || epV06Nonce !== null || epV07Nonce !== null)
           ? smartAccountTxs
           : null;
     return { ok: txCount !== null || isContract !== null, txCount, isContract };
@@ -575,6 +580,17 @@ export async function GET(req: NextRequest) {
     },
     trustBureauUrl,
     quota: quotaEval.quota,
+    riverUtility: buildRiverUtilityPassport({
+      walletAddress: lower,
+      actorClass,
+      verified,
+      settledBills,
+      cleanEpochs,
+      distinctCounterparties,
+      earnedStandingUsdc: syntheticStandingUsdc,
+      victimSelfRescueRefunds: refundedSelfRescues,
+      isFounder: founderExcluded,
+    }),
     pillars,
     nextSteps,
     governanceNote:
