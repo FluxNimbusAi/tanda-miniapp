@@ -11,9 +11,11 @@
 // signature over N factory.callBill(claimSettlement) wrappers (MiniKit takes a
 // transactions array; clones are never targets — audit correction #1).
 import { sendOps } from "@/components/TxLane";
+import { TxFlightStrip } from "@/components/TxFlightStrip";
 import { deadEndLine } from "@/lib/deadEnds";
+import { narrateTxError } from "@/lib/txErrorNarrator";
 import { useSession } from "next-auth/react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { TANDA } from "@/config/tanda";
 import {
   ConfirmPreview,
@@ -22,6 +24,7 @@ import {
 import { useUserOpStatus } from "@/lib/useUserOpStatus";
 import {
   accrualCopy,
+  billKey,
   buildSweepPlan,
   formatUSDC,
   groupByBill,
@@ -55,6 +58,9 @@ export const ClaimSweep = () => {
   } | null>(null);
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
+  const [completedNote, setCompletedNote] = useState<string | null>(null);
+  const lastSweptKeysRef = useRef<Set<string>>(new Set());
+  const handledSeqRef = useRef(0);
 
   // Feed fetch: session-gated; degraded payloads (indexed:false / missing
   // claims) simply produce an empty list -> component hides itself.
@@ -91,6 +97,27 @@ export const ClaimSweep = () => {
     };
   }, [wallet]);
 
+  useEffect(() => {
+    const snap = lifecycle.snapshot;
+    if (!snap.terminal || snap.seq <= handledSeqRef.current) return;
+    handledSeqRef.current = snap.seq;
+    if (snap.stage === "indexed" || (snap.stage === "mined" && snap.indexedNa)) {
+      const swept = lastSweptKeysRef.current;
+      if (swept.size > 0) {
+        setRows((prev) => prev.filter((r) => !swept.has(billKey(r.bill))));
+        setSelected((prev) => prev.filter((k) => !swept.has(k)));
+        lastSweptKeysRef.current = new Set();
+      }
+      setCompletedNote("Swept payouts confirmed on-chain ✓");
+    } else if (snap.stage === "failed") {
+      setStatus(
+        narrateTxError(
+          `Stuck at ${snap.stuckAt ?? "relayer"}: ${snap.reason ?? "timed out"}`,
+        ),
+      );
+    }
+  }, [lifecycle.snapshot]);
+
   const groups = useMemo(() => groupByBill(rows), [rows]);
   const chosen = useMemo(
     () => selectedRows(rows, selected),
@@ -99,7 +126,26 @@ export const ClaimSweep = () => {
   const pool = useMemo(() => sumUnclaimed(chosen), [chosen]);
   const totalPool = useMemo(() => sumUnclaimed(rows), [rows]);
 
-  if (groups.length === 0) return null;
+  if (groups.length === 0) {
+    if (completedNote === null && lifecycle.stage === "idle") return null;
+    return (
+      <section
+        aria-label="Sweep receipt"
+        data-testid="claim-sweep-complete"
+        className="w-full max-w-md grid gap-2.5 rounded-[14px] border-l-[3px] border-l-emerald-400 bg-[#171a25] p-4 text-[#e8eaf2]"
+        style={{ border: "1px solid rgba(255,255,255,.06)", borderLeft: "3px solid #34d399" }}
+      >
+        <p className="text-xs font-bold uppercase tracking-wider text-emerald-300">
+          {completedNote ?? "Sweep in flight"}
+        </p>
+        <TxFlightStrip
+          snapshot={lifecycle.snapshot}
+          captionTestId="claim-sweep-lifecycle"
+          onRetry={lifecycle.retry}
+        />
+      </section>
+    );
+  }
 
   const onSweep = () => {
     setStatus("");
@@ -118,10 +164,12 @@ export const ClaimSweep = () => {
 
   const onConfirmSweep = async () => {
     const plan = buildSweepPlan(chosen, TANDA.factory);
+    const pickedKeys = new Set(chosen.map((c) => billKey(c.bill)));
     setPreview(null);
     if (plan.length === 0) return;
     setBusy(true);
     setStatus("");
+    setCompletedNote(null);
     try {
       const r = await sendOps(
         plan.map((p) => ({ to: p.to, data: p.data })),
@@ -132,12 +180,13 @@ export const ClaimSweep = () => {
         setStatus(deadEndLine(reason, "Sweep"));
         return;
       }
+      lastSweptKeysRef.current = pickedKeys;
       // No bill scope: a sweep spans many bills, so the honest terminal is
       // the by-userop lane (same as createBill).
       lifecycle.track(r.hash);
       setStatus(`Sweep submitted (${plan.length} claim${plan.length === 1 ? "" : "s"}).`);
     } catch (err) {
-      setStatus(`Sweep failed: ${(err as Error).message.slice(0, 100)}`);
+      setStatus(narrateTxError((err as Error)?.message ?? String(err)));
     } finally {
       setBusy(false);
     }
@@ -197,9 +246,14 @@ export const ClaimSweep = () => {
           onCancel={() => setPreview(null)}
         />
       )}
-      {status && (
+      <TxFlightStrip
+        snapshot={lifecycle.snapshot}
+        captionTestId="claim-sweep-lifecycle"
+        onRetry={lifecycle.retry}
+      />
+      {(status || completedNote) && (
         <p data-testid="claim-sweep-status" className="text-xs opacity-80">
-          {status}
+          {status || completedNote}
         </p>
       )}
     </section>

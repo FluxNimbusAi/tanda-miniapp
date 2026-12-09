@@ -397,6 +397,7 @@ describe("VPGB multi-rail Web3 connectivity & security guards", () => {
     expect(parseWeb3AddressInput(typoMixed, 480)).toEqual({
       ok: false,
       reason: "bad_checksum",
+      suggestedChecksum: OWNER,
     });
 
     // World Chain Safe ERC-3770, CAIP-10, and EIP-681 recipient/transfer URIs
@@ -754,4 +755,293 @@ describe("VPGB Wave-3: Web3 UX dominance & wallet identity telemetry", () => {
     }
   });
 });
+
+describe("VPGB Wave-4: Live wallet rail health, account-drift shield & multi-step UX", () => {
+  it("returns suggestedChecksum on mixed-case EIP-55 bad_checksum typos without crashing", () => {
+    const badMixed = `${OWNER.slice(0, -1)}f`;
+    const parsed = parseWeb3AddressInput(badMixed, 480);
+    expect(parsed).toEqual({
+      ok: false,
+      reason: "bad_checksum",
+      suggestedChecksum: OWNER,
+    });
+  });
+
+  it("matches session signer in eth_accounts, blocks account drift with wallet_account_mismatch, and simulates multi-leg non-spend ops", async () => {
+    const { rememberPreferredSessionWallet, readPreferredSessionWallet } = await import(
+      "@/lib/preferredWallet"
+    );
+    const foreign = "0x7777777777777777777777777777777777777777";
+    rememberPreferredSessionWallet(OWNER);
+    expect(readPreferredSessionWallet()).toBe(OWNER);
+
+    const reqSpy = vi.fn(async ({ method, params }: { method: string; params?: unknown[] }) => {
+      if (method === "eth_accounts") return [foreign, OWNER];
+      if (method === "eth_chainId") return TARGET_CHAIN.hex;
+      if (method === "eth_call") {
+        expect((params?.[0] as { from?: string })?.from).toBe(OWNER);
+        return "0x";
+      }
+      if (method === "eth_sendTransaction") {
+        expect((params?.[0] as { from?: string })?.from).toBe(OWNER);
+        return TX1;
+      }
+      throw new Error(`unexpected ${method}`);
+    });
+    (window as { ethereum?: unknown }).ethereum = { request: reqSpy };
+
+    const matchedRes = await sendBrowserOps([{ to: ROUTER, data: "0x12345678" }], TARGET_CHAIN.id, {
+      maxReceiptPolls: 2,
+      pollIntervalMs: 1,
+    });
+    expect(matchedRes).toEqual({ ok: true, hash: TX1 });
+
+    // Simulate active extension account drift (session OWNER absent from eth_accounts)
+    const driftSendSpy = vi.fn();
+    (window as { ethereum?: unknown }).ethereum = {
+      request: vi.fn(async ({ method }: { method: string }) => {
+        if (method === "eth_accounts") return [foreign];
+        if (method === "eth_sendTransaction") {
+          driftSendSpy();
+          return TX2;
+        }
+        throw new Error(`unexpected ${method}`);
+      }),
+    };
+    const driftRes = await sendBrowserOps([{ to: ROUTER, data: "0x12345678" }], TARGET_CHAIN.id, {
+      maxReceiptPolls: 2,
+      pollIntervalMs: 1,
+    });
+    expect(driftRes.ok).toBe(false);
+    if (!driftRes.ok) {
+      expect(driftRes.reason).toBe("not_signed_in");
+      expect(driftRes.detail).toContain("wallet_account_mismatch");
+      const msg = narrateTxError(`${driftRes.reason}: ${driftRes.detail}`);
+      expect(msg).toContain("switched to a different account");
+      expect(msg).not.toContain("wallet_account_mismatch");
+    }
+    expect(driftSendSpy).not.toHaveBeenCalled();
+
+    // Simulate multi-leg non-spend batch revert (ClaimSweep preflight)
+    let callIdx = 0;
+    const batchCallSpy = vi.fn();
+    (window as { ethereum?: unknown }).ethereum = {
+      request: vi.fn(async ({ method }: { method: string }) => {
+        if (method === "eth_accounts") return [OWNER];
+        if (method === "eth_chainId") return TARGET_CHAIN.hex;
+        if (method === "eth_call") {
+          callIdx += 1;
+          if (callIdx === 2) {
+            throw Object.assign(new Error("execution reverted: PayoutAlreadyClaimed"), { code: 3 });
+          }
+          return "0x";
+        }
+        if (method === "wallet_sendCalls" || method === "eth_sendTransaction") {
+          batchCallSpy();
+        }
+        return "0x";
+      }),
+    };
+    const preflightRevert = await sendBrowserOps(
+      [
+        { to: ROUTER, data: "0x12345678" },
+        { to: ROUTER, data: "0xabcdef01" },
+      ],
+      TARGET_CHAIN.id,
+      { expectedFrom: OWNER },
+    );
+    expect(preflightRevert.ok).toBe(false);
+    if (!preflightRevert.ok) {
+      expect(preflightRevert.reason).toBe("simulation_failed");
+      expect(preflightRevert.detail).toContain("PayoutAlreadyClaimed");
+    }
+    expect(batchCallSpy).not.toHaveBeenCalled();
+  });
+
+  it("renders live WalletRailStatus switcher, wrong-chain 1-tap switch, and signer account-drift warning", async () => {
+    const { WalletRailStatus } = await import("@/components/WalletRailStatus");
+    const { createElement } = await import("react");
+    const foreign = "0x7777777777777777777777777777777777777777";
+    let rabbyChainHex = "0x2105"; // 8453 (foreign chain)
+
+    const rabbyProv = {
+      request: vi.fn(async ({ method, params }: { method: string; params?: Array<{ chainId?: string }> }) => {
+        if (method === "eth_chainId") return rabbyChainHex;
+        if (method === "eth_accounts") return [foreign];
+        if (method === "wallet_switchEthereumChain") {
+          rabbyChainHex = params?.[0]?.chainId ?? TARGET_CHAIN.hex;
+          return null;
+        }
+        return null;
+      }),
+    };
+    const metaProv = {
+      request: vi.fn(async ({ method }: { method: string }) => {
+        if (method === "eth_chainId") return TARGET_CHAIN.hex;
+        if (method === "eth_accounts") return [OWNER];
+        return null;
+      }),
+    };
+    const unregister = registerEip6963([
+      { rdns: "io.rabby", name: "Rabby Wallet", uuid: "u-rabby", provider: rabbyProv },
+      { rdns: "io.metamask", name: "MetaMask", uuid: "u-mm", provider: metaProv },
+    ]);
+    rememberPreferredRdns("io.rabby", "Rabby Wallet");
+
+    try {
+      render(createElement(WalletRailStatus, { sessionWallet: OWNER, testId: "create-wallet-rail" }));
+      const picker = (await screen.findByTestId("wallet-rail-picker")) as HTMLSelectElement;
+      expect(picker).toHaveTextContent("Rabby Wallet");
+      expect(picker).toHaveTextContent("MetaMask");
+      expect(await screen.findByTestId("wallet-rail-account-drift")).toHaveTextContent("0x7777…7777");
+      const switchBtn = await screen.findByTestId("wallet-rail-switch-chain");
+      fireEvent.click(switchBtn);
+      await waitFor(() => {
+        expect(screen.queryByTestId("wallet-rail-switch-chain")).toBeNull();
+      });
+
+      fireEvent.change(picker, { target: { value: "io.metamask" } });
+      await waitFor(() => {
+        expect(screen.queryByTestId("wallet-rail-account-drift")).toBeNull();
+      });
+      expect(screen.getByTestId("create-wallet-rail")).toHaveTextContent("MetaMask");
+      expect(screen.getByTestId("create-wallet-rail")).toHaveTextContent("✓");
+    } finally {
+      unregister();
+      cleanup();
+    }
+  });
+
+  it("displays sequential EOA step banners on tanda:browser-tx-step and TxFlightStrip retry CTA", async () => {
+    const { TxFlightStrip } = await import("@/components/TxFlightStrip");
+    const { IDLE_SNAPSHOT } = await import("@/lib/userOpStatus");
+    const { act } = await import("@testing-library/react");
+    const { createElement } = await import("react");
+    const retrySpy = vi.fn();
+
+    try {
+      const { rerender } = render(
+        createElement(TxFlightStrip, {
+          snapshot: IDLE_SNAPSHOT,
+          captionTestId: "create-lifecycle",
+          onRetry: retrySpy,
+        }),
+      );
+      expect(screen.queryByTestId("tx-browser-step-banner")).toBeNull();
+
+      act(() => {
+        window.dispatchEvent(
+          new CustomEvent("tanda:browser-tx-step", {
+            detail: {
+              active: true,
+              step: 2,
+              total: 3,
+              phase: "signing",
+              walletName: "MetaMask",
+              label: "Arm time-boxed Permit2 window",
+            },
+          }),
+        );
+      });
+      const banner = screen.getByTestId("tx-browser-step-banner");
+      expect(banner).toHaveTextContent("Step 2 of 3 · MetaMask");
+      expect(banner).toHaveTextContent("Arm time-boxed Permit2 window");
+
+      act(() => {
+        window.dispatchEvent(
+          new CustomEvent("tanda:browser-tx-step", { detail: { active: false } }),
+        );
+      });
+      expect(screen.queryByTestId("tx-browser-step-banner")).toBeNull();
+
+      rerender(
+        createElement(TxFlightStrip, {
+          snapshot: {
+            ...IDLE_SNAPSHOT,
+            stage: "failed",
+            userOpHash: UOP,
+            stuckAt: "relayer",
+            reason: "relayer timeout",
+            terminal: true,
+          },
+          captionTestId: "create-lifecycle",
+          onRetry: retrySpy,
+        }),
+      );
+      fireEvent.click(screen.getByTestId("tx-flight-retry"));
+      expect(retrySpy).toHaveBeenCalledTimes(1);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("auto-locks GuardianVisionCard at 0s Permit2 expiry and marks ClaimSweep amount as incoming zero-spend", async () => {
+    const { deriveWitnessCard } = await import("@/lib/guardianCard");
+    const { GuardianVisionCard } = await import("@/components/GuardianVision");
+    const { ConfirmPreview } = await import("@/components/ConfirmPreview");
+    const { act } = await import("@testing-library/react");
+    const { createElement } = await import("react");
+
+    vi.useFakeTimers();
+    try {
+      const card = deriveWitnessCard(
+        {
+          billId: BILL,
+          intentHash: UOP,
+          payers: 2,
+          mOfN: 2,
+          shareMinor: BigInt(10_000_000),
+          decimals: 6,
+          asset: USDC,
+          windowEndSec: 1_800_003_600,
+        },
+        {
+          token: USDC,
+          amountMinor: BigInt(10_000_000),
+          expirationSec: 1_800_000_002,
+          spender: ROUTER,
+        },
+        1_800_000_000,
+        (addr) => (addr.toLowerCase() === USDC.toLowerCase() ? "USDC" : undefined),
+      );
+      expect(card.block).toBeNull();
+      render(
+        createElement(GuardianVisionCard, {
+          card,
+          onSign: () => {},
+          onDismiss: () => {},
+        }),
+      );
+      expect(screen.getByTestId("guardian-human-pills")).toHaveTextContent("Approval expires in 2s");
+      expect(screen.getByRole("button", { name: "Looks right — sign" })).toBeEnabled();
+
+      act(() => {
+        vi.advanceTimersByTime(2000);
+      });
+      expect(screen.getByTestId("guardian-refusal")).toHaveTextContent(
+        "Approval window expired while open",
+      );
+      expect(screen.queryByRole("button", { name: "Looks right — sign" })).toBeNull();
+    } finally {
+      vi.useRealTimers();
+      cleanup();
+    }
+
+    try {
+      render(
+        createElement(ConfirmPreview, {
+          summary: { fn: "claimSettlement", amount: "3.7", target: ROUTER },
+          onConfirm: () => {},
+          onCancel: () => {},
+        }),
+      );
+      expect(screen.getByTestId("confirm-zero-outflow")).toHaveTextContent(
+        "Incoming payout to your wallet · Wallet spend: 0.00",
+      );
+    } finally {
+      cleanup();
+    }
+  });
+});
+
 

@@ -6,7 +6,8 @@ export type Web3AddressParseResult =
       address: Address;
       format: "hex" | "erc3770" | "caip10" | "eip681";
     }
-  | { ok: false; reason: "bad_checksum" | "wrong_chain" | "not_address" };
+  | { ok: false; reason: "bad_checksum"; suggestedChecksum: Address }
+  | { ok: false; reason: "wrong_chain" | "not_address" };
 
 const WORLD_MAINNET_CHAIN_ID = 480;
 const WORLD_480_PREFIXES = new Set(["wld", "wc", "world", "worldchain"]);
@@ -14,7 +15,10 @@ const WORLD_REHEARSAL_PREFIXES = new Set(["wcs", "wld", "wc", "world", "worldcha
 
 function validateHexAddress(
   hex: string,
-): { ok: true; address: Address } | { ok: false; reason: "bad_checksum" | "not_address" } {
+):
+  | { ok: true; address: Address }
+  | { ok: false; reason: "bad_checksum"; suggestedChecksum: Address }
+  | { ok: false; reason: "not_address" } {
   if (!/^0x[0-9a-fA-F]{40}$/.test(hex)) {
     return { ok: false, reason: "not_address" };
   }
@@ -23,7 +27,11 @@ function validateHexAddress(
     return { ok: true, address: getAddress("0x" + body.toLowerCase()) };
   }
   if (!isAddress(hex)) {
-    return { ok: false, reason: "bad_checksum" };
+    return {
+      ok: false,
+      reason: "bad_checksum",
+      suggestedChecksum: getAddress("0x" + body.toLowerCase()),
+    };
   }
   return { ok: true, address: getAddress(hex) };
 }

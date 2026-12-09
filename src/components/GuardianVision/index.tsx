@@ -3,6 +3,7 @@
 // every word comes from deriveWitnessCard(); it cannot render a fact the
 // chain didn't state, and it cannot offer a sign button while card.block
 // is set. Wiring into the pre-signature intercept lands post-Gate-A.
+import { useEffect, useState } from "react";
 import { formatTtlHuman, type WitnessCard } from "@/lib/guardianCard";
 
 export function GuardianVisionCard({
@@ -14,7 +15,20 @@ export function GuardianVisionCard({
   onSign?: () => void;
   onDismiss: () => void;
 }) {
-  const blocked = card.block !== null;
+  const initialTtl = card.eip712?.ttlSec ?? null;
+  const [liveTtl, setLiveTtl] = useState<number | null>(initialTtl);
+
+  useEffect(() => {
+    setLiveTtl(initialTtl);
+    if (initialTtl === null || initialTtl <= 0) return;
+    const id = setInterval(() => {
+      setLiveTtl((prev) => (prev !== null && prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(id);
+  }, [initialTtl]);
+
+  const ttlExpired = initialTtl !== null && liveTtl !== null && liveTtl <= 0;
+  const blocked = card.block !== null || ttlExpired;
   return (
     <div
       role="dialog"
@@ -35,7 +49,7 @@ export function GuardianVisionCard({
       </div>
       {blocked ? (
         <p className="text-sm font-medium text-red-400" data-testid="guardian-refusal">
-          {card.block}
+          {card.block ?? "Approval window expired while open — close and tap Sign again for a fresh window."}
         </p>
       ) : (
         <>
@@ -49,8 +63,8 @@ export function GuardianVisionCard({
             <>
               <div data-testid="guardian-human-pills" className="flex flex-wrap gap-1.5 text-[11px]">
                 <span className="rounded-full border border-sky-500/30 bg-sky-950/40 px-2.5 py-0.5 font-medium text-sky-200 tabular-nums">
-                  {card.eip712.ttlSec != null
-                    ? `Approval expires in ${formatTtlHuman(card.eip712.ttlSec)}`
+                  {liveTtl != null
+                    ? `Approval expires in ${formatTtlHuman(liveTtl)}`
                     : "Same-tx fuse · 0s replay window"}
                 </span>
                 <span className="rounded-full border border-neutral-700 bg-neutral-950/70 px-2.5 py-0.5 font-medium text-neutral-300">
