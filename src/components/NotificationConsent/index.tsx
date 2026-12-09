@@ -16,7 +16,7 @@ const DISMISS_KEY = 'tanda_notif_prompt_dismissed';
 
 type State = 'checking' | 'granted' | 'prompt' | 'hidden';
 
-export const NotificationConsent = () => {
+const NotificationConsentInner = () => {
   const [state, setState] = useState<State>('checking');
   const { isInstalled } = useMiniKit();
 
@@ -97,4 +97,20 @@ export const NotificationConsent = () => {
       </Button>
     </div>
   );
+};
+
+export const NotificationConsent = () => {
+  const [inWorldApp, setInWorldApp] = useState(false);
+
+  useEffect(() => {
+    if (
+      typeof window !== 'undefined' &&
+      (window as Window & { WorldApp?: unknown }).WorldApp != null
+    ) {
+      setInWorldApp(true);
+    }
+  }, []);
+
+  if (!inWorldApp) return null;
+  return <NotificationConsentInner />;
 };

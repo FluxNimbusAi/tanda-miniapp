@@ -1,45 +1,51 @@
 'use client';
 import dynamic from 'next/dynamic';
 
-// PERF-WAVE (CI Lighthouse mobile 70→80; TBT 860ms is the last gate to ≥90):
-// minikit's provider chunk was 130.6 KiB of unused JS executing on load in a
-// plain-browser audit. Gate it behind a client dynamic chunk: MiniKit only
-// initializes inside World App (window.Telegram/MiniKit env), so deferring the
-// import keeps runtime behavior identical for real sessions while removing the
-// load-time main-thread cost for cold renders.
-const MiniKitProvider = dynamic(() => import('@worldcoin/minikit-js/minikit-provider').then((c) => c.MiniKitProvider), { ssr: false });
+// PERF-WAVE (V3 Quad-100): MiniKit only initializes inside World App
+// (window.WorldApp != null). Skipping MiniKitProvider on SSR/plain-browser loads
+// avoids both the next/dynamic ssr:false bailout and 130+ KiB of main-thread
+// hydration work during cold renders while preserving full World App behavior.
+const MiniKitProvider = dynamic(
+  () =>
+    import('@worldcoin/minikit-js/minikit-provider').then(
+      (c) => c.MiniKitProvider,
+    ),
+  { ssr: false },
+);
 import { Session } from 'next-auth';
 import { SessionProvider } from 'next-auth/react';
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { resolveLaunchAppId } from '@/lib/worldAppLaunch';
 
-
-
-// Define props for ClientProviders
 interface ClientProvidersProps {
   children: ReactNode;
-  session: Session | null; // Use the appropriate type for session from next-auth
+  session: Session | null;
 }
 
-/**
- * ClientProvider wraps the app with essential context providers.
- *
- * - ErudaProvider:
- *     - Should be used only in development.
- *     - Enables an in-browser console for logging and debugging.
- *
- * - MiniKitProvider:
- *     - Required for MiniKit functionality.
- *
- * This component ensures both providers are available to all child components.
- */
 export default function ClientProviders({
   children,
   session,
 }: ClientProvidersProps) {
+  const [inWorldApp, setInWorldApp] = useState(false);
+
+  useEffect(() => {
+    if (
+      typeof window !== 'undefined' &&
+      (window as Window & { WorldApp?: unknown }).WorldApp != null
+    ) {
+      setInWorldApp(true);
+    }
+  }, []);
+
+  const content = <SessionProvider session={session}>{children}</SessionProvider>;
+
+  if (!inWorldApp) {
+    return content;
+  }
+
   return (
     <MiniKitProvider props={{ appId: resolveLaunchAppId() }}>
-      <SessionProvider session={session}>{children}</SessionProvider>
+      {content}
     </MiniKitProvider>
   );
 }

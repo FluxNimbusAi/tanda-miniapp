@@ -482,6 +482,11 @@ export function HbsTrustCard({
               {displayAddr ? `${displayAddr.slice(0, 6)}…${displayAddr.slice(-4)}` : ""} · Proprietary AI Calibration
             </p>
           )}
+          {variant === "profile" && !displayAddr && !displayHandle && (
+            <p data-testid="hbs-preview-subtitle" className="mt-0.5 text-[11px] text-sky-400">
+              Band Explorer Preview · Connect wallet above for your live standing
+            </p>
+          )}
         </div>
         <span
           data-testid="hbs-active-band"
