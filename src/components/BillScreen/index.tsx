@@ -949,7 +949,7 @@ export function BillScreen({ billId }: { billId: string }) {
             <p role="status" data-testid="lifecycle-stuck" className="break-all text-xs text-red-300">
               {stuckMessage(lifecycle.snapshot)}
             </p>
-            <button type="button" onClick={lifecycle.retry} className="rounded-lg border border-red-600 px-3 py-1 text-xs text-red-200">
+            <button type="button" onClick={lifecycle.retry} className="min-h-[44px] rounded-lg border border-red-600 px-3 py-1.5 text-xs text-red-200">
               Retry tracking
             </button>
           </div>
@@ -982,14 +982,14 @@ export function BillScreen({ billId }: { billId: string }) {
             data-tap-tight
             data-testid="bill-refresh-btn"
             onClick={() => void fetchStatus()}
-            className="min-h-[36px] rounded-xl border border-neutral-800 bg-neutral-900/80 px-3 text-xs font-semibold text-neutral-300 hover:border-neutral-600"
+            className="min-h-[44px] rounded-xl border border-neutral-800 bg-neutral-900/80 px-3 text-xs font-semibold text-neutral-300 hover:border-neutral-600"
           >
             ↻ Refresh
           </button>
           <Link
             href="/create"
             data-testid="bill-new-split-link"
-            className="inline-flex min-h-[36px] items-center rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 text-xs font-semibold text-sky-300 hover:border-sky-400"
+            className="inline-flex min-h-[44px] items-center rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 text-xs font-semibold text-sky-300 hover:border-sky-400"
           >
             + New Split
           </Link>
@@ -998,12 +998,13 @@ export function BillScreen({ billId }: { billId: string }) {
       <section className="rounded-2xl border border-neutral-800 bg-neutral-900 p-4" data-testid="bill-header">
         <p data-testid="bill-title" className="text-lg font-bold tracking-tight text-neutral-50">{sym} bill receipt</p>
         <details className="mt-0.5" data-testid="bill-address-details">
-          <summary className="cursor-pointer text-[0.65rem] font-mono text-neutral-500">{billId.slice(0, 10)}…{billId.slice(-6)}</summary>
+          <summary className="inline-flex min-h-[44px] cursor-pointer items-center text-[0.7rem] font-mono text-neutral-400">{billId.slice(0, 10)}…{billId.slice(-6)}</summary>
           <p className="break-all pt-1 font-mono text-[0.65rem] text-neutral-400" data-testid="bill-address-full">{billId}</p>
           {isAddress(billId) && (
-            <div className="mt-1.5 flex flex-wrap gap-1.5">
+            <div className="mt-1.5 flex flex-wrap gap-2">
               <button
                 type="button"
+                data-tap-tight
                 data-testid="bill-copy-address"
                 onClick={() => {
                   void navigator.clipboard?.writeText(getAddress(billId)).catch(() => {});
@@ -1011,7 +1012,7 @@ export function BillScreen({ billId }: { billId: string }) {
                   setAddrCopied(true);
                   setTimeout(() => setAddrCopied(false), 2000);
                 }}
-                className="rounded-lg border border-neutral-700 bg-neutral-950 px-2.5 py-1 text-[0.65rem] font-semibold text-neutral-300 hover:border-neutral-500"
+                className="min-h-[44px] rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-1.5 text-xs font-semibold text-neutral-300 hover:border-neutral-500"
               >
                 {addrCopied ? 'Contract copied ✓' : 'Copy contract'}
               </button>
@@ -1020,7 +1021,7 @@ export function BillScreen({ billId }: { billId: string }) {
                 href={`${CHAIN.explorerBase}/address/${getAddress(billId)}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded-lg border border-sky-500/35 bg-sky-500/10 px-2.5 py-1 text-[0.65rem] font-semibold text-sky-300 hover:border-sky-400"
+                className="inline-flex min-h-[44px] items-center rounded-lg border border-sky-500/35 bg-sky-500/10 px-3 py-1.5 text-xs font-semibold text-sky-300 hover:border-sky-400"
               >
                 Verify contract on Worldscan ↗
               </a>
@@ -1530,7 +1531,7 @@ export function BillScreen({ billId }: { billId: string }) {
                   type="button"
                   data-testid="bill-signin-intent"
                   onClick={() => void signInAtIntent(`/bills/${billId}`)}
-                  className="self-start min-h-[40px] rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 text-xs font-semibold text-sky-300 hover:border-sky-400"
+                  className="self-start min-h-[44px] rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 text-xs font-semibold text-sky-300 hover:border-sky-400"
                 >
                   Connect wallet to continue →
                 </button>
@@ -1547,7 +1548,7 @@ export function BillScreen({ billId }: { billId: string }) {
                         userEditedFund.current = true;
                         setFundAmt(chip.amount);
                       }}
-                      className="min-h-[36px] rounded-full border border-sky-500/40 bg-sky-500/10 px-3 text-xs font-semibold text-sky-300 tabular-nums"
+                      className="min-h-[44px] rounded-full border border-sky-500/40 bg-sky-500/10 px-3 text-xs font-semibold text-sky-300 tabular-nums"
                     >
                       {chip.label}
                     </button>
@@ -1566,7 +1567,7 @@ export function BillScreen({ billId }: { billId: string }) {
                         userEditedExpense.current = true;
                         setExpenseAmt(preset);
                       }}
-                      className="min-h-[36px] rounded-full border border-sky-500/40 bg-sky-500/10 px-3 text-xs font-semibold text-sky-300 tabular-nums"
+                      className="min-h-[44px] rounded-full border border-sky-500/40 bg-sky-500/10 px-3 text-xs font-semibold text-sky-300 tabular-nums"
                     >
                       {`Match escrowed (${preset} ${sym})`}
                     </button>

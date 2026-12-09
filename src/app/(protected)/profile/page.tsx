@@ -64,7 +64,7 @@ export default function ProfilePage() {
                 </div>
                 <Link
                   href="/proofs"
-                  className="text-sm text-sky-500 underline-offset-4"
+                  className="inline-flex min-h-[44px] items-center text-sm text-sky-500 underline-offset-4 hover:underline"
                   data-testid="profile-proof-exit"
                 >
                   Just curious? See real settled bills →
@@ -72,7 +72,7 @@ export default function ProfilePage() {
                 {/* UX-TRUST §B: /guide folded into the Home scroll section. */}
                 <Link
                   href="/#how-it-works"
-                  className="text-sm text-sky-500 underline-offset-4 hover:underline"
+                  className="inline-flex min-h-[44px] items-center text-sm text-sky-500 underline-offset-4 hover:underline"
                   data-testid="profile-guide-exit"
                 >
                   How it works ↓

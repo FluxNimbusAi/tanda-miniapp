@@ -350,6 +350,15 @@ describe("TandaHBS v2.0 Two-Part Multi-Chain Engine & Home Showcase", () => {
     expect(routeJson.trustScore.score100).toBeGreaterThanOrEqual(62);
     expect(routeJson.trustScore.assurance01).toBeGreaterThan(0.5);
 
+    const handleRes = await getHbsStanding(makeReq(`handle=${SAFE_ADDR}`, { "x-forwarded-for": "198.51.100.89" }));
+    expect(handleRes.status).toBe(200);
+    const handleJson = (await handleRes.json()) as {
+      txCount480: number;
+      isContract: boolean;
+    };
+    expect(handleJson.isContract).toBe(true);
+    expect(handleJson.txCount480).toBe(75);
+
     // F2 isPoHVerified parity: verified=true grants +18 lift over unverified settled wallet
     const baseInput = {
       address: "0x7aa0000000000000000000000000000000000002",
