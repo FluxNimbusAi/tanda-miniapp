@@ -285,7 +285,7 @@ export const HowItWorks = () => (
         href="/create"
         data-cta
         data-testid="hiw-cta-create"
-        className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-rose-500 px-4 text-sm font-bold text-white hover:bg-rose-600"
+        className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-rose-500 px-4 text-sm font-bold text-background hover:bg-rose-600"
       >
         Create your first bill
       </a>
@@ -306,6 +306,15 @@ export const HowItWorks = () => (
         className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-sky-500/20 bg-neutral-900/60 px-4 text-sm font-medium text-sky-300 active:bg-sky-500/10"
       >
         Support &amp; 72h Self-Rescue Guide ↗
+      </a>
+      <a
+        href="https://fluxnimbusai.com/tandabill/"
+        target="_blank"
+        rel="noreferrer"
+        data-testid="hiw-cta-hub"
+        className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-sky-500/20 bg-neutral-900/60 px-4 text-sm font-medium text-sky-300 active:bg-sky-500/10 hover:border-sky-400/50"
+      >
+        TandaBill Hub &amp; Trust Guides ↗
       </a>
     </div>
   </section>

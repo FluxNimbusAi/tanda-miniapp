@@ -576,6 +576,7 @@ export function AdventureJourney({
         <div className="mt-3 flex flex-col gap-2">
           <Link
             href="/try"
+            data-btn-tone="sky"
             data-testid="home-launch-try"
             className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-sky-500 px-4 text-xs font-bold text-slate-950 hover:bg-sky-400"
           >

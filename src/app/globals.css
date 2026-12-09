@@ -326,6 +326,13 @@ button[data-cta] {
 button[data-cta]:hover:not(:disabled) {
   background-color: var(--color-rose-600);
 }
+a[data-cta] {
+  background-color: var(--color-rose-500);
+  color: var(--background);
+}
+a[data-cta]:hover {
+  background-color: var(--color-rose-600);
+}
 
 /* Generous input/button horizontal padding + focus ring. */
 input,
@@ -479,20 +486,24 @@ button:not([data-tap-tight]):not([data-cta]):not([data-state]):is(
   color: var(--foreground);
   box-shadow: 0 0 0 1px rgba(86, 204, 242, 0.24);
 }
-button[data-btn-tone="sky"]:not(:disabled) {
+button[data-btn-tone="sky"]:not(:disabled),
+a[data-btn-tone="sky"] {
   background-color: var(--color-sky-500);
   border-color: transparent;
   color: var(--background);
 }
-button[data-btn-tone="sky"]:hover:not(:disabled) {
+button[data-btn-tone="sky"]:hover:not(:disabled),
+a[data-btn-tone="sky"]:hover {
   background-color: var(--color-sky-600);
 }
-button[data-btn-tone="emerald"]:not(:disabled) {
+button[data-btn-tone="emerald"]:not(:disabled),
+a[data-btn-tone="emerald"] {
   background-color: var(--color-emerald-400);
   border-color: transparent;
   color: var(--background);
 }
-button[data-btn-tone="emerald"]:hover:not(:disabled) {
+button[data-btn-tone="emerald"]:hover:not(:disabled),
+a[data-btn-tone="emerald"]:hover {
   background-color: var(--color-emerald-500);
 }
 button[data-tap-tight] {

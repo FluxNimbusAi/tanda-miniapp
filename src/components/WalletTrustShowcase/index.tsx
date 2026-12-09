@@ -41,6 +41,7 @@ interface ShowcaseStandingResponse {
 interface Props {
   signedIn?: boolean;
   walletAddress?: string | null;
+  compactOnHome?: boolean;
 }
 
 const DEFAULT_SHOWCASE_WALLET = "0x2cF606F6cA5a5159816AC3C55eed64c672e54a1b";
@@ -50,7 +51,11 @@ const FRESH_WALLET = "0x0000000000000000000000000000000000000001";
 const FOUNDER_HANDLE = "@d3b0m3n";
 const QUERY_RE = /^(0x[a-fA-F0-9]{40}|@?[a-zA-Z0-9][a-zA-Z0-9_.\-]{0,31})$/;
 
-export function WalletTrustShowcase({ signedIn = false, walletAddress = null }: Props) {
+export function WalletTrustShowcase({
+  signedIn = false,
+  walletAddress = null,
+  compactOnHome = false,
+}: Props) {
   const initialTarget = signedIn && walletAddress ? walletAddress : DEFAULT_SHOWCASE_WALLET;
   const [queryInput, setQueryInput] = useState("");
   const [activeTarget, setActiveTarget] = useState(initialTarget);
@@ -152,7 +157,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null }: 
       id="wallet-trust-showcase"
       data-testid="wallet-trust-showcase"
       aria-labelledby="showcase-heading"
-      className="mt-8 w-full min-w-0 rounded-2xl border border-card-edge/60 bg-surface p-4 shadow-lg sm:p-6"
+      className={`${compactOnHome ? "mt-2" : "mt-8"} w-full min-w-0 rounded-2xl border border-card-edge/60 bg-surface p-4 shadow-lg sm:p-6`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="inline-flex items-center gap-2 rounded-full border border-sky-500/35 bg-sky-500/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-sky-400">
@@ -318,130 +323,154 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null }: 
             </div>
           )}
 
-          {/* Two-Part Proprietary Score Breakdown */}
-          {tp && (
-            <div
-              data-testid="showcase-twopart-grid"
-              className="grid grid-cols-1 gap-3 md:grid-cols-2"
-            >
-              {/* Part I: All-Time Multi-Chain Usage */}
-              <div className="min-w-0 rounded-xl border border-sky-500/30 bg-surface-2/60 p-3.5">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="text-[11px] font-semibold uppercase tracking-wider text-sky-400">
-                      Part I · Independent of TandaBill
+          {(tp || ir) &&
+            (() => {
+              const deepBreakdown = (
+                <>
+                  {/* Two-Part Proprietary Score Breakdown */}
+                  {tp && (
+                    <div
+                      data-testid="showcase-twopart-grid"
+                      className="grid grid-cols-1 gap-3 md:grid-cols-2"
+                    >
+                      {/* Part I: All-Time Multi-Chain Usage */}
+                      <div className="min-w-0 rounded-xl border border-sky-500/30 bg-surface-2/60 p-3.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <div className="text-[11px] font-semibold uppercase tracking-wider text-sky-400">
+                              Part I · Independent of TandaBill
+                            </div>
+                            <h3 className="text-sm font-bold text-foreground">
+                              Multi-Chain Wallet Trust
+                            </h3>
+                          </div>
+                          <span className="font-mono text-base font-extrabold text-sky-400">
+                            {tp.part1WalletUsage.score100}/100
+                          </span>
+                        </div>
+                        <div className="mt-3 space-y-2.5">
+                          {tp.part1WalletUsage.subcategories.map((sub) => (
+                            <div key={sub.id} className="space-y-1">
+                              <div className="flex items-center justify-between gap-2 text-xs">
+                                <span className="font-semibold text-foreground">{sub.label}</span>
+                                <span className="font-mono text-[11px] text-slate-300">
+                                  {sub.score100}/100 · {sub.tier}
+                                </span>
+                              </div>
+                              <progress
+                                className="hbs-meter"
+                                max={100}
+                                value={sub.score100}
+                                aria-label={sub.label}
+                              />
+                              <p className="text-[11px] leading-snug text-slate-400">{sub.detail}</p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Part II: TandaBill App Activity */}
+                      <div className="min-w-0 rounded-xl border border-rose-500/30 bg-surface-2/60 p-3.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <div className="text-[11px] font-semibold uppercase tracking-wider text-rose-300">
+                              Part II ·{" "}
+                              {tp.part2TandaBillUsage.status === "active"
+                                ? "Active on Chain 480"
+                                : tp.part2TandaBillUsage.status === "founder_excluded"
+                                  ? "Founder Baseline"
+                                  : "Uninitiated on Chain 480"}
+                            </div>
+                            <h3 className="text-sm font-bold text-foreground">
+                              TandaBill App Usage
+                            </h3>
+                          </div>
+                          <span className="font-mono text-base font-extrabold text-emerald-400">
+                            {tp.part2TandaBillUsage.score100}/100
+                          </span>
+                        </div>
+                        <div className="mt-3 space-y-2.5">
+                          {tp.part2TandaBillUsage.subcategories.map((sub) => (
+                            <div key={sub.id} className="space-y-1">
+                              <div className="flex items-center justify-between gap-2 text-xs">
+                                <span className="font-semibold text-foreground">{sub.label}</span>
+                                <span className="font-mono text-[11px] text-slate-300">
+                                  {sub.score100}/100 · {sub.tier}
+                                </span>
+                              </div>
+                              <progress
+                                className="hbs-meter"
+                                max={100}
+                                value={sub.score100}
+                                aria-label={sub.label}
+                              />
+                              <p className="text-[11px] leading-snug text-slate-400">{sub.detail}</p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
                     </div>
-                    <h3 className="text-sm font-bold text-foreground">
-                      Multi-Chain Wallet Trust
-                    </h3>
-                  </div>
-                  <span className="font-mono text-base font-extrabold text-sky-400">
-                    {tp.part1WalletUsage.score100}/100
-                  </span>
-                </div>
-                <div className="mt-3 space-y-2.5">
-                  {tp.part1WalletUsage.subcategories.map((sub) => (
-                    <div key={sub.id} className="space-y-1">
-                      <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="font-semibold text-foreground">{sub.label}</span>
-                        <span className="font-mono text-[11px] text-slate-300">
-                          {sub.score100}/100 · {sub.tier}
+                  )}
+
+                  {/* Internal $TANDA HBS Rewards Index Banner */}
+                  {ir && (
+                    <div
+                      data-testid="showcase-internal-rewards"
+                      className="rounded-xl border border-amber-500/35 bg-amber-500/10 p-3.5"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <div className="text-[11px] font-bold uppercase tracking-wider text-amber-400">
+                            Internal $TANDA HBS Index (HBS + TandaBill Synthesis)
+                          </div>
+                          <div className="text-sm font-bold text-foreground">
+                            Composite {ir.compositeScore100}/100 · Band {ir.internalBand} ·{" "}
+                            {ir.riverStatus.replace(/_/g, " ")}
+                          </div>
+                        </div>
+                        <span className="rounded-full border border-amber-400/40 bg-background/70 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-amber-300">
+                          Value Out &lt; Value In (α={ir.earnToBurnBound})
                         </span>
                       </div>
-                      <progress
-                        className="hbs-meter"
-                        max={100}
-                        value={sub.score100}
-                        aria-label={sub.label}
-                      />
-                      <p className="text-[11px] leading-snug text-slate-400">{sub.detail}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Part II: TandaBill App Activity */}
-              <div className="min-w-0 rounded-xl border border-rose-500/30 bg-surface-2/60 p-3.5">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="text-[11px] font-semibold uppercase tracking-wider text-rose-300">
-                      Part II ·{" "}
-                      {tp.part2TandaBillUsage.status === "active"
-                        ? "Active on Chain 480"
-                        : tp.part2TandaBillUsage.status === "founder_excluded"
-                          ? "Founder Baseline"
-                          : "Uninitiated on Chain 480"}
-                    </div>
-                    <h3 className="text-sm font-bold text-foreground">
-                      TandaBill App Usage
-                    </h3>
-                  </div>
-                  <span className="font-mono text-base font-extrabold text-emerald-400">
-                    {tp.part2TandaBillUsage.score100}/100
-                  </span>
-                </div>
-                <div className="mt-3 space-y-2.5">
-                  {tp.part2TandaBillUsage.subcategories.map((sub) => (
-                    <div key={sub.id} className="space-y-1">
-                      <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="font-semibold text-foreground">{sub.label}</span>
-                        <span className="font-mono text-[11px] text-slate-300">
-                          {sub.score100}/100 · {sub.tier}
+                      <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
+                        {ir.synthesisNote}
+                      </p>
+                      <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] text-slate-300">
+                        <span className="rounded-full border border-amber-500/30 bg-background/60 px-2 py-0.5">
+                          {ir.participantMultipliers.verifiedHuman}× Verified Human
+                        </span>
+                        <span className="rounded-full border border-amber-500/30 bg-background/60 px-2 py-0.5">
+                          {ir.participantMultipliers.guestBistander}× Guest / BiStander
+                        </span>
+                        <span className="rounded-full border border-amber-500/30 bg-background/60 px-2 py-0.5">
+                          {ir.participantMultipliers.hbaSponsored}× Sponsored HBA
+                        </span>
+                        <span className="rounded-full border border-amber-500/30 bg-background/60 px-2 py-0.5">
+                          {ir.participantMultipliers.standaloneBot}× Standalone Bot
                         </span>
                       </div>
-                      <progress
-                        className="hbs-meter"
-                        max={100}
-                        value={sub.score100}
-                        aria-label={sub.label}
-                      />
-                      <p className="text-[11px] leading-snug text-slate-400">{sub.detail}</p>
                     </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
+                  )}
+                </>
+              );
 
-          {/* Internal $TANDA HBS Rewards Index Banner */}
-          {ir && (
-            <div
-              data-testid="showcase-internal-rewards"
-              className="rounded-xl border border-amber-500/35 bg-amber-500/10 p-3.5"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-amber-400">
-                    Internal $TANDA HBS Index (HBS + TandaBill Synthesis)
-                  </div>
-                  <div className="text-sm font-bold text-foreground">
-                    Composite {ir.compositeScore100}/100 · Band {ir.internalBand} ·{" "}
-                    {ir.riverStatus.replace(/_/g, " ")}
-                  </div>
-                </div>
-                <span className="rounded-full border border-amber-400/40 bg-background/70 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-amber-300">
-                  Value Out &lt; Value In (α={ir.earnToBurnBound})
-                </span>
-              </div>
-              <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
-                {ir.synthesisNote}
-              </p>
-              <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] text-slate-300">
-                <span className="rounded-full border border-amber-500/30 bg-background/60 px-2 py-0.5">
-                  {ir.participantMultipliers.verifiedHuman}× Verified Human
-                </span>
-                <span className="rounded-full border border-amber-500/30 bg-background/60 px-2 py-0.5">
-                  {ir.participantMultipliers.guestBistander}× Guest / BiStander
-                </span>
-                <span className="rounded-full border border-amber-500/30 bg-background/60 px-2 py-0.5">
-                  {ir.participantMultipliers.hbaSponsored}× Sponsored HBA
-                </span>
-                <span className="rounded-full border border-amber-500/30 bg-background/60 px-2 py-0.5">
-                  {ir.participantMultipliers.standaloneBot}× Standalone Bot
-                </span>
-              </div>
-            </div>
-          )}
+              if (compactOnHome) {
+                return (
+                  <details
+                    data-testid="showcase-deep-breakdown"
+                    className="rounded-xl border border-sky-500/25 bg-surface-2/50 px-3.5 py-2"
+                  >
+                    <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between text-xs font-bold text-sky-400">
+                      <span>8-Subcategory Breakdown &amp; $TANDA Index</span>
+                      <span aria-hidden="true">+</span>
+                    </summary>
+                    <div className="mt-3 space-y-3">{deepBreakdown}</div>
+                  </details>
+                );
+              }
+
+              return deepBreakdown;
+            })()}
 
           {/* Collapsible 6-Chain Live Breakdown */}
           {mc && mc.networks.length > 0 && (

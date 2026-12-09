@@ -71,39 +71,47 @@ export default async function Home() {
         <HomeLive />
         <HomeHero signedIn={!!session} liveBillHref={liveBillHref} />
         {openBills === 0 && <HomeProofBar />}
-        {/* §3 scroll cue: anchors viewport 1 to the walkthrough WITHOUT being
-            a hero button, clear of the persistent 5-tab bar (BottomStrip). */}
-        <div className="flex flex-wrap items-center justify-center gap-4">
-          <a
-            href="#how-it-works"
-            data-testid="home-scroll-cue"
-            className="inline-flex min-h-[44px] items-center justify-center gap-1 text-sm font-medium text-slate-400 underline-offset-4 active:underline"
-          >
-            How it works ↓
-          </a>
+        {/* §3 guided section doors: anchors viewport 1 to the three guided
+            sections WITHOUT being a hero button, clear of BottomStrip. */}
+        <nav
+          aria-label="Guided home sections"
+          data-testid="home-guided-doors"
+          className="grid w-full grid-cols-3 gap-2"
+        >
           <a
             href="#adventure-journey"
             data-testid="home-adventure-cue"
-            className="inline-flex min-h-[44px] items-center justify-center gap-1 text-sm font-semibold text-sky-400 underline-offset-4 active:underline"
+            className="inline-flex min-h-[44px] flex-col items-center justify-center rounded-xl border border-sky-500/30 bg-surface px-2 py-1.5 text-center text-xs font-semibold text-sky-400 hover:border-sky-400"
           >
-            Try interactive journey ↓
+            <span>1 · Try Quest ↓</span>
           </a>
           <a
             href="#wallet-trust-showcase"
             data-testid="home-trust-cue"
-            className="text-xs font-medium text-sky-400 underline-offset-4 hover:underline min-h-[44px] inline-flex items-center"
+            className="inline-flex min-h-[44px] flex-col items-center justify-center rounded-xl border border-sky-500/25 bg-surface px-2 py-1.5 text-center text-xs font-semibold text-sky-300 hover:border-sky-400"
           >
-            6-Chain Trust Scan ↓
+            <span>2 · 6-Chain Scan ↓</span>
           </a>
-        </div>
-        <WalletTrustShowcase signedIn={!!session} walletAddress={user?.walletAddress ?? null} />
-        <HowItWorks />
+          <a
+            href="#how-it-works"
+            data-testid="home-scroll-cue"
+            className="inline-flex min-h-[44px] flex-col items-center justify-center rounded-xl border border-line bg-surface px-2 py-1.5 text-center text-xs font-medium text-slate-300 hover:border-sky-400/50"
+          >
+            <span>3 · How It Works ↓</span>
+          </a>
+        </nav>
         <AdventureJourney
           signedIn={!!session}
           userHandle={greeting}
           walletAddress={user?.walletAddress ?? null}
           compactOnHome
         />
+        <WalletTrustShowcase
+          signedIn={!!session}
+          walletAddress={user?.walletAddress ?? null}
+          compactOnHome
+        />
+        <HowItWorks />
       </Page.Main>
       <BottomStrip />
     </Page>

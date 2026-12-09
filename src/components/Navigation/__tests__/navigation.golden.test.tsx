@@ -116,6 +116,7 @@ describe('Navigation shell (APP-1, ENGINE-93 re-pin)', () => {
       ['/bills', 'bills'],
       ['/create', 'new'],
       ['/proofs', 'explorer'],
+      ['/explorer', 'explorer'],
       ['/profile', 'profile'],
       ['/guide', 'profile'],
     ];

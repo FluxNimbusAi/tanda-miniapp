@@ -187,8 +187,9 @@ export function BillsDashboard({ address }: { address: string | null }) {
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <a
             href="/create"
+            data-cta
             data-testid="bills-empty-cta"
-            className="inline-flex min-h-[44px] items-center rounded-xl bg-rose-500 px-4 py-2 text-body font-semibold text-white hover:bg-rose-600"
+            className="inline-flex min-h-[44px] items-center rounded-xl bg-rose-500 px-4 py-2 text-body font-semibold text-background hover:bg-rose-600"
           >
             Create your first →
           </a>
@@ -198,7 +199,7 @@ export function BillsDashboard({ address }: { address: string | null }) {
           <OpenInWorldApp
             path="/create"
             testId="bills-empty-wa"
-            className="inline-flex min-h-[44px] items-center rounded-xl bg-rose-500 px-4 py-2 text-body font-semibold text-white hover:bg-rose-600"
+            className="inline-flex min-h-[44px] items-center rounded-xl bg-rose-500 px-4 py-2 text-body font-semibold text-background hover:bg-rose-600"
           />
         </div>
       </div>
