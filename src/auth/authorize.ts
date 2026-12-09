@@ -13,7 +13,42 @@ import crypto from 'node:crypto';
 import { MiniKit } from '@worldcoin/minikit-js';
 import type { MiniAppWalletAuthSuccessPayload } from '@worldcoin/minikit-js/commands';
 import { verifySiweMessage } from '@worldcoin/minikit-js/siwe';
-import { hashNonce } from '@/auth/wallet/client-helpers';
+import {
+  hashNonce,
+  isPlaceholderHmacSecret,
+} from '@/auth/wallet/client-helpers';
+
+// API-2: bounded in-memory consumed-nonce set with TTL pruning (> 15m SIWE expiry)
+// so a captured {nonce, signedNonce, message, signature} cannot be replayed on
+// the same server instance.
+const CONSUMED_NONCE_TTL_MS = 20 * 60 * 1000;
+const MAX_CONSUMED_NONCES = 4096;
+const consumedNonces = new Map<string, number>();
+
+function pruneConsumedNonces(now: number): void {
+  for (const [n, ts] of consumedNonces) {
+    if (now - ts >= CONSUMED_NONCE_TTL_MS) consumedNonces.delete(n);
+  }
+}
+
+function isNonceConsumed(nonce: string, now = Date.now()): boolean {
+  pruneConsumedNonces(now);
+  return consumedNonces.has(nonce);
+}
+
+function markNonceConsumed(nonce: string, now = Date.now()): void {
+  pruneConsumedNonces(now);
+  if (!consumedNonces.has(nonce) && consumedNonces.size >= MAX_CONSUMED_NONCES) {
+    const oldest = consumedNonces.keys().next().value;
+    if (oldest !== undefined) consumedNonces.delete(oldest);
+  }
+  consumedNonces.set(nonce, now);
+}
+
+/** Test seam: clears consumed-nonce replay state between test suites. */
+export function resetConsumedNoncesForTesting(): void {
+  consumedNonces.clear();
+}
 
 export type WalletCredentialBag = Partial<
   Record<'nonce' | 'signedNonce' | 'finalPayloadJson', unknown>
@@ -102,6 +137,19 @@ export async function authorizeWallet(
     return null;
   }
 
+  // SEC-06: refuse unset or known placeholder HMAC_SECRET_KEY in production
+  // lazily inside the request handler (never at module-import or GET / render).
+  const rawHmacSecret = process.env.HMAC_SECRET_KEY;
+  if (
+    !rawHmacSecret ||
+    rawHmacSecret.trim().length === 0 ||
+    (process.env.VERCEL_ENV === 'production' &&
+      isPlaceholderHmacSecret(rawHmacSecret))
+  ) {
+    console.log('HMAC oracle unavailable (HMAC_SECRET_KEY unset or placeholder)');
+    return null;
+  }
+
   // Leg 1: server-minted nonce oracle. Fixed-length hex both sides, so the
   // equal-length precondition of timingSafeEqual always holds; unguarded
   // anyway (defense in depth) and unset HMAC_SECRET_KEY fails closed too.
@@ -116,6 +164,11 @@ export async function authorizeWallet(
   const want = Buffer.from(expectedSignedNonce);
   if (got.length !== want.length || !crypto.timingSafeEqual(got, want)) {
     console.log('Invalid signed nonce');
+    return null;
+  }
+
+  if (isNonceConsumed(nonce)) {
+    console.log('Replayed wallet auth nonce');
     return null;
   }
 
@@ -155,6 +208,14 @@ export async function authorizeWallet(
     return null;
   }
 
+  // Atomic check-and-consume post-SIWE so concurrent replays cannot both pass,
+  // while failed SIWE attempts cannot burn an unverified victim nonce.
+  if (isNonceConsumed(nonce)) {
+    console.log('Replayed wallet auth nonce');
+    return null;
+  }
+  markNonceConsumed(nonce);
+
   // Identity binds to the RECOVERED signer, not the client-declared field.
   const address = result.siweMessageData.address;
   // getUserInfo fields are optional upstream (User augmentation declares them
@@ -183,6 +244,8 @@ export async function authorizeWallet(
 // pure seam: with DEV_WU=1 (server env, unset in prod => zero behavior change),
 // an anonymous request resolves to a synthetic probe session; a real session
 // always wins; nothing else about wallet-auth is touched.
+// API-6 hard lock: refused unconditionally whenever NODE_ENV === 'production'
+// or VERCEL_ENV === 'production'.
 export const DEV_WU_SESSION = {
   walletAddress: "0x000000000000000000000000000000000000000d",
   username: "devprobe",
@@ -193,6 +256,12 @@ export function maybeDevSession<T extends { user?: unknown; expires?: string } |
   devWu: string | undefined,
 ): T | { user: typeof DEV_WU_SESSION; expires: string } {
   if (session) return session;
+  if (
+    process.env.NODE_ENV === "production" ||
+    process.env.VERCEL_ENV === "production"
+  ) {
+    return session as T;
+  }
   if (devWu === "1") return { user: DEV_WU_SESSION, expires: new Date(Date.now() + 3_600_000).toISOString() };
   return session as T;
 }

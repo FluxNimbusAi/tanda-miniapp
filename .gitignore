@@ -30,8 +30,12 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
+# env files (can opt-in for committing sample/example templates only)
+.env
+.env.*
 .env*
+!.env.sample
+!.env.example
 
 # vercel
 .vercel
@@ -39,20 +43,24 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
-!.env.sample
 
-# ENGINE-87 secret-shape hygiene
+# ENGINE-87 / SEC-02 secret-shape & signing-material hygiene
 *.key
+*.p12
 *.keystore/
 
-# ENGINE-88 2026-11-28: key-material filename coverage (continuity tick, follow-up of ENGINE-87 sweep gaps)
+# ENGINE-88 2026-11-28 + SEC-02 2026-12-09: key-material & broadcast coverage
 vault/
+vault.key
+vault.json.enc
 secrets/
-*.key
+.hermes-secrets*
+broadcast/
 id_ed25519
 id_rsa
 id_ecdsa
 wallet.json
+keystore.json
 keystore/
 *.keystore
 UTC--*

@@ -1,4 +1,4 @@
-import { timingSafeEqual } from 'node:crypto';
+import { createHash, timingSafeEqual } from 'node:crypto';
 
 import { auth } from '@/auth';
 import { signRequest } from '@worldcoin/idkit/signing';
@@ -33,10 +33,13 @@ const DEFAULT_RP_ID = PORTAL_RP_ID;
 async function authorize(req: Request): Promise<'session' | 'internal' | null> {
   const internalKey = process.env.RP_INTERNAL_KEY;
   const bearer = req.headers.get('authorization') ?? '';
-  if (internalKey) {
-    const got = bearer.startsWith('Bearer ') ? bearer.slice(7) : '';
-    const a = Buffer.from(got), b = Buffer.from(internalKey);
-    if (a.length === b.length && timingSafeEqual(a, b)) return 'internal';
+  if (internalKey && bearer.startsWith('Bearer ')) {
+    const got = bearer.slice(7);
+    if (got.length > 0) {
+      const a = createHash('sha256').update(got, 'utf8').digest();
+      const b = createHash('sha256').update(internalKey, 'utf8').digest();
+      if (timingSafeEqual(a, b)) return 'internal';
+    }
   }
   try {
     const session = await auth();
@@ -45,6 +48,17 @@ async function authorize(req: Request): Promise<'session' | 'internal' | null> {
     /* fall through to 401 */
   }
   return null;
+}
+
+// API-3: prefer platform-injected client IP headers over caller-spoofable XFF.
+function resolveClientIp(headers: Headers): string {
+  const vercelIp = headers.get('x-vercel-forwarded-for')?.split(',')[0]?.trim();
+  if (vercelIp) return vercelIp;
+  const realIp = headers.get('x-real-ip')?.split(',')[0]?.trim();
+  if (realIp) return realIp;
+  const xff = headers.get('x-forwarded-for')?.split(',')[0]?.trim();
+  if (xff) return xff;
+  return 'local';
 }
 
 // C1 limiter: see isRateLimited in @/lib/rpSignatureGuard (moved out of this
@@ -89,7 +103,7 @@ export async function POST(req: Request) {
     recordRpDeny('unauthenticated', undefined);
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   }
-  const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'local';
+  const ip = resolveClientIp(req.headers);
   if (isRateLimited(ip)) {
     recordRpDeny('rate_limited', undefined);
     return NextResponse.json(

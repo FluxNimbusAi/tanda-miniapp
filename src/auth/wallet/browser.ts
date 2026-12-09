@@ -47,7 +47,7 @@ export const browserWalletAuth = async (opts?: { redirectTo?: string }): Promise
     `Chain ID: ${TARGET_CHAIN.id}`,
     `Nonce: ${pair.nonce}`,
     `Issued At: ${new Date().toISOString()}`,
-    `Expiration Time: ${isoDays(7)}`,
+    `Expiration Time: ${new Date(Date.now() + 15 * 60 * 1000).toISOString()}`,
     `Not Before: ${isoDays(-1)}`,
   ].join("\n");
 

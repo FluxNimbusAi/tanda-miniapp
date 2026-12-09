@@ -5,7 +5,25 @@ import type { NextConfig } from 'next';
 const authUrl = process.env.AUTH_URL;
 const allowedDevOrigins = authUrl ? [new URL(authUrl).host] : [];
 
+const isDev = process.env.NODE_ENV === 'development';
+const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  isDev
+    ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'"
+    : "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "font-src 'self' data:",
+  "connect-src 'self' https://*.worldcoin.org https://*.world.org wss://*.worldcoin.org wss://*.world.org https://*.toolsforhumanity.com https://*.g.alchemy.com https://worldchain.drpc.org https://*.tenderly.co https://*.publicnode.com https://raw.githubusercontent.com https://*.worldscan.org https://fluxnimbusai.com",
+  "frame-src 'self' https://*.worldcoin.org https://*.world.org",
+  "frame-ancestors 'self' https://*.worldcoin.org https://*.world.org",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join('; ');
+
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   // ENGINE-81a (Flux ruling 2026-11-28): bridge Vercel's plain TARGET_CHAIN
   // into client bundles at build time (src/lib/wallet.ts defaults to Sepolia
   // 11155111 when unset).
@@ -24,6 +42,39 @@ const nextConfig: NextConfig = {
   },
   allowedDevOrigins,
   reactStrictMode: false,
+  async headers() {
+    return [
+      {
+        source: '/(.*)',
+        headers: [
+          {
+            key: 'Content-Security-Policy',
+            value: CONTENT_SECURITY_POLICY,
+          },
+          {
+            key: 'Strict-Transport-Security',
+            value: 'max-age=63072000; includeSubDomains; preload',
+          },
+          {
+            key: 'X-Content-Type-Options',
+            value: 'nosniff',
+          },
+          {
+            key: 'Referrer-Policy',
+            value: 'strict-origin-when-cross-origin',
+          },
+          {
+            key: 'Permissions-Policy',
+            value: 'camera=(), microphone=(), geolocation=(), payment=(self)',
+          },
+          {
+            key: 'Cross-Origin-Opener-Policy',
+            value: 'same-origin-allow-popups',
+          },
+        ],
+      },
+    ];
+  },
   // UX-TRUST P0 (owner brief 12-03) — the split-home fold at the EDGE: true
   // 308s BEFORE middleware/render, so deep links (World App entrypoints,
   // /guide crawlers, stale pushes) never receive a JS-only redirect. The

@@ -5,6 +5,7 @@
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+import { createHash, timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -25,6 +26,46 @@ const DEFAULT_DB =
   path.resolve(process.cwd(), "..", "tanda-sync", "bill_index.db");
 
 const ADDRESS_RE = /^0x[a-fA-F0-9]{40}$/;
+const REAL_NULLIFIER_RE = /^(?:0x)?[a-fA-F0-9]{32,}$/;
+
+function constantTimeKeyMatch(got: string, expected: string | undefined): boolean {
+  if (!got || !expected) return false;
+  const a = createHash("sha256").update(got, "utf8").digest();
+  const b = createHash("sha256").update(expected, "utf8").digest();
+  return timingSafeEqual(a, b);
+}
+
+async function canReadRawNullifier(req: NextRequest): Promise<boolean> {
+  const bearer = req.headers?.get?.("authorization") ?? "";
+  if (bearer.startsWith("Bearer ")) {
+    const token = bearer.slice(7);
+    if (
+      constantTimeKeyMatch(token, process.env.NOTIFY_INTERNAL_KEY) ||
+      constantTimeKeyMatch(token, process.env.INDEX_WRITE_KEY)
+    ) {
+      return true;
+    }
+  }
+  const cookie = req.headers?.get?.("cookie") ?? "";
+  if (cookie.length > 0) {
+    try {
+      const { auth } = await import("@/auth");
+      const session = await auth();
+      if (session?.user?.walletAddress) return true;
+    } catch {
+      /* unauthenticated or non-Next test runner */
+    }
+  }
+  return false;
+}
+
+function presentNullifier(raw: string, exposeRaw: boolean): string {
+  if (exposeRaw || typeof raw !== "string") return raw;
+  if (REAL_NULLIFIER_RE.test(raw)) {
+    return `${raw.slice(0, 10)}…`;
+  }
+  return raw;
+}
 
 export async function GET(req: NextRequest) {
   const bill = (req.nextUrl.searchParams.get("bill") ?? "").toLowerCase();
@@ -34,6 +75,7 @@ export async function GET(req: NextRequest) {
       { status: 400 },
     );
   }
+  const exposeRaw = await canReadRawNullifier(req);
 
   if (INDEX_URL) {
     try {
@@ -50,7 +92,9 @@ export async function GET(req: NextRequest) {
         };
         const grants: Record<string, { nullifier: string }> = {};
         for (const [w, v] of Object.entries(j.grants ?? {}))
-          grants[w.toLowerCase()] = { nullifier: v.nullifier };
+          grants[w.toLowerCase()] = {
+            nullifier: presentNullifier(v.nullifier, exposeRaw),
+          };
         return NextResponse.json({
           grants,
           indexed: true,
@@ -76,7 +120,9 @@ export async function GET(req: NextRequest) {
         .all(bill) as { wallet_address: string; nullifier: string }[];
       const grants: Record<string, { nullifier: string }> = {};
       for (const r of rows)
-        grants[r.wallet_address.toLowerCase()] = { nullifier: r.nullifier };
+        grants[r.wallet_address.toLowerCase()] = {
+          nullifier: presentNullifier(r.nullifier, exposeRaw),
+        };
       return NextResponse.json({ grants, indexed: true });
     } catch {
       return NextResponse.json({
