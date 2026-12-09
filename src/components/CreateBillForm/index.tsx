@@ -33,7 +33,7 @@ import { amountPattern } from '@/lib/tokenFormat';
 import { normalizeHandle, resolveHandle, lookupUsernamesForWallets } from '@/lib/worldUsernames';
 import { useUserOpStatus } from '@/lib/useUserOpStatus';
 import { TxFlightStrip } from '@/components/TxFlightStrip';
-import { readPreferredWalletName } from '@/lib/preferredWallet';
+import { WalletRailStatus } from '@/components/WalletRailStatus';
 import { fireHaptic } from '@/lib/haptics';
 import { billInvitePath, buildBillInviteUrl } from '@/lib/inviteLink';
 import { splitEvenly, splitPreviewLine } from '@/lib/splitMath';
@@ -120,8 +120,8 @@ export function CreateBillForm() {
   // submit, and the muted label says exactly what the tap will do.
   const signedIn = session.status === "authenticated" || !!myWallet;
   const [railCap, setRailCap] = useState<AuthCapability | null>(null);
-  const [walletName, setWalletName] = useState<string | null>(null);
   const [addrFormat, setAddrFormat] = useState<'hex' | 'erc3770' | 'caip10' | 'eip681' | null>(null);
+  const [checksumSuggestion, setChecksumSuggestion] = useState<Address | null>(null);
   const [inviteCopied, setInviteCopied] = useState(false);
   useEffect(() => {
     let cap = probeCapability();
@@ -135,7 +135,6 @@ export function CreateBillForm() {
       }
     }
     setRailCap(cap);
-    setWalletName(readPreferredWalletName());
   }, []);
   // M6-REPEAT-GROUP-SPLIT-AGAIN (t_d803f4b6) G4: a `?draft=` hand-off from a
   // settled receipt pre-fills THIS form only — amount + circle state, never a
@@ -230,11 +229,12 @@ export function CreateBillForm() {
     // with no terminal branch was pinned forever on invalid strings typed
     // after a valid 1-char prefix started a lookup.
     const gen = ++resolveGen.current;
-    if (!payee) { setResolved(null); setResolveErr(null); setAddrFormat(null); setResolving(false); return; }
+    if (!payee) { setResolved(null); setResolveErr(null); setAddrFormat(null); setChecksumSuggestion(null); setResolving(false); return; }
     if (prefilledContactRef.current && prefilledContactRef.current.payee === payee) {
       setResolved(prefilledContactRef.current.resolved);
       setResolveErr(null);
       setAddrFormat(null);
+      setChecksumSuggestion(null);
       setResolving(false);
       return;
     }
@@ -243,6 +243,7 @@ export function CreateBillForm() {
       setResolved({ kind: 'address', address: parsedAddr.address });
       setResolveErr(null);
       setAddrFormat(parsedAddr.format);
+      setChecksumSuggestion(null);
       setResolving(false);
       return;
     }
@@ -250,6 +251,7 @@ export function CreateBillForm() {
       setResolved(null);
       setResolveErr('checksum');
       setAddrFormat(null);
+      setChecksumSuggestion(parsedAddr.suggestedChecksum);
       setResolving(false);
       return;
     }
@@ -257,10 +259,12 @@ export function CreateBillForm() {
       setResolved(null);
       setResolveErr('wrong_chain');
       setAddrFormat(null);
+      setChecksumSuggestion(null);
       setResolving(false);
       return;
     }
     setAddrFormat(null);
+    setChecksumSuggestion(null);
     const handle = normalizeHandle(payee); // hyphen-tolerant, canonical lowercase (matches lib goldens)
     if (handle === null) { setResolved(null); setResolveErr('invalid'); setResolving(false); return; }
     setResolving(true);
@@ -866,6 +870,7 @@ export function CreateBillForm() {
                 setResolved(null);
                 setResolveErr(null);
                 setAddrFormat(null);
+                setChecksumSuggestion(null);
               }}
               className="absolute right-2 rounded-lg border border-neutral-700 bg-neutral-950 px-2.5 py-1 text-xs font-medium text-neutral-300 hover:border-neutral-500"
             >
@@ -972,7 +977,20 @@ export function CreateBillForm() {
           </div>
         )}
         {payee && !resolved?.address && !resolving && resolveErr && (
-          <span data-testid="create-payee-error" className="text-xs text-red-400">{RESOLVE_ERR_COPY[resolveErr]}</span>
+          <div className="flex flex-col gap-1.5">
+            <span data-testid="create-payee-error" className="text-xs text-red-400">{RESOLVE_ERR_COPY[resolveErr]}</span>
+            {resolveErr === 'checksum' && checksumSuggestion && (
+              <button
+                type="button"
+                data-tap-tight
+                data-testid="create-apply-checksum"
+                onClick={() => setPayee(checksumSuggestion)}
+                className="self-start rounded-lg border border-amber-500/40 bg-amber-950/30 px-2.5 py-1 font-mono text-xs font-semibold text-amber-200 hover:border-amber-400"
+              >
+                {`Use verified EIP-55 checksum (${shortAddress(checksumSuggestion)})`}
+              </button>
+            )}
+          </div>
         )}
       </label>
 
@@ -1349,16 +1367,7 @@ export function CreateBillForm() {
         </p>
       )}
       {signedIn && myWallet && !created && (
-        <p
-          data-testid="create-wallet-rail"
-          className="text-center font-mono text-[0.7rem] text-neutral-400"
-        >
-          {railCap === 'worldapp'
-            ? `World App wallet · ${shortAddress(myWallet)} · ${CHAIN.chipName}`
-            : railCap === 'eip1193'
-              ? `${walletName ?? 'Browser wallet'} · ${shortAddress(myWallet)} · ${CHAIN.chipName}`
-              : `Connected · ${shortAddress(myWallet)} · ${CHAIN.chipName}`}
-        </p>
+        <WalletRailStatus sessionWallet={myWallet} testId="create-wallet-rail" />
       )}
       <button
         type="button"
@@ -1392,7 +1401,7 @@ export function CreateBillForm() {
       </button>
 
       {(inflight || stuck) && (
-        <TxFlightStrip snapshot={snapshot} captionTestId="create-lifecycle" />
+        <TxFlightStrip snapshot={snapshot} captionTestId="create-lifecycle" onRetry={() => retry()} />
       )}
       {stuck && (
         <button

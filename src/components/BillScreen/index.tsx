@@ -30,6 +30,7 @@ type Address = `0x${string}`;
 import { SettlementTimeline } from '@/components/SettlementTimeline';
 import { ConfirmPreview, type IntentSummary } from '@/components/ConfirmPreview';
 import { TxFlightStrip } from '@/components/TxFlightStrip';
+import { WalletRailStatus } from '@/components/WalletRailStatus';
 import { useUserOpStatus } from '@/lib/useUserOpStatus';
 import { stageCaption, stuckMessage, successCaption } from '@/lib/userOpStatus';
 import { narrateTxError } from '@/lib/txErrorNarrator';
@@ -851,7 +852,7 @@ export function BillScreen({ billId }: { billId: string }) {
 
   const hasLifecycleFeedback =
     lastAction.current !== 'recreate' &&
-    (lifecycle.isTracking || lifecycle.stage === 'failed');
+    (lifecycle.isTracking || lifecycle.stage === 'failed' || pending !== null);
   const signFeedbackNode =
     intent || hasLifecycleFeedback || txState ? (
       <div
@@ -936,8 +937,12 @@ export function BillScreen({ billId }: { billId: string }) {
           />
         )}
 
-        {lastAction.current !== 'recreate' && lifecycle.isTracking && (
-          <TxFlightStrip snapshot={lifecycle.snapshot} captionTestId="lifecycle-stage" />
+        {lastAction.current !== 'recreate' && (lifecycle.isTracking || pending !== null) && (
+          <TxFlightStrip
+            snapshot={lifecycle.snapshot}
+            captionTestId="lifecycle-stage"
+            onRetry={lifecycle.retry}
+          />
         )}
         {lastAction.current !== 'recreate' && lifecycle.stage === 'failed' && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-700/50 bg-red-950/30 px-3 py-2">
@@ -1070,6 +1075,11 @@ export function BillScreen({ billId }: { billId: string }) {
         <p data-testid="bill-source-badge" className="mt-2 inline-flex items-center gap-1 rounded-full border border-neutral-700 bg-neutral-950 px-2.5 py-1 text-[0.65rem] text-neutral-400">
           {!status ? "Reading chain. The first answer can take a few seconds." : degraded ? "Chain read degraded. Retry on refresh." : dead ? "No bill found at this address" : `Live readback · ${CHAIN.shortLabel} · just now`}
         </p>
+        {!signedOut && myWallet && !closed && !dead && (
+          <div className="mt-2 flex justify-start">
+            <WalletRailStatus sessionWallet={myWallet} testId="bill-wallet-rail" />
+          </div>
+        )}
         <div data-testid="bill-stepper" className="mt-3 flex items-stretch gap-1" role="list" aria-label="Bill lifecycle">
           {STAGES.map((s) => {
             const visualDone =

@@ -1,16 +1,64 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { CHAIN } from "@/config/chainProfile";
+import type { BrowserTxStepDetail } from "@/lib/browserWrite";
 import { stageCaption, type LifecycleSnapshot } from "@/lib/userOpStatus";
+
+type ActiveBrowserStep = Extract<BrowserTxStepDetail, { active: true }>;
 
 export function TxFlightStrip({
   snapshot,
   captionTestId,
+  onRetry,
 }: {
   snapshot: LifecycleSnapshot;
-  captionTestId: "create-lifecycle" | "lifecycle-stage";
+  captionTestId: "create-lifecycle" | "lifecycle-stage" | "claim-sweep-lifecycle";
+  onRetry?: () => void;
 }) {
-  if (snapshot.stage === "idle") return null;
+  const [browserStep, setBrowserStep] = useState<ActiveBrowserStep | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const handler = (ev: Event) => {
+      const detail = (ev as CustomEvent<BrowserTxStepDetail | undefined>).detail;
+      if (!detail || !detail.active) {
+        setBrowserStep(null);
+      } else {
+        setBrowserStep(detail);
+      }
+    };
+    window.addEventListener("tanda:browser-tx-step", handler);
+    return () => {
+      window.removeEventListener("tanda:browser-tx-step", handler);
+    };
+  }, []);
+
+  if (snapshot.stage === "idle") {
+    if (!browserStep) return null;
+    const stepText =
+      browserStep.phase === "batch"
+        ? `Atomic batch (${browserStep.total} calls) · ${browserStep.walletName}`
+        : browserStep.phase === "confirming"
+          ? `Confirming step ${browserStep.step} of ${browserStep.total} · ${browserStep.walletName}`
+          : `Step ${browserStep.step} of ${browserStep.total} · ${browserStep.walletName}`;
+    return (
+      <div
+        data-testid="tx-browser-step-banner"
+        className="flex flex-col gap-1.5 rounded-xl border border-sky-500/35 bg-sky-950/25 p-3 text-xs"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="font-semibold text-sky-200">{stepText}</span>
+          <span className="font-mono text-[11px] text-emerald-300">
+            $0.00 protocol fee · Non-custodial
+          </span>
+        </div>
+        <p role="status" className="text-neutral-200">
+          {browserStep.label}
+        </p>
+      </div>
+    );
+  }
 
   const step1Done = Boolean(snapshot.userOpHash);
   const step2Done = snapshot.stage === "mined" || snapshot.stage === "indexed";
@@ -78,17 +126,30 @@ export function TxFlightStrip({
             ? "No partial transfer · Wallet funds untouched"
             : "$0.00 protocol fee · Non-custodial"}
         </span>
-        {txHashOk && snapshot.txHash && (
-          <a
-            data-testid="tx-flight-explorer"
-            href={`${CHAIN.explorerBase}/tx/${snapshot.txHash}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-mono font-semibold text-sky-300 hover:underline"
-          >
-            Worldscan {snapshot.txHash.slice(0, 6)}…{snapshot.txHash.slice(-4)} ↗
-          </a>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {snapshot.stage === "failed" && onRetry && (
+            <button
+              type="button"
+              data-tap-tight
+              data-testid="tx-flight-retry"
+              onClick={onRetry}
+              className="rounded-lg border border-amber-500/40 bg-amber-950/40 px-2.5 py-0.5 font-semibold text-amber-200 hover:border-amber-400"
+            >
+              Retry status check
+            </button>
+          )}
+          {txHashOk && snapshot.txHash && (
+            <a
+              data-testid="tx-flight-explorer"
+              href={`${CHAIN.explorerBase}/tx/${snapshot.txHash}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-mono font-semibold text-sky-300 hover:underline"
+            >
+              Worldscan {snapshot.txHash.slice(0, 6)}…{snapshot.txHash.slice(-4)} ↗
+            </a>
+          )}
+        </div>
       </div>
     </div>
   );

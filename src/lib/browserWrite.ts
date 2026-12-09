@@ -2,6 +2,7 @@ import { getAddress, toFunctionSelector, type Address } from "viem";
 import { PERMIT2 } from "@/config/router2a";
 import { classifySendOpsError } from "@/lib/deadEnds";
 import {
+  readPreferredSessionWallet,
   rememberPreferredRdns,
   resolveBrowserProvider,
 } from "@/lib/preferredWallet";
@@ -15,7 +16,9 @@ import type { OpsResult, WriteOp } from "@/lib/world/hooks";
 
 const HEX64 = /^0x[0-9a-fA-F]{64}$/;
 const BALANCE_OF_SELECTOR = toFunctionSelector("balanceOf(address)");
+const ERC20_APPROVE_SELECTOR = toFunctionSelector("approve(address,uint256)");
 const FUND_FROM_SELECTOR = toFunctionSelector("fundFrom(address,address,uint256)");
+const FUND_ESCROW_PERMIT2_SELECTOR = toFunctionSelector("fundEscrowFromPermit2(uint256)");
 const PERMIT2_APPROVE_SELECTOR = toFunctionSelector(
   "approve(address,address,uint160,uint48)",
 );
@@ -31,7 +34,46 @@ export type BrowserSendOpts = {
   pollIntervalMs?: number;
   maxReceiptPolls?: number;
   maxCallsPolls?: number;
+  expectedFrom?: Address | string | null;
 };
+
+export type BrowserTxStepDetail =
+  | {
+      active: true;
+      step: number;
+      total: number;
+      phase: "batch" | "signing" | "confirming";
+      walletName: string;
+      label: string;
+    }
+  | { active: false };
+
+function emitBrowserTxStep(detail: BrowserTxStepDetail): void {
+  if (typeof window === "undefined" || typeof window.dispatchEvent !== "function") return;
+  try {
+    window.dispatchEvent(new CustomEvent("tanda:browser-tx-step", { detail }));
+  } catch {
+    /* fail-soft telemetry event */
+  }
+}
+
+function describeOpLeg(op: WriteOp): string {
+  if (decodePermit2ZeroClearTarget(op)) return "Clear residual Permit2 slot";
+  const data = op.data.toLowerCase();
+  if (data.startsWith(ERC20_APPROVE_SELECTOR.toLowerCase())) {
+    return "Approve exact token cap";
+  }
+  if (data.startsWith(PERMIT2_APPROVE_SELECTOR.toLowerCase())) {
+    return "Arm time-boxed Permit2 window";
+  }
+  if (
+    data.startsWith(FUND_FROM_SELECTOR.toLowerCase()) ||
+    data.includes(FUND_ESCROW_PERMIT2_SELECTOR.slice(2).toLowerCase())
+  ) {
+    return "Deposit share into bill escrow";
+  }
+  return "Sign on-chain bill action";
+}
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -187,19 +229,21 @@ async function preflightOps(
     }
   }
 
-  if (ops.length === 1) {
-    try {
-      await provider.request({
-        method: "eth_call",
-        params: [{ from, to: ops[0].to, data: ops[0].data }, "latest"],
-      });
-    } catch (err) {
-      if (isContractRevertError(err)) {
-        return {
-          ok: false,
-          reason: "simulation_failed",
-          detail: errorMessageOf(err).slice(0, 140),
-        };
+  if (ops.length === 1 || !spend) {
+    for (const op of ops) {
+      try {
+        await provider.request({
+          method: "eth_call",
+          params: [{ from, to: op.to, data: op.data }, "latest"],
+        });
+      } catch (err) {
+        if (isContractRevertError(err)) {
+          return {
+            ok: false,
+            reason: "simulation_failed",
+            detail: errorMessageOf(err).slice(0, 140),
+          };
+        }
       }
     }
   }
@@ -427,7 +471,9 @@ export async function sendBrowserOps(
   const maxCallsPolls = opts.maxCallsPolls ?? DEFAULT_CALLS_POLLS;
 
   try {
-    const chosen = await resolveBrowserProvider();
+    const expectedRaw =
+      opts.expectedFrom !== undefined ? opts.expectedFrom : readPreferredSessionWallet();
+    const chosen = await resolveBrowserProvider(undefined, expectedRaw);
     if (!chosen) {
       return { ok: false, reason: "not_ready", detail: "no browser wallet detected" };
     }
@@ -443,7 +489,23 @@ export async function sendBrowserOps(
     if (!Array.isArray(accounts) || accounts.length === 0) {
       return { ok: false, reason: "not_signed_in", detail: "wallet permission declined" };
     }
-    const from = getAddress(accounts[0]);
+
+    let from: Address;
+    if (expectedRaw && /^0x[0-9a-fA-F]{40}$/.test(expectedRaw)) {
+      const matched = accounts.find(
+        (a) => typeof a === "string" && a.toLowerCase() === expectedRaw.toLowerCase(),
+      );
+      if (!matched) {
+        return {
+          ok: false,
+          reason: "not_signed_in",
+          detail: "wallet_account_mismatch: active wallet differs from signed-in session",
+        };
+      }
+      from = getAddress(matched);
+    } else {
+      from = getAddress(accounts[0]);
+    }
 
     const currentHex = (await provider.request({ method: "eth_chainId" })) as string;
     const currentChain = parseInt(currentHex, 16);
@@ -472,6 +534,14 @@ export async function sendBrowserOps(
     if (preflightFail) return preflightFail;
 
     if (ops.length > 1) {
+      emitBrowserTxStep({
+        active: true,
+        step: 1,
+        total: ops.length,
+        phase: "batch",
+        walletName: chosen.name,
+        label: `Sign ${ops.length}-step atomic batch`,
+      });
       const batchAttempt = await tryEip5792Batch(
         provider,
         from,
@@ -507,6 +577,18 @@ export async function sendBrowserOps(
         }
       }
 
+      const stepLabel = describeOpLeg(op);
+      if (ops.length > 1) {
+        emitBrowserTxStep({
+          active: true,
+          step: i + 1,
+          total: ops.length,
+          phase: "signing",
+          walletName: chosen.name,
+          label: stepLabel,
+        });
+      }
+
       const txHash = (await provider.request({
         method: "eth_sendTransaction",
         params: [{ from, to: op.to, data: op.data }],
@@ -529,6 +611,16 @@ export async function sendBrowserOps(
       }
 
       if (i < ops.length - 1) {
+        if (ops.length > 1) {
+          emitBrowserTxStep({
+            active: true,
+            step: i + 1,
+            total: ops.length,
+            phase: "confirming",
+            walletName: chosen.name,
+            label: stepLabel,
+          });
+        }
         const receipt = await waitForReceipt(
           provider,
           txHash,
@@ -552,5 +644,7 @@ export async function sendBrowserOps(
   } catch (err) {
     const c = classifySendOpsError(err);
     return { ok: false, reason: c.reason, detail: c.detail || c.code };
+  } finally {
+    emitBrowserTxStep({ active: false });
   }
 }
