@@ -227,10 +227,10 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
         id="showcase-heading"
         className="mt-3 text-lg font-bold tracking-tight text-foreground sm:text-xl"
       >
-        Multi-Chain TandaHBS Wallet Trust Scan
+        TandaHBS Wallet Trust Scan
       </h2>
       <p className="mt-1 text-sm text-slate-400">
-        Check any World @username or 0x wallet across 6 chains before splitting in escrow.
+        Check any World @username or wallet address across 6 networks before splitting with funds held safely.
       </p>
 
       <div className="mt-3 flex flex-wrap gap-2" aria-label="Sample wallet presets">
@@ -255,7 +255,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
       <div role="search" className="mt-3 block">
         <form onSubmit={handleSubmit} className="flex flex-col gap-2 sm:flex-row" noValidate>
           <label htmlFor="showcase-wallet-query" className="sr-only">
-            World @username or 0x wallet address
+            World @username or wallet address
           </label>
           <input
             id="showcase-wallet-query"
@@ -315,7 +315,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                 className="hbs-ring"
                 max={100}
                 value={scoreVal}
-                aria-label="Independent Multi-Chain Trust Score"
+                aria-label="Independent Wallet Trust Score"
                 aria-valuetext={`${scoreVal} out of 100`}
                 style={
                   {
@@ -411,7 +411,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                       Part I · Independent of TandaBill
                     </div>
                     <h3 className="text-sm font-bold text-foreground">
-                      Multi-Chain Wallet Trust
+                      Wallet Trust
                     </h3>
                   </div>
                   <span className="font-mono text-base font-extrabold text-sky-400">
@@ -726,7 +726,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                   onClick={() => void handleCopyAttestation()}
                   className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-sky-500/40 bg-surface-2 px-4 text-xs font-semibold text-sky-300 hover:border-sky-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
                 >
-                  Copy EIP-712 Receipt
+                  Copy verification receipt
                 </button>
                 <span
                   role="status"
