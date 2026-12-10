@@ -96,7 +96,7 @@ const nextConfig: NextConfig = {
     return [
       { source: '/home', destination: '/', permanent: true },
       { source: '/guide', destination: '/#how-it-works', permanent: true },
-      { source: '/rewards', destination: 'https://fluxnimbusai.com/tandabill/rewards/', permanent: true },
+      { source: '/rewards', destination: 'https://fluxnimbusai.com/tandabill/rewards/', status: 307 },
     ];
   },
 };
