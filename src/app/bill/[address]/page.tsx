@@ -92,7 +92,7 @@ export default async function BillProfile({
             <div className="flex items-center gap-2">
               {session?.user ? (
                 <>
-                  <p className="text-sm font-semibold capitalize">
+                  <p className="text-sm font-semibold">
                     {session.user.username}
                   </p>
                   <Marble
