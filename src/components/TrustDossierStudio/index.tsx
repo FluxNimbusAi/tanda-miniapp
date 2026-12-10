@@ -157,7 +157,7 @@ const TRUST_UI: Record<TrustLocale, TrustUiStrings> = {
     kicker: "TandaHBS Wallet Trust Scan · Digital Receipt Standard",
     heading: "Historic Dossier & Circle Pre-Check",
     zeroFeeBadge: "$0.00 MVP Fee · Non-Punitive",
-    lead: "Inspect multi-chain wallet cadence, verified activity windows, canonical trust band limits, 2–8 seat circle readiness, and client-side digital receipt authenticity.",
+    lead: "Check any World @username or 0x wallet across 6 blockchains before you split or pay — see activity history, caution flags, circle comfort, and verified receipts.",
     tablistLabel: "TandaHBS Trust Studio sections",
     tabs: {
       dossier: "Historic Dossier",
@@ -170,7 +170,7 @@ const TRUST_UI: Record<TrustLocale, TrustUiStrings> = {
     queryHelp: "Accepts any 42-character 0x address or World @username across 6 EVM chains.",
     presetSamAltman: "Inspect @samaltman",
     presetSelf: "My Standing",
-    presetBaseline: "Baseline 0x1111",
+    presetBaseline: "Caution · vitalik.eth",
     presetCircle150: "2-Seat $150 Split",
     scanBtnIdle: "Run Trust Scan",
     scanBtnBusy: "Scanning...",
@@ -264,7 +264,7 @@ const TRUST_UI: Record<TrustLocale, TrustUiStrings> = {
     kicker: "Escaneo TandaHBS · Estándar de Recibo Digital",
     heading: "Expediente Histórico y Pre-Chequeo de Círculo",
     zeroFeeBadge: "Tarifa MVP $0.00 · No Punitivo",
-    lead: "Inspecciona la cadencia multicadena, ventanas de actividad verificada, límites por banda de confianza, preparación de círculos de 2 a 8 asientos y autenticidad de recibos digitales.",
+    lead: "Revisa cualquier @usuario de World o cartera 0x en 6 blockchains antes de dividir o pagar — historial real, señales de precaución, límites del círculo y recibos verificados.",
     tablistLabel: "Secciones del Estudio TandaHBS Trust",
     tabs: {
       dossier: "Expediente Histórico",
@@ -277,7 +277,7 @@ const TRUST_UI: Record<TrustLocale, TrustUiStrings> = {
     queryHelp: "Acepta cualquier dirección 0x de 42 caracteres o @usuario de World en 6 redes EVM.",
     presetSamAltman: "Inspeccionar @samaltman",
     presetSelf: "Mi Reputación",
-    presetBaseline: "Base 0x1111",
+    presetBaseline: "Precaución · vitalik.eth",
     presetCircle150: "División 2 Asientos $150",
     scanBtnIdle: "Escanear Confianza",
     scanBtnBusy: "Escaneando...",
@@ -371,7 +371,7 @@ const TRUST_UI: Record<TrustLocale, TrustUiStrings> = {
     kicker: "Análise TandaHBS · Padrão de Recibo Digital",
     heading: "Dossiê Histórico e Pré-Checagem de Círculo",
     zeroFeeBadge: "Taxa MVP $0.00 · Não Punitivo",
-    lead: "Inspecione cadência multichain, janelas de atividade verificada, tetos por faixa de confiança, prontidão de círculos de 2 a 8 lugares e autenticidade de recibos digitais.",
+    lead: "Verifique qualquer @usuário World ou carteira 0x em 6 blockchains antes de dividir ou pagar — histórico real, sinais de cautela, limites do círculo e recibos verificados.",
     tablistLabel: "Seções do Estúdio TandaHBS Trust",
     tabs: {
       dossier: "Dossiê Histórico",
@@ -384,7 +384,7 @@ const TRUST_UI: Record<TrustLocale, TrustUiStrings> = {
     queryHelp: "Aceita qualquer endereço 0x de 42 caracteres ou @usuário World em 6 redes EVM.",
     presetSamAltman: "Inspecionar @samaltman",
     presetSelf: "Minha Reputação",
-    presetBaseline: "Base 0x1111",
+    presetBaseline: "Cautela · vitalik.eth",
     presetCircle150: "Divisão 2 Lugares $150",
     scanBtnIdle: "Analisar Confiança",
     scanBtnBusy: "Analisando...",
@@ -478,7 +478,7 @@ const TRUST_UI: Record<TrustLocale, TrustUiStrings> = {
     kicker: "Pindai Dompet TandaHBS · Standar Tanda Terima Digital",
     heading: "Dosir Historis & Pra-Periksa Lingkaran",
     zeroFeeBadge: "Biaya MVP $0.00 · Non-Punitif",
-    lead: "Periksa irama dompet multichain, jendela aktivitas terverifikasi, batas pita kepercayaan kanonis, kesiapan lingkaran 2–8 kursi, dan keaslian tanda terima digital.",
+    lead: "Periksa @username World atau dompet 0x mana pun di 6 blockchain sebelum patungan atau membayar — riwayat asli, tanda kewaspadaan, batas lingkaran, dan resi terverifikasi.",
     tablistLabel: "Bagian Studio TandaHBS Trust",
     tabs: {
       dossier: "Dosir Historis",
@@ -491,7 +491,7 @@ const TRUST_UI: Record<TrustLocale, TrustUiStrings> = {
     queryHelp: "Menerima alamat 0x 42 karakter atau @username World lintas 6 jaringan EVM.",
     presetSamAltman: "Periksa @samaltman",
     presetSelf: "Reputasi Saya",
-    presetBaseline: "Dasar 0x1111",
+    presetBaseline: "Peringatan · vitalik.eth",
     presetCircle150: "Patungan 2 Kursi $150",
     scanBtnIdle: "Jalankan Pindai",
     scanBtnBusy: "Memindai...",
@@ -626,6 +626,15 @@ type DossierStandingResponse = {
   error?: string;
 };
 
+const VITALIK_CAUTION_ADDRESS = "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045";
+
+const EMPTY_TRUST_PROMPT: Record<TrustLocale, string> = {
+  en: "Enter any World @username or 0x wallet above — or tap @samaltman or Caution · vitalik.eth — to run a free 6-chain trust scan.",
+  es: "Ingresa cualquier @usuario de World o cartera 0x arriba — o toca @samaltman o Precaución · vitalik.eth — para escanear gratis en 6 redes.",
+  pt: "Digite qualquer @usuário World ou carteira 0x acima — ou toque em @samaltman ou Cautela · vitalik.eth — para escanear grátis em 6 redes.",
+  id: "Masukkan @username World atau dompet 0x di atas — atau ketuk @samaltman atau Peringatan · vitalik.eth — untuk pindai gratis di 6 jaringan.",
+};
+
 const EXAMPLE_WALLETS = [
   "0x1111111111111111111111111111111111111111",
   "0x2222222222222222222222222222222222222222",
@@ -695,7 +704,7 @@ export function TrustDossierStudio({
     if (viewerAddress && /^0x[a-fA-F0-9]{40}$/.test(viewerAddress)) {
       return viewerAddress;
     }
-    return "0x1111111111111111111111111111111111111111";
+    return "";
   }, [viewerAddress, viewerUsername]);
 
   const resolvedInitialQuery = useMemo(() => {
@@ -862,6 +871,12 @@ export function TrustDossierStudio({
   );
 
   useEffect(() => {
+    if (!resolvedInitialQuery) {
+      setDossier(null);
+      setDossierLoading(false);
+      setDossierError(null);
+      return;
+    }
     void fetchDossier(resolvedInitialQuery, initialLang);
   }, [fetchDossier, initialLang, resolvedInitialQuery]);
 
@@ -1236,7 +1251,9 @@ export function TrustDossierStudio({
           <button
             type="button"
             data-testid="trust-preset-baseline"
-            onClick={() => handlePresetInspect(viewerDefaultQuery)}
+            onClick={() =>
+              handlePresetInspect(hasViewerIdentity ? viewerDefaultQuery : VITALIK_CAUTION_ADDRESS)
+            }
             className="min-h-[44px] rounded-xl border border-line bg-surface-2 px-3 py-1.5 text-xs font-semibold text-foreground hover:border-sky-500/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
           >
             {hasViewerIdentity ? ui.presetSelf : ui.presetBaseline}
@@ -1259,6 +1276,15 @@ export function TrustDossierStudio({
             className="rounded-xl border border-action-edge bg-surface-2 p-3 text-body text-rose-500"
           >
             {dossierError}
+          </div>
+        ) : null}
+
+        {!dossier && !dossierLoading && !dossierError ? (
+          <div
+            data-testid="trust-empty-prompt"
+            className="rounded-xl border border-line bg-surface-2 p-3.5 text-body text-slate-300"
+          >
+            {EMPTY_TRUST_PROMPT[activeLang]}
           </div>
         ) : null}
 

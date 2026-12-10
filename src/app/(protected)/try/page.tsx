@@ -30,7 +30,7 @@ export default async function TryAdventurePage() {
         />
       </Page.Header>
       <Page.Main
-        className="flex w-full max-w-md flex-col items-center justify-start gap-4 mb-20 px-4 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] overscroll-none"
+        className="flex w-full max-w-md flex-col items-center justify-start gap-2.5 mb-20 px-4 pt-1.5 pb-[max(1.5rem,env(safe-area-inset-bottom))] overscroll-none"
         data-testid="tab-try"
       >
         <nav

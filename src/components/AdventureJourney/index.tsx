@@ -326,7 +326,7 @@ const LOCALE_META: Record<
     bridgeLine:
       "Split dinner, tickets, or group bills in 3 quick screens. Zero custody (TandaBill holds $0), exact 5-min share approval, and 72h 100% refund exit if someone ghosts.",
     stepPrompt:
-      "Screen 1: pick your character class. Screen 2: classify your mission. Screen 3: inspect live Chain-480 steps, verify our Anti-Sybil guard, try a 0.01 USDC draft, and drop UX feedback.",
+      "Pick a role, test a split, and practice 72h self-rescue — zero wallet needed.",
     quickTabLabel: "I'm Interested · Show Me More",
     epicTabLabel: "Epic Journey (5 Chapters)",
     stepLabels: ["1 · Character", "2 · Mission", "3 · Play & Pulse"],
@@ -339,7 +339,7 @@ const LOCALE_META: Record<
     bridgeLine:
       "Divide cenas, boletos o tandas en 3 pasos claros. Cero custodia (TandaBill retiene $0), aprobacion exacta de 5 min y salida 100% en 72h si alguien falla.",
     stepPrompt:
-      "Pantalla 1: elige tu perfil. Pantalla 2: define la mision. Pantalla 3: simula pasos en Chain 480, prueba el escudo anti-Sybil, ensaya 0.01 USDC y envia tu opinion UX.",
+      "Elige un rol, prueba una cuenta y practica el rescate de 72h — sin wallet.",
     quickTabLabel: "Explorar en 60s · 3 Pasos",
     epicTabLabel: "Guia Completa (5 Capitulos)",
     stepLabels: ["1 · Perfil", "2 · Mision", "3 · Simular"],
@@ -352,7 +352,7 @@ const LOCALE_META: Record<
     bridgeLine:
       "Divida jantares, ingressos ou vaquinhas em 3 telas simples. Zero custodia (TandaBill guarda $0), aprovacao exata de 5 min e resgate 100% em 72h se alguem sumir.",
     stepPrompt:
-      "Tela 1: escolha seu perfil. Tela 2: defina a missao. Tela 3: simule os passos na Chain 480, teste a protecao anti-Sybil, ensaie 0.01 USDC e envie seu feedback.",
+      "Escolha um perfil, simule uma divisão e teste o resgate em 72h — sem carteira.",
     quickTabLabel: "Explorar em 60s · 3 Passos",
     epicTabLabel: "Guia Completo (5 Capitulos)",
     stepLabels: ["1 · Perfil", "2 · Missao", "3 · Simular"],
@@ -365,7 +365,7 @@ const LOCALE_META: Record<
     bridgeLine:
       "Bagi tagihan makan, tiket, atau arisan dalam 3 layar ringkas. Nol kustodi (TandaBill pegang $0), izin tepat 5 menit, dan refund 100% setelah 72 jam jika ada yang menghilang.",
     stepPrompt:
-      "Layar 1: pilih peran. Layar 2: pilih misi. Layar 3: lihat simulasi Chain 480, uji pelindung anti-Sybil, coba draf 0.01 USDC, dan kirim masukan UX.",
+      "Pilih peran, coba patungan, dan latih refund 72 jam — tanpa dompet.",
     quickTabLabel: "Jelajahi 60d · 3 Langkah",
     epicTabLabel: "Panduan Lengkap (5 Bab)",
     stepLabels: ["1 · Peran", "2 · Misi", "3 · Simulasi"],
@@ -894,7 +894,7 @@ export function AdventureJourney({
       id="adventure-journey"
       data-testid="adventure-journey"
       aria-labelledby={`${baseId}-heading`}
-      className="shield-rim w-full rounded-2xl bg-neutral-900/70 p-4 text-neutral-100"
+      className={`shield-rim w-full rounded-2xl bg-neutral-900/70 text-neutral-100 ${steppedScreens ? "p-3" : "p-4"}`}
     >
       <header className="flex flex-col gap-1">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -917,7 +917,7 @@ export function AdventureJourney({
         data-testid="cyoa-locale-bar"
         role="group"
         aria-label="Guide language"
-        className="mt-2.5 grid grid-cols-4 gap-1.5"
+        className={`${steppedScreens ? "mt-1.5" : "mt-2.5"} grid grid-cols-4 gap-1.5`}
       >
         {(["en", "es", "pt", "id"] as const).map((loc) => (
           <button
@@ -946,7 +946,7 @@ export function AdventureJourney({
       <details
         data-testid="cyoa-context-drawer"
         open={!steppedScreens}
-        className="group mt-2 rounded-xl border border-sky-500/25 bg-neutral-950/60 px-3 py-0.5 text-[11px] open:pb-2.5"
+        className={`group ${steppedScreens ? "mt-1.5" : "mt-2"} rounded-xl border border-sky-500/25 bg-neutral-950/60 px-3 py-0.5 text-[11px] open:pb-2.5`}
       >
         <summary
           data-testid="ce-progress-strip"
@@ -994,7 +994,7 @@ export function AdventureJourney({
       <div
         role="tablist"
         aria-label="Onboarding track"
-        className="mt-2 flex gap-2 border-b border-neutral-800"
+        className={`${steppedScreens ? "mt-1.5" : "mt-2"} flex gap-2 border-b border-neutral-800`}
       >
         <button
           type="button"
@@ -1033,7 +1033,7 @@ export function AdventureJourney({
           data-testid="cyoa-screen-stepper"
           role="group"
           aria-label="Quest screens"
-          className="mt-2.5 grid grid-cols-3 gap-1.5"
+          className="mt-1.5 grid grid-cols-3 gap-1.5"
         >
           {[
             { n: 1 as const, label: activeLocale.stepLabels[0] },
@@ -1061,7 +1061,7 @@ export function AdventureJourney({
       {/* Level 1: Graphical Character Select Arcade */}
       {(() => {
         const avatarArcade = (
-          <div className={steppedScreens ? "pt-2" : "mt-3"} data-testid="cyoa-avatar-arcade">
+          <div className={steppedScreens ? "pt-1" : "mt-3"} data-testid="cyoa-avatar-arcade">
             <div className="mb-1.5 flex items-center justify-between gap-2">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-sky-300">
                 Level 1 · Character Select
@@ -1127,7 +1127,7 @@ export function AdventureJourney({
             <details
               data-testid="cyoa-screen-1"
               open={track === "epic" || activeScreen === 1}
-              className="mt-3 rounded-xl border border-neutral-800 bg-neutral-950/60 px-3 py-1"
+              className="mt-1.5 rounded-xl border border-neutral-800 bg-neutral-950/60 px-3 py-0.5"
             >
               <summary
                 onClick={(e) => {

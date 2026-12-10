@@ -476,4 +476,48 @@ describe("Wave 3 & Wave 4 TandaHBS Trust Evaluator, Circle Pre-Check API & 4-Loc
     expect(studio).toHaveAttribute("lang", "en");
     expect(screen.getByTestId("circle-verdict-badge")).toHaveTextContent("Ready Within Comfort");
   });
+
+  it("starts with an empty search input when signed out and supports the Caution · vitalik.eth preset", async () => {
+    const mockVitalikPayload = {
+      address: "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
+      verified: false,
+      band: { id: "B1", label: "Starter", humanCapUsdc: 50, guestCapUsdc: 25, hbaCapUsdc: 0 },
+      trustScore: {
+        score100: 48,
+        assurance01: 0.72,
+        ci90Halfwidth: 8.4,
+        classification: "risky_caution",
+        classificationLabel: "Caution · Mixed / Public-Sink Activity",
+      },
+    };
+    const fetchMock = vi.fn(async (input: unknown) => {
+      const url = String(input);
+      if (url.startsWith("/api/hbs-standing")) {
+        return new Response(JSON.stringify(mockVitalikPayload), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }
+      return new Response(JSON.stringify({ error: "not mocked" }), { status: 404 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<TrustDossierStudio />);
+
+    const dossierInput = screen.getByTestId("trust-dossier-input");
+    expect(dossierInput).toHaveValue("");
+    expect(screen.getByTestId("trust-empty-prompt")).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    const presetBtn = screen.getByTestId("trust-preset-baseline");
+    expect(presetBtn).toHaveTextContent("Caution · vitalik.eth");
+    fireEvent.click(presetBtn);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("trust-dossier-results")).toBeInTheDocument();
+    });
+    expect(String(fetchMock.mock.calls[0]?.[0] ?? "")).toContain(
+      "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+    );
+  });
 });
