@@ -121,8 +121,7 @@ export function BillsDashboard({ address }: { address: string | null }) {
     return (
       <div data-testid="bills-connect-prompt" className="flex flex-col gap-3">
         <p className="text-body text-slate-400">
-          TandaBill holds money in a contract until both sides keep their word.
-          Your bills live in your wallet. Sign in to see them.
+          Your bills live on-chain with your wallet. Sign in to view open splits or claim settled funds.
         </p>
         {/* UX-TRUST §1.1: the "Connect wallet | chain" capsule is retired from
             every page. ONE clean capability-aware sign-in button, no stacked

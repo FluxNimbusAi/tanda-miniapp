@@ -24,9 +24,9 @@ export default async function BillsPage() {
         />
       </Page.Header>
       <Page.Main className="flex flex-col gap-4 mb-20 px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] overscroll-none" data-testid="tab-bills">
+        <h1 className="sr-only">Bills</h1>
         <p className="text-sm text-slate-400">
-          Bills you created or were invited to. Money stays locked in
-          escrow until everyone confirms.
+          Bills you created or were invited to — held safely per bill until settled or auto-refunded after 72h.
         </p>
         <BillsDashboard address={address} />
         <StewardshipCloseoutCard />
