@@ -9,7 +9,6 @@ import { HomeProofBar } from "@/components/HomeLive/proofBar";
 import { HomeHero } from "@/components/Home/Hero";
 import { LazyWalletTrustShowcase } from "@/components/WalletTrustShowcase/LazyMount";
 import { HowItWorks } from "@/components/Home/HowItWorks";
-import { AdventureHomeTeaser } from "@/components/AdventureJourney/HomeTeaser";
 import { BottomStrip } from "@/components/BottomStrip";
 import { TopBar } from "@worldcoin/mini-apps-ui-kit-react";
 
@@ -76,16 +75,8 @@ export default async function Home() {
         <nav
           aria-label="Guided home sections"
           data-testid="home-guided-doors"
-          className="grid w-full grid-cols-3 gap-2"
+          className="grid w-full grid-cols-2 gap-2"
         >
-          <a
-            href="#adventure-journey"
-            data-testid="home-adventure-cue"
-            className="inline-flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-xl border border-sky-500/30 bg-surface px-1.5 py-1.5 text-center hover:border-sky-400"
-          >
-            <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-sky-300/80">Step 1</span>
-            <span className="text-[11px] font-semibold leading-tight text-sky-400">Try Quest{"\u00A0"}↓</span>
-          </a>
           <a
             href="#wallet-trust-showcase"
             data-testid="home-trust-cue"
@@ -103,13 +94,31 @@ export default async function Home() {
             <span className="text-[11px] font-semibold leading-tight text-slate-200">How It Works{"\u00A0"}↓</span>
           </a>
         </nav>
-        <AdventureHomeTeaser />
         <LazyWalletTrustShowcase
           signedIn={!!session}
           walletAddress={user?.walletAddress ?? null}
           compactOnHome
         />
         <HowItWorks />
+        <section className="w-full mt-6 pt-6 border-t border-white/10">
+          <h3 className="text-sm font-semibold text-slate-400 mb-3">Explore more</h3>
+          <div className="grid grid-cols-2 gap-3">
+            <a
+              href="/proofs"
+              className="flex flex-col gap-1 rounded-xl border border-line bg-surface px-4 py-3 text-left hover:border-sky-400/50"
+            >
+              <span className="text-sm font-semibold text-slate-200">🎮 Tutorials &amp; Quests</span>
+              <span className="text-xs text-slate-500">Practice with zero risk</span>
+            </a>
+            <a
+              href="https://fluxnimbusai.com/tandabill/"
+              className="flex flex-col gap-1 rounded-xl border border-line bg-surface px-4 py-3 text-left hover:border-sky-400/50"
+            >
+              <span className="text-sm font-semibold text-slate-200">🌐 Full Platform</span>
+              <span className="text-xs text-slate-500">Advanced features</span>
+            </a>
+          </div>
+        </section>
       </Page.Main>
       <BottomStrip />
     </Page>
