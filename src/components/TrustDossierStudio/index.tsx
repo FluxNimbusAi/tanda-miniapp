@@ -154,10 +154,10 @@ const TRUST_UI: Record<TrustLocale, TrustUiStrings> = {
   en: {
     langSwitcherLabel: "Display language",
     overviewRegionLabel: "TandaHBS Trust Studio overview",
-    kicker: "TandaHBS Wallet Trust Scan · EIP-712 Oracle v3",
+    kicker: "TandaHBS Wallet Trust Scan · Digital Receipt Standard",
     heading: "Historic Dossier & Circle Pre-Check",
     zeroFeeBadge: "$0.00 MVP Fee · Non-Punitive",
-    lead: "Inspect multi-chain wallet cadence, bounded confidence intervals, canonical PSTI band ceilings, 2–8 seat circle readiness, and client-side EIP-712 receipt authenticity.",
+    lead: "Inspect multi-chain wallet cadence, verified activity windows, canonical trust band limits, 2–8 seat circle readiness, and client-side digital receipt authenticity.",
     tablistLabel: "TandaHBS Trust Studio sections",
     tabs: {
       dossier: "Historic Dossier",
