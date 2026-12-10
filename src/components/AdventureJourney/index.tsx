@@ -133,7 +133,7 @@ const PERSONA_META: Record<
     bossGuardResult:
       "SHIELD DEFLECTED · 0 HBS GAINED: Closed-loop syndicates or repeated transfers cannot outrun TandaHBS's earn-to-burn cost curve, and FounderExcluded guarantees zero insider override or custody.",
     bossHonestResult:
-      "VALUE VERIFIED · EARN-TO-BURN UNLOCKED: Verified multi-sign closes and permissionless Chain-480 Stewardship closeouts build durable treasury standing toward Band B5 ($15,000).",
+      "VALUE VERIFIED · EARN-TO-BURN UNLOCKED: Verified multi-sign closes and permissionless network stewardship closeouts build durable treasury standing toward Band B5 ($15,000).",
   },
   agent: {
     classTag: "CLASS 03 · GOOD BOT (HBA)",
@@ -269,7 +269,7 @@ const EPIC_CHAPTERS: Array<{
   {
     title: "Ch 3 · 72h refundExpired() Mercy",
     headline: "Stalled circles unlock 100% principal with zero penalty",
-    body: "If someone forgets or disappears, waiting past 72 hours lets any participant trigger refundExpired() directly on Chain 480. Victims pay zero TandaHBS standing penalty.",
+    body: "If someone forgets or disappears, waiting past 72 hours lets any participant trigger refundExpired() directly on the network. Victims pay zero TandaHBS standing penalty.",
     personaTakeaway: {
       everyday: "Proven live on Mainnet Bill D1 — stranded USDC came straight back home.",
       venture: "Unconfirmed deals never sit stuck waiting for support tickets.",
@@ -1732,7 +1732,7 @@ export function AdventureJourney({
           data-testid="cyoa-safe-promise"
           className="mt-1.5 rounded-lg border border-sky-500/25 bg-neutral-950/55 px-2.5 py-1.5 text-[11px] text-sky-200"
         >
-          Safe Prefill Only: tapping below opens a 0.02 USDC draft (0.01 USDC per seat, $0.00 fee) and never auto-signs or moves funds.
+          Safe Prefill Only: tapping below opens a 0.02 USDC test transaction (0.01 USDC per seat, $0.00 fee) and never auto-signs or moves funds.
         </p>
         <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-end">
           <label className="flex flex-1 flex-col gap-1 text-[11px] font-medium text-neutral-300">
