@@ -248,4 +248,43 @@ describe("Personal TandaHBS Standing API & HbsTrustCard integration", () => {
       `?address=${encodeURIComponent(OWNER)}`,
     );
   });
+
+  it("supports ?target= query param alias on GET /api/hbs-standing", async () => {
+    const req = {
+      nextUrl: new URL("https://app.tandabill.world/api/hbs-standing?target=0xb3d6c7745d84bcd845dbbc996994fe698dd171f8"),
+      headers: new Headers(),
+    } as unknown as NextRequest;
+    const res = await getHbsStanding(req);
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.address).toBe("0xb3d6c7745d84bcd845dbbc996994fe698dd171f8");
+    expect(body.founderExcluded).toBe(true);
+  });
+
+  it("enforces /rewards temporary redirect, Night Ledger UserInfo, accessible H1s, and protected skip-link", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const rd = (rel: string) => fs.readFileSync(path.resolve(process.cwd(), rel), "utf8");
+
+    const nextConfig = rd("next.config.ts");
+    expect(nextConfig).toMatch(/source:\s*'\/rewards'[^}]*destination:\s*'https:\/\/fluxnimbusai\.com\/tandabill\/rewards\/'[^}]*permanent:\s*false/);
+    expect(nextConfig).not.toMatch(/source:\s*'\/rewards'[^}]*status:\s*307/);
+
+    const userInfo = rd("src/components/UserInfo/index.tsx");
+    expect(userInfo).toContain("border-line bg-surface");
+    expect(userInfo).not.toContain("border-gray-200");
+    expect(userInfo).not.toContain("capitalize");
+    expect(userInfo).toContain("min-h-[44px]");
+
+    const createPage = rd("src/app/(protected)/create/page.tsx");
+    expect(createPage).toMatch(/<h1[^>]*>[\s\S]*Create a protected bill[\s\S]*<\/h1>/);
+
+    const tryPage = rd("src/app/(protected)/try/page.tsx");
+    expect(tryPage).toContain('headingAs="h1"');
+
+    const protectedLayout = rd("src/app/(protected)/layout.tsx");
+    expect(protectedLayout).toContain('href="#main-content"');
+    expect(protectedLayout).toContain("skip-link");
+  });
 });
+

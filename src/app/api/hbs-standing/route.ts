@@ -165,6 +165,7 @@ export async function GET(req: NextRequest) {
     req.nextUrl.searchParams.get("username") ??
     req.nextUrl.searchParams.get("handle") ??
     req.nextUrl.searchParams.get("q") ??
+    req.nextUrl.searchParams.get("target") ??
     ""
   ).trim();
 

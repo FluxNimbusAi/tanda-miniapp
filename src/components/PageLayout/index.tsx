@@ -35,11 +35,13 @@ const Header = (props: { children: ReactNode; className?: string }) => {
   );
 };
 
-const Main = (props: { children: ReactNode; className?: string }) => {
+const Main = (props: { children: ReactNode; className?: string; id?: string }) => {
   return (
     <main
+      id={props.id ?? "main-content"}
+      tabIndex={-1}
       className={twMerge(
-        clsx("grow overflow-y-auto p-6 pt-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden", props.className),
+        clsx("grow overflow-y-auto p-6 pt-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden focus:outline-none", props.className),
         "pb-[calc(7rem+env(safe-area-inset-bottom))]",
       )}
       data-b6-scroller=""

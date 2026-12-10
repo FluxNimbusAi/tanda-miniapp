@@ -26,6 +26,7 @@ export interface AdventureJourneyProps {
   defaultOpen?: boolean;
   compactOnHome?: boolean;
   steppedScreens?: boolean;
+  headingAs?: "h1" | "h2";
 }
 
 interface SimStep {
@@ -451,7 +452,9 @@ export function AdventureJourney({
   defaultOpen = false,
   compactOnHome = false,
   steppedScreens = false,
+  headingAs = "h2",
 }: AdventureJourneyProps) {
+  const HeadingTag = headingAs;
   const router = useRouter();
   const baseId = useId();
   const [track, setTrack] = useState<AdventureTrack>("quick");
@@ -895,9 +898,12 @@ export function AdventureJourney({
     >
       <header className="flex flex-col gap-1">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id={`${baseId}-heading`} className="text-base font-bold text-neutral-50">
+          <HeadingTag
+            id={`${baseId}-heading`}
+            className={headingAs === "h1" ? "text-xl font-bold text-neutral-50" : "text-base font-bold text-neutral-50"}
+          >
             Choose Your Own Adventure
-          </h2>
+          </HeadingTag>
           <span className="rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
             Humans, BiStanders &amp; Good Bots · $0.00 Fee
           </span>
