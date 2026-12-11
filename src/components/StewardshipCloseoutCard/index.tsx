@@ -156,6 +156,7 @@ export function StewardshipCloseoutCard({
   candidates?: StewardshipCandidate[];
 }) {
   const [items, setItems] = useState<ClassifiedItem[] | null>(null);
+  const [degraded, setDegraded] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -167,25 +168,24 @@ export function StewardshipCloseoutCard({
             `/api/bill-status?bill=${encodeURIComponent(cand.address)}`,
             { cache: "no-store" },
           );
-          if (!res.ok) return null;
+          if (!res.ok) return "ERR" as const;
           const body = (await res.json()) as LiveBillProbe;
           return classifyBill(cand, body, nowSec);
         } catch {
-          return null;
+          return "ERR" as const;
         }
       }),
     ).then((resolved) => {
       if (!alive) return;
-      setItems(resolved.filter((x): x is ClassifiedItem => x !== null));
+      setDegraded(resolved.some((x) => x === "ERR"));
+      setItems(
+        resolved.filter((x): x is ClassifiedItem => x !== null && x !== "ERR"),
+      );
     });
     return () => {
       alive = false;
     };
   }, [candidates]);
-
-  if (items !== null && items.length === 0) {
-    return null;
-  }
 
   const hasFundedAction =
     items !== null && items.some((i) => i.kind === "execute" || i.kind === "rescue");
@@ -200,7 +200,13 @@ export function StewardshipCloseoutCard({
       <summary className="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 text-xs font-bold uppercase tracking-wider text-sky-400">
         <span>Community Stewardship · Chain-480</span>
         <span className="rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
-          {hasFundedAction ? "Action Ready · $0.00 Fee" : "All Funded Escrows Clear ✓"}
+          {hasFundedAction
+            ? "Action Ready · $0.00 Fee"
+            : items === null
+              ? "Checking…"
+              : degraded
+                ? "Status unavailable"
+                : "All Funded Escrows Clear ✓"}
         </span>
       </summary>
       <p className="mt-2 text-xs leading-relaxed text-slate-400">
@@ -211,6 +217,12 @@ export function StewardshipCloseoutCard({
       {items === null ? (
         <p className="mt-3 text-xs text-slate-500" role="status">
           Checking live Chain-480 status…
+        </p>
+      ) : items.length === 0 ? (
+        <p className="mt-3 text-xs text-slate-400">
+          {degraded
+            ? "Live Chain-480 status unavailable — retrying; not treating this as all-clear."
+            : "All funded escrows are clear — no closeout action needed right now."}
         </p>
       ) : (
         <div className="mt-3 flex flex-col gap-2.5">
