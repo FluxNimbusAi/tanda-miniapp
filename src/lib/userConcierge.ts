@@ -742,6 +742,35 @@ export const CONCIERGE_UI_COPY: Record<CeLocale, ConciergeUiCopy> = {
   },
 };
 
+export interface TryUiCopy {
+  topBarTitle: string;
+  navBackHome: string;
+  navExplorer: string;
+}
+
+export const TRY_UI_COPY: Record<CeLocale, TryUiCopy> = {
+  en: {
+    topBarTitle: "Try TandaBill",
+    navBackHome: "← Back to Home",
+    navExplorer: "Live Explorer →",
+  },
+  es: {
+    topBarTitle: "Prueba TandaBill",
+    navBackHome: "← Volver al inicio",
+    navExplorer: "Ver recibos →",
+  },
+  pt: {
+    topBarTitle: "Teste TandaBill",
+    navBackHome: "← Voltar ao inicio",
+    navExplorer: "Ver recibos →",
+  },
+  id: {
+    topBarTitle: "Coba TandaBill",
+    navBackHome: "← Kembali ke Beranda",
+    navExplorer: "Lihat Bukti →",
+  },
+};
+
 export function normalizeWelcomeDoor(raw: unknown): WelcomeDoor {
   if (typeof raw !== "string") return "both";
   const v = raw.trim().toLowerCase();
