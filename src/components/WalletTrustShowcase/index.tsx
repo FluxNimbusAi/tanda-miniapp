@@ -67,12 +67,18 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [copiedAttestation, setCopiedAttestation] = useState<string>("");
+  const [scanSource, setScanSource] = useState<"example" | "live">(
+    signedIn && walletAddress ? "live" : "example",
+  );
+  const [addrCopyMsg, setAddrCopyMsg] = useState("");
+  const addrCopyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastAnnouncedRef = useRef<string>("");
 
   useEffect(() => {
     return () => {
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      if (addrCopyTimerRef.current) clearTimeout(addrCopyTimerRef.current);
     };
   }, []);
 
@@ -116,6 +122,20 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
       announceCopyStatus(fallbackOk);
     }
   }, [announceCopyStatus, data?.trustAttestation]);
+
+  const handleCopyAddress = useCallback(async () => {
+    if (!data?.address) return;
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(data.address);
+      ok = true;
+    } catch {
+      ok = false;
+    }
+    setAddrCopyMsg(ok ? "Copied" : "Copy failed");
+    if (addrCopyTimerRef.current) clearTimeout(addrCopyTimerRef.current);
+    addrCopyTimerRef.current = setTimeout(() => setAddrCopyMsg(""), 2000);
+  }, [data?.address]);
 
   const runScan = useCallback(
     async (rawTarget: string) => {
@@ -163,6 +183,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
       return;
     }
     setActiveTarget(q);
+    setScanSource("live");
     void runScan(q);
   };
 
@@ -187,21 +208,18 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
       ? "border-emerald-400/50 bg-emerald-400/15 text-emerald-300"
       : "border-sky-500/45 bg-sky-500/15 text-sky-300";
 
-  const subjectLabel = data?.worldHandle
-    ? `${data.worldHandle} (${data.address.slice(0, 6)}...${data.address.slice(-4)})`
-    : data?.address
-      ? `${data.address.slice(0, 8)}...${data.address.slice(-6)}`
-      : "Scanning...";
+  const subjectHandle = data?.worldHandle ?? null;
+  const subjectAddress = data?.address ?? null;
 
-  const presets: Array<{ label: string; target: string }> = [
+  const presets: Array<{ label: string; target: string; source: "example" | "live" }> = [
     ...(signedIn && walletAddress
-      ? [{ label: "My Wallet", target: walletAddress }]
+      ? [{ label: "My Wallet", target: walletAddress, source: "live" as const }]
       : []),
-    { label: "Active Contributor", target: DEFAULT_SHOWCASE_WALLET },
-    { label: "World Handle (@samaltman)", target: SAM_HANDLE },
-    { label: "Caution · vitalik.eth", target: VITALIK_BENCHMARK_WALLET },
-    { label: "New (0 Activity)", target: FRESH_WALLET },
-    { label: "Founder Neutral", target: FOUNDER_HANDLE },
+    { label: "Active Contributor", target: DEFAULT_SHOWCASE_WALLET, source: "example" },
+    { label: "World Handle (@samaltman)", target: SAM_HANDLE, source: "example" },
+    { label: "Caution · vitalik.eth", target: VITALIK_BENCHMARK_WALLET, source: "example" },
+    { label: "New (0 Activity)", target: FRESH_WALLET, source: "example" },
+    { label: "Founder Neutral", target: FOUNDER_HANDLE, source: "example" },
   ];
 
   const shareTargetToken = data?.worldHandle ?? data?.address ?? DEFAULT_SHOWCASE_WALLET;
@@ -233,7 +251,13 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
         Check any World @username or wallet address across 6 networks before splitting with funds held safely.
       </p>
 
-      <div className="mt-3 flex flex-wrap gap-2" aria-label="Sample wallet presets">
+      <p
+        className="mt-3 text-[11px] font-bold uppercase tracking-wider text-amber-300"
+        data-testid="showcase-example-label"
+      >
+        Example targets · illustrative scans
+      </p>
+      <div className="mt-2 flex flex-wrap gap-2" aria-label="Sample wallet presets">
         {presets.map((p) => (
           <button
             key={p.label}
@@ -243,6 +267,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
             onClick={() => {
               setQueryInput(p.target);
               setActiveTarget(p.target);
+              setScanSource(p.source);
               void runScan(p.target);
             }}
             className="min-h-[44px] rounded-full px-3 text-xs font-semibold transition"
@@ -334,6 +359,14 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
 
             <div className="min-w-0 flex-1 space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
+                {scanSource === "example" && (
+                  <span
+                    data-testid="showcase-example-badge"
+                    className="rounded-full border border-amber-400/50 bg-amber-500/15 px-2.5 py-0.5 text-xs font-bold text-amber-300"
+                  >
+                    Example scan · illustrative only
+                  </span>
+                )}
                 <span
                   data-testid="showcase-classification"
                   className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${clsBadgeClass}`}
@@ -362,9 +395,29 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                   </span>
                 )}
               </div>
-              <div className="truncate font-mono text-xs text-slate-300" title={data.address}>
-                {subjectLabel}
-              </div>
+              {subjectHandle && (
+                <div className="text-xs font-semibold text-slate-200" data-testid="showcase-subject-handle">
+                  {subjectHandle}
+                </div>
+              )}
+              {subjectAddress && (
+                <div className="flex items-start gap-2">
+                  <span
+                    data-testid="showcase-subject-address"
+                    className="min-w-0 break-all font-mono text-xs text-slate-300"
+                  >
+                    {subjectAddress}
+                  </span>
+                  <button
+                    type="button"
+                    data-testid="showcase-copy-address"
+                    onClick={() => void handleCopyAddress()}
+                    className="shrink-0 rounded-md border border-slate-600/60 bg-surface-2 px-2 py-0.5 text-[10px] font-semibold text-slate-300 hover:border-slate-400"
+                  >
+                    {addrCopyMsg || "Copy"}
+                  </button>
+                </div>
+              )}
               <p className="text-xs leading-relaxed text-slate-300">
                 {data.fairEscrowGuideline?.verdict ??
                   `Fair Escrow Comfort: Human ${data.band.humanCapUsdc.toLocaleString("en-US")} USDC · Guest ${data.band.guestCapUsdc.toLocaleString("en-US")} USDC`}

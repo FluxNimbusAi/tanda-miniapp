@@ -1799,7 +1799,7 @@ export function TrustDossierStudio({
                   <div>
                     <p className="font-semibold text-foreground">
                       {ui.seatWord} {seat.slot}:{" "}
-                      {seat.worldHandle ?? `${seat.address.slice(0, 10)}…${seat.address.slice(-4)}`}
+                      {seat.worldHandle ?? <span className="break-all font-mono">{seat.address}</span>}
                     </p>
                     <p className="text-slate-400">
                       {seat.bandId} · Score {seat.score100} (LB90 {seat.lowerBound90}) · Cap $
