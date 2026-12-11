@@ -104,7 +104,7 @@ export default async function Home() {
           <h3 className="text-sm font-semibold text-slate-400 mb-3">Explore more</h3>
           <div className="grid grid-cols-2 gap-3">
             <a
-              href="/proofs"
+              href="/try"
               className="flex flex-col gap-1 rounded-xl border border-line bg-surface px-4 py-3 text-left hover:border-sky-400/50"
             >
               <span className="text-sm font-semibold text-slate-200">🎮 Tutorials &amp; Quests</span>
