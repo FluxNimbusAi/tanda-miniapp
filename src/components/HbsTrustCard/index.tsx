@@ -515,7 +515,7 @@ export function HbsTrustCard({
           {variant === "profile" && (displayAddr || displayHandle) && (
             <p data-testid="hbs-wallet-subtitle" className="mt-0.5 font-mono text-[11px] text-neutral-400">
               {displayHandle ? `${displayHandle} · ` : "Wallet "}
-              {displayAddr ? `${displayAddr.slice(0, 6)}…${displayAddr.slice(-4)}` : ""} · Proprietary AI Calibration
+              {displayAddr ? <span className="break-all" data-testid="hbs-wallet-addr">{displayAddr}</span> : ""} · Proprietary AI Calibration
             </p>
           )}
           {variant === "profile" && !displayAddr && !displayHandle && (
@@ -659,7 +659,10 @@ export function HbsTrustCard({
             >
               Inspect any World @username or 0x address
             </label>
-            <div className="flex flex-wrap gap-2" aria-label="Sample wallet presets">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-amber-300" data-testid="hbs-example-label">
+              Example targets · illustrative lookups
+            </p>
+            <div className="mt-1 flex flex-wrap gap-2" aria-label="Sample wallet presets">
               <button
                 type="button"
                 data-tap-tight="true"
