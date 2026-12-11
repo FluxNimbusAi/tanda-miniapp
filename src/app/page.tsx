@@ -7,9 +7,8 @@ import { Page } from "@/components/PageLayout";
 import { HomeLive } from "@/components/HomeLive";
 import { HomeProofBar } from "@/components/HomeLive/proofBar";
 import { HomeHero } from "@/components/Home/Hero";
-import { WalletTrustShowcase } from "@/components/WalletTrustShowcase";
+import { LazyWalletTrustShowcase } from "@/components/WalletTrustShowcase/LazyMount";
 import { HowItWorks } from "@/components/Home/HowItWorks";
-import { AdventureJourney } from "@/components/AdventureJourney";
 import { BottomStrip } from "@/components/BottomStrip";
 import { TopBar } from "@worldcoin/mini-apps-ui-kit-react";
 
@@ -64,46 +63,62 @@ export default async function Home() {
           endAdornment={null /* M5.5 safe zone (owner 12-02): World App native corner controls own the upper-right; identity surfaces in-page */}
         />
       </Page.Header>
-      <Page.Main className="flex w-full max-w-md flex-col items-center justify-start gap-4 mb-16 px-4 overscroll-none">
+      <Page.Main className="flex w-full max-w-md flex-col items-center justify-start gap-3 mb-24 px-4 overscroll-none">
         {greeting && (
           <p data-testid="home-greeting" className="w-full text-sm font-medium text-slate-300">@{greeting} ✓</p>
         )}
         <HomeLive />
         <HomeHero signedIn={!!session} liveBillHref={liveBillHref} />
         {openBills === 0 && <HomeProofBar />}
-        {/* §3 scroll cue: anchors viewport 1 to the walkthrough WITHOUT being
-            a hero button, clear of the persistent 5-tab bar (BottomStrip). */}
-        <div className="flex flex-wrap items-center justify-center gap-4">
-          <a
-            href="#how-it-works"
-            data-testid="home-scroll-cue"
-            className="inline-flex min-h-[44px] items-center justify-center gap-1 text-sm font-medium text-slate-400 underline-offset-4 active:underline"
-          >
-            How it works ↓
-          </a>
-          <a
-            href="#adventure-journey"
-            data-testid="home-adventure-cue"
-            className="inline-flex min-h-[44px] items-center justify-center gap-1 text-sm font-semibold text-sky-400 underline-offset-4 active:underline"
-          >
-            Try interactive journey ↓
-          </a>
+        {/* §3 guided section doors: anchors viewport 1 to the three guided
+            sections WITHOUT being a hero button, clear of BottomStrip. */}
+        <nav
+          aria-label="Guided home sections"
+          data-testid="home-guided-doors"
+          className="grid w-full grid-cols-2 gap-2"
+        >
           <a
             href="#wallet-trust-showcase"
             data-testid="home-trust-cue"
-            className="text-xs font-medium text-sky-400 underline-offset-4 hover:underline min-h-[44px] inline-flex items-center"
+            className="inline-flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-xl border border-sky-500/25 bg-surface px-1.5 py-1.5 text-center hover:border-sky-400"
           >
-            6-Chain Trust Scan ↓
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-sky-300/80">Step 2</span>
+            <span className="text-[11px] font-semibold leading-tight text-sky-300">Trust Scan{"\u00A0"}↓</span>
           </a>
-        </div>
-        <WalletTrustShowcase signedIn={!!session} walletAddress={user?.walletAddress ?? null} />
-        <HowItWorks />
-        <AdventureJourney
+          <a
+            href="#how-it-works"
+            data-testid="home-scroll-cue"
+            className="inline-flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-xl border border-line bg-surface px-1.5 py-1.5 text-center hover:border-sky-400/50"
+          >
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-400">Step 3</span>
+            <span className="text-[11px] font-semibold leading-tight text-slate-200">How It Works{"\u00A0"}↓</span>
+          </a>
+        </nav>
+        <LazyWalletTrustShowcase
           signedIn={!!session}
-          userHandle={greeting}
           walletAddress={user?.walletAddress ?? null}
           compactOnHome
         />
+        <HowItWorks />
+        <section className="w-full mt-6 pt-6 border-t border-white/10">
+          <h3 className="text-sm font-semibold text-slate-400 mb-3">Explore more</h3>
+          <div className="grid grid-cols-2 gap-3">
+            <a
+              href="/try"
+              className="flex flex-col gap-1 rounded-xl border border-line bg-surface px-4 py-3 text-left hover:border-sky-400/50"
+            >
+              <span className="text-sm font-semibold text-slate-200">🎮 Tutorials &amp; Quests</span>
+              <span className="text-xs text-slate-500">Practice with zero risk</span>
+            </a>
+            <a
+              href="https://fluxnimbusai.com/tandabill/"
+              className="flex flex-col gap-1 rounded-xl border border-line bg-surface px-4 py-3 text-left hover:border-sky-400/50"
+            >
+              <span className="text-sm font-semibold text-slate-200">🌐 Full Platform</span>
+              <span className="text-xs text-slate-500">Advanced features</span>
+            </a>
+          </div>
+        </section>
       </Page.Main>
       <BottomStrip />
     </Page>

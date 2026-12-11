@@ -5,6 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { PORTAL_RP_ID } from '@/lib/portalAnchors';
+import { isBillRpAction, resolveConfirmAction } from '@/lib/rpSignatureGuard';
 import { seatJoinFieldSignalHash } from '@/lib/seatJoin';
 
 /**
@@ -21,8 +22,16 @@ const INDEXER = process.env.BILL_INDEX_URL ?? 'http://127.0.0.1:8096';
 const ADDR_RE = /^0x[a-fA-F0-9]{40}$/;
 const VOIDED_RP_IDS = new Set(['rp_a779c304e4f624ce', 'rp_e87d44dbb7b76d91']);
 
+function isAllowedWorldIdAction(action: string): boolean {
+  return (
+    isBillRpAction(action) ||
+    action === resolveConfirmAction(process.env.TANDA_CONFIRM_ACTION)
+  );
+}
+
 function writeKey(): string | null {
   if (process.env.INDEX_WRITE_KEY) return process.env.INDEX_WRITE_KEY;
+  if (process.env.VERCEL === '1') return null;
   const p = path.join(homedir(), '.hermes-secrets', 'index_write_key.txt');
   try {
     return existsSync(p) ? readFileSync(p, 'utf-8').trim() : null;
@@ -48,20 +57,52 @@ export async function POST(req: NextRequest) {
     // into the served payload — malformed JSON is a client fault answered as 400.
     return NextResponse.json({ error: 'invalid JSON body' }, { status: 400 });
   }
+  if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) {
+    return NextResponse.json({ error: 'invalid JSON body' }, { status: 400 });
+  }
   const rp_id = payload.rp_id as string | undefined;
   const idkitResponse = payload.idkitResponse as IDKitResult | undefined;
   const bill = payload.bill as string | undefined;
   const wallet = payload.wallet as string | undefined;
+  const topAction = payload.action;
 
   if (rp_id !== expectedRpId) {
     return NextResponse.json({ error: 'Invalid rp_id' }, { status: 400 });
   }
 
-  if (!idkitResponse) {
+  if (
+    !idkitResponse ||
+    typeof idkitResponse !== 'object' ||
+    Array.isArray(idkitResponse)
+  ) {
     return NextResponse.json(
       { error: 'idkitResponse is required' },
       { status: 400 },
     );
+  }
+
+  // API-4: pin proof action to the server's allowed World ID actions before
+  // touching Developer Portal verify or recording grants.
+  const proofBag = idkitResponse as unknown as {
+    action?: unknown;
+    session_id?: unknown;
+  };
+  if (
+    topAction !== undefined &&
+    (typeof topAction !== 'string' || !isAllowedWorldIdAction(topAction))
+  ) {
+    return NextResponse.json({ error: 'Invalid action' }, { status: 400 });
+  }
+  if (proofBag.action !== undefined) {
+    if (
+      typeof proofBag.action !== 'string' ||
+      !isAllowedWorldIdAction(proofBag.action) ||
+      (topAction !== undefined && topAction !== proofBag.action)
+    ) {
+      return NextResponse.json({ error: 'Invalid action' }, { status: 400 });
+    }
+  } else if (proofBag.session_id !== undefined || process.env.VERCEL === '1') {
+    return NextResponse.json({ error: 'Invalid action' }, { status: 400 });
   }
 
   const response = await fetch(
@@ -74,9 +115,9 @@ export async function POST(req: NextRequest) {
   );
 
   if (!response.ok) {
-    const detail = await response.text();
+    await response.text().catch(() => '');
     return NextResponse.json(
-      { error: 'Verification failed', detail },
+      { error: 'Verification failed' },
       { status: 400 },
     );
   }

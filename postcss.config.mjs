@@ -1,5 +1,5 @@
 const config = {
-  plugins: ['@tailwindcss/postcss'],
+  plugins: ['./scripts/postcss-strip-ui-kit-fonts.cjs', '@tailwindcss/postcss'],
 };
 
 export default config;

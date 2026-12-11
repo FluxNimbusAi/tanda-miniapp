@@ -6,6 +6,11 @@
 import { signIn } from "next-auth/react";
 import { getAddress, stringToHex } from "viem";
 import { TARGET_CHAIN, ensureTargetChain, walletErrorCopy, type Eip1193Provider } from "@/lib/wallet";
+import {
+  rememberPreferredRdns,
+  rememberPreferredSessionWallet,
+  resolveBrowserProvider,
+} from "@/lib/preferredWallet";
 import { safeRedirect } from "@/lib/inviteLink";
 
 type EthWindow = Window & { ethereum?: Eip1193Provider };
@@ -14,12 +19,14 @@ const isoDays = (d: number) => new Date(Date.now() + d * 86_400_000).toISOString
 
 export const browserWalletAuth = async (opts?: { redirectTo?: string }): Promise<void> => {
   const w: EthWindow | undefined = typeof window === "undefined" ? undefined : window;
-  const eth = w?.ethereum;
-  if (!eth || typeof eth.request !== "function") {
+  const chosen = w ? await resolveBrowserProvider(w) : null;
+  const eth = chosen?.provider ?? w?.ethereum;
+  if (!w || !eth || typeof eth.request !== "function") {
     throw new Error("No browser wallet detected here. Open TandaBill inside World App instead.");
   }
   const accounts = (await eth.request({ method: "eth_requestAccounts" })) as string[];
   if (!accounts?.length) throw new Error("Wallet permission was declined.");
+  if (chosen?.rdns) rememberPreferredRdns(chosen.rdns, chosen.name);
   const address = getAddress(accounts[0]);
 
   // Same chain law as the connect-preview lane when supported; skip safely for
@@ -47,7 +54,7 @@ export const browserWalletAuth = async (opts?: { redirectTo?: string }): Promise
     `Chain ID: ${TARGET_CHAIN.id}`,
     `Nonce: ${pair.nonce}`,
     `Issued At: ${new Date().toISOString()}`,
-    `Expiration Time: ${isoDays(7)}`,
+    `Expiration Time: ${new Date(Date.now() + 15 * 60 * 1000).toISOString()}`,
     `Not Before: ${isoDays(-1)}`,
   ].join("\n");
 
@@ -82,6 +89,7 @@ export const browserWalletAuth = async (opts?: { redirectTo?: string }): Promise
   if (res?.error) {
     throw new Error(walletErrorCopy(new Error(res.error)));
   }
+  rememberPreferredSessionWallet(address);
   const candidate =
     opts?.redirectTo ?? new URLSearchParams(w.location.search).get("redirect") ?? undefined;
   const redirectTo = candidate !== undefined && safeRedirect(candidate) ? candidate : "/";

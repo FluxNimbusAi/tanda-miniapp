@@ -243,6 +243,7 @@ describe("Choose Your Own Adventure onboarding & 0.01 USDC practice flow", () =>
     expect(await screen.findByTestId("create-practice-banner")).toHaveTextContent(
       "0.02 USDC",
     );
+    expect(screen.getByTestId("create-practice-back-try")).toHaveAttribute("href", "/try");
     expect(screen.getByTestId("create-amount")).toHaveValue("0.02");
     expect(screen.getByTestId("create-note")).toHaveValue("First Handshake micro-split");
 

@@ -39,6 +39,8 @@ export type WitnessEip712 = {
   amountCeiling: string;
   expirationSec: number | null;
   spender: string;
+  ttlSec?: number | null;
+  spenderRole?: string;
 };
 
 export type WitnessCard = {
@@ -51,6 +53,14 @@ export type WitnessCard = {
   /** non-null = the card refuses; UI must disable signing while set */
   block: string | null;
 };
+
+export function formatTtlHuman(ttlSec: number): string {
+  const s = Math.max(0, Math.floor(ttlSec));
+  if (s < 60) return `${s}s`;
+  const mins = Math.floor(s / 60);
+  const rem = s % 60;
+  return `${mins}m ${String(rem).padStart(2, "0")}s`;
+}
 
 function parseMinorBigInt(minor: bigint | number | string | null | undefined): bigint | null {
   if (minor === null || minor === undefined) return null;
@@ -154,6 +164,19 @@ export function deriveWitnessCard(
     : `Releases only when everyone confirms. The app cannot move this money by itself — no admin key exists.`;
   const guard = `Card derived from the on-chain bill record (${ev.intentHash ? ev.intentHash.slice(0, 12) + "…" : "hash pending"}) + this exact signature — not from anything anyone typed.`;
 
+  const ttlSec = pk?.sameTxOnly
+    ? null
+    : pk?.expirationSec !== undefined
+      ? Math.max(0, pk.expirationSec - nowSec)
+      : null;
+  const spenderLower = (pk?.spender ?? "").toLowerCase();
+  const spenderRole =
+    spenderLower === "0x720febe8d0856ac74f2c191e4a3ee6130faea0b6"
+      ? "Official Settlement Router"
+      : ev.billId && spenderLower === ev.billId.toLowerCase()
+        ? "This Bill Escrow Contract"
+        : "Verified Escrow Entrypoint";
+
   const eip712: WitnessEip712 = {
     token: pk?.token ?? ev.asset ?? "",
     symbol: unknownBadge ? `${sym ?? "TOKEN"} (?)` : (sym ?? "USDC"),
@@ -162,6 +185,8 @@ export function deriveWitnessCard(
       : (pkAmt ?? amt ?? "0.00"),
     expirationSec: pk?.sameTxOnly ? null : (pk?.expirationSec ?? ev.windowEndSec ?? null),
     spender: pk?.spender ?? "TandaRouter",
+    ttlSec,
+    spenderRole,
   };
 
   return { what, window, scope, guard, eip712, block: null };

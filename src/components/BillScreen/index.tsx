@@ -29,6 +29,8 @@ import {
 type Address = `0x${string}`;
 import { SettlementTimeline } from '@/components/SettlementTimeline';
 import { ConfirmPreview, type IntentSummary } from '@/components/ConfirmPreview';
+import { TxFlightStrip } from '@/components/TxFlightStrip';
+import { WalletRailStatus } from '@/components/WalletRailStatus';
 import { useUserOpStatus } from '@/lib/useUserOpStatus';
 import { stageCaption, stuckMessage, successCaption } from '@/lib/userOpStatus';
 import { narrateTxError } from '@/lib/txErrorNarrator';
@@ -42,6 +44,7 @@ import { fireHaptic } from '@/lib/haptics';
 
 import { MiniKit } from '@worldcoin/minikit-js';
 import { probeCapability } from '@/lib/capability';
+import { signInAtIntent } from '@/lib/signInIntent';
 import { SEAT_JOIN_ACTION } from '@/lib/seatJoin';
 import Link from 'next/link';
 // PHASE 2A §3.5: single canonical formatter (formatUnits at bill.decimals) +
@@ -131,6 +134,7 @@ type Status = {
   /** §3.1 leg-1 pre-check: ERC-20 allowance(owner -> PERMIT2), decimal string
    *  when an owner was passed; null/absent = unknown = bundle includes leg 1. */
   permit2Allowance?: string | null;
+  ownerBalance?: string | null;
 
   /** M6 (t_c7f2e3a5/t_d803f4b6): on-chain participant truth from the oracle —
    *  the split-math denominator and the split-again draft roster. */
@@ -274,6 +278,7 @@ export function BillScreen({ billId }: { billId: string }) {
   const [hitInvalidContract, setHitInvalidContract] = useState(false);
   const [recreateErr, setRecreateErr] = useState<string | null>(null);
   const [recreatedBill, setRecreatedBill] = useState<Address | null>(null);
+  const [addrCopied, setAddrCopied] = useState(false);
   // PHASE 1C: 1s ticker powering the MAX_HOLD expiry and safety window countdowns.
   const [holdNow, setHoldNow] = useState(0);
   const [proofCopied, setProofCopied] = useState(false);
@@ -421,7 +426,7 @@ export function BillScreen({ billId }: { billId: string }) {
     if (!r.ok) {
       setPending(null);
       const rawErr = `${r.reason}: ${r.detail}`;
-      if (/invalid_contract/i.test(rawErr)) {
+      if (r.reason === 'contract_not_allowed' || /invalid_contract/i.test(rawErr)) {
         setHitInvalidContract(true);
       }
       setTxState(narrateTxError(rawErr));
@@ -847,7 +852,7 @@ export function BillScreen({ billId }: { billId: string }) {
 
   const hasLifecycleFeedback =
     lastAction.current !== 'recreate' &&
-    (lifecycle.isTracking || lifecycle.stage === 'failed');
+    (lifecycle.isTracking || lifecycle.stage === 'failed' || pending !== null);
   const signFeedbackNode =
     intent || hasLifecycleFeedback || txState ? (
       <div
@@ -932,17 +937,19 @@ export function BillScreen({ billId }: { billId: string }) {
           />
         )}
 
-        {lastAction.current !== 'recreate' && lifecycle.isTracking && (
-          <p role="status" data-testid="lifecycle-stage" className="rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-2 text-center text-xs text-neutral-300">
-            {stageCaption(lifecycle.snapshot)}
-          </p>
+        {lastAction.current !== 'recreate' && (lifecycle.isTracking || pending !== null) && (
+          <TxFlightStrip
+            snapshot={lifecycle.snapshot}
+            captionTestId="lifecycle-stage"
+            onRetry={lifecycle.retry}
+          />
         )}
         {lastAction.current !== 'recreate' && lifecycle.stage === 'failed' && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-700/50 bg-red-950/30 px-3 py-2">
             <p role="status" data-testid="lifecycle-stuck" className="break-all text-xs text-red-300">
               {stuckMessage(lifecycle.snapshot)}
             </p>
-            <button type="button" onClick={lifecycle.retry} className="rounded-lg border border-red-600 px-3 py-1 text-xs text-red-200">
+            <button type="button" onClick={lifecycle.retry} className="min-h-[44px] rounded-lg border border-red-600 px-3 py-1.5 text-xs text-red-200">
               Retry tracking
             </button>
           </div>
@@ -975,14 +982,14 @@ export function BillScreen({ billId }: { billId: string }) {
             data-tap-tight
             data-testid="bill-refresh-btn"
             onClick={() => void fetchStatus()}
-            className="min-h-[36px] rounded-xl border border-neutral-800 bg-neutral-900/80 px-3 text-xs font-semibold text-neutral-300 hover:border-neutral-600"
+            className="min-h-[44px] rounded-xl border border-neutral-800 bg-neutral-900/80 px-3 text-xs font-semibold text-neutral-300 hover:border-neutral-600"
           >
             ↻ Refresh
           </button>
           <Link
             href="/create"
             data-testid="bill-new-split-link"
-            className="inline-flex min-h-[36px] items-center rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 text-xs font-semibold text-sky-300 hover:border-sky-400"
+            className="inline-flex min-h-[44px] items-center rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 text-xs font-semibold text-sky-300 hover:border-sky-400"
           >
             + New Split
           </Link>
@@ -991,8 +998,35 @@ export function BillScreen({ billId }: { billId: string }) {
       <section className="rounded-2xl border border-neutral-800 bg-neutral-900 p-4" data-testid="bill-header">
         <p data-testid="bill-title" className="text-lg font-bold tracking-tight text-neutral-50">{sym} bill receipt</p>
         <details className="mt-0.5" data-testid="bill-address-details">
-          <summary className="cursor-pointer text-[0.65rem] font-mono text-neutral-500">{billId.slice(0, 10)}…{billId.slice(-6)}</summary>
+          <summary className="inline-flex min-h-[44px] cursor-pointer items-center text-[0.7rem] font-mono text-neutral-400">{billId.slice(0, 10)}…{billId.slice(-6)}</summary>
           <p className="break-all pt-1 font-mono text-[0.65rem] text-neutral-400" data-testid="bill-address-full">{billId}</p>
+          {isAddress(billId) && (
+            <div className="mt-1.5 flex flex-wrap gap-2">
+              <button
+                type="button"
+                data-tap-tight
+                data-testid="bill-copy-address"
+                onClick={() => {
+                  void navigator.clipboard?.writeText(getAddress(billId)).catch(() => {});
+                  void fireHaptic('impact');
+                  setAddrCopied(true);
+                  setTimeout(() => setAddrCopied(false), 2000);
+                }}
+                className="min-h-[44px] rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-1.5 text-xs font-semibold text-neutral-300 hover:border-neutral-500"
+              >
+                {addrCopied ? 'Contract copied ✓' : 'Copy contract'}
+              </button>
+              <a
+                data-testid="bill-header-explorer"
+                href={`${CHAIN.explorerBase}/address/${getAddress(billId)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[44px] items-center rounded-lg border border-sky-500/35 bg-sky-500/10 px-3 py-1.5 text-xs font-semibold text-sky-300 hover:border-sky-400"
+              >
+                Verify contract on Worldscan ↗
+              </a>
+            </div>
+          )}
         </details>
         <p data-testid="bill-state" className="mt-1 text-sm font-semibold text-neutral-100">
           {status ? (degraded ? 'Chain state temporarily unavailable'
@@ -1011,7 +1045,7 @@ export function BillScreen({ billId }: { billId: string }) {
             <p className="text-xs text-amber-300">
               We could not find this bill on-chain. This link may point to a different network, or the bill was never created.
             </p>
-            <Link href="/bills" className="text-xs text-cyan-400">← Back to your bills</Link>
+            <Link href="/bills" className="inline-flex min-h-[44px] items-center self-start text-xs text-cyan-400">← Back to your bills</Link>
           </div>
         )}
         {status?.amount_units != null && (
@@ -1042,6 +1076,11 @@ export function BillScreen({ billId }: { billId: string }) {
         <p data-testid="bill-source-badge" className="mt-2 inline-flex items-center gap-1 rounded-full border border-neutral-700 bg-neutral-950 px-2.5 py-1 text-[0.65rem] text-neutral-400">
           {!status ? "Reading chain. The first answer can take a few seconds." : degraded ? "Chain read degraded. Retry on refresh." : dead ? "No bill found at this address" : `Live readback · ${CHAIN.shortLabel} · just now`}
         </p>
+        {!signedOut && myWallet && !closed && !dead && (
+          <div className="mt-2 flex justify-start">
+            <WalletRailStatus sessionWallet={myWallet} testId="bill-wallet-rail" />
+          </div>
+        )}
         <div data-testid="bill-stepper" className="mt-3 flex items-stretch gap-1" role="list" aria-label="Bill lifecycle">
           {STAGES.map((s) => {
             const visualDone =
@@ -1107,7 +1146,7 @@ export function BillScreen({ billId }: { billId: string }) {
                   const spec = ACTIONS.find((a) => a.id === targetId);
                   if (spec) click(spec);
                 }}
-                className={`rounded-xl px-3 py-1.5 text-xs font-bold disabled:opacity-40 ${
+                className={`min-h-[44px] rounded-xl px-3.5 py-2 text-xs font-bold disabled:opacity-40 ${
                   signedOut ? "bg-neutral-800 text-neutral-500" : "bg-rose-500 hover:bg-rose-600 text-[#0a0b10]"
                 }`}
               >
@@ -1487,6 +1526,16 @@ export function BillScreen({ billId }: { billId: string }) {
                   ? "Nothing was sent, nothing can be charged. Sign in inside World App to begin."
                   : a.hint}
               </p>
+              {locked && (
+                <button
+                  type="button"
+                  data-testid="bill-signin-intent"
+                  onClick={() => void signInAtIntent(`/bills/${billId}`)}
+                  className="self-start min-h-[44px] rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 text-xs font-semibold text-sky-300 hover:border-sky-400"
+                >
+                  Connect wallet to continue →
+                </button>
+              )}
               {a.amountField === 'fund' && fundSuggestions.chips.length > 0 && (
                 <div className="flex flex-wrap gap-1.5" data-testid="fund-quick-presets">
                   {fundSuggestions.chips.map((chip) => (
@@ -1499,7 +1548,7 @@ export function BillScreen({ billId }: { billId: string }) {
                         userEditedFund.current = true;
                         setFundAmt(chip.amount);
                       }}
-                      className="min-h-[36px] rounded-full border border-sky-500/40 bg-sky-500/10 px-3 text-xs font-semibold text-sky-300 tabular-nums"
+                      className="min-h-[44px] rounded-full border border-sky-500/40 bg-sky-500/10 px-3 text-xs font-semibold text-sky-300 tabular-nums"
                     >
                       {chip.label}
                     </button>
@@ -1518,7 +1567,7 @@ export function BillScreen({ billId }: { billId: string }) {
                         userEditedExpense.current = true;
                         setExpenseAmt(preset);
                       }}
-                      className="min-h-[36px] rounded-full border border-sky-500/40 bg-sky-500/10 px-3 text-xs font-semibold text-sky-300 tabular-nums"
+                      className="min-h-[44px] rounded-full border border-sky-500/40 bg-sky-500/10 px-3 text-xs font-semibold text-sky-300 tabular-nums"
                     >
                       {`Match escrowed (${preset} ${sym})`}
                     </button>
@@ -1554,6 +1603,31 @@ export function BillScreen({ billId }: { billId: string }) {
                   {fundSuggestions.autoFillSource}
                 </p>
               )}
+              {!locked &&
+                a.amountField === 'fund' &&
+                status?.ownerBalance != null &&
+                /^\d+$/.test(String(status.ownerBalance)) && (() => {
+                  const ownerBalUnits = BigInt(String(status.ownerBalance));
+                  const enteredUnits = activeInput ? parseTokenAmount(activeInput, dec) : null;
+                  const balDisplay = fixedAmount(status.ownerBalance, dec, 2, '0.00');
+                  return (
+                    <>
+                      <p data-testid="bill-owner-balance" className="text-[0.7rem] text-neutral-400 tabular-nums">
+                        Wallet balance: {balDisplay} {sym} on {CHAIN.chipName}
+                      </p>
+                      {enteredUnits !== null && enteredUnits > BigInt(0) && enteredUnits > ownerBalUnits && (
+                        <p data-testid="bill-balance-shortfall" role="status" className="text-xs text-amber-300">
+                          This wallet holds {balDisplay} {sym} on {CHAIN.displayName} — add {sym} or adjust the amount before signing.
+                        </p>
+                      )}
+                      {enteredUnits !== null && enteredUnits > BigInt(0) && enteredUnits <= ownerBalUnits && (
+                        <p data-testid="bill-balance-ready" className="text-xs font-medium text-emerald-300">
+                          ✓ Balance covers this share · Exact-amount Permit2 approval
+                        </p>
+                      )}
+                    </>
+                  );
+                })()}
             </div>
           );
         })}
@@ -1725,7 +1799,7 @@ export function BillScreen({ billId }: { billId: string }) {
                 target="_blank"
                 rel="noreferrer"
                 data-testid="closed-receipt-og"
-                className="inline-flex min-h-[44px] items-center rounded-xl border border-neutral-700 px-3 text-xs font-semibold text-neutral-200"
+                className="inline-flex min-h-[44px] items-center rounded-xl border border-sky-500/35 bg-sky-500/5 px-3 text-xs font-semibold text-sky-300"
               >
                 Living Receipt PNG ↗
               </a>
@@ -1740,6 +1814,27 @@ export function BillScreen({ billId }: { billId: string }) {
               >
                 {proofCopied ? "Proof link copied ✓" : "Copy proof link"}
               </button>
+              {(() => {
+                const sessionHandle = (
+                  session.data?.user as { username?: string } | undefined
+                )?.username?.trim();
+                const seatHandle = myWallet
+                  ? seatHandles.get(myWallet.toLowerCase())
+                  : undefined;
+                const viewerHandle = (sessionHandle || seatHandle || "").replace(/^@+/, "");
+                const inviteHref = viewerHandle
+                  ? `/welcome?door=both&who=${encodeURIComponent(viewerHandle)}`
+                  : "/welcome?door=both";
+                return (
+                  <Link
+                    href={inviteHref}
+                    data-testid="closed-receipt-invite-link"
+                    className="inline-flex min-h-[44px] items-center rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 text-xs font-semibold text-emerald-300"
+                  >
+                    Invite friends →
+                  </Link>
+                );
+              })()}
             </div>
           </section>
         );
@@ -1887,7 +1982,7 @@ export function BillScreen({ billId }: { billId: string }) {
                   void navigator.clipboard?.writeText(JSON.stringify(payload, null, 2)).catch(() => {});
                   setCoordsCopied(true);
                 }}
-                className="min-h-[36px] rounded-lg border border-sky-500/40 bg-sky-500/10 px-2.5 text-[0.7rem] font-semibold text-sky-300"
+                className="min-h-[44px] rounded-lg border border-sky-500/40 bg-sky-500/10 px-3 text-xs font-semibold text-sky-300"
               >
                 {coordsCopied ? "Copied JSON ✓" : "Copy Agent JSON"}
               </button>

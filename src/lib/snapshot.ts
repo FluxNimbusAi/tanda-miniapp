@@ -10,24 +10,17 @@
 // extensionless specifiers both ERR_MODULE_NOT_FOUND there (same style as
 // route.golden.test.ts). Leaf configs only: tanda.ts composes further
 // extensionless imports and stays out of this lane's module graph.
-import { CHAIN, CHAIN_SUPPORTED } from "../config/chainProfile.ts";
-import { DEPLOY_STATE, DEPLOY_STATE_480 } from "../config/deployState.ts";
+import { CHAIN } from "../config/chainProfile.ts";
 
 const SNAPSHOT_URL = process.env.TANDA_SNAPSHOT_URL ?? "https://raw.githubusercontent.com/FluxNimbusAi/tanda-miniapp/snapshots/bill_snapshot.json";
 // #241: read plane follows the profile (single-source chainProfile + deployState)
 // — rehearsal values byte-identical by default, LIVE mainnet on 480 builds.
 const RPC_URL = process.env.WORLDCHAIN_RPC_URL ?? CHAIN.rpcUrl;
-// #241: coords stay SSOT in deployState; the profile branch mirrors
-// config/tanda.ts (env override wins, mainnet profile resolves the stamp).
-const MAINNET_LANE = CHAIN_SUPPORTED && CHAIN.isMainnet;
-const FACTORY =
-  process.env.NEXT_PUBLIC_TANDA_FACTORY ??
-  (MAINNET_LANE ? DEPLOY_STATE_480 : DEPLOY_STATE).factory; // canonical factory, profile-derived
 const TOPIC0 = "24dc5ada2b726791fa145e2059c857f0f3aa97c5e7664e54cb7b9e3400e49bb4"; // Keccak-256("BillInitialized(address,address)") — canonical ABI (src/abi/TandaBillV2.json, PR #151); pinned by __tests__/snapshot.golden.test.ts. Old b6216d64 = BillCreated(...) was the FACTORY event and never fired on the bill-scoped scan (issue #152).
 const MAX_CHUNKS = 5; // bounded for serverless time, ~2 RPC calls per chunk
 const CHUNK_SIZE = 100;
 
-export type LogEntry = { who?: string; what?: string; tx_hash?: string; block_number?: number; topics?: string[]; data?: string; transactionHash?: string };
+export type LogEntry = { address?: string; who?: string; what?: string; tx_hash?: string; block_number?: number; topics?: string[]; data?: string; transactionHash?: string };
 
 export interface Snapshot {
   schema: string;
@@ -76,9 +69,8 @@ export async function loadSnapshot(): Promise<Snapshot | null> {
     // carry the PRE-CUTOVER rehearsal chain. A snapshot whose chain_id is not
     // THIS build's profile chain is not this chain's truth: every consumer
     // (proof bar, latest-settled, /bills trail, /claims, Explorer seed, og
-    // image) degrades to the honest empty state, never renders 4801 rows on
-    // the 480 profile. CHAIN.chainId resolves through the compile-foldable
-    // env lane, so an env=480 build guards against 480 and nothing else.
+    // image) degrades to the honest empty state, never renders wrong-chain rows
+    // on mainnet. CHAIN.chainId resolves through the compile-foldable env lane.
     if (Number(snap?.chain_id) !== CHAIN.chainId) return null;
     if (useMemo) {
       _snapMemo = { at: Date.now(), snap };
@@ -94,7 +86,7 @@ async function rpcLogs(fromBlock: number, toBlock: number): Promise<LogEntry[]> 
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_getLogs", params: [
-      { fromBlock: `0x${fromBlock.toString(16)}`, toBlock: `0x${toBlock.toString(16)}`, address: FACTORY, topics: [`0x${TOPIC0}`] }
+      { fromBlock: `0x${fromBlock.toString(16)}`, toBlock: `0x${toBlock.toString(16)}`, topics: [`0x${TOPIC0}`] }
     ]}),
   });
   return ((res as { result?: LogEntry[] }).result) ?? [];

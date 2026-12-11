@@ -16,9 +16,15 @@
 // Doctrine mirrors userOpStatus: unknowns degrade to 'pending' — budgets
 // convert silence into named defects, decodes NEVER invent a success.
 import { getAddress, keccak256, toBytes, type Address } from "viem";
+import { CHAIN } from "@/config/chainProfile";
 
 export const BILLCREATED_SIG = "BillCreated(address,address,address,uint256)";
 export const BILLCREATED_TOPIC0 = keccak256(toBytes(BILLCREATED_SIG));
+
+const MAINNET_FALLBACK_RPCS = [
+  "https://worldchain.drpc.org",
+  "https://worldchain-mainnet.gateway.tenderly.co",
+];
 
 /** The receipt fields we consume (eth_getTransactionReceipt shape, hex strings). */
 export type ReceiptLike = {
@@ -28,10 +34,14 @@ export type ReceiptLike = {
 } | null;
 
 /** Decode a mined createBill receipt -> the bill clone address.
+ *  Supports direct factory calls, TandaRouter.createBill, and ERC-4337/EIP-7702
+ *  EntryPoint/SmartAccount wrappers because outer `receipt.to` may be the
+ *  router or bundler EntryPoint while `TandaBillFactory` emits `BillCreated`
+ *  with consensus-verified `log.address === factory`.
  *  Returns a bill-status vocabulary fragment (normalizeIndexProbe consumer):
  *    success + bill_address — factory-emitted BillCreated, indexed bill;
- *    no_event              — mined tx that provably minted no bill (wrong
- *                            target / reverted / absent event);
+ *    no_event              — mined tx that provably minted no bill (reverted
+ *                            or absent factory BillCreated log);
  *    pending               — receipt null (node lag right after 'mined'). */
 export function billCreatedFromReceipt(
   receipt: ReceiptLike,
@@ -41,8 +51,6 @@ export function billCreatedFromReceipt(
   | { status: "no_event" }
   | { status: "pending" } {
   if (receipt === undefined || receipt === null) return { status: "pending" };
-  if (String(receipt.to ?? "").toLowerCase() !== factory.toLowerCase())
-    return { status: "no_event" };
   if (String(receipt.status ?? "").toLowerCase() !== "0x1")
     return { status: "no_event" };
   for (const log of receipt.logs ?? []) {
@@ -57,31 +65,37 @@ export function billCreatedFromReceipt(
   return { status: "no_event" };
 }
 
-/** eth_getTransactionReceipt over any JSON-RPC endpoint, hard-abort bounded. */
+/** eth_getTransactionReceipt over JSON-RPC with mainnet multi-RPC failover, hard-abort bounded. */
 export async function fetchTransactionReceipt(
   rpcUrl: string,
   txHash: string,
   timeoutMs = 6000,
 ): Promise<ReceiptLike> {
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
-  try {
-    const res = await fetch(rpcUrl, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        jsonrpc: "2.0",
-        id: 1,
-        method: "eth_getTransactionReceipt",
-        params: [txHash],
-      }),
-      cache: "no-store",
-      signal: ctrl.signal,
-    });
-    if (!res.ok) throw new Error(`rpc HTTP ${res.status}`);
-    const j = (await res.json()) as { result?: ReceiptLike };
-    return j?.result ?? null;
-  } finally {
-    clearTimeout(timer);
+  const candidates =
+    CHAIN.isMainnet && rpcUrl === CHAIN.rpcUrl
+      ? [rpcUrl, ...MAINNET_FALLBACK_RPCS]
+      : [rpcUrl];
+  let lastErr: unknown = null;
+  for (const url of candidates) {
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 1,
+          method: "eth_getTransactionReceipt",
+          params: [txHash],
+        }),
+        cache: "no-store",
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+      if (!res.ok) throw new Error(`rpc HTTP ${res.status}`);
+      const j = (await res.json()) as { result?: ReceiptLike };
+      return j?.result ?? null;
+    } catch (err) {
+      lastErr = err;
+    }
   }
+  throw lastErr instanceof Error ? lastErr : new Error("rpc receipt fetch failed");
 }

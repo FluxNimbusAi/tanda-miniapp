@@ -356,4 +356,114 @@ describe("TandaHBS Wallet Trust Bureau & Pre-Split Integration", () => {
     expect(trustPill.textContent).toContain("B1");
     expect(trustPill.textContent).toContain("Trust Report ↗");
   });
+
+  it("surfaces inline 6-chain Trust Score, AA tag, and Caution banner in CreateBillForm and AA nextSteps in /api/hbs-standing", async () => {
+    const VITALIK = "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045";
+    const AA_ADDR = "0x7777777777777777777777777777777777777777";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: unknown, init?: RequestInit) => {
+        const url = String(input);
+        if (url.includes("usernames.worldcoin.org")) {
+          if (url.includes("samaltman")) {
+            return new Response(
+              JSON.stringify({ username: "samaltman", address: AA_ADDR, profile_picture_url: null }),
+              { status: 200, headers: { "content-type": "application/json" } },
+            );
+          }
+          return new Response(JSON.stringify({}), { status: 404 });
+        }
+        if (url.startsWith("/api/hbs-standing")) {
+          return new Response(
+            JSON.stringify({
+              ...buildStandingPayload({
+                address: VITALIK,
+                used24h: 2,
+                dailyLimit: 40,
+                selfLookupExempt: false,
+              }),
+              isContract: true,
+              trustScore: {
+                score100: 48,
+                independentOfTandaBill: true,
+                classification: "risky_caution",
+                classificationLabel: "Caution · Risk Indicators Detected",
+              },
+              cautionIndicators: [
+                {
+                  id: "public_sink_low_poh_usage",
+                  severity: "advisory",
+                  label: "Public Token Sink · Zero Personal PoH Usage",
+                  detail: "High external activity with 0 personal Chain-480 outbound txs.",
+                },
+              ],
+            }),
+            { status: 200, headers: { "content-type": "application/json" } },
+          );
+        }
+        const rawBody = typeof init?.body === "string" ? init.body : "";
+        const parsed = rawBody ? JSON.parse(rawBody) : [];
+        if (Array.isArray(parsed)) {
+          return new Response(
+            JSON.stringify(
+              parsed.map((item: { id?: number; method?: string }) => ({
+                jsonrpc: "2.0",
+                id: item.id ?? 1,
+                result:
+                  item.method === "eth_getCode"
+                    ? "0x60806040"
+                    : item.method === "eth_getTransactionCount"
+                      ? "0x2"
+                      : "0x0",
+              })),
+            ),
+            { status: 200, headers: { "content-type": "application/json" } },
+          );
+        }
+        return new Response(JSON.stringify({}), { status: 404 });
+      }),
+    );
+
+    const apiRes = await getHbsStanding(makeReq(`address=${AA_ADDR}&verified=0`));
+    expect(apiRes.status).toBe(200);
+    const apiBody = (await apiRes.json()) as { isContract: boolean; nextSteps: string[] };
+    expect(apiBody.isContract).toBe(true);
+    expect(apiBody.nextSteps.some((s) => /Smart Contract \/ Account-Abstraction/i.test(s))).toBe(true);
+    expect(apiBody.nextSteps.some((s) => /Verify once with World ID/i.test(s))).toBe(false);
+
+    const worldSafeRes = await getHbsStanding(makeReq(`username=samaltman&verified=0`));
+    expect(worldSafeRes.status).toBe(200);
+    const worldSafeBody = (await worldSafeRes.json()) as {
+      isContract: boolean;
+      worldUsername: string | null;
+      nextSteps: string[];
+    };
+    expect(worldSafeBody.isContract).toBe(true);
+    expect(worldSafeBody.worldUsername).toBe("samaltman");
+    expect(worldSafeBody.nextSteps.some((s) => /Verify once with World ID/i.test(s))).toBe(true);
+
+    const agentRes = await getHbsStanding(makeReq(`username=samaltman&actor=agent&verified=0`));
+    expect(agentRes.status).toBe(200);
+    const agentBody = (await agentRes.json()) as { nextSteps: string[] };
+    expect(agentBody.nextSteps.some((s) => /bounded contract \/ agent caps/i.test(s))).toBe(true);
+    expect(agentBody.nextSteps.some((s) => /Verify once with World ID/i.test(s))).toBe(false);
+
+    const FOUNDER = "0xb3d6c7745d84bcd845dbbc996994fe698dd171f8";
+    const founderRes = await getHbsStanding(makeReq(`address=${FOUNDER}&verified=0`));
+    expect(founderRes.status).toBe(200);
+    const founderBody = (await founderRes.json()) as { nextSteps: string[] };
+    expect(founderBody.nextSteps).toEqual([
+      "Founder wallets stay permanently pinned at neutral Band 1 with zero score advantage.",
+    ]);
+
+    render(<CreateBillForm />);
+    const payeeInput = screen.getByTestId("create-payee") as HTMLInputElement;
+    fireEvent.change(payeeInput, { target: { value: VITALIK } });
+
+    const trustPill = await screen.findByTestId("create-counterparty-trust");
+    expect(trustPill.textContent).toContain("Trust 48/100");
+    expect(trustPill.textContent).toContain("Smart Contract / AA");
+    const cautionEl = await screen.findByTestId("create-counterparty-caution");
+    expect(cautionEl.textContent).toContain("Public Token Sink");
+  });
 });

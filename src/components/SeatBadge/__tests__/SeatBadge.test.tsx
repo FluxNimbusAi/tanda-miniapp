@@ -12,7 +12,7 @@ afterEach(cleanup);
 const STATES = {
   verified: '⬡ World ID verified',
   unverified: '✕ Not verified',
-  unknown: '? Verification unavailable',
+  unknown: '· Standard seat',
 } as const;
 
 describe('SeatBadge — renders from the exposed verification state', () => {
@@ -68,7 +68,7 @@ describe('SeatBadgeFromFlag — legacy boolean|null bridge into the UI', () => {
   it('null (missing data) -> neutral unknown chip, never a crash or blank', () => {
     render(<SeatBadgeFromFlag verified={null} />);
     expect(screen.getByTestId('seat-badge')).toHaveAttribute('data-state', 'unknown');
-    expect(screen.getByTestId('seat-badge')).toHaveTextContent('Verification unavailable');
+    expect(screen.getByTestId('seat-badge')).toHaveTextContent('Standard seat');
   });
 
   it('undefined -> unknown chip as well', () => {

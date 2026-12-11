@@ -9,7 +9,10 @@ import { toFunctionSelector, type Address } from "viem";
 import { MiniKit } from "@worldcoin/minikit-js";
 import { CHAIN, CHAIN_SUPPORTED } from "@/config/chainProfile";
 import { DEPLOY_STATE, DEPLOY_STATE_480 } from "@/config/deployState";
+import { sendBrowserOps } from "@/lib/browserWrite";
+import { probeCapability } from "@/lib/capability";
 import { classifySendOpsError, type OpsFailReason } from "@/lib/deadEnds";
+import { readPreferredRdns } from "@/lib/preferredWallet";
 
 // Pins consumed from the deployState SSOT (issue #100 consolidation law + t_daacbe13
 // Option A): the web3 surface imports coordinates, never defines them.
@@ -186,6 +189,19 @@ export async function sendOps(
   ops: WriteOp[],
   chainId = WRITE_LANE.chainId,
 ): Promise<OpsResult> {
+  if (typeof window !== "undefined") {
+    let inWorldApp = (window as { WorldApp?: unknown }).WorldApp != null;
+    if (!inWorldApp) {
+      try {
+        inWorldApp = typeof MiniKit?.isInstalled === "function" && MiniKit.isInstalled();
+      } catch {
+        inWorldApp = false;
+      }
+    }
+    if (!inWorldApp && (probeCapability(window) === "eip1193" || readPreferredRdns() !== null)) {
+      return sendBrowserOps(ops, chainId);
+    }
+  }
   try {
     const res = await MiniKit.sendTransaction({
       chainId,

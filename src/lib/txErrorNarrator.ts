@@ -11,12 +11,19 @@
 // leg-2 grant dies. Both mean one user sentence: the pull lane needs a fresh
 // allowance — which is exactly what fundEscrowBatch now re-grants per send.
 
+import { CHAIN } from '@/config/chainProfile';
+
 export type TxErrorKind =
   | 'transfer_failed'
   | 'allowance_expired'
   | 'permit_deadline_too_long'
   | 'selector_missing'
   | 'invalid_contract'
+  | 'wrong_network'
+  | 'daily_limit'
+  | 'account_mismatch'
+  | 'wallet_locked'
+  | 'wallet_unreachable'
   | 'simulation_failed'
   | 'already_confirmed'
   | 'window_pending'
@@ -54,7 +61,7 @@ export function classifyTxError(raw: string): TxErrorKind {
   if (s.includes(TRANSFER_FROM_FAILED_MASK) || /transferFrom failed/i.test(s)) {
     return 'transfer_failed';
   }
-  if (/invalid_contract/i.test(s)) return 'invalid_contract';
+  if (/invalid_contract|contract_not_allowed/i.test(s)) return 'invalid_contract';
   if (
     /not supported|does not exist|unknown selector|no function with selector|selector .*not (found|supported)/i.test(
       s,
@@ -80,10 +87,25 @@ export function classifyTxError(raw: string): TxErrorKind {
   if (/simulation_failed|ForeignRouter|0x6366073a/i.test(s)) {
     return 'simulation_failed';
   }
+  if (/wrong_network|provider_4902|\b4902\b|unrecognized chain|different network|remained on chain|could not switch to chain/i.test(s)) {
+    return 'wrong_network';
+  }
+  if (/daily_limit|daily_tx_limit_reached/i.test(s)) {
+    return 'daily_limit';
+  }
+  if (/wallet_account_mismatch|account_mismatch|differs from signed-in/i.test(s)) {
+    return 'account_mismatch';
+  }
+  if (/not_signed_in|no_account|provider_4100|provider_32002|auth_required/i.test(s)) {
+    return 'wallet_locked';
+  }
+  if (/not_ready|no_wallet|not_in_worldapp|minikit is not installed|answered with no result payload|carried no userophash/i.test(s)) {
+    return 'wallet_unreachable';
+  }
   if (/user.?reject|rejected the transaction|denied|cancelled|user cancel/i.test(s)) {
     return 'user_rejected';
   }
-  if (/insufficient (funds|balance)|ERC20: .*balance|not enough usdc/i.test(s)) {
+  if (/insufficient[ _](funds|balance)|ERC20: .*balance|not enough (usdc|wld|tokens)/i.test(s)) {
     return 'insufficient_funds';
   }
   if (s.trim().length === 0) return 'empty';
@@ -104,6 +126,16 @@ export function narrateTxError(raw: string | undefined | null): string {
       return "That action isn't in the contract version deployed on-chain today. It arrives with the next TandaBill upgrade — nothing was sent and nothing was lost.";
     case 'invalid_contract':
       return "World App blocked this contract step because its entrypoint is not in the active Mini App allowlist yet — nothing was sent and zero funds moved. Launch a World App rail bill on this page, or sign from a connected browser wallet.";
+    case 'wrong_network':
+      return `Your wallet is on a different network — switch to ${CHAIN.displayName} and tap again. Nothing was sent.`;
+    case 'daily_limit':
+      return "World App allows 100 transactions per day and today's limit is reached — nothing was lost; retry after the daily reset or use a connected browser wallet.";
+    case 'account_mismatch':
+      return 'Your browser wallet switched to a different account — switch back to your signed-in wallet (or sign in with the active account) and tap again. Nothing was sent.';
+    case 'wallet_locked':
+      return 'Unlock or connect your wallet account first, then tap again — nothing was sent.';
+    case 'wallet_unreachable':
+      return 'We could not reach a wallet — open TandaBill inside World App or connect a browser wallet, then tap again. Nothing was sent.';
     case 'already_confirmed':
       return 'All required seats have already confirmed on-chain — wait for the safety window to finish before releasing payouts. Nothing was charged.';
     case 'window_pending':

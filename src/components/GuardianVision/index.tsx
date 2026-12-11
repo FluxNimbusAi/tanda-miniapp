@@ -3,7 +3,8 @@
 // every word comes from deriveWitnessCard(); it cannot render a fact the
 // chain didn't state, and it cannot offer a sign button while card.block
 // is set. Wiring into the pre-signature intercept lands post-Gate-A.
-import type { WitnessCard } from "@/lib/guardianCard";
+import { useEffect, useState } from "react";
+import { formatTtlHuman, type WitnessCard } from "@/lib/guardianCard";
 
 export function GuardianVisionCard({
   card,
@@ -14,7 +15,20 @@ export function GuardianVisionCard({
   onSign?: () => void;
   onDismiss: () => void;
 }) {
-  const blocked = card.block !== null;
+  const initialTtl = card.eip712?.ttlSec ?? null;
+  const [liveTtl, setLiveTtl] = useState<number | null>(initialTtl);
+
+  useEffect(() => {
+    setLiveTtl(initialTtl);
+    if (initialTtl === null || initialTtl <= 0) return;
+    const id = setInterval(() => {
+      setLiveTtl((prev) => (prev !== null && prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(id);
+  }, [initialTtl]);
+
+  const ttlExpired = initialTtl !== null && liveTtl !== null && liveTtl <= 0;
+  const blocked = card.block !== null || ttlExpired;
   return (
     <div
       role="dialog"
@@ -35,7 +49,7 @@ export function GuardianVisionCard({
       </div>
       {blocked ? (
         <p className="text-sm font-medium text-red-400" data-testid="guardian-refusal">
-          {card.block}
+          {card.block ?? "Approval window expired while open — close and tap Sign again for a fresh window."}
         </p>
       ) : (
         <>
@@ -46,27 +60,42 @@ export function GuardianVisionCard({
             <li className="text-xs text-neutral-400">{card.guard}</li>
           </ul>
           {card.eip712 && (
-            <details
-              data-testid="guardian-eip712-disclosure"
-              className="min-w-0 overflow-hidden rounded-xl border border-neutral-800 bg-neutral-950/80 px-3 py-2 text-xs text-neutral-300"
-            >
-              <summary className="cursor-pointer font-medium text-sky-300">
-                Technical Permit2 details
-              </summary>
-              <dl
-                data-testid="guardian-eip712"
-                className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 tabular-nums"
+            <>
+              <div data-testid="guardian-human-pills" className="flex flex-wrap gap-1.5 text-[11px]">
+                <span className="rounded-full border border-sky-500/30 bg-sky-950/40 px-2.5 py-0.5 font-medium text-sky-200 tabular-nums">
+                  {liveTtl != null
+                    ? `Approval expires in ${formatTtlHuman(liveTtl)}`
+                    : "Same-tx fuse · 0s replay window"}
+                </span>
+                <span className="rounded-full border border-neutral-700 bg-neutral-950/70 px-2.5 py-0.5 font-medium text-neutral-300">
+                  Spender: {card.eip712.spenderRole ?? "Verified Escrow Entrypoint"}
+                </span>
+                <span className="rounded-full border border-emerald-500/25 bg-emerald-950/30 px-2.5 py-0.5 font-medium text-emerald-300">
+                  $0.00 protocol fee
+                </span>
+              </div>
+              <details
+                data-testid="guardian-eip712-disclosure"
+                className="min-w-0 overflow-hidden rounded-xl border border-neutral-800 bg-neutral-950/80 px-3 py-2 text-xs text-neutral-300"
               >
-                <dt className="text-neutral-400">Token</dt>
-                <dd className="min-w-0 break-all font-mono">{card.eip712.symbol}{card.eip712.token ? ` (${card.eip712.token})` : ""}</dd>
-                <dt className="text-neutral-400">Amount ceiling</dt>
-                <dd>{card.eip712.amountCeiling} {card.eip712.symbol}</dd>
-                <dt className="text-neutral-400">Expiration</dt>
-                <dd className="min-w-0 break-all">{card.eip712.expirationSec !== null ? new Date(card.eip712.expirationSec * 1000).toISOString() : "Same-transaction only (0s replay window)"}</dd>
-                <dt className="text-neutral-400">Spender</dt>
-                <dd className="min-w-0 break-all font-mono">{card.eip712.spender}</dd>
-              </dl>
-            </details>
+                <summary className="cursor-pointer font-medium text-sky-300">
+                  Technical Permit2 details
+                </summary>
+                <dl
+                  data-testid="guardian-eip712"
+                  className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 tabular-nums"
+                >
+                  <dt className="text-neutral-400">Token</dt>
+                  <dd className="min-w-0 break-all font-mono">{card.eip712.symbol}{card.eip712.token ? ` (${card.eip712.token})` : ""}</dd>
+                  <dt className="text-neutral-400">Amount ceiling</dt>
+                  <dd>{card.eip712.amountCeiling} {card.eip712.symbol}</dd>
+                  <dt className="text-neutral-400">Expiration</dt>
+                  <dd className="min-w-0 break-all">{card.eip712.expirationSec !== null ? new Date(card.eip712.expirationSec * 1000).toISOString() : "Same-transaction only (0s replay window)"}</dd>
+                  <dt className="text-neutral-400">Spender</dt>
+                  <dd className="min-w-0 break-all font-mono">{card.eip712.spender}</dd>
+                </dl>
+              </details>
+            </>
           )}
         </>
       )}

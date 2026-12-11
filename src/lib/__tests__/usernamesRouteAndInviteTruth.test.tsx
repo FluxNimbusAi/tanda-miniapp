@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { describe, expect, it, vi, beforeEach } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { NextRequest } from "next/server";
 import type { Address } from "viem";
 
@@ -53,6 +53,11 @@ describe("/api/usernames batch GET route & TandaBill closed-receipt truth", () =
     mockGetBlock.mockReset();
     mockReadContract.mockReset();
     mockGetLogs.mockReset();
+  });
+
+  afterEach(async () => {
+    await act(async () => {});
+    cleanup();
   });
 
   it("GET /api/usernames batches unique valid wallets via POST /api/v1/query and never returns 404", async () => {

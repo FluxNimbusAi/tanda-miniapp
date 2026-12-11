@@ -1,4 +1,4 @@
-import { timingSafeEqual } from 'node:crypto';
+import { createHash, timingSafeEqual } from 'node:crypto';
 
 import { auth } from '@/auth';
 import { signRequest } from '@worldcoin/idkit/signing';
@@ -33,10 +33,13 @@ const DEFAULT_RP_ID = PORTAL_RP_ID;
 async function authorize(req: Request): Promise<'session' | 'internal' | null> {
   const internalKey = process.env.RP_INTERNAL_KEY;
   const bearer = req.headers.get('authorization') ?? '';
-  if (internalKey) {
-    const got = bearer.startsWith('Bearer ') ? bearer.slice(7) : '';
-    const a = Buffer.from(got), b = Buffer.from(internalKey);
-    if (a.length === b.length && timingSafeEqual(a, b)) return 'internal';
+  if (internalKey && bearer.startsWith('Bearer ')) {
+    const got = bearer.slice(7);
+    if (got.length > 0) {
+      const a = createHash('sha256').update(got, 'utf8').digest();
+      const b = createHash('sha256').update(internalKey, 'utf8').digest();
+      if (timingSafeEqual(a, b)) return 'internal';
+    }
   }
   try {
     const session = await auth();
@@ -45,6 +48,51 @@ async function authorize(req: Request): Promise<'session' | 'internal' | null> {
     /* fall through to 401 */
   }
   return null;
+}
+
+// API-3 + RT-WEB-04: prefer platform-injected last-hop client IP normalized to IPv6 /64 subnet.
+import { extractTrustedClientIpKey } from '@/lib/csoHbsShield';
+
+function resolveClientIp(headers: Headers): string {
+  return extractTrustedClientIpKey(headers);
+}
+
+function isCrossOriginSessionPost(req: Request): boolean {
+  const origin = req.headers.get('origin');
+  if (!origin) return false;
+  let originHost: string;
+  try {
+    originHost = new URL(origin).host.toLowerCase();
+  } catch {
+    return true;
+  }
+  if (!originHost) return true;
+  const hostHdr = req.headers.get('host')?.trim().toLowerCase();
+  const xfHost =
+    process.env.VERCEL === '1'
+      ? req.headers.get('x-forwarded-host')?.split(',')[0]?.trim().toLowerCase()
+      : undefined;
+  let reqUrlHost = '';
+  try {
+    reqUrlHost = new URL(req.url).host.toLowerCase();
+  } catch {
+    /* ignore */
+  }
+  const expectedHost = xfHost || hostHdr || reqUrlHost;
+  if (expectedHost && originHost === expectedHost) return false;
+  if (originHost === 'app.tandabill.world' || originHost === 'tandabill.world') {
+    return false;
+  }
+  if (process.env.AUTH_URL) {
+    try {
+      if (originHost === new URL(process.env.AUTH_URL).host.toLowerCase()) {
+        return false;
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+  return true;
 }
 
 // C1 limiter: see isRateLimited in @/lib/rpSignatureGuard (moved out of this
@@ -85,11 +133,16 @@ export async function POST(req: Request) {
       { status: 503 },
     );
   }
-  if (!(await authorize(req))) {
+  const authMode = await authorize(req);
+  if (!authMode) {
     recordRpDeny('unauthenticated', undefined);
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   }
-  const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'local';
+  if (authMode === 'session' && isCrossOriginSessionPost(req)) {
+    recordRpDeny('unauthenticated', undefined);
+    return NextResponse.json({ error: 'cross-origin session request rejected' }, { status: 403 });
+  }
+  const ip = resolveClientIp(req.headers);
   if (isRateLimited(ip)) {
     recordRpDeny('rate_limited', undefined);
     return NextResponse.json(

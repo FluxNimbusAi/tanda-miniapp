@@ -160,7 +160,7 @@ describe('UI integration — badge renders from API-exposed verification status'
     expect(flag).toBeNull();
     const html = renderToString(createElement(SeatBadgeFromFlag, { verified: flag }));
     expect(html).toContain('data-state="unknown"');
-    expect(html).toContain('Verification unavailable');
+    expect(html).toContain('Standard seat');
   });
 });
 
@@ -211,5 +211,35 @@ describe('GET /api/seat-grants — BILL_INDEX_URL proxy (M4-1a)', () => {
     const { body } = await getProxied('', f);
     expect(f).not.toHaveBeenCalled();
     expect(body.grants?.[W1]).toEqual({ nullifier: 'nullifier-1' });
+  });
+
+  it('API-5: redacts real 66-hex World ID nullifiers on unauthenticated responses while preserving badge resolution', async () => {
+    const rawHexNullifier = '0x' + 'ab'.repeat(32);
+    const f = okFetch({ grants: { [W1]: { nullifier: rawHexNullifier } } });
+    const { status, body } = await getProxied('https://idx.example', f);
+    expect(status).toBe(200);
+    expect(body.grants?.[W1]?.nullifier).toBe('0xabababab…');
+    expect(body.grants?.[W1]?.nullifier).not.toContain('abababababababab');
+    expect(resolveSeatVerification(body, W1)).toBe('verified');
+
+    // Internal key receives unredacted nullifier when authorized
+    process.env.NOTIFY_INTERNAL_KEY = 'internal-seat-read-test';
+    process.env.BILL_INDEX_URL = 'https://idx.example';
+    vi.stubGlobal('fetch', okFetch({ grants: { [W1]: { nullifier: rawHexNullifier } } }));
+    vi.resetModules();
+    try {
+      const { GET } = await import('../route');
+      const authedReq = {
+        nextUrl: new URL(`http://localhost/api/seat-grants?bill=${BILL}`),
+        headers: new Headers({ authorization: 'Bearer internal-seat-read-test' }),
+      } as unknown as NextRequest;
+      const authedRes = (await GET(authedReq)) as unknown as Response;
+      const authedBody = (await authedRes.json()) as FeedBody;
+      expect(authedBody.grants?.[W1]?.nullifier).toBe(rawHexNullifier);
+    } finally {
+      vi.unstubAllGlobals();
+      delete process.env.BILL_INDEX_URL;
+      delete process.env.NOTIFY_INTERNAL_KEY;
+    }
   });
 });

@@ -166,3 +166,45 @@ test("HBS-G6: HbsTrustCard mounts on /profile and /create with semantic <article
   const create = src("app/(protected)/create/page.tsx");
   assert.match(create, /<CreateBillForm \/>[\s\S]{0,120}<HbsTrustCard\s+variant="create"/);
 });
+
+test("HBS-G7: cross-repo hbs_band_vectors.json matches deriveHbsProfile across all boundaries and PSTI clamps", () => {
+  const raw = readFileSync(
+    path.resolve(process.cwd(), "src/lib/__tests__/hbs_band_vectors.json"),
+    "utf8",
+  );
+  const payload = JSON.parse(raw) as {
+    schema: string;
+    vectors: Array<{
+      id: string;
+      address: string;
+      settled_bills: number;
+      distinct_counterparties: number;
+      clean_epochs: number;
+      earned_standing_usdc: number | null;
+      requires_psti_standing: boolean;
+      victim_self_rescue_refunds: number;
+      expected_band: string;
+    }>;
+  };
+  assert.equal(payload.schema, "tandahbs-band-vectors/v1");
+
+  const FOUNDER = "0xb3d6c7745d84bcd845dbbc996994fe698dd171f8";
+  const DUST = "0x07fbbf42c9ab4c400932ff46ae6565f3d92f2142";
+  for (const vec of payload.vectors) {
+    const addr = vec.address.toLowerCase();
+    const pinnedZero = addr === FOUNDER || addr === DUST;
+    const derived = deriveHbsProfile({
+      actorClass: "verified_human",
+      settledBills: pinnedZero ? 0 : vec.settled_bills,
+      cleanEpochs: pinnedZero ? 0 : vec.clean_epochs,
+      distinctCounterparties: pinnedZero ? 0 : vec.distinct_counterparties,
+      earnedStandingUsdc: pinnedZero ? 0 : Number(vec.earned_standing_usdc ?? 0),
+      victimSelfRescueRefunds: vec.victim_self_rescue_refunds,
+    });
+    assert.equal(
+      derived.band.id,
+      vec.expected_band,
+      `Golden vector ${vec.id}: expected ${vec.expected_band}, got ${derived.band.id}`,
+    );
+  }
+});

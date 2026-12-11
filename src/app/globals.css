@@ -14,6 +14,18 @@
 --surface-2: #171C2B;
   --surface-3: #1F2636;
   --line: rgba(255, 255, 255, 0.07);
+  /* Night Ledger v2 semantic tokens [t_9c901007] */
+  --nl-bg: #090B10;
+  --nl-surface: #111520;
+  --nl-surface-raised: #171C2B;
+  --nl-border: rgba(255, 255, 255, 0.12);
+  --nl-text: #F4F6FB;
+  --nl-text-muted: #A7ADC0;
+  --nl-blue: #3EC8FF;
+  --nl-pink: #FF3B9A;
+  --nl-mint: #34D399;
+  --nl-amber: #F59E0B;
+  --nl-cta-ink: #090B10;
 }
 
 /* DESIGN dp2 (#89): named type scale (APP-4 "type scale" leg). Replaces magic
@@ -59,10 +71,13 @@
   --color-slate-400: #a7adc0;
   --color-slate-500: #8b90a3;
   --color-slate-600: #6f7589;
+  --color-sky-300: #7dd3fc;
+  --color-sky-400: #38bdf8;
   --color-sky-500: #56CCF2;
   --color-sky-600: #1fa9e0;
   --color-blue-500: #56CCF2;
   --color-blue-600: #1fa9e0;
+  --color-emerald-300: #6ee7b7;
   --color-emerald-400: #5eead4;
   --color-emerald-500: #2dd4bf;
   --color-emerald-600: #14b8a6;
@@ -71,6 +86,7 @@
   --color-amber-500: #fbbf24;
   --color-amber-600: #d9a514;
   --color-amber-700: #b98a12;
+  --color-rose-300: #fda4af;
   --color-rose-500: #FF3B9A;  /* Baton C: neon pink = primary CTA + active nav accent */
   --color-rose-600: #E02E6B;
   --color-red-500: #FF3B9A;
@@ -119,6 +135,9 @@ textarea {
     min-height: 44px;
   }
   button:not([data-tap-tight]) {
+    min-height: 44px;
+  }
+  summary {
     min-height: 44px;
   }
   footer a {
@@ -326,6 +345,16 @@ button[data-cta] {
 button[data-cta]:hover:not(:disabled) {
   background-color: var(--color-rose-600);
 }
+a[data-cta],
+a.bg-rose-500 {
+  background-color: var(--color-rose-500);
+  color: var(--background);
+}
+a[data-cta]:hover,
+a.bg-rose-500:hover {
+  background-color: var(--color-rose-600);
+  color: var(--background);
+}
 
 /* Generous input/button horizontal padding + focus ring. */
 input,
@@ -479,20 +508,24 @@ button:not([data-tap-tight]):not([data-cta]):not([data-state]):is(
   color: var(--foreground);
   box-shadow: 0 0 0 1px rgba(86, 204, 242, 0.24);
 }
-button[data-btn-tone="sky"]:not(:disabled) {
+button[data-btn-tone="sky"]:not(:disabled),
+a[data-btn-tone="sky"] {
   background-color: var(--color-sky-500);
   border-color: transparent;
   color: var(--background);
 }
-button[data-btn-tone="sky"]:hover:not(:disabled) {
+button[data-btn-tone="sky"]:hover:not(:disabled),
+a[data-btn-tone="sky"]:hover {
   background-color: var(--color-sky-600);
 }
-button[data-btn-tone="emerald"]:not(:disabled) {
+button[data-btn-tone="emerald"]:not(:disabled),
+a[data-btn-tone="emerald"] {
   background-color: var(--color-emerald-400);
   border-color: transparent;
   color: var(--background);
 }
-button[data-btn-tone="emerald"]:hover:not(:disabled) {
+button[data-btn-tone="emerald"]:hover:not(:disabled),
+a[data-btn-tone="emerald"]:hover {
   background-color: var(--color-emerald-500);
 }
 button[data-tap-tight] {
@@ -506,4 +539,60 @@ button[data-tap-tight][aria-pressed="true"] {
   border-color: var(--color-sky-500);
   color: var(--foreground);
   box-shadow: 0 0 0 1px rgba(86, 204, 242, 0.28);
+}
+[data-testid="create-quick-chips"] > button[data-tap-tight] {
+  min-height: 44px;
+  min-width: 44px;
+  padding-inline: 0.7rem;
+}
+
+/* Wave V3: prevent unlayered button box/border/padding bleed onto APG underline tabs & compact 3/4-col CYOA steppers */
+[role="tablist"] > button[role="tab"]:not([data-tap-tight]):not([data-cta]) {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  border-radius: 0;
+  padding-inline: 0.5rem;
+}
+[role="tablist"] > button[role="tab"]:not([data-tap-tight]):not([data-cta])[aria-selected="true"] {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--color-sky-500);
+}
+[data-testid="cyoa-screen-stepper"] > button:not([data-tap-tight]):not([data-cta]) {
+  padding-inline: 0.25rem;
+}
+[data-testid="cyoa-locale-bar"] > button:not([data-tap-tight]):not([data-cta]) {
+  padding-inline: 0.5rem;
+}
+[data-testid="concierge-stage-stepper"] button:not([data-tap-tight]):not([data-cta]) {
+  padding-inline: 0.35rem;
+}
+
+/* Override UI Kit unlayered `a { color: inherit }` so dark-ink CTA links keep crisp WCAG AA/AAA contrast */
+a.text-slate-950,
+a.bg-sky-500,
+a.bg-emerald-500 {
+  color: var(--background);
+}
+
+/* Override UI Kit unlayered `a { color: inherit }` on semantic text links across Tabs 1-5 */
+a.text-sky-500:not(.text-slate-950):not([data-cta]):not([data-btn-tone]) {
+  color: var(--color-sky-500);
+}
+a.text-sky-400:not(.text-slate-950):not([data-cta]):not([data-btn-tone]) {
+  color: var(--color-sky-400);
+}
+a.text-sky-300:not(.text-slate-950):not([data-cta]):not([data-btn-tone]) {
+  color: var(--color-sky-300);
+}
+a.text-emerald-400:not(.text-slate-950):not([data-cta]):not([data-btn-tone]) {
+  color: var(--color-emerald-400);
+}
+a.text-emerald-300:not(.text-slate-950):not([data-cta]):not([data-btn-tone]) {
+  color: var(--color-emerald-300);
+}
+a.text-rose-300:not(.text-slate-950):not([data-cta]):not([data-btn-tone]) {
+  color: var(--color-rose-300);
 }

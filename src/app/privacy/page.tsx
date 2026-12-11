@@ -60,9 +60,40 @@ export default function Privacy() {
           with your address and we will confirm removal.
         </p>
       </section>
-      <Link href="/" className="text-sky-500 underline">
-        Back to Tanda
-      </Link>
+      <nav
+        aria-label="Legal navigation"
+        data-testid="legal-nav"
+        className="flex flex-wrap items-center gap-3 border-t border-line pt-4"
+      >
+        <Link
+          href="/"
+          data-testid="legal-back-home"
+          className="inline-flex min-h-[44px] items-center rounded-xl border border-line bg-surface px-3.5 text-xs font-semibold text-sky-400 hover:border-sky-500/50"
+        >
+          ← Back to Home
+        </Link>
+        <Link
+          href="/privacy"
+          aria-current="page"
+          className="inline-flex min-h-[44px] items-center rounded-xl border border-sky-500/40 bg-sky-500/10 px-3.5 text-xs font-semibold text-sky-400"
+        >
+          Privacy
+        </Link>
+        <Link
+          href="/terms"
+          className="inline-flex min-h-[44px] items-center rounded-xl border border-line bg-surface px-3.5 text-xs font-medium text-slate-300 hover:border-sky-500/40"
+        >
+          Terms
+        </Link>
+        <a
+          href="https://fluxnimbusai.com/tandabill/support"
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex min-h-[44px] items-center rounded-xl border border-line bg-surface px-3.5 text-xs font-medium text-slate-300 hover:border-sky-500/40"
+        >
+          Support Center ↗
+        </a>
+      </nav>
     </main>
   );
 }
