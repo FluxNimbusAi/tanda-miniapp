@@ -25,7 +25,7 @@ export function tabFor(pathname: string): string {
   if (pathname === "/" || pathname === "/home") return "home";
   if (pathname.startsWith("/bills") || pathname.startsWith("/bill/")) return "bills";
   if (pathname.startsWith("/create")) return "new";
-  if (pathname.startsWith("/proofs")) return "explorer";
+  if (pathname.startsWith("/proofs") || pathname.startsWith("/explorer")) return "explorer";
   if (pathname.startsWith("/profile") || pathname.startsWith("/guide")) return "profile";
   return "home";
 }

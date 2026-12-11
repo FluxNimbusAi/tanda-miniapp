@@ -36,10 +36,10 @@ test("M5-2 shield logo: circular crop dead at every mount; regen pipeline = real
   assert.match(py, /shield_official\.(jpg|png)/);            // official source only
   assert.ok(!py.includes("polygon") && !py.includes("ellipse") && !py.includes("rectangle"), "no hand-coded PIL glyph shapes (edge-floodfill keying of the REAL art is processing, not authoring)");
 });
-test("M5-3 tagline on every nav-bearing page, faint zumba blue, correct href", () => {
+test("M5-3 tagline on every nav-bearing page, readable zumba blue (WCAG AA), correct href", () => {
   const ft = src("components/FooterTagline/index.tsx");
   assert.match(ft, /href="https:\/\/fluxnimbusai\.com"/);
-  assert.match(ft, /rgba\(0, 174, 239, 0\.48\)/);
+  assert.match(ft, /rgba\(0, 174, 239, 0\.86\)/);
   assert.match(ft, /brought to life by/);
   assert.ok(!ft.includes("<footer"), "DEF-4: <footer> element banned");
   const layout = src("app/(protected)/layout.tsx");

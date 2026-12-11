@@ -18,6 +18,12 @@ export default async function TabsLayout({
 
   return (
     <Page>
+      <a
+        href="#main-content"
+        className="skip-link sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:inline-flex focus:min-h-[44px] focus:items-center focus:rounded-lg focus:border focus:border-sky-400 focus:bg-surface focus:px-3 focus:py-2 focus:text-sm focus:font-semibold focus:text-sky-400"
+      >
+        Skip to content
+      </a>
       {/* M6B: keyboard-inset publisher for the iOS webview (renders nothing). */}
       <KeyboardInsetWatcher />
       {children}

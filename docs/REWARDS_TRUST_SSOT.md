@@ -1,74 +1,59 @@
 # REWARDS & TRUST — Single Source of Truth (SSOT)
 
-Absorbs and SUPERSEDES: `docs/USER_VALUE_CHARTER.md` (#267) §rewards + `bridge/TRUST_REWARDS_DESIGN_20261205.md` (tanda repo).
-Owner guardrail 2026-12-05: one document, two spec gaps fixed below. Where this doc and any older
-text disagree, THIS doc wins. Feedback-pipeline sections of the charter (inbox, SLA, ledger) remain
-in force unchanged — this SSOT covers rewards/trust/score only.
+**Status:** Active Canonical Specification (`TandaHBS` v0.3 / Two-Part v2.1 + Community River v2.1)  
+**Cross-Repo Authorities:** `FluxNimbusAi/tanda` (`docs/TANDAHBS_TRUST_BANDS_V03.md`, `docs/TANDAHBS_VOCABULARY_LOCK.md`, `docs/TANDA_RIVER_ULTIMATE_SPEC_V2.md`, `docs/TANDA_RIVER_COPY_WATERMARK.md`, `docs/COMMUNITY_CONTRIBUTION_AND_CUSTODY_CHARTER.md`)
+
+Where any older memo disagrees with this document on trust bands, checkout currency separation, or `$TANDA` Community River design, this document governs on `tanda-miniapp`. Feedback pipeline SLA and inbox routing remain governed by `docs/USER_VALUE_CHARTER.md`.
 
 ---
 
-## Pillar model — TandaBill Trust Score (TBTS)
+## 1. Canonical System Name & Two-Part Trust Model (`TandaHBS`)
 
-Four pillars, every signal a pure function over public facts (480 events + World ID):
+Every user-facing surface and internal API uses **TandaHBS** (`schema: tandahbs-two-part/v2`).
 
-| Pillar | Weight | Signals |
-|---|---|---|
-| Reliability | 40% | seat funded before window; bills that settled with all payouts claimed; **negative only from non-funding / non-confirming behavior** |
-| Mutual trust | 25% | post-settlement ratings, only between parties of an actually settled bill (proof-of-interaction), 90-day decay, ring-discount on closed clusters |
-| Value returned | 20% | unique counterparties (log-scaled), healthy recurring circles, capped settled volume |
-| Community contribution | 15% | shipped bug reports, security disclosures (top tier), quality feedback, referrals that become ACTIVE users |
+1. **Part I — Multi-Chain Wallet Hygiene (Independent of TandaBill):**
+   - Evaluates read-only batch JSON-RPC telemetry across 6 EVM networks (**World Chain `480`**, **Ethereum `1`**, **Base `8453`**, **Arbitrum One `42161`**, **OP Mainnet `10`**, **Polygon PoS `137`**) with zero third-party indexing paywalls.
+   - Four qualitative pillars: Multi-Chain Ecosystem Breadth, All-Time Tx Depth & Vintage, Economic & Stablecoin Posture, and Contract Hygiene & Risk Shield (`v2.1` entity-aware EOA vs. Smart Contract / AA framing).
+   - **Confidential IP Guard:** Production weights and calibration bounds stay strictly inside encrypted server-side `TANDAHBS_PROPRIETARY_PROFILE_V1` (private `FluxNimbusAi/agentmail-receiver`); public repositories retain only neutral `0.25` CI placeholders.
+2. **Part II — Chain-480 TandaBill Cooperative Activity:**
+   - Evaluates verified Chain-`480` group bill settlements (`claimSettlement()`), distinct counterparties under `[A1]` rolling 4-epoch cycle netting, 72-hour `refundExpired()` self-rescue stewardship, and World ID Proof-of-Humanity anchors.
+   - **World Chain `480` PoH Non-Bypass Law:** External L1/L2 transaction history improves Part I clarity without unlocking higher `B2–B5` TandaBill escrow ceilings; escrow bands unlock solely through Chain-`480` settlements and World ID verification.
 
-### FIX 1 (owner guardrail) — self-rescue is NEVER a penalty
-A funder who was ghosted and later calls `refundExpired()` (or receives a hold-window refund) is
-exercising the system's designed exit: **never penalized; reliability credit is withheld until
-funding/confirmation is actually completed.** The absence of credit is the only effect — a ghosted
-funder loses nothing they had earned, and credit resumes the moment real bills settle with them.
-When a refund ends a bill whose other seats never funded, the non-funding seats are the ones that
-withhold credit from; the rescuer's record is untouched.
-The one-sentence law: **"Using your exit ramp is never held against you."**
-Any scoring implementation that cannot distinguish `who caused the refund` MUST NOT ship.
+---
 
-### FIX 2 (owner guardrail) — money, pools, and $TANDA's exact role
-- Settlement currency: **strictly USDC & $WLD, forever, unchanged.**
-- Any future protocol fee (proposed 0.3–0.5%, settlement-only, shown as its own line before
-  confirm): shipping it is a **[HUMAN_GATE] owner decision** — it amends the live zero-fee promise.
-  If and only if it ships, 100% of proceeds go to the Community Dividend pool, distributed
-  monthly **in USDC/$WLD**, weighted by Reliability + Value-returned only.
-- $TANDA's role: **the appreciation layer, never the money layer.** Recognition, early access,
-  roadmap weight, badge utility — post-V1, invisible in WebView, non-transferable, non-purchasable,
-  never a fee-currency, never at checkout. The dividend pays real stablecoin; $TANDA says
-  "we see what you did." Two separate channels by design, so neither can corrupt the other.
+## 2. Canonical 5-Band Caps, Three Neutral Classes & PSTI
 
-## Presentation law (unchanged, restated)
-No leaderboards. No public numbers. Counterparty band (Reliable / Solid / New-to-World) appears
-only where it protects someone: the seat next to a stranger at bill creation. Your own breakdown
-is private, in human sentences. The one-line test for every feature:
-**"Would this still be worth it if nobody could see anyone else's number?"** If no — it's
-popularity. It's cut.
+| Band | Label | Verified Human (`USDC`) | Guest / BiStander (`USDC`) | Sponsored HBA (`USDC`) | Threshold (`settled / peers / clean epochs`) |
+|---|---|---|---|---|---|
+| **B1** | first trust | `50` | `25` | `0` | `0` / `0` / `0` (cold start) |
+| **B2** | steady hands | `250` | `100` | `0` | `3` / `2` / `2` |
+| **B3** | proven pattern | `1,500` | `300` | `150` | `10` / `4` / `4` |
+| **B4** | anchor status | `5,000` | `500` | `750` | `25` / `8` / `8` |
+| **B5** | full faith | `15,000` | `500` | `2,500` | `60` / `15` / `16` |
 
-## Anti-extraction floor (unchanged, restated)
-World ID one-human-one-seat sybil floor; decay; ring detection; minimum bill size + real payout
-required for any signal; score bound to the person, non-transferable, non-purchasable; formula
-open, scores recomputable from public receipts — auditable or it doesn't ship.
+### Hard Invariants (Non-Tunable)
+1. **Positive Sum Trust Inequality (PSTI):** Above cold-start `B1`, unlocked per-bill escrow caps sit strictly below earned standing (`earnedStandingUsdc > capUsdc`) so breaching a cap forfeits more value than the breach moves. Fresh wallets always begin at `B1` with `reset_advantage_usdc == 0`.
+2. **Three Neutral Actor Classes:**
+   - **Verified Humans:** World ID PoH unlocks `B1–B5` (`50` to `15,000 USDC`) and `1.00x` Phase-1 shadow River accrual.
+   - **Guest / BiStanders:** Unverified humans splitting bills receive **zero judgment and equal escrow safety**, capped at the CODEC ceiling `25 / 100 / 300 / 500 / 500 USDC` (`$500` maximum) with `0.40x` provisional accrual unlocked retroactively once verified.
+   - **Bounded Human-Backed Agents (HBAs):** Sponsored agents obey `cap <= min(mandateCap, bandColumn, rolling24hRemaining / n)` with instant `0`-cap mid-flight revocation; standalone bots without a human sponsor cap permanently at `$250` and draw `0.0` `$TANDA` River accrual.
+3. **Founder Neutrality (`FounderExcluded`):** `0xb3d6c7745d84bcd845dbbc996994fe698dd171f8` holds zero custody keys, cannot receive `TandaToken` genesis vaults, and stays pinned to `B1` (`50 / 25 USDC`) and `0` `$TANDA` River leaves.
 
-## Kill-pass conformance (ADR #278 gaps closed in this SSOT)
+---
 
-Two structural gaps the red-team ADR found in the original design are now LAW here:
+## 3. `[A4]` Self-Rescue Law ("Using Your Exit Ramp Is Never Held Against You")
 
-- **G1 — ratings must be public facts.** The mutual-trust pillar only qualifies as
-  'recomputable by anyone' if rating submissions themselves land in a public, append-only
-  ledger (hash-chained, published alongside the band computation). A rating that lives only in
-  our database is a claim, not a receipt — and claims don't ship in TBTS. v0 must define the
-  public ledger path before the band UI exists.
-- **A10 — determinism or nothing.** Every cluster, ring-score, and band computation must be
-  bit-identical when recomputed from the same archive: fixed ordering, no stochastic
-  clusterers, no floating-point ambiguity in thresholds. Any detector that cannot be reproduced
-  byte-for-byte by a third party is disqualified, however accurate.
+- A participant who funds an escrow seat and later exercises the permissionless 72-hour `refundExpired()` exit after counterparties fail to complete **never** suffers a TandaHBS standing or clean-epoch penalty (`standingPenaltyUsdc == 0`, `epochPenalty == 0`).
+- Attribution distinguishes initiator abandonment from victim self-rescue: `refundExpired()` callers retain full standing and earn Spring-4 public-good stewardship credit.
 
-## Sequencing
-1. Now (review window): ratify this SSOT (Flux), no UI.
-2. TBTS v0 off-chain computation + band display — after World approval, spec-gated by this doc.
-3. Fee + dividend ADR — [HUMAN_GATE] owner, only after V1 approval and user research.
-4. $TANDA appreciation mechanics — post-V1, as its own review card against this SSOT.
+---
 
-— SSOT authored by Nimbus from owner guardrails 2026-12-05 · Ratify: Flux (@ValorEthosBot) · Fee law: [HUMAN_GATE] @d3b0m3n
+## 4. Sacred Checkout Separation & `$TANDA` Community River v2.1 Role
+
+- **Settlement Currencies (Forever Separated):** TandaBill escrow bills settle exclusively in **USDC** and **WLD** via `claimSettlement()` pull payouts and 72-hour `refundExpired()` self-rescue. `$TANDA` never enters escrow funding, Permit2 batches, or World Dev Portal allowlists.
+- **Zero-Fee MVP:** Live `TandaBillV2` and `TandaRouter` contracts charge **`$0.00` (`0 bps`)** protocol fees. Any post-V1 protocol service fee is an explicit `[HUMAN_GATE]` owner decision (`d3b0m3n`) before shipping.
+- **Supply & Four-Spring River Design Direction:**
+  - `TandaToken.sol` mints a fixed `33,000,000` `$TANDA` once at constructor genesis (`98.0%` = `32,340,000` `communityRiverVault`, `2.0%` = `660,000` proportional `polVault`, `0%` founder/team/investor) with zero `mint()` function and `FounderExcluded()` hard-reverts.
+  - Today, `$TANDA` runs strictly as **Phase-1 non-transferable Shadow Ledger accounting** (`extractable_market_usd == 0.0`, deterministic epoch Merkle roots).
+  - Under the four-spring River v2.1 design (`65%` concave pairwise-saturated work, `20%` 4-epoch active trickle with cycle netting, `10%` atomic nullifier-once ascent + FIFO carry-over, `5%` public-good stewardship), recognition is earned solely by verified participation—with **zero streaks**, zero passive return on held balances, and no public rank leaderboards.
+- **Presentation Law:** *"Would this still be worth it if nobody could see anyone else's number?"* Counterparty band clarity appears only where it protects participants before entering a bill; no streaks or competitive leaderboards ship anywhere.

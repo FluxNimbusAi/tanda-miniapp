@@ -10,6 +10,13 @@ import { getNewNonces } from "@/auth/wallet/server-helpers";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const { nonce, signedNonce } = await getNewNonces();
-  return NextResponse.json({ nonce, signedNonce });
+  try {
+    const { nonce, signedNonce } = await getNewNonces();
+    return NextResponse.json({ nonce, signedNonce });
+  } catch {
+    return NextResponse.json(
+      { error: "auth nonce oracle unavailable" },
+      { status: 503 },
+    );
+  }
 }

@@ -17,7 +17,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // "no session" keeps every bearer/401 expectation honest while making
 // collection deterministic on every runner and OS. The app itself still
 // builds against the real auth module (CI `npm run build` covers that leg).
-vi.mock('@/auth', () => ({ auth: async () => null }));
+const H = vi.hoisted(() => ({
+  session: null as { user?: { walletAddress?: string } } | null,
+}));
+
+vi.mock('@/auth', () => ({ auth: async () => H.session }));
 
 import { POST } from '../route';
 
@@ -65,6 +69,7 @@ async function post(body: unknown, bearer = INTERNAL) {
 }
 
 beforeEach(() => {
+  H.session = null;
   calls = [];
   upstreamStatus = 200;
   upstreamJson = { status: 'success', app_id: APP_ID };
@@ -100,8 +105,8 @@ describe('engine → dispatcher: mini_app_path seam (fix #1)', () => {
     expect(calls[0].body.wallet_addresses).toEqual([W1, W2]);
   });
 
-  it('full worldapp:// links from in-app callers pass through untouched', async () => {
-    const deep = 'worldapp://mini-app?app_id=someoneelse&path=/history';
+  it('full worldapp:// links pinned to this app_id pass through untouched', async () => {
+    const deep = `worldapp://mini-app?app_id=${APP_ID}&path=/history`;
     await post(enginePayload({ mini_app_path: deep }));
     expect(calls[0].body.mini_app_path).toBe(deep);
   });
@@ -209,5 +214,95 @@ describe("notify idempotency law (C3)", () => {
       const res = await POST(makeReq(enginePayload({ idempotency_key: key }), INTERNAL));
       expect(res.status).toBe(400);
     }
+  });
+});
+
+// ==== API-1 anti-phishing & deep-link relay lockdown ====
+describe('API-1 push phishing & third-party deep-link relay protections', () => {
+  const addrAt = (n: number) => `0x${n.toString(16).padStart(40, '0')}`;
+
+  it('rejects foreign app_id and polluted deep links for both session and internal callers', async () => {
+    const maliciousPaths = [
+      'worldapp://mini-app?app_id=someoneelse&path=/history',
+      'worldapp://mini-app?app_id=ATTACKER_APP&path=/claim',
+      `worldapp://mini-app?app_id=${APP_ID}&app_id=ATTACKER_APP&path=/home`,
+      `worldapp://mini-app?app_id=${APP_ID}&path=//evil.example/phish`,
+      `worldapp://evil-host?app_id=${APP_ID}&path=/home`,
+    ];
+    for (const p of maliciousPaths) {
+      const internalRes = await POST(makeReq(enginePayload({ mini_app_path: p }), INTERNAL));
+      expect(internalRes.status, `internal: ${p}`).toBe(400);
+
+      H.session = { user: { walletAddress: addrAt(901) } };
+      const sessionRes = await POST(makeReq(enginePayload({ mini_app_path: p })));
+      expect(sessionRes.status, `session: ${p}`).toBe(400);
+      H.session = null;
+    }
+    expect(calls).toHaveLength(0);
+  });
+
+  it('caps session callers to 10 recipients while keeping internal cron at up to 200', async () => {
+    const eleven = Array.from({ length: 11 }, (_, i) => addrAt(100 + i));
+    const twenty = Array.from({ length: 20 }, (_, i) => addrAt(200 + i));
+
+    H.session = { user: { walletAddress: addrAt(902) } };
+    const overSession = await POST(makeReq(enginePayload({ wallet_addresses: eleven })));
+    expect(overSession.status).toBe(400);
+
+    const tenSession = await POST(
+      makeReq(enginePayload({ wallet_addresses: eleven.slice(0, 10) })),
+    );
+    expect(tenSession.status).toBe(200);
+
+    H.session = null;
+    const internalBatch = await POST(
+      makeReq(enginePayload({ wallet_addresses: twenty }), INTERNAL),
+    );
+    expect(internalBatch.status).toBe(200);
+  });
+
+  it('rejects external http:// and https:// phishing URLs in title or message for session callers', async () => {
+    H.session = { user: { walletAddress: addrAt(903) } };
+    const badTitle = enginePayload({
+      localisations: [
+        {
+          language: 'en',
+          title: 'Claim at https://phish.example/airdrop',
+          message: 'Tap now',
+        },
+      ],
+    });
+    const badMsg = enginePayload({
+      localisations: [
+        {
+          language: 'en',
+          title: 'TandaBill update',
+          message: 'Open http://evil.example/drain to confirm share',
+        },
+      ],
+    });
+    expect((await POST(makeReq(badTitle))).status).toBe(400);
+    expect((await POST(makeReq(badMsg))).status).toBe(400);
+    expect(calls).toHaveLength(0);
+  });
+
+  it('enforces per-session-wallet sliding-window rate limit (5 sends/hr) without blocking other wallets', async () => {
+    H.session = { user: { walletAddress: addrAt(904) } };
+    for (let i = 0; i < 5; i++) {
+      const okRes = await POST(
+        makeReq(enginePayload({ idempotency_key: `sess:904:${i}:${Date.now()}` })),
+      );
+      expect(okRes.status).toBe(200);
+    }
+    const sixth = await POST(
+      makeReq(enginePayload({ idempotency_key: `sess:904:5:${Date.now()}` })),
+    );
+    expect(sixth.status).toBe(429);
+
+    H.session = { user: { walletAddress: addrAt(905) } };
+    const otherWallet = await POST(
+      makeReq(enginePayload({ idempotency_key: `sess:905:0:${Date.now()}` })),
+    );
+    expect(otherWallet.status).toBe(200);
   });
 });

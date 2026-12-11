@@ -57,13 +57,15 @@ import {
   fixedAmount,
   parseTokenAmount,
 } from "@/lib/tokenFormat";
-import { laneCreateBill, laneDeposit } from "@/lib/routerWrite";
+import { laneAction, laneCreateBill, laneDeposit } from "@/lib/routerWrite";
+import { TxFlightStrip } from "@/components/TxFlightStrip";
+import { parseWeb3AddressInput } from "@/lib/web3Address";
 import { PERMIT2, TANDA_ROUTER, isRouterLane, tokensForChain } from "@/config/router2a";
-import { stageCaption, stuckMessage, successCaption } from "@/lib/userOpStatus";
+import { stuckMessage, successCaption } from "@/lib/userOpStatus";
 import { DEAD_END_COPY, classifySendOpsError } from "@/lib/deadEnds";
 import { useUserOpStatus } from "@/lib/useUserOpStatus";
 import { narrateTxError } from "@/lib/txErrorNarrator";
-import { type WriteOp } from "@/lib/world/hooks";
+import { sendOps, type WriteOp } from "@/lib/world/hooks";
 import { registerSeatSurface } from "@/lib/implSurface";
 import {
   billAction,
@@ -93,6 +95,7 @@ import {
   createPublicClient,
   stringToHex,
   formatUnits,
+  getAddress,
   http,
   isAddress,
   type Address,
@@ -128,11 +131,13 @@ type BillSnapshot = {
   initiatedAt: bigint;
   settledAt: bigint;
   confirmedMask: bigint;
+  claimedMask: bigint;
   settlementTotal: bigint;
   expectedMask: bigint;
   fullyConfirmedAt: bigint;
   refunded: boolean;
   owner: Address;
+  router: Address;
 };
 
 /**
@@ -158,11 +163,13 @@ async function probeBill(bill: Address): Promise<BillSnapshot> {
     initiatedAt: BigInt(0),
     settledAt: BigInt(0),
     confirmedMask: BigInt(0),
+    claimedMask: BigInt(0),
     settlementTotal: BigInt(0),
     expectedMask: BigInt(0),
     fullyConfirmedAt: BigInt(0),
     refunded: false,
     owner: ZERO,
+    router: ZERO,
   };
   const code = await publicClient.getCode({ address: bill });
   if (!code || code === "0x") return blank;
@@ -221,6 +228,11 @@ async function probeBill(bill: Address): Promise<BillSnapshot> {
   if (isFactoryBill) {
     snap.maxHold = await read<bigint>("MAX_HOLD");
     snap.owner = await read<Address>("owner");
+    const rawRouter = await read<unknown>("router").catch(() => ZERO);
+    snap.router =
+      typeof rawRouter === "string" && isAddress(rawRouter)
+        ? getAddress(rawRouter)
+        : ZERO;
     try {
       // TandaBillV2 ABI returns 8 outputs:
       //   [totalAmount, settledAt, initiatedAt, expectedMask, confirmedMask, claimedMask, fullyConfirmedAt, refunded]
@@ -234,6 +246,7 @@ async function probeBill(bill: Address): Promise<BillSnapshot> {
       snap.settledAt = s[1] as bigint;
       snap.initiatedAt = s[2] as bigint;
       snap.confirmedMask = s[4] as bigint;
+      snap.claimedMask = is8Tuple ? (s[5] as bigint) : BigInt(0);
       snap.settlementTotal = s[0] as bigint;
       snap.expectedMask = s[3] as bigint;
       snap.fullyConfirmedAt = fullyConfirmedAt;
@@ -762,21 +775,12 @@ export const TandaBill = ({
     setActionLabel(label);
     setStatus("");
     try {
-      const result = await MiniKit.sendTransaction({
-        chainId: TANDA.chainId,
-        transactions: ops.map((o) => ({
-          to: o.to as Address,
-          data: o.data as `0x${string}`,
-        })),
-      });
-      if (!result.data?.userOpHash) {
-        // S29B-4: the sheet resolved WITHOUT a pollable hash. Name it, free
-        // any staged fund chain, keep the user on a live screen — the old
-        // raw throw printed an Error object; batch path never stages a fund intent.
+      const r = await sendOps(ops, TANDA.chainId);
+      if (!r.ok || !r.hash) {
+        const reason = r.ok ? "not_ready" : r.reason;
+        const c = DEAD_END_COPY[reason];
         setState("failed");
-        setStatus(
-          `${label}: ${DEAD_END_COPY.not_ready.headline} ${DEAD_END_COPY.not_ready.nextAction}`,
-        );
+        setStatus(`${label}: ${c.headline} ${c.nextAction}`);
         return;
       }
       // W2.5-5: hand the hash to the lifecycle machine (pending -> mined
@@ -784,19 +788,12 @@ export const TandaBill = ({
       // from the settlement_events ledger; ERC-20 `approve` has no indexer
       // lane and routes to the honest by-userop no_event terminal at mined.
       lifecycle.track(
-        result.data.userOpHash,
+        r.hash,
         billAddr ? { bill: billAddr } : {},
       );
     } catch (err) {
       console.error(err);
-      // S29B-4 rank 11: raw provider/SDK strings never reach the user from
-      // this choke point again — cancel, wrong chain, daily cap, allowlist
-      // miss and not-installed each print their own headline + next action.
       const c = classifySendOpsError(err);
-      if (label === "approve" && (c.reason === "user_reject" || c.reason === "not_ready")) {
-        // rejected/undeliverable approve leg -> release the staged fund
-        // intent so no zombie approve->fundEscrow chain can fire later.
-      }
       setState("failed");
       setStatus(`${label}: ${c.headline} ${c.nextAction}`);
     }
@@ -830,18 +827,17 @@ export const TandaBill = ({
       return;
     }
     try {
-      const result = await MiniKit.sendTransaction({
-        chainId: TANDA.chainId,
-        transactions: built.ops.map((o) => ({
-          to: o.to as Address,
-          data: o.data as `0x${string}`,
-        })),
-      });
-      if (!result.data?.userOpHash) throw new Error("No userOpHash returned");
+      const r = await sendOps(built.ops, TANDA.chainId);
+      if (!r.ok || !r.hash) {
+        const reason = r.ok ? "not_ready" : r.reason;
+        setState("failed");
+        setStatus(narrateTxError(r.ok ? "not_ready" : `${reason}: ${r.detail}`));
+        return;
+      }
       // No `bill` yet BY DESIGN: the createBill address ARRIVES via the
       // indexed snapshot (by-userop lane -> bill_address), applied in the
       // terminal handler above — no separate decode dead-end.
-      lifecycle.track(result.data.userOpHash);
+      lifecycle.track(r.hash);
     } catch (err) {
       console.error(err);
       setState("failed");
@@ -934,26 +930,41 @@ export const TandaBill = ({
 
   const doConfirm = () => {
     if (!billAddr) return;
-    const a = billAction(billAddr, TANDA.factory, "confirmSettlement", [
-      BigInt(0),
-    ]);
-    void sendAction("confirmSettlement", [a]);
+    const built = laneAction(billAddr, "confirmSettlement", BigInt(0), snap?.router);
+    if (!built.ops) {
+      setStatus(built.error);
+      return;
+    }
+    const ops = built.ops;
+    void sendAction("confirmSettlement", ops);
   };
   const doExecute = () => {
     if (!billAddr) return;
-    const a = billAction(billAddr, TANDA.factory, "executeSettlement", [
-      BigInt(0),
-    ]);
-    void sendAction("executeSettlement", [a]);
+    const built = laneAction(billAddr, "executeSettlement", BigInt(0), snap?.router);
+    if (!built.ops) {
+      setStatus(built.error);
+      return;
+    }
+    const ops = built.ops;
+    void sendAction("executeSettlement", ops);
   };
   const doRotate = () => {
-    if (!billAddr || !mySeat || !isAddress(rotateInput)) {
+    if (!billAddr || !mySeat) {
       setStatus("rotate: your seat + a valid new wallet required");
+      return;
+    }
+    const parsed = parseWeb3AddressInput(rotateInput, CHAIN.chainId);
+    if (!parsed.ok) {
+      setStatus("rotate: valid World Chain address required");
+      return;
+    }
+    if (parsed.address.toLowerCase() === mySeat.wallet.toLowerCase()) {
+      setStatus("rotate: choose a different wallet address");
       return;
     }
     const a = billAction(billAddr, TANDA.factory, "rotateSeatWallet", [
       BigInt(mySeat.seatId),
-      rotateInput as Address,
+      parsed.address,
     ]);
     void sendAction("rotateSeatWallet", [a]);
   };
@@ -1063,6 +1074,7 @@ export const TandaBill = ({
           amount: amt,
           permit2Allowance,
           nowSec: Math.floor(Date.now() / 1000),
+          billRouter: snap?.router,
           inWorldApp,
         }).ops;
       } catch (e) {
@@ -1077,12 +1089,25 @@ export const TandaBill = ({
     const a = billAction(billAddr, TANDA.factory, "initiateSettlement", []);
     void sendAction("initiateSettlement", [a]);
   };
+  const doClaim = () => {
+    if (!billAddr) return;
+    const built = laneAction(billAddr, "claimSettlement", BigInt(0), snap?.router);
+    if (!built.ops) {
+      setStatus(built.error);
+      return;
+    }
+    const ops = built.ops;
+    void sendAction("claimSettlement", ops);
+  };
   const doRefund = () => {
     if (!billAddr) return;
-    const a = billAction(billAddr, TANDA.factory, "refundSettlement", [
-      BigInt(0),
-    ]);
-    void sendAction("refundSettlement", [a]);
+    const built = laneAction(billAddr, "refundSettlement", BigInt(0), snap?.router);
+    if (!built.ops) {
+      setStatus(built.error);
+      return;
+    }
+    const ops = built.ops;
+    void sendAction("refundSettlement", ops);
   };
 
   const verifiedCount = seats.filter((s) => s.verified === true).length;
@@ -1169,9 +1194,7 @@ export const TandaBill = ({
           stuck op NAMES the stage (relayer|indexer) and offers retry:
           eternal pending is a defect, never an endless spinner. */}
       {lifecycle.isTracking && (
-        <p className="text-xs opacity-60" data-testid="lifecycle-stage">
-          {stageCaption(lifecycle.snapshot)}
-        </p>
+        <TxFlightStrip snapshot={lifecycle.snapshot} captionTestId="lifecycle-stage" />
       )}
       {lifecycle.stage === "failed" && (
         <div className="flex flex-wrap items-center gap-2 rounded border p-2 border-red-500/40">
@@ -1371,28 +1394,71 @@ export const TandaBill = ({
               Settle now (permissionless)
             </Button>
           )}
-          {forwarderEra && mySeat && (
-            <div className="grid gap-1">
-              <input
-                className="rounded border p-2 text-xs"
-                placeholder={`new seat wallet (replacing ${mySeat.wallet.slice(0, 10)}…)`}
-                value={rotateInput}
-                onChange={(e) => setRotateInput(e.target.value)}
-              />
+          {forwarderEra &&
+            snap.settledAt > BigInt(0) &&
+            !snap.refunded &&
+            mySeat &&
+            !maskBit(snap.claimedMask, mySeat.seatId) && (
               <Button
-                onClick={doRotate}
+                data-testid="tandabill-claim-cta"
+                onClick={doClaim}
                 variant="secondary"
                 size="sm"
-                disabled={
-                  state === "pending" || rotateLocked || !isAddress(rotateInput)
-                }
+                disabled={state === "pending"}
               >
-                {rotateLocked
-                  ? "Rotation locked (settlement in flight)"
-                  : "Rotate my wallet"}
+                Claim my payout
               </Button>
-            </div>
-          )}
+            )}
+          {forwarderEra && mySeat && (() => {
+            const parsedRotate = rotateInput.trim()
+              ? parseWeb3AddressInput(rotateInput, CHAIN.chainId)
+              : null;
+            const rotateSelf = Boolean(
+              parsedRotate &&
+                parsedRotate.ok &&
+                parsedRotate.address.toLowerCase() === mySeat.wallet.toLowerCase(),
+            );
+            const rotateError = parsedRotate && !parsedRotate.ok
+              ? parsedRotate.reason === "bad_checksum"
+                ? "That address has a capitalization typo — paste an exact EIP-55 checksum or all-lowercase address."
+                : parsedRotate.reason === "wrong_chain"
+                  ? `That address prefix belongs to another network — use a ${CHAIN.chipName} (${CHAIN.chainId}) address.`
+                  : `Enter a valid ${CHAIN.chipName} 0x address, wld: prefix, or wallet QR URI.`
+              : rotateSelf
+                ? "That is already your current seat wallet."
+                : null;
+            return (
+              <div className="grid gap-1">
+                <input
+                  className="rounded border p-2 text-xs"
+                  placeholder={`new seat wallet (0x…, wld:0x…, or QR; replacing ${mySeat.wallet.slice(0, 10)}…)`}
+                  value={rotateInput}
+                  onChange={(e) => setRotateInput(e.target.value)}
+                />
+                {rotateError && (
+                  <p role="status" data-testid="rotate-address-error" className="text-xs text-red-400">
+                    {rotateError}
+                  </p>
+                )}
+                <Button
+                  onClick={doRotate}
+                  variant="secondary"
+                  size="sm"
+                  disabled={
+                    state === "pending" ||
+                    rotateLocked ||
+                    !parsedRotate ||
+                    !parsedRotate.ok ||
+                    rotateSelf
+                  }
+                >
+                  {rotateLocked
+                    ? "Rotation locked (settlement in flight)"
+                    : "Rotate my wallet"}
+                </Button>
+              </div>
+            );
+          })()}
           {forwarderEra && isOwner && (
             <div className="grid gap-1 border-t border-dashed pt-2">
               <p className="text-xs font-semibold opacity-70">Owner console</p>

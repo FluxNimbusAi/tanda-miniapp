@@ -1,0 +1,142 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "TandaBill Mini-App Public API",
+    "version": "1.0.0",
+    "description": "Zero-auth, zero-paywall public endpoints for non-custodial World Chain Mainnet (480) group bill splitting, 6-chain TandaHBS standing checks, 1200x630 welcome QR share cards, and Gate-0 screened CE Kaizen feedback."
+  },
+  "servers": [
+    {
+      "url": "https://app.tandabill.world",
+      "description": "TandaBill Mini-App Production Edge"
+    }
+  ],
+  "paths": {
+    "/api/hbs-standing": {
+      "get": {
+        "operationId": "getHbsStanding",
+        "summary": "Check TandaHBS standing band & Fair Escrow Comfort cap",
+        "parameters": [
+          {
+            "name": "address",
+            "in": "query",
+            "required": true,
+            "description": "World @username or 42-char 0x wallet address",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "TandaHBS standing readout",
+            "content": { "application/json": { "schema": { "type": "object" } } }
+          },
+          "400": {
+            "description": "Invalid address or handle",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } }
+          },
+          "404": {
+            "description": "World handle not found",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } }
+          },
+          "429": {
+            "description": "Give-and-take lookup limit reached",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } }
+          }
+        }
+      }
+    },
+    "/api/live-status": {
+      "get": {
+        "operationId": "getLiveStatus",
+        "summary": "Read live World Chain Mainnet (480) contract & index health",
+        "responses": {
+          "200": {
+            "description": "Live chain telemetry",
+            "content": { "application/json": { "schema": { "type": "object" } } }
+          },
+          "500": {
+            "description": "Upstream RPC read failure",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } }
+          }
+        }
+      }
+    },
+    "/api/ce-kaizen": {
+      "get": {
+        "operationId": "getCeKaizenDigest",
+        "summary": "Read public Curated Experiences Kaizen digest & shipped loops",
+        "responses": {
+          "200": {
+            "description": "CE Kaizen digest",
+            "content": { "application/json": { "schema": { "type": "object" } } }
+          }
+        }
+      },
+      "post": {
+        "operationId": "submitCeKaizenFeedback",
+        "summary": "Submit structured zero-auth UX feedback (Gate-0 screened, 0 immediate HBS points)",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Feedback receipt (KZ-*)",
+            "content": { "application/json": { "schema": { "type": "object" } } }
+          },
+          "400": {
+            "description": "Malformed or empty submission",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } }
+          },
+          "429": {
+            "description": "Rate limit reached",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } }
+          }
+        }
+      }
+    },
+    "/api/og/welcome": {
+      "get": {
+        "operationId": "getWelcomeOgCard",
+        "summary": "Render 1200x630 PNG+QR welcome invite card in en, es, pt, or id",
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "enum": ["en", "es", "pt", "id"] }
+          },
+          {
+            "name": "who",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "1200x630 PNG invite image",
+            "content": { "image/png": { "schema": { "type": "string", "format": "binary" } } }
+          },
+          "400": {
+            "description": "Invalid query parameter",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ErrorResponse": {
+        "type": "object",
+        "required": ["error"],
+        "properties": {
+          "error": { "type": "string" },
+          "code": { "type": "string" },
+          "details": { "type": "string" }
+        }
+      }
+    }
+  }
+}

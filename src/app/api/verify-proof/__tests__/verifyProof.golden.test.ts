@@ -57,4 +57,79 @@ describe("POST /api/verify-proof", () => {
     expect(j.note).toBe("indexer unreachable");
     expect(JSON.stringify(j)).not.toMatch(/ECONNREFUSED|127\.0\.0\.1/);
   });
+
+  it("API-4: rejects off-list World ID action before calling upstream portal verify", async () => {
+    const { POST } = await import("../route.js");
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+
+    const res = await POST(post(JSON.stringify({
+      rp_id: RP,
+      idkitResponse: {
+        nonce: "n1",
+        action: "attacker:foreign_action",
+        responses: [{ nullifier: "0x" + "1".repeat(64), signal_hash: "0x0" }],
+      },
+    })));
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toBe("Invalid action");
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("API-4: does not echo raw upstream portal error detail strings to clients", async () => {
+    const { POST } = await import("../route.js");
+    vi.stubGlobal("fetch", vi.fn(async () =>
+      new Response('{"code":"internal_upstream_trace","detail":"secret_portal_diag"}', { status: 400 }),
+    ));
+    const res = await POST(post(JSON.stringify({
+      rp_id: RP,
+      idkitResponse: {
+        nonce: "n1",
+        action: "tanda_bill_settlement",
+        responses: [{ nullifier: "0x" + "2".repeat(64), signal_hash: "0x0" }],
+      },
+    })));
+    expect(res.status).toBe(400);
+    const body = await res.json();
+    expect(body).toEqual({ error: "Verification failed" });
+    expect(JSON.stringify(body)).not.toContain("secret_portal_diag");
+  });
+
+  it("API-4: VERCEL=1 skips local home-directory secret fallback and requires explicit allowed action", async () => {
+    const { POST } = await import("../route.js");
+    const { keccak256, toBytes } = await import("viem");
+    process.env.VERCEL = "1";
+    delete process.env.INDEX_WRITE_KEY;
+    try {
+      const bill = "0x" + "a".repeat(40);
+      const wallet = "0x" + "b".repeat(40);
+      const fetchSpy = vi.fn(async () => new Response("{}", { status: 200 }));
+      vi.stubGlobal("fetch", fetchSpy);
+
+      const missingAction = await POST(post(JSON.stringify({
+        rp_id: RP,
+        idkitResponse: { nonce: "n1", responses: [{ nullifier: "0x" + "3".repeat(64), signal_hash: keccak256(toBytes(`${bill}:${wallet}`)) }] },
+        bill, wallet,
+      })));
+      expect(missingAction.status).toBe(400);
+      expect(fetchSpy).not.toHaveBeenCalled();
+
+      const validAction = await POST(post(JSON.stringify({
+        rp_id: RP,
+        idkitResponse: {
+          nonce: "n1",
+          action: "tanda_bill_settlement",
+          responses: [{ nullifier: "0x" + "3".repeat(64), signal_hash: keccak256(toBytes(`${bill}:${wallet}`)) }],
+        },
+        bill, wallet,
+      })));
+      expect(validAction.status).toBe(200);
+      const j = await validAction.json();
+      expect(j.stateless).toBe(true);
+      // Only developer.world.org was called — never local indexer write with a home-dir key
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      delete process.env.VERCEL;
+    }
+  });
 });

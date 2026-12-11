@@ -3,12 +3,16 @@ import { auth } from "@/auth";
 import { Page } from "@/components/PageLayout";
 import { TopBar } from "@worldcoin/mini-apps-ui-kit-react";
 import { LiveExplorer } from "@/components/Explorer";
+import { loadSnapshot } from "@/lib/snapshot";
 
 // Tab 4 — verified receipt history and read-only identity dossier explorer.
 // Each row carries a Worldscan link so any claim is one tap from the public
 // chain record.
 export default async function ProofsPage() {
-  const session = await auth().catch(() => null);
+  const [session, initialSnapshot] = await Promise.all([
+    auth().catch(() => null),
+    loadSnapshot().catch(() => null),
+  ]);
   const viewerAddress = session?.user?.walletAddress ?? null;
   const viewerUsername =
     (session?.user as { username?: string } | undefined)?.username ?? null;
@@ -37,6 +41,7 @@ export default async function ProofsPage() {
         <LiveExplorer
           viewerAddress={viewerAddress}
           viewerUsername={viewerUsername}
+          initialSnapshot={initialSnapshot}
         />
         {/* clearance band: rows must scroll fully past the fixed BottomStrip */}
         <div aria-hidden className="h-24 shrink-0" />
