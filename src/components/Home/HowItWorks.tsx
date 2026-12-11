@@ -205,7 +205,7 @@ export const HowItWorks = () => (
         {USE_CASES.map((u) => (
           <article
             key={u.title}
-            className="flex items-start gap-3 rounded-xl border border-card-edge bg-neutral-900/70 p-4"
+            className="flex items-start gap-3 rounded-xl border border-white/5 bg-neutral-950/50 p-4"
           >
             <Icon name={u.icon} className={`h-5 w-5 shrink-0 ${u.tint}`} />
             <div>
@@ -243,7 +243,7 @@ export const HowItWorks = () => (
         {BADGES.map((b) => (
           <article
             key={b.title}
-            className="rounded-xl border border-card-edge bg-neutral-900/70 p-3"
+            className="rounded-xl border border-white/5 bg-neutral-950/50 p-3"
             data-testid={`trust-badge-${b.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
           >
             <Icon name={b.icon} className={`h-[18px] w-[18px] ${b.tint}`} />
@@ -261,7 +261,7 @@ export const HowItWorks = () => (
           <details
             key={f.q}
             data-testid={`hiw-faq-${f.q.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/-+$/, "")}`}
-            className="group rounded-xl border border-card-edge bg-neutral-900/70 px-4 py-3 open:border-sky-500/30"
+            className="group cursor-pointer rounded-xl border border-card-edge bg-neutral-900/70 px-4 py-3 transition-colors hover:border-sky-500/40 hover:bg-neutral-900 open:border-sky-500/30"
           >
             <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-neutral-100 [&::-webkit-details-marker]:hidden">
               {f.q}
