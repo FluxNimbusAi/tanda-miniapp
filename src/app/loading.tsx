@@ -1,6 +1,6 @@
 "use client";
 // QUALITY WAVE 1 (I1c) + KAIZEN K1 (crown gate fix): route-level loading gate
-// with graceful degradation. A 10s timeout flips the bare "loading live state"
+// with graceful degradation. A 20s timeout flips the bare "loading live state"
 // gate into an error state with retry + an "Open in World App" CTA, instead of
 // an infinite silent dead-end outside the World App webview. Read-only hint
 // shown while pending so SSR content is never silently hidden.
@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 export default function Loading() {
   const [timedOut, setTimedOut] = useState(false);
   useEffect(() => {
-    const t = setTimeout(() => setTimedOut(true), 10000);
+    const t = setTimeout(() => setTimedOut(true), 20000);
     return () => clearTimeout(t);
   }, []);
 
