@@ -46,6 +46,7 @@ export function OpenInWorldApp({
   return (
     <a
       href={href}
+      data-cta
       data-testid={testId}
       className={`flex min-h-[44px] items-center justify-center bg-rose-500 text-background hover:bg-rose-600 ${className}`}
     >

@@ -55,4 +55,61 @@ describe("/api/track proxy", () => {
     expect(res.status).toBe(202);
     expect((await res.json()).tracked).toBe(false);
   });
+
+  it("SC-17: rejects cross-origin Origin headers with 403 while allowing same-origin Origin", async () => {
+    const fetchSpy = vi.fn(async () => new Response("{}", { status: 201 }));
+    vi.stubGlobal("fetch", fetchSpy);
+
+    const cross = await POST(
+      new Request("http://localhost/api/track", {
+        method: "POST",
+        headers: { origin: "https://evil.example" },
+        body: JSON.stringify({ kind: "open", source: "organic" }),
+      }),
+    );
+    expect(cross.status).toBe(403);
+    expect(fetchSpy).not.toHaveBeenCalled();
+
+    const nullOrigin = await POST(
+      new Request("http://localhost/api/track", {
+        method: "POST",
+        headers: { origin: "null" },
+        body: JSON.stringify({ kind: "open", source: "organic" }),
+      }),
+    );
+    expect(nullOrigin.status).toBe(403);
+    expect(fetchSpy).not.toHaveBeenCalled();
+
+    const same = await POST(
+      new Request("http://localhost/api/track", {
+        method: "POST",
+        headers: { origin: "http://localhost", "x-vercel-forwarded-for": "198.51.100.11" },
+        body: JSON.stringify({ kind: "open", source: "organic" }),
+      }),
+    );
+    expect(same.status).toBe(202);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("SC-17: enforces per-IP sliding-window rate limit using x-vercel-forwarded-for (immune to XFF spoofing)", async () => {
+    const fetchSpy = vi.fn(async () => new Response("{}", { status: 201 }));
+    vi.stubGlobal("fetch", fetchSpy);
+
+    let lastStatus = 202;
+    for (let i = 0; i < 32; i++) {
+      const r = await POST(
+        new Request("http://localhost/api/track", {
+          method: "POST",
+          headers: {
+            "x-vercel-forwarded-for": "198.51.100.99",
+            "x-forwarded-for": `203.0.113.${i}`,
+          },
+          body: JSON.stringify({ kind: "open", source: "organic" }),
+        }),
+      );
+      lastStatus = r.status;
+    }
+    expect(lastStatus).toBe(429);
+    expect(fetchSpy).toHaveBeenCalledTimes(30);
+  });
 });

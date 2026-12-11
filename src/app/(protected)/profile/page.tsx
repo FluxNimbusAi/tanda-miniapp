@@ -10,6 +10,7 @@ import { NotificationConsent } from "@/components/NotificationConsent";
 import { AuthButton } from "@/components/AuthButton";
 import { CreditLine } from "@/components/CreditLine";
 import { HbsTrustCard } from "@/components/HbsTrustCard";
+import { UserConciergeCard } from "@/components/UserConciergeCard";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 
@@ -23,8 +24,11 @@ import { useSession } from "next-auth/react";
 // World App, or the public proof explorer.
 export default function ProfilePage() {
   const session = useSession();
-  const myWallet =
-    (session.data?.user as { walletAddress?: string } | undefined)?.walletAddress ?? null;
+  const user = session.data?.user as
+    | { walletAddress?: string; username?: string }
+    | undefined;
+  const myWallet = user?.walletAddress ?? null;
+  const myHandle = user?.username ?? null;
   return (
     <Page>
       <Page.Header className="p-0">
@@ -60,7 +64,7 @@ export default function ProfilePage() {
                 </div>
                 <Link
                   href="/proofs"
-                  className="text-sm text-sky-500 underline-offset-4"
+                  className="inline-flex min-h-[44px] items-center text-sm text-sky-500 underline-offset-4 hover:underline"
                   data-testid="profile-proof-exit"
                 >
                   Just curious? See real settled bills →
@@ -68,7 +72,7 @@ export default function ProfilePage() {
                 {/* UX-TRUST §B: /guide folded into the Home scroll section. */}
                 <Link
                   href="/#how-it-works"
-                  className="text-sm text-sky-500 underline-offset-4 hover:underline"
+                  className="inline-flex min-h-[44px] items-center text-sm text-sky-500 underline-offset-4 hover:underline"
                   data-testid="profile-guide-exit"
                 >
                   How it works ↓
@@ -82,6 +86,12 @@ export default function ProfilePage() {
           verified={session.status === "authenticated"}
           walletAddress={myWallet}
         />
+        <UserConciergeCard
+          variant="profile"
+          verified={session.status === "authenticated"}
+          walletAddress={myWallet}
+          userHandle={myHandle}
+        />
         <NotificationConsent />
         <ViewPermissions />
         {/* OG-POLISH (owner phone check 2026-12-04): the outlined FIX-4
@@ -91,6 +101,20 @@ export default function ProfilePage() {
             (signed-out) and UserInfo's primary CTA (signed-in). The FIX-4
             absence law for /proofs stands; fix4Cta.golden.test.ts updated to
             pin profile as a no-mount route. */}
+        <div
+          data-testid="profile-circle-studio-link"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-surface-2 px-4 py-3 text-xs"
+        >
+          <span className="font-medium text-foreground">
+            Simulate mixed World circles, 72h rescue &amp; agent leashes
+          </span>
+          <Link
+            href="/circles"
+            className="inline-flex min-h-[44px] items-center font-bold text-sky-500 hover:underline"
+          >
+            Open Circle Studio →
+          </Link>
+        </div>
         <CommunityCard walletAddress={myWallet} />
         {/* M6B: WA strip tagline self-suppresses — the credit lives here. */}
         <CreditLine />

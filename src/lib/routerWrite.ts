@@ -10,7 +10,7 @@
 import { type Address } from 'viem';
 
 import { DEPLOY_STATE } from '@/config/deployState';
-import { TANDA_ROUTER } from '@/config/router2a';
+import { DEFAULT_DEPOSIT_TTL, TANDA_ROUTER } from '@/config/router2a';
 import {
   buildDepositBundle,
   refundExpiredLeg,
@@ -85,7 +85,8 @@ export function cloneUsesRouter(billRouter?: string | null): boolean {
  * while auto-approving ERC-20 tokens to Permit2, so all clones — both legacy
  * and router-bound — deposit via the 2-leg factory escrow batch (`expiration=0`,
  * `skipTokenApprove=true`). Outside World App, router-bound clones ride the
- * conditional 3/4-leg Permit2 bundle and factory clones use `fundEscrowBatch`.
+ * conditional 3/4-leg Permit2 bundle and factory clones use `fundEscrowBatch`
+ * with a bounded Permit2 TTL so sequential EOA legs stay valid across blocks.
  */
 export function laneDeposit(args: {
   bill: Address;
@@ -123,7 +124,20 @@ export function laneDeposit(args: {
     });
     return { lane: 'router', ops: bundle.legs };
   }
-  return { lane: 'factory', ops: fundEscrowBatch(args.bill, args.amount) };
+  const browserTtl =
+    args.inWorldApp === false
+      ? Math.floor(args.nowSec) + (args.ttlSeconds ?? DEFAULT_DEPOSIT_TTL)
+      : 0;
+  return {
+    lane: 'factory',
+    ops: fundEscrowBatch(args.bill, args.amount, {
+      token: args.token,
+      expiration: browserTtl,
+      skipTokenApprove:
+        args.permit2Allowance !== null &&
+        !shouldIncludeTokenApprove(args.permit2Allowance, args.amount),
+    }),
+  };
 }
 
 /** Router verbs the merged router actually routes (PR #263 surface). */

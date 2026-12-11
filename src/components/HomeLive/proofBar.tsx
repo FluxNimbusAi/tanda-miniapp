@@ -13,8 +13,11 @@ export const HomeProofBar = async () => {
   const snap = await loadSnapshot().catch(() => null);
   if (!snap) return null;
   const settled = newestFirst(settlementRows(snap));
-  const top = settled[0] as { total_amount?: number; amount_units?: number; bill_id?: string } | undefined;
+  const top = settled[0] as { total_amount?: number; amount_units?: number; bill_id?: string; claimed_amount?: number } | undefined;
   const amt = top?.total_amount ?? top?.amount_units;
+  // #321 truth law (t_3922e413): the terminal claim gates on CLAIM, not
+  // settlement execution — fail-closed: missing claimed_amount -> false.
+  const paidOut = !!top && top.claimed_amount != null && top.claimed_amount > 0 && top.claimed_amount >= (amt ?? 0);
   if (top && amt) {
     // Token identity rides the parent bill row of the snapshot lane.
     const bill = top.bill_id
@@ -25,7 +28,7 @@ export const HomeProofBar = async () => {
     return (
       <Link href="/proofs" data-testid="home-proof-bar"
         className="flex w-full min-h-[44px] items-center justify-between rounded-xl border border-emerald-500/60 bg-emerald-500/5 px-4 text-sm text-emerald-400/90 active:bg-emerald-500/10">
-        <span className="font-medium">Latest settled · {sym.startsWith("$") ? "" : "$"}{fixedAmount(amt, dec, 2, "0.00")} {sym} · Paid out ✓</span>
+        <span className="font-medium">Latest settled · {sym === "USDC" ? "$" : ""}{fixedAmount(amt, dec, 2, "0.00")} {sym} · {paidOut ? "Paid out ✓" : "Settled ✓ — ready to claim"}</span>
         <span aria-hidden>→</span>
       </Link>
     );

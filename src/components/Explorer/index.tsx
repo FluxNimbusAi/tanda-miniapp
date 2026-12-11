@@ -234,12 +234,41 @@ const Chip = ({ label, value }: { label: string; value: string }) => (
   </span>
 );
 
+function buildSeedMeta(snap: ChainSnapshot): Record<string, SeedBillMeta> {
+  const meta: Record<string, SeedBillMeta> = {};
+  for (const b of snap.bills ?? []) {
+    const id = String(b.bill_address ?? "").toLowerCase();
+    if (!id) continue;
+    const creator = String(b.creator ?? "").toLowerCase();
+    const legAddrs = (b.legs ?? [])
+      .map((l) => String(l.who ?? "").toLowerCase())
+      .filter((w) => ADDR_RE.test(w));
+    const participants = Array.from(
+      new Set([creator, ...legAddrs].filter((w) => ADDR_RE.test(w))),
+    );
+    meta[id] = {
+      creator,
+      seat_count: Number(b.seat_count ?? participants.length ?? 0),
+      participants,
+      token: b.token ?? null,
+    };
+  }
+  return meta;
+}
+
+function parseSeedStamp(snap: ChainSnapshot): number {
+  const g = Date.parse(snap.generated_at);
+  return Number.isNaN(g) ? 0 : Math.round(g / 1000);
+}
+
 export const LiveExplorer = ({
   viewerAddress = null,
   viewerUsername = null,
+  initialSnapshot = null,
 }: {
   viewerAddress?: string | null;
   viewerUsername?: string | null;
+  initialSnapshot?: ChainSnapshot | null;
 } = {}) => {
   const [status, setStatus] = useState<LiveStatus | null>(null);
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
@@ -251,11 +280,20 @@ export const LiveExplorer = ({
   const [pending, setPending] = useState(false);
   const [showAllBills, setShowAllBills] = useState(false);
   const [filter, setFilter] = useState<LedgerFilter>("all");
-  const [seedRows, setSeedRows] = useState<Array<{ bill_id: string; status: string }> | null>(null);
-  const [seedSettlements, setSeedSettlements] = useState<SnapshotSettlementRow[] | null>(null);
-  const [seedMetaByBill, setSeedMetaByBill] = useState<Record<string, SeedBillMeta>>({});
+  const [seedRows, setSeedRows] = useState<Array<{ bill_id: string; status: string }> | null>(
+    () => (initialSnapshot ? billRows(initialSnapshot) : null),
+  );
+  const [seedSettlements, setSeedSettlements] = useState<SnapshotSettlementRow[] | null>(
+    () => (initialSnapshot ? settlementRows(initialSnapshot) : null),
+  );
+  const [seedMetaByBill, setSeedMetaByBill] = useState<Record<string, SeedBillMeta>>(
+    () => (initialSnapshot ? buildSeedMeta(initialSnapshot) : {}),
+  );
   const [handles, setHandles] = useState<Record<string, string>>({});
-  const [seedStamp, setSeedStamp] = useState<number | null>(null);
+  const [seedStamp, setSeedStamp] = useState<number | null>(
+    () => (initialSnapshot ? parseSeedStamp(initialSnapshot) : null),
+  );
+  const [seedLoading, setSeedLoading] = useState<boolean>(() => !initialSnapshot);
   const [, setRetries] = useState(0);
 
   const searchInputId = useId();
@@ -295,32 +333,18 @@ export const LiveExplorer = ({
         });
     };
     probe(1);
-    void loadSnapshot().then((snap: ChainSnapshot | null) => {
-      if (!alive || !snap) return;
-      setSeedRows(billRows(snap));
-      setSeedSettlements(settlementRows(snap));
-      const meta: Record<string, SeedBillMeta> = {};
-      for (const b of snap.bills ?? []) {
-        const id = String(b.bill_address ?? "").toLowerCase();
-        if (!id) continue;
-        const creator = String(b.creator ?? "").toLowerCase();
-        const legAddrs = (b.legs ?? [])
-          .map((l) => String(l.who ?? "").toLowerCase())
-          .filter((w) => ADDR_RE.test(w));
-        const participants = Array.from(
-          new Set([creator, ...legAddrs].filter((w) => ADDR_RE.test(w))),
-        );
-        meta[id] = {
-          creator,
-          seat_count: Number(b.seat_count ?? participants.length ?? 0),
-          participants,
-          token: b.token ?? null,
-        };
-      }
-      setSeedMetaByBill(meta);
-      const g = Date.parse(snap.generated_at);
-      setSeedStamp(Number.isNaN(g) ? 0 : Math.round(g / 1000));
-    });
+    void loadSnapshot()
+      .then((snap: ChainSnapshot | null) => {
+        if (!alive || !snap) return;
+        setSeedRows(billRows(snap));
+        setSeedSettlements(settlementRows(snap));
+        setSeedMetaByBill(buildSeedMeta(snap));
+        const g = Date.parse(snap.generated_at);
+        setSeedStamp(Number.isNaN(g) ? 0 : Math.round(g / 1000));
+      })
+      .finally(() => {
+        if (alive) setSeedLoading(false);
+      });
     return () => {
       alive = false;
       if (timer) clearTimeout(timer);
@@ -1138,7 +1162,7 @@ export const LiveExplorer = ({
                 const pillText = executedHere
                   ? fullyClaimed
                     ? "Paid out"
-                    : "executed"
+                    : "Settled"
                   : row.status === "executed"
                     ? "awaiting settlement"
                     : row.status === "refunded"
@@ -1286,7 +1310,20 @@ export const LiveExplorer = ({
         </section>
       )}
 
-      {!seedRows || seedRows.length === 0 ? (
+      {seedLoading && (!seedRows || seedRows.length === 0) ? (
+        <section
+          role="status"
+          data-testid="explorer-loading"
+          className="rounded-xl border border-card-edge/50 bg-surface p-4 text-sm"
+        >
+          <p className="font-semibold text-foreground">
+            Reading {CHAIN.displayName} receipts…
+          </p>
+          <p className="mt-1 text-xs leading-relaxed text-slate-400">
+            Fetching verified public bill and settlement records from the chain ledger.
+          </p>
+        </section>
+      ) : !seedRows || seedRows.length === 0 ? (
         <section
           data-testid="explorer-empty"
           className="rounded-xl border border-card-edge bg-neutral-900/60 p-4 text-sm"

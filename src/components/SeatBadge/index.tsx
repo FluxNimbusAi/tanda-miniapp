@@ -18,8 +18,8 @@ const STYLE: Record<
     className: 'border-rose-500/40 bg-rose-500/15 text-rose-600',
   },
   unknown: {
-    label: '? Verification unavailable',
-    title: 'Badge feed missing or index not built — verification state unknown',
+    label: '· Standard seat',
+    title: 'Guest or unindexed seat — equal escrow and 72-hour self-rescue protection apply',
     className: 'border-slate-500/30 bg-slate-500/10 text-slate-400',
   },
 };

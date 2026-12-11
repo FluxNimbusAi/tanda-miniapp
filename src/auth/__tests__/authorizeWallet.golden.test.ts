@@ -22,7 +22,9 @@ import {
   authorizeWallet,
   mapJwtToSession,
   mapUserToJwt,
+  resetConsumedNoncesForTesting,
 } from '@/auth/authorize';
+import { hashNonce } from '@/auth/wallet/client-helpers';
 
 const SECRET = 'test-nonce-oracle-key';
 const sign = (nonce: string) =>
@@ -45,6 +47,8 @@ const goodCreds = (nonce = 'a'.repeat(32)) => ({
 
 beforeEach(() => {
   process.env.HMAC_SECRET_KEY = SECRET;
+  delete process.env.VERCEL_ENV;
+  resetConsumedNoncesForTesting();
   H.siweImpl.mockReset();
   H.userInfoImpl.mockReset();
 });
@@ -140,6 +144,44 @@ describe('authorizeWallet — fail-closed legs in order', () => {
       username: '',
       profilePictureUrl: '',
     });
+  });
+
+  it('API-2: rejects replay of an already-consumed {nonce, signedNonce, message, signature} tuple', async () => {
+    const creds = goodCreds('9'.repeat(32));
+    H.siweImpl.mockResolvedValue({
+      isValid: true,
+      siweMessageData: { address: ADDR },
+    });
+    H.userInfoImpl.mockResolvedValue({
+      walletAddress: ADDR,
+      username: 'daniel',
+      profilePictureUrl: '',
+    });
+
+    const first = await authorizeWallet(creds);
+    expect(first?.walletAddress).toBe(ADDR);
+    expect(H.siweImpl).toHaveBeenCalledTimes(1);
+
+    const replay = await authorizeWallet(creds);
+    expect(replay).toBeNull();
+    // Replayed nonce short-circuits before SIWE verification is re-invoked
+    expect(H.siweImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it('SEC-06: rejects placeholder HMAC_SECRET_KEY ("some-secret", "changeme") when VERCEL_ENV=production', async () => {
+    process.env.VERCEL_ENV = 'production';
+    for (const placeholder of ['some-secret', 'changeme']) {
+      process.env.HMAC_SECRET_KEY = placeholder;
+      const forged = crypto.createHmac('sha256', placeholder).update('1'.repeat(32)).digest('hex');
+      expect(() => hashNonce({ nonce: '1'.repeat(32) })).toThrow();
+      const out = await authorizeWallet({
+        nonce: '1'.repeat(32),
+        signedNonce: forged,
+        finalPayloadJson: payloadJson(),
+      });
+      expect(out).toBeNull();
+    }
+    expect(H.siweImpl).not.toHaveBeenCalled();
   });
 });
 

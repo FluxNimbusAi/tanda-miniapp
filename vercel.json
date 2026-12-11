@@ -4,6 +4,14 @@
       "source": "/(.*)",
       "headers": [
         {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data: https://world-id-assets.com; connect-src 'self' https://worldcoin.org https://world.org https://*.worldcoin.org https://*.world.org wss://*.worldcoin.org wss://*.world.org https://*.toolsforhumanity.com https://*.g.alchemy.com https://worldchain.drpc.org https://*.tenderly.co https://*.publicnode.com https://raw.githubusercontent.com https://*.worldscan.org https://fluxnimbusai.com; frame-src 'self' https://worldcoin.org https://world.org https://*.worldcoin.org https://*.world.org; frame-ancestors 'self' https://worldcoin.org https://world.org https://*.worldcoin.org https://*.world.org; object-src 'none'; base-uri 'self'; form-action 'self'"
+        },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=63072000; includeSubDomains; preload"
+        },
+        {
           "key": "X-Content-Type-Options",
           "value": "nosniff"
         },

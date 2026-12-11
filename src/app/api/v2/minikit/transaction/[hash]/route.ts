@@ -22,6 +22,8 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 import { NextRequest, NextResponse } from 'next/server';
+import { CHAIN } from '@/config/chainProfile';
+import { fetchTransactionReceipt } from '@/lib/chainBillCreated';
 
 const UPSTREAM_BASE = (
   process.env.MINIKIT_TX_UPSTREAM_BASE ??
@@ -29,6 +31,32 @@ const UPSTREAM_BASE = (
 ).replace(/\/+$/, '');
 
 const HEX64 = /^0x[0-9a-fA-F]{40,64}$/; // userOpHash 64-hex; some lanes carry tx 40..64
+const FULL_TX_HEX = /^0x[0-9a-fA-F]{64}$/;
+
+async function tryChainReceiptFallback(hash: string): Promise<{
+  status: 'completed' | 'failed';
+  transaction_hash: string;
+  via: 'chain_receipt';
+  error?: string;
+} | null> {
+  if (!FULL_TX_HEX.test(hash)) return null;
+  const rpcUrl = process.env.WORLDCHAIN_RPC_URL ?? CHAIN.rpcUrl;
+  try {
+    const receipt = await fetchTransactionReceipt(rpcUrl, hash);
+    if (!receipt) return null;
+    const ok = String(receipt.status ?? '').toLowerCase() === '0x1';
+    return ok
+      ? { status: 'completed', transaction_hash: hash, via: 'chain_receipt' }
+      : {
+          status: 'failed',
+          transaction_hash: hash,
+          error: 'transaction reverted on-chain',
+          via: 'chain_receipt',
+        };
+  } catch {
+    return null;
+  }
+}
 
 export async function GET(
   req: NextRequest,
@@ -50,6 +78,12 @@ export async function GET(
       cache: 'no-store',
       headers: { accept: 'application/json' },
     });
+    if (!res.ok) {
+      const direct = await tryChainReceiptFallback(hash);
+      if (direct !== null) {
+        return NextResponse.json(direct, { status: 200 });
+      }
+    }
     const body = await res.json().catch(() => null);
     if (body === null) {
       // non-JSON upstream (portal page, 5xx html): tell the client "unknown"
@@ -60,9 +94,13 @@ export async function GET(
       );
     }
     return NextResponse.json(body, { status: res.status });
-  } catch (e) {
+  } catch {
+    const direct = await tryChainReceiptFallback(hash);
+    if (direct !== null) {
+      return NextResponse.json(direct, { status: 200 });
+    }
     return NextResponse.json(
-      { error: 'upstream unavailable: ' + (e as Error).message.slice(0, 80) },
+      { error: 'upstream unavailable' },
       { status: 502 },
     );
   }

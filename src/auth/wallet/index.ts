@@ -43,11 +43,10 @@ export const walletAuth = async (opts?: { redirectTo?: string }) => {
 
   const result = await MiniKit.walletAuth({
     nonce,
-    expirationTime: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+    expirationTime: new Date(Date.now() + 15 * 60 * 1000),
     notBefore: new Date(Date.now() - 24 * 60 * 60 * 1000),
     statement: `Authenticate (${crypto.randomUUID().replace(/-/g, '')}).`,
   });
-  console.log('Result', result);
 
   // Guard: only a fully signed payload may reach signIn. The vendored minikit
   // 2.0.3 result is { executedWith, data } (no status field); a declined flow
