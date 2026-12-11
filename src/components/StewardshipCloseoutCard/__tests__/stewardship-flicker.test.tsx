@@ -28,10 +28,10 @@ describe('StewardshipCloseoutCard flicker regressions (Bug #1)', () => {
 
   it('never unmounts after resolving empty (kills the vanish path)', async () => {
     // settled -> classifyBill returns null -> resolved-empty
-    globalThis.fetch = async () => ({
+    globalThis.fetch = (async () => ({
       ok: true,
       json: async () => ({ settled: true }),
-    });
+    })) as unknown as typeof fetch;
     render(<StewardshipCloseoutCard />);
     await waitFor(() =>
       expect(screen.getByTestId('stewardship-closeout-card')).toBeInTheDocument(),
