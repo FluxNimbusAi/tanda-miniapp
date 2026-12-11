@@ -53,7 +53,7 @@ export const HomeHero = ({
         data-testid="empty-cta-create"
         disabled={busy}
         onClick={onCreate}
-        className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-rose-500 px-4 py-2 text-center text-sm font-bold text-white hover:bg-rose-600 disabled:opacity-60"
+        className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-rose-500 px-4 py-2 text-center text-sm font-bold text-background hover:bg-rose-600 disabled:opacity-60"
       >
         {busy ? "Opening sign-in…" : EMPTY_STATE_COPY.ctaPrimary}
       </button>

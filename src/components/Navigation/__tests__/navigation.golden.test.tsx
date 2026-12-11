@@ -116,6 +116,7 @@ describe('Navigation shell (APP-1, ENGINE-93 re-pin)', () => {
       ['/bills', 'bills'],
       ['/create', 'new'],
       ['/proofs', 'explorer'],
+      ['/explorer', 'explorer'],
       ['/profile', 'profile'],
       ['/guide', 'profile'],
     ];
@@ -225,6 +226,7 @@ describe('Navigation shell (APP-1, ENGINE-93 re-pin)', () => {
       ['/bills', 'Bills'], // M5 one-to-one: /bills highlights BILLS, never Home
       ['/create', 'New'],
       ['/proofs', 'Explorer'],
+      ['/explorer', 'Explorer'],
       ['/profile', 'Profile'],
     ];
     for (const [path, activeLabel] of cases) {

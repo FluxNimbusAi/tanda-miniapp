@@ -49,7 +49,6 @@
  ],
  "archive_exempt_files": [
   "docs/TBTS_RING_DETECTION_ADR.md",
-  "docs/REWARDS_TRUST_SSOT.md",
   "docs/mainnet-480-test-runbook.md",
   "docs/USER_VALUE_CHARTER.md",
   "docs/TANDAHBS_VOCABULARY_LOCK.md",

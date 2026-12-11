@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const tp = readFileSync(path.join(here, "../../components/TrailPending/index.tsx"), "utf8");
+const tp = readFileSync(path.join(here, "../../components/TrailPending/index.tsx"), "utf8").replace(/\r\n/g, "\n"); // t_3922e413: CRLF-safe read — Windows checkouts land \r\n and the \n-anchored pin below read raw bytes (CI-Linux LF unaffected)
 const page = readFileSync(path.join(here, "../bill/[address]/page.tsx"), "utf8");
 const tb = readFileSync(path.join(here, "../../components/TandaBill/index.tsx"), "utf8");
 

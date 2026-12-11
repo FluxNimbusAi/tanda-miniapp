@@ -209,6 +209,37 @@ describe('C1 auth gate + limiter', () => {
     }
     expect(last).toBe(429);
   });
+  it('API-3: rotating fake x-forwarded-for cannot bypass rate limit when x-vercel-forwarded-for or x-real-ip is set', async () => {
+    let lastVercel = 200;
+    for (let i = 0; i < 24; i++) {
+      const r = new Request('http://localhost/api/rp-signature', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'bill:confirm' }),
+        headers: {
+          authorization: 'Bearer test-internal-key',
+          'x-vercel-forwarded-for': '198.51.100.77',
+          'x-forwarded-for': `10.0.0.${i}`,
+        },
+      });
+      lastVercel = (await POST(r)).status;
+    }
+    expect(lastVercel).toBe(429);
+
+    let lastRealIp = 200;
+    for (let i = 0; i < 24; i++) {
+      const r = new Request('http://localhost/api/rp-signature', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'bill:confirm' }),
+        headers: {
+          authorization: 'Bearer test-internal-key',
+          'x-real-ip': '198.51.100.88',
+          'x-forwarded-for': `172.16.0.${i}`,
+        },
+      });
+      lastRealIp = (await POST(r)).status;
+    }
+    expect(lastRealIp).toBe(429);
+  });
 });
 
 describe('C2 voided-anchor coercion', () => {

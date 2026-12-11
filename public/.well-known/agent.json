@@ -12,14 +12,30 @@
     "schemes": ["none"]
   },
   "endpoints": {
+    "welcome_studio": "https://app.tandabill.world/welcome",
+    "welcome_og_card": "https://app.tandabill.world/api/og/welcome",
     "standing_api": "https://app.tandabill.world/api/hbs-standing",
     "live_status": "https://app.tandabill.world/api/live-status",
     "cyoa_quest": "https://app.tandabill.world/try?invited=1",
     "ce_kaizen_feedback": "https://app.tandabill.world/api/ce-kaizen",
     "create_split": "https://app.tandabill.world/create",
+    "trust_studio": "https://app.tandabill.world/trust",
+    "circles_studio": "https://app.tandabill.world/circles",
     "mcp_streamable_http": "https://fluxnimbusai.com/mcp",
-    "openapi": "https://fluxnimbusai.com/openapi.json",
-    "trust_bureau": "https://fluxnimbusai.com/tandabill/trust/"
+    "openapi": "https://app.tandabill.world/openapi.json",
+    "trust_openapi": "https://fluxnimbusai.com/openapi.json",
+    "trust_bureau": "https://fluxnimbusai.com/tandabill/trust/",
+    "qr_invite_kit": "https://fluxnimbusai.com/tandabill/invite/",
+    "agent_skills_index": "https://app.tandabill.world/.well-known/agent-skills/index.json",
+    "skill_md": "https://app.tandabill.world/skills/tandabill-miniapp/SKILL.md"
+  },
+  "contribution_ethos": {
+    "mvp_protocol_fee_usd": "0.00",
+    "supported_settlement_tokens": ["USDC", "WLD"],
+    "immediate_click_points": 0,
+    "shipped_feedback_pr_attribution": true,
+    "welcome_issue": "https://github.com/FluxNimbusAi/tanda/issues/385",
+    "support_email": "support@fluxnimbusai.com"
   },
   "governance": {
     "code_is_code": true,

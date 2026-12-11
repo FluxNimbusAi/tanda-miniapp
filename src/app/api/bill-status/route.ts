@@ -42,8 +42,8 @@ async function loadSnapshotBounded(timeoutMs = 1200) {
   }
 }
 
-// ERC-20 allowance fragment for the §3.1 leg-1 pre-check (server-side so the
-// client never needs a raw RPC surface; any read failure = null = include leg 1).
+// ERC-20 allowance + balance fragments for pre-flight readiness (server-side so
+// the client never needs a raw RPC surface; any read failure = null).
 const ERC20_ALLOWANCE_ABI = [
   {
     type: 'function',
@@ -53,6 +53,16 @@ const ERC20_ALLOWANCE_ABI = [
       { name: 'owner', type: 'address' },
       { name: 'spender', type: 'address' },
     ],
+    outputs: [{ type: 'uint256' }],
+  },
+] as const;
+
+const ERC20_BALANCE_ABI = [
+  {
+    type: 'function',
+    name: 'balanceOf',
+    stateMutability: 'view',
+    inputs: [{ name: 'owner', type: 'address' }],
     outputs: [{ type: 'uint256' }],
   },
 ] as const;
@@ -117,18 +127,30 @@ export async function GET(req: NextRequest) {
     // client can decide the CONDITIONAL leg 1 of the deposit bundle.
     const owner = req.nextUrl.searchParams.get('owner') ?? '';
     let permit2Allowance: string | null = null;
+    let ownerBalance: string | null = null;
     if (ADDR_RE.test(owner) && chain.core.token) {
-      try {
-        const a = await client.readContract({
-          address: chain.core.token,
-          abi: ERC20_ALLOWANCE_ABI,
-          functionName: 'allowance',
-          args: [owner as Address, PERMIT2],
-        });
-        permit2Allowance = a.toString();
-      } catch {
-        permit2Allowance = null; // unknown -> client fails closed toward leg 1
-      }
+      const [allowanceRes, balanceRes] = await Promise.all([
+        client
+          .readContract({
+            address: chain.core.token,
+            abi: ERC20_ALLOWANCE_ABI,
+            functionName: 'allowance',
+            args: [owner as Address, PERMIT2],
+          })
+          .then((v) => v.toString())
+          .catch(() => null),
+        client
+          .readContract({
+            address: chain.core.token,
+            abi: ERC20_BALANCE_ABI,
+            functionName: 'balanceOf',
+            args: [owner as Address],
+          })
+          .then((v) => v.toString())
+          .catch(() => null),
+      ]);
+      permit2Allowance = allowanceRes; // unknown -> client fails closed toward leg 1
+      ownerBalance = balanceRes;
     }
     const initiated = last !== null && last.initiated_at > 0;
     const settled = last !== null && last.settled_at > 0;
@@ -237,6 +259,7 @@ export async function GET(req: NextRequest) {
       token: chain.core.token,
       decimals: chain.core.token ? tokenDecimals(chain.core.token) : null,
       permit2Allowance,
+      ownerBalance,
       settled_units: chain.settlements
         .filter((s) => s.settled_at > 0)
         .reduce((a, s) => a + (Number(s.total_amount) || 0), 0),

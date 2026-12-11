@@ -40,10 +40,10 @@ export const UserInfo = () => {
   };
 
   return (
-    <div className="flex flex-row items-center justify-start gap-4 rounded-xl w-full border-2 border-gray-200 p-4">
+    <div className="flex flex-row items-center justify-start gap-4 rounded-xl w-full border border-line bg-surface p-4">
       <Marble src={session?.data?.user?.profilePictureUrl ?? "/brand/navbar-mark.png"} className="w-14 object-cover" />
       <div className="flex flex-row items-center justify-center gap-3">
-        <span className="text-lg font-semibold capitalize">
+        <span className="text-lg font-semibold text-foreground">
           {displayName}
         </span>
         {session?.data?.user?.profilePictureUrl && (
@@ -55,7 +55,7 @@ export const UserInfo = () => {
           type="button"
           data-testid="sign-out"
           onClick={onSignOut}
-          className="whitespace-nowrap text-sm font-medium text-gray-500 underline underline-offset-2 hover:text-gray-700"
+          className="inline-flex min-h-[44px] items-center whitespace-nowrap text-sm font-medium text-sky-400 underline underline-offset-2 hover:text-sky-300"
         >
           Sign out
         </button>

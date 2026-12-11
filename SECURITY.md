@@ -10,7 +10,7 @@ of truth about money — any surface here that disagrees with it is a bug.**
 
 ## Reporting a vulnerability
 
-Email **tandabill-support@agentmail.to** (also printed on our `/terms`
+Email **support@fluxnimbusai.com** (also printed on our `/terms`
 and `/privacy` pages) with:
 
 - what surface (route, component, flow) and how to reach it
