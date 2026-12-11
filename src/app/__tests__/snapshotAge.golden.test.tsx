@@ -46,11 +46,16 @@ describe("snapshot age tag [t_0d3f52aa + #247]", () => {
     expect(ex).not.toMatch(/settlement\(s\)/);
   });
 
-  it("settled pill never double-$s a WLD label (12-04 addendum)", () => {
+  // t_3922e413 re-pin: the 12-04 addendum shape sym.startsWith("$") ? "" : "$"
+  // prepends $ to WLD too ('$0.20 WLD' — false copy; WLD is not dollars). The law
+  // tightened to USDC-only '$'. Do not restore the looser startsWith form.
+  it("settled pill never $-prefixes a WLD label (12-04 addendum, tightened t_3922e413)", () => {
     const pb = readFileSync(resolve(process.cwd(), "src/components/HomeLive/proofBar.tsx"), "utf8");
     const pbc = readFileSync(resolve(process.cwd(), "src/components/HomeLive/proofBarClient.tsx"), "utf8");
-    expect(pb).toMatch(/sym\.startsWith\("\$"\) \? "" : "\$"/);
-    expect(pbc).toMatch(/billTokenLabel\(\{ token \}\)\.startsWith\("\$"\) \? "" : "\$"/);
+    expect(pb).toMatch(/sym === "USDC" \? "\$" : ""/);
+    expect(pbc).toMatch(/billTokenLabel\(\{ token \}\) === "USDC" \? "\$" : ""/);
+    expect(pb).not.toMatch(/sym\.startsWith\("\$"\)/);
+    expect(pbc).not.toMatch(/billTokenLabel\(\{ token \}\)\.startsWith\("\$"\)/);
   });
   it("no green executed badge without visible settlement evidence (#247)", () => {
     expect(ex).toMatch(/const executedHere = row\.status === "executed" && settled > 0/);

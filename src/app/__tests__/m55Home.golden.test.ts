@@ -79,3 +79,25 @@ test("M55-5 proof-bar omission branch: no rows means no bar — behavior, not lu
   const guardIdx = hl.indexOf("if (top && amt)");
   assert.ok(guardIdx < barIdx && barIdx - guardIdx < 400, "proof bar sits inside the guard, not outside it");
 });
+
+test("M55-8 proof-bar terminal-claim truth gate: #321 law on the bar (t_3922e413)", () => {
+  // 'Paid out ✓' is a CLAIM state, never a settlement-execution state. Both
+  // bars must gate the terminal label on the route's fail-closed paid_out, and
+  // only USDC may wear a '$' (WLD is not dollars — '$0.20 WLD' is false copy).
+  const route = src("app/api/latest-settled/route.ts");
+  assert.match(route, /paid_out/, "route exposes paid_out");
+  assert.match(route, /claimed_amount != null && top\.claimed_amount > 0 && top\.claimed_amount >= amt/, "paid_out = fully-claimed, fail-closed on null");
+  const bar = src("components/HomeLive/proofBar.tsx");
+  const pbc = src("components/HomeLive/proofBarClient.tsx");
+  for (const [name, s] of [["proofBar", bar], ["proofBarClient", pbc]] as const) {
+    assert.ok(s.includes("Settled ✓ — ready to claim"), name + ": unclaimed reads 'Settled ✓ — ready to claim'");
+    assert.ok(!s.includes("· Paid out ✓</span>"), name + ": unconditional terminal claim is dead");
+    assert.match(s, /paidOut \? "Paid out ✓" : "Settled ✓ — ready to claim"/, name + ": terminal label gated on paidOut");
+  }
+  assert.match(bar, /top\.claimed_amount != null/, "server bar derives the gate from claimed_amount");
+  assert.match(pbc, /paid_out === true/, "client bar reads the route's paid_out fail-closed");
+  assert.match(bar, /sym === "USDC" \? "\$" : ""/, "server bar: $ only for USDC");
+  assert.match(pbc, /billTokenLabel\(\{ token \}\) === "USDC" \? "\$" : ""/, "client bar: $ only for USDC");
+  assert.ok(!bar.includes('sym.startsWith("$")'), "old WLD-$ bug dead on the server bar");
+  assert.ok(!pbc.includes('billTokenLabel({ token }).startsWith("$")'), "old WLD-$ bug dead on the client bar");
+});
