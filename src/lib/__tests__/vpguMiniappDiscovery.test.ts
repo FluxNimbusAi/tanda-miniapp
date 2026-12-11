@@ -69,7 +69,8 @@ describe("VPGU app.tandabill.world agent & co-builder discovery surface", () => 
   });
 
   it("ships SKILL.md with a When to Use section and exact matching SHA-256 in agent-skills/index.json", () => {
-    const skillMd = readPublic(path.join("skills", "tandabill-miniapp", "SKILL.md"));
+    // CRLF-safe: normalize line endings before hashing (Windows autocrlf checkouts land CRLF bytes)
+    const skillMd = readPublic(path.join("skills", "tandabill-miniapp", "SKILL.md")).replace(/\r\n/g, "\n");
     expect(skillMd).toContain("name: tandabill-miniapp");
     expect(skillMd).toContain("## When to Use");
     expect(skillMd).toContain("claimSettlement()");
