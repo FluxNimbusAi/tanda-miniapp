@@ -89,14 +89,14 @@ contract TandaSave {
     // ─── Modifiers ────────────────────────────────────────────────────────
 
     modifier nonReentrant() {
-        require(!_locked, ReentrancyDetected());
+        if (_locked) revert ReentrancyDetected();
         _locked = true;
         _;
         _locked = false;
     }
 
     modifier onlyOwner() {
-        require(msg.sender == owner, NotOwner());
+        if (msg.sender != owner) revert NotOwner();
         _;
     }
 
@@ -108,7 +108,7 @@ contract TandaSave {
         ITrustScoreOracle _trustOracle,
         address creator
     ) external {
-        require(!_initialized, AlreadyInitialized());
+        if (_initialized) revert AlreadyInitialized();
         _initialized = true;
         token = _token;
         trustOracle = _trustOracle;
