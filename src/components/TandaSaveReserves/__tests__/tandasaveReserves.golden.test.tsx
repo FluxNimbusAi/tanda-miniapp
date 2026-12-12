@@ -33,4 +33,12 @@ describe('TandaSaveReserves — live segmented view (SHIP B)', () => {
     const p2 = screen.getByTestId('tandasave-phase-p2');
     expect(/not live/i.test(p2.textContent || '')).toBe(true);
   });
+  it('G1/HOLD teeth: rendered reserves copy carries no yield-earning implication', () => {
+    render(<TandaSaveReserves />);
+    const section = screen.getByTestId('tandasave-reserves-section');
+    const text = section.textContent || '';
+    expect(/yield earned|yield strategies|yield accrues|yield routing|yield-earning/i.test(text)).toBe(false);
+    expect(/0% fee on principal/i.test(text)).toBe(true);
+  });
+
 });

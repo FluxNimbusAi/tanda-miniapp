@@ -6,7 +6,8 @@ import { useState } from "react";
 // /bills — replaces the dead design/tandasave.html mock with real Next.js UI.
 // Honest mechanics only: no invented balances, no APY promises, no paid yield
 // boosts (World App policy). Economics: 0% fee on principal while reserves
-// accumulate; 5% fee applies only to Phase-2 yield earned, disclosed pre-sign.
+// accumulate, disclosed pre-sign. No yield product exists or is promised — Phase 2/3
+// routing is docs-stage only.
 const PHASES = [
   {
     id: "p1",
@@ -17,17 +18,17 @@ const PHASES = [
   },
   {
     id: "p2",
-    label: "Phase 2 — MultiSig Yield Routing",
+    label: "Phase 2 — MultiSig Routing (docs-stage)",
     status: "planned",
     detail:
-      "Idle reserves route through audited MultiSig yield strategies. Zero paid yield boosts per World App policy — yield comes from protocol mechanics only, never from purchased placement.",
+      "Phase 2 routing is docs-stage only — no yield product exists, is live, or is promised. Zero paid yield boosts per World App policy.",
   },
   {
     id: "p3",
     label: "Phase 3 — Community Distribution",
     status: "planned",
     detail:
-      "Yield accrues to the TandaSave contributor pool as $TANDA PoC credit — community-gift mechanics, never a checkout fee. Checkout settlement stays 100% USDC & WLD escrow.",
+      "Phase 3 is docs-stage only — no yield product exists or is promised. Any future contributor-pool credit ($TANDA PoC) will be disclosed before signing — community-gift mechanics, never a checkout fee. Checkout settlement stays 100% USDC & WLD escrow.",
   },
 ];
 
@@ -105,7 +106,7 @@ export function TandaSaveReserves() {
             </div>
           ))}
           <p className="text-[11px] opacity-70">
-            0% fee on principal while reserves accumulate; the 5% fee applies only to yield earned in Phase 2 (MultiSig routing), disclosed before you sign — never conflated with TandaBill&apos;s
+            0% fee on principal while reserves accumulate — disclosed before you sign — never conflated with TandaBill&apos;s
             zero-fee escrow. 0 paid yield boosts per World App policy.
           </p>
         </div>
