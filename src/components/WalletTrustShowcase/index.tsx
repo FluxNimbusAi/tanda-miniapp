@@ -216,12 +216,16 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
   const isCaution = cls === "risky_caution" || cautions.length > 0;
   const isContrib = cls === "contribution_use";
 
-  const ringColor = isCaution ? "#FF3B9A" : isContrib ? "#2dd4bf" : "#56CCF2";
-  const clsBadgeClass = isCaution
+  // SHIP 1b (owner 2026-12-13): Green/Amber/Red trust-tier badge colors on the
+  // live Trust Scanner. Quarantine/caution stays rose; bands: >=70 green,
+  // 50-69 amber, <50 red; contribution_use folds into green.
+  const tier = isCaution ? "red" : (scoreVal >= 70 || isContrib) ? "green" : scoreVal >= 50 ? "amber" : "red";
+  const ringColor = isCaution ? "#FF3B9A" : tier === "green" ? "#4ade80" : tier === "amber" ? "#fbbf24" : "#f87171";
+  const clsBadgeClass = isCaution || tier === "red"
     ? "border-rose-500/50 bg-rose-500/15 text-rose-300"
-    : isContrib
+    : tier === "green"
       ? "border-emerald-400/50 bg-emerald-400/15 text-emerald-300"
-      : "border-sky-500/45 bg-sky-500/15 text-sky-300";
+      : "border-amber-400/50 bg-amber-400/15 text-amber-300";
 
   const subjectHandle = data?.worldHandle ?? null;
   const subjectAddress = data?.address ?? null;
