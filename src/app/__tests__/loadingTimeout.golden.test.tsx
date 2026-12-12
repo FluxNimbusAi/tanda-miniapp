@@ -20,4 +20,14 @@ describe('route gate 20s timeout (K1 #380)', () => {
     expect(/World App/i.test(to.textContent || '')).toBe(true);
     expect(screen.queryByTestId('route-loading')).not.toBeInTheDocument();
   });
+  it('#379 fix: named exit flips at exactly 10s, not 20s, and names itself', () => {
+    vi.useFakeTimers();
+    render(<Loading />);
+    act(() => { vi.advanceTimersByTime(9999); });
+    expect(screen.getByTestId('route-loading')).toBeInTheDocument();
+    act(() => { vi.advanceTimersByTime(1); });
+    const to = screen.getByTestId('route-loading-timeout');
+    expect(to).toBeInTheDocument();
+    expect(/bridge not connected/i.test(to.textContent || '')).toBe(true);
+  });
 });

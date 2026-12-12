@@ -14,7 +14,9 @@ import OpenInWorldApp from "@/components/OpenInWorldApp";
 export default function Loading() {
   const [timedOut, setTimedOut] = useState(false);
   useEffect(() => {
-    const t = setTimeout(() => setTimedOut(true), 20000);
+    // #379 fix content (CoS redirect 2026-12-13): 10s named exit — a cold
+    // visitor never waits 20s in a silent gate before the exit names itself.
+    const t = setTimeout(() => setTimedOut(true), 10000);
     return () => clearTimeout(t);
   }, []);
 
@@ -24,7 +26,7 @@ export default function Loading() {
         className="flex min-h-[60vh] flex-col items-center justify-center gap-4 px-6"
         data-testid="route-loading-timeout"
       >
-        <p className="text-sm text-slate-300">Live state is taking longer than expected.</p>
+        <p className="text-sm text-slate-300">Bridge not connected — named exit.</p>
         <p className="text-xs opacity-60">
           Your bill data may still be updating. Retry, or open inside the World App for a live bridge.
         </p>
