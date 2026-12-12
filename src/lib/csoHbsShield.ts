@@ -4,6 +4,8 @@
 // IPv6 /64 rotation, synthetic/sequential address sweeps, and pivot boundary hunting.
 
 import { createHash, createHmac } from "node:crypto";
+import { computeVrisk, multiplicativeVeto, type VetoIndex } from "@/lib/wtsRisk";
+import { WTS_AUDITED_DELEGATES, getWtsVetoIndex, warmWtsSeedIndex } from "@/lib/wtsSeedSync";
 
 export const SHIELD_THRESHOLDS = Object.freeze({
   GRADIENT_MASK_MIN: 55,
@@ -96,6 +98,17 @@ let _totalEvaluated = 0;
 let _cleanCount = 0;
 let _gradientMaskedCount = 0;
 let _blockedCount = 0;
+
+// KZ-004 P2 S2 — WTS veto index: boot-built, zero-API request path (P2-C6). The warm
+// kick is fire-and-forget off-path and skipped under NODE_ENV=test (hermetic goldens).
+let _wtsWarm = false;
+function wtsIndex(): VetoIndex {
+  if (!_wtsWarm && typeof process !== "undefined" && process.env?.NODE_ENV !== "test") {
+    _wtsWarm = true;
+    void warmWtsSeedIndex().catch(() => {});
+  }
+  return getWtsVetoIndex();
+}
 
 function isValidIpv4Octets(dotted: string): string | null {
   const parts = dotted.split(".");
@@ -520,6 +533,8 @@ export interface EvaluateShieldContext {
   record?: boolean;
   dryRun?: boolean;
   now?: number;
+  /** KZ-004 P2 S2 test seam: injected WTS index/audited set (prod uses boot cache). */
+  wts?: { idx: VetoIndex; audited?: ReadonlySet<string> } | null;
 }
 
 function evaluateCore(ctx: EvaluateShieldContext = {}): ShieldDecision {
@@ -748,7 +763,32 @@ function recordThreatEvent(decision: ShieldDecision): void {
 }
 
 export function evaluateExtractionShield(ctx: EvaluateShieldContext = {}): ShieldDecision {
-  const decision = evaluateCore(ctx);
+  let decision = evaluateCore(ctx);
+  // KZ-004 P2 S2 — V_risk term (red-team ledger gap #1): a WTS-quarantined target binds
+  // the shield escalation MULTIPLICATIVELY ONLY (score -> 0, never additive). The standing
+  // response stays publicly auditable — the Quarantine/$0 cap itself is the trust engine's
+  // job (S3). Behavioral sweep + zero-activity burst rules still apply per target. Audited
+  // AA never quarantines (C5; whitelist = KZ-005); bloom FP alone never vetoes (C3 exact
+  // confirm); benign set = zero regression (no veto => decision untouched).
+  const wtsIn = ctx.wts ?? { idx: wtsIndex(), audited: WTS_AUDITED_DELEGATES };
+  if (ctx.target) {
+    const vr = computeVrisk({
+      addr: ctx.target,
+      idx: wtsIn.idx,
+      audited: wtsIn.audited ?? WTS_AUDITED_DELEGATES,
+      links: [],
+    });
+    if (vr.quarantined) {
+      decision = {
+        ...decision,
+        anomalyScore: multiplicativeVeto(decision.anomalyScore, true),
+        tier: "clean",
+        gradientMasked: false,
+        blocked: false,
+        signals: [...decision.signals, "wts_seed_veto"],
+      };
+    }
+  }
   if (ctx.record !== false && ctx.dryRun !== true) {
     _totalEvaluated += 1;
     if (decision.tier === "blocked") {
