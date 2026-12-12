@@ -296,7 +296,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
       </div>
 
       <div role="search" className="mt-3 block">
-        <form onSubmit={handleSubmit} className="flex flex-col gap-2 sm:flex-row" noValidate>
+        <form onSubmit={handleSubmit} className="flex flex-col flex-wrap gap-2 sm:flex-row" noValidate>
           <label htmlFor="showcase-wallet-query" className="sr-only">
             World @username or wallet address
           </label>
@@ -314,7 +314,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
             enterKeyHint="search"
             aria-invalid={errorMsg ? true : undefined}
             aria-describedby={errorMsg ? "showcase-query-error" : undefined}
-            className="min-h-[44px] flex-1 rounded-xl border border-slate-600/60 bg-background px-3.5 py-2 text-base text-foreground placeholder:text-slate-500 focus:border-sky-500 focus:outline-none"
+            className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-slate-600/60 bg-background px-3.5 py-2 text-base text-foreground placeholder:text-slate-500 focus:border-sky-500 focus:outline-none"
           />
           <div className="flex items-center gap-2">
             {queryInput.length > 0 && (
