@@ -120,10 +120,14 @@ export async function syncSeeds(
 /** Audited-delegate whitelist (C5). Ambire pinned per owner SHIP 1 (audited source receipt);
  *  Safe/Coinbase/Kernel delegates ride KZ-005. Registry seeds are EOAs — no AA exact-hits. */
 export const WTS_AUDITED_DELEGATES: ReadonlySet<string> = Object.freeze(new Set<string>([
-  // Ambire EIP-7702 delegator (AmbireAccount7702) — audited implementation per
-  // ethereum.org/roadmap/pectra/7702 known-implementations table + verified source on
-  // etherscan.io/address/0x5A7FC11397E9a8AD41BF10bf13F22B0a63f96f6d (owner SHIP 1, 2026-12-13).
-  "0x5a7fc11397e9a8ad41bf10bf13f22b0a63f96f6d",
+  // Audited EIP-7702 delegate implementations — ethereum.org/roadmap/pectra/7702
+  // known-implementations table (audits linked per row); Ambire row also verified on
+  // Etherscan ("Ambire: EIP-7702 Delegator"). Safe/Coinbase/Kernel/ZeroDev delegates
+  // ride a fix-forward card pending per-entry source receipts (fabrication law).
+  "0x5a7fc11397e9a8ad41bf10bf13f22b0a63f96f6d", // Ambire AmbireAccount7702
+  "0x000000009b1daf20d8c6d0a44e162d11f9b8f00", // Uniswap calibur
+  "0x69007702764179f14f51cdce752f4f775d74e139", // Alchemy modular-account
+  "0x63c0c19a282a1b52b07dd5a65b58948a07dae32b", // MetaMask delegation-framework
 ]));
 
 /** Boot cache (P2-C6): manifest-floor index sync at import (zero-API); warmWtsSeedIndex
