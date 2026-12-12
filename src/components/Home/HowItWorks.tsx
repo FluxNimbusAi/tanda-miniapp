@@ -121,7 +121,7 @@ const BADGES: Array<{ title: string; line: string; icon: IconName; tint: string 
   },
   {
     title: "Real humans",
-    line: "Every seat is a World ID verified person. No bot can take a seat in your circle.",
+    line: "Seats are transparent: PoH Human (World ID verified), Guest, or Bounded ERC-8004 Agent — every badge names what it is.",
     icon: "users", tint: "text-sky-400",
   },
   {
