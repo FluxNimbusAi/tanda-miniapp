@@ -96,6 +96,7 @@ export interface ScannedNetworkRow {
   txTier: string;
   hasContractCode: boolean | null;
   eip7702Delegated: boolean;
+  eip7702Delegate: string | null;
   balanceKnown: boolean;
   balanceNonzero: boolean | null;
   nativeBalance: number | null;
@@ -450,6 +451,14 @@ function loadProprietaryProfile(): ProprietaryProfile {
     ..._CI_STUB_PROFILE,
     quarantined_addresses: [..._CI_STUB_PROFILE.quarantined_addresses],
   };
+}
+
+/** KZ-005 (owner SHIP A): true only when every delegated chain exposes a delegate
+ *  present in the audited AA whitelist; unknown/null delegate targets keep the
+ *  elevated sweep warning. */
+export function delegationAuditedClear(delegates: (string | null)[]): boolean {
+  if (delegates.length === 0) return false;
+  return delegates.every((d) => d !== null && WTS_AUDITED_DELEGATES.has('0x' + d.toLowerCase()));
 }
 
 export function isQuarantinedAddress(addressLower: string): boolean {
@@ -1194,6 +1203,7 @@ async function scanSingleChain(
     txTier: "unavailable",
     hasContractCode: null,
     eip7702Delegated: false,
+    eip7702Delegate: null,
     balanceKnown: false,
     balanceNonzero: null,
     nativeBalance: null,
@@ -1235,6 +1245,10 @@ async function scanSingleChain(
     const eip7702Delegated = Boolean(
       codeHex && codeHex.startsWith(EIP7702_PREFIX) && codeHex.length === 48,
     );
+    // KZ-005 (owner SHIP A): parse the 20-byte delegate target from 0xef0100<delegate>
+    // so audited AA implementations clear the delegation penalty while unknown targets
+    // keep the elevated sweep warning.
+    const eip7702Delegate = eip7702Delegated && codeHex ? codeHex.slice(8) : null;
     const hasContractCode =
       codeHex && codeHex.startsWith("0x")
         ? codeHex !== "0x" && codeHex !== "0x0" && !eip7702Delegated
@@ -1312,6 +1326,7 @@ async function scanSingleChain(
       txTier: classifyTxTier(effectiveTxCount),
       hasContractCode,
       eip7702Delegated,
+      eip7702Delegate,
       balanceKnown: balWei !== null,
       balanceNonzero: balWei !== null ? balWei > ZERO_BIGINT : null,
       nativeBalance: nativeBalance !== null ? Number(nativeBalance.toFixed(6)) : null,
@@ -1427,8 +1442,11 @@ export async function evaluateMultichainAndTwoPart(input: {
         detail: "Listed in the synced sanctions & public-exploit seed registry (OFAC SDN + cited exploit sources; per-entry source receipts). Standing capped at neutral Band 1 with $0 claim ceiling; settlement and 72h self-rescue rights are unaffected (constitution).",
       });
     }
-    const delegated = networks.filter((n) => n.eip7702Delegated).map((n) => n.name);
-    if (delegated.length > 0) {
+    const delegatedChains = networks.filter((n) => n.eip7702Delegated);
+    const delegated = delegatedChains.map((n) => n.name);
+    // KZ-005 (owner SHIP A): audited AA delegates clear the delegation penalty;
+    // unknown or missing delegate targets keep the elevated sweep warning.
+    if (delegated.length > 0 && !delegationAuditedClear(delegatedChains.map((n) => n.eip7702Delegate))) {
       cautionIndicators.push({
         id: "eip7702_delegation_caution",
         severity: "elevated",
