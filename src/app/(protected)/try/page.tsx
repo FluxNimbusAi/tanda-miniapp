@@ -4,16 +4,27 @@ import { auth } from "@/auth";
 import { Page } from "@/components/PageLayout";
 import { AdventureJourney } from "@/components/AdventureJourney";
 import { TopBar } from "@worldcoin/mini-apps-ui-kit-react";
+import { TRY_UI_COPY, normalizeConciergeLocale } from "@/lib/userConcierge";
 
-export default async function TryAdventurePage() {
+export const dynamic = "force-dynamic";
+
+export default async function TryAdventurePage({
+  searchParams,
+}: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const session = await auth().catch(() => null);
   const user = session?.user as { username?: string; walletAddress?: string } | undefined;
+  const sp = (searchParams ? await searchParams : {}) ?? {};
+  const rawLang = Array.isArray(sp.lang) ? undefined : sp.lang;
+  const lang = normalizeConciergeLocale(rawLang);
+  const ui = TRY_UI_COPY[lang];
 
   return (
     <Page>
       <Page.Header className="p-0">
         <TopBar
-          title="Try TandaBill"
+          title={ui.topBarTitle}
           className="max-phone:gap-4!"
           startAdornment={
             <Image
@@ -43,14 +54,14 @@ export default async function TryAdventurePage() {
             data-testid="try-back-home"
             className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-line bg-surface px-3 font-semibold text-sky-400 hover:border-sky-500/50"
           >
-            ← Back to Home
+            {ui.navBackHome}
           </Link>
           <Link
             href="/proofs"
             data-testid="try-to-explorer"
             className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-line bg-surface px-3 font-medium text-sky-300 hover:border-sky-500/50"
           >
-            Live Explorer →
+            {ui.navExplorer}
           </Link>
         </nav>
         <AdventureJourney
@@ -60,6 +71,7 @@ export default async function TryAdventurePage() {
           defaultOpen
           steppedScreens
           headingAs="h1"
+          initialLocale={lang}
         />
       </Page.Main>
     </Page>

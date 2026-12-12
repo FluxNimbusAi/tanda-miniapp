@@ -67,7 +67,7 @@ test("M55-7 [UX-TRUST fold] proof bar sits BELOW the hero on the ONE Home; §3 a
   }
   // FAQ URL is SSOT-sourced (brief 12-04 refactor): anchor in the component,
   // value pinned here — single-source law, same anchor-then-gate discipline.
-  assert.ok(src("lib/config.ts").includes("https://fluxnimbusai.com/tandabill/faq"), "guide URL lives in the SSOT");
+  assert.ok(src("lib/config.ts").includes("faqUrl: \"https://fluxnimbusai.com/tandabill/support\""), "guide URL lives in the SSOT (K5: consolidated Help)");
   assert.ok(!/Sepolia|testnet|4801|World Test/i.test(hiw), "walkthrough copy is mainnet-clean by construction");
 });
 

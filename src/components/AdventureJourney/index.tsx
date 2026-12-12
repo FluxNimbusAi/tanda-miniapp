@@ -27,6 +27,9 @@ export interface AdventureJourneyProps {
   compactOnHome?: boolean;
   steppedScreens?: boolean;
   headingAs?: "h1" | "h2";
+  /** Pre-set guide locale (e.g. from /try?lang=es) so first paint is already
+   * in the requested language; defaults to "en". */
+  initialLocale?: CeLocale;
 }
 
 interface SimStep {
@@ -453,6 +456,7 @@ export function AdventureJourney({
   compactOnHome = false,
   steppedScreens = false,
   headingAs = "h2",
+  initialLocale = "en",
 }: AdventureJourneyProps) {
   const HeadingTag = headingAs;
   const router = useRouter();
@@ -460,7 +464,7 @@ export function AdventureJourney({
   const [track, setTrack] = useState<AdventureTrack>("quick");
   const [persona, setPersona] = useState<AdventurePersona>("everyday");
   const [mission, setMission] = useState<AdventureMission>("escrow");
-  const [locale, setLocale] = useState<CeLocale>("en");
+  const [locale, setLocale] = useState<CeLocale>(initialLocale);
   const [activeScreen, setActiveScreen] = useState<1 | 2 | 3>(1);
   const [invitedTester, setInvitedTester] = useState<boolean>(false);
   const [shareStatus, setShareStatus] = useState<string | null>(null);
@@ -561,6 +565,16 @@ export function AdventureJourney({
       /* ignore storage read failure */
     }
   }, []);
+
+  // i18n (t_de9af756): keep <html lang> in sync with the active guide locale —
+  // the URL ?lang= pre-set (initialLocale) or an in-page locale pill tap.
+  useEffect(() => {
+    try {
+      document.documentElement.lang = locale;
+    } catch {
+      /* SSR or torn-down document — nothing to sync */
+    }
+  }, [locale]);
 
   useEffect(() => {
     setSimStep(0);
