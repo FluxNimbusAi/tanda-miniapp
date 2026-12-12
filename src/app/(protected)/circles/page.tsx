@@ -63,3 +63,8 @@ export default async function CirclesPage() {
     </Page>
   );
 }
+
+// SHIP #402 route hygiene: store-clean per-route title (no emoji).
+export const metadata: import('next').Metadata = {
+  title: 'Circles — Seat Groups · TandaBill',
+};

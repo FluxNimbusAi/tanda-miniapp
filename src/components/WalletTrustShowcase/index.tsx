@@ -210,10 +210,15 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
   const fa = data?.fairnessAudit;
   const att = data?.trustAttestation;
   const cautions = data?.cautionIndicators ?? [];
+  // SHIP #402 (owner advisory color fix): only HIGH/ELEVATED flags paint the Caution
+  // tier; ADVISORY-only wallets (e.g. vitalik.eth public-whale profile) stay Amber.
+  const severeCautions = cautions.filter(
+    (c) => c.severity === "high" || c.severity === "elevated",
+  );
 
   const scoreVal = ts?.score100 ?? 50;
   const cls = ts?.classification ?? "new";
-  const isCaution = cls === "risky_caution" || cautions.length > 0;
+  const isCaution = cls === "risky_caution" || severeCautions.length > 0;
   const isContrib = cls === "contribution_use";
 
   // SHIP 1b (owner 2026-12-13): Green/Amber/Red trust-tier badge colors on the
@@ -247,16 +252,15 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
       : []),
     { label: "Active Contributor", target: DEFAULT_SHOWCASE_WALLET, source: "example" },
     { label: "World Handle (@samaltman)", target: SAM_HANDLE, source: "example" },
-    { label: "Caution · vitalik.eth", target: VITALIK_BENCHMARK_WALLET, source: "example" },
+    { label: "Public Whale · vitalik.eth", target: VITALIK_BENCHMARK_WALLET, source: "example" },
     { label: "New (0 Activity)", target: FRESH_WALLET, source: "example" },
     { label: "Founder Neutral", target: FOUNDER_HANDLE, source: "example" },
   ];
 
   const shareTargetToken = data?.worldHandle ?? data?.address ?? DEFAULT_SHOWCASE_WALLET;
   const prefilledCreateHref = `/create?to=${encodeURIComponent(shareTargetToken)}`;
-  const bureauHref =
-    data?.trustBureauUrl ||
-    `https://fluxnimbusai.com/tandabill/trust/?q=${encodeURIComponent(shareTargetToken)}`;
+  // SHIP #402: native /trust/[wallet] Bureau Card — no off-domain bounce.
+  const bureauHref = `/trust/${encodeURIComponent(shareTargetToken)}`;
 
   return (
     <section
