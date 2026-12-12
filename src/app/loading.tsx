@@ -4,7 +4,12 @@
 // gate into an error state with retry + an "Open in World App" CTA, instead of
 // an infinite silent dead-end outside the World App webview. Read-only hint
 // shown while pending so SSR content is never silently hidden.
+// CTA resolves through the ONE canonical launch surface (OpenInWorldApp over
+// lib/worldAppLaunch, universal world.org/mini-app link); never a re-cooked
+// href (portalAnchors single-source law). Inside World App the component
+// self-hides, since a launch link is a no-op there.
 import { useEffect, useState } from "react";
+import OpenInWorldApp from "@/components/OpenInWorldApp";
 
 export default function Loading() {
   const [timedOut, setTimedOut] = useState(false);
@@ -27,16 +32,15 @@ export default function Loading() {
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="rounded-xl bg-rose-500 px-4 py-2 text-sm font-bold text-white"
+            className="rounded-xl border border-slate-500/40 px-4 py-2 text-sm font-medium text-slate-200"
           >
             Retry
           </button>
-          <a
-            href="https://app.tandabill.world"
-            className="rounded-xl border border-sky-500/30 px-4 py-2 text-sm font-medium text-sky-400"
-          >
-            Open in World App &#8599;
-          </a>
+          <OpenInWorldApp
+            path="/"
+            testId="route-loading-timeout-cta"
+            className="rounded-xl px-4"
+          />
         </div>
       </main>
     );
