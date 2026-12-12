@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { getAddress } from "viem";
 import { cloneUsesRouter } from "@/lib/routerWrite";
 import { holdCountdown, formatHoldClock } from "@/lib/plane";
 import { billDecimals, billTokenLabel, fixedAmount } from "@/lib/tokenFormat";
@@ -67,6 +68,20 @@ type ClassifiedItem =
       tone: "sky" | "amber" | "slate";
     };
 
+/**
+ * KZ-003-DH display hygiene: EIP-55 checksum form for rendered address text.
+ * Malformed strings pass through untouched so a display-only fix can never
+ * crash the card; the Chain-480 watch constants are shape-valid (strict
+ * isAddress verified), getAddress() only re-case for display.
+ */
+function eip55(addr: string): string {
+  try {
+    return getAddress(addr);
+  } catch {
+    return addr;
+  }
+}
+
 function classifyBill(
   cand: StewardshipCandidate,
   st: LiveBillProbe,
@@ -85,6 +100,12 @@ function classifyBill(
   const isZeroDraft = !st.initiated && au === 0 && cu === 0 && su === 0;
   const usesRouter = cloneUsesRouter(st.bill_router);
 
+  // KZ-003-DH: the display model carries the EIP-55 address + checksummed
+  // truncated label; row/CTA testids stay byte-identical because they derive
+  // from slice(0,10).toLowerCase() (case-insensitive). Fetch + API stay raw.
+  const addr = eip55(cand.address);
+  const label = `Bill ${addr.slice(0, 6)}…${addr.slice(-4)}`;
+
   if (isZeroDraft && hold?.kind === "open" && !usesRouter) {
     return null;
   }
@@ -93,13 +114,13 @@ function classifyBill(
     const amt = fixedAmount(cu > 0 ? cu : au, dec, 2, "0.00");
     return {
       kind: "execute",
-      address: cand.address,
-      label: cand.label,
+      address: addr,
+      label,
       badge: `Ready to Execute · ${amt} ${sym}`,
       cta: "Open & Execute →",
       description:
         "All seats confirmed and 1h safety hold cleared. Trigger executeSettlement() so each seat can pull via claimSettlement().",
-      href: `/bills/${cand.address}`,
+      href: `/bills/${addr}`,
       tone: "sky",
     };
   }
@@ -108,13 +129,13 @@ function classifyBill(
     const amt = fixedAmount(au, dec, 2, "0.00");
     return {
       kind: "rescue",
-      address: cand.address,
-      label: cand.label,
+      address: addr,
+      label,
       badge: `72h Self-Rescue Ready · ${amt} ${sym}`,
       cta: "Open & Rescue 100% →",
       description:
         "Past the 72-hour hold. Trigger refundExpired() permissionlessly to return 100% of funds to the original funder with 0 TandaHBS penalty.",
-      href: `/bills/${cand.address}`,
+      href: `/bills/${addr}`,
       tone: "amber",
     };
   }
@@ -122,13 +143,13 @@ function classifyBill(
   if (isZeroDraft && hold?.kind === "open" && usesRouter) {
     return {
       kind: "close_draft",
-      address: cand.address,
-      label: cand.label,
+      address: addr,
+      label,
       badge: "Expired $0.00 Draft · Zero Funds At Risk",
       cta: "View Draft →",
       description:
         "72h window closed with 0.00 USDC escrowed. Zero wallet action needed from you — Swarm keepers close expired router records cleanly in the background.",
-      href: `/bills/${cand.address}`,
+      href: `/bills/${addr}`,
       tone: "slate",
     };
   }
@@ -136,13 +157,13 @@ function classifyBill(
   if (isZeroDraft && hold?.kind === "countdown") {
     return {
       kind: "watching_unfunded",
-      address: cand.address,
-      label: cand.label,
+      address: addr,
+      label,
       badge: `Unfunded $0.00 Draft · ${formatHoldClock(hold.remainingSec)} left`,
       cta: "View Draft →",
       description:
         "0.00 USDC escrowed (zero funds at risk). Auto-expires cleanly after the 72-hour clock if nobody funds.",
-      href: `/bills/${cand.address}`,
+      href: `/bills/${addr}`,
       tone: "slate",
     };
   }
