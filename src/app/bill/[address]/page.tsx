@@ -133,7 +133,7 @@ export default async function BillProfile({
             // KZ-003 Part 2 (A2): shape-fail copy is typo-framed, never
             // checksum-framed (shape-fail is not a checksum failure).
             <p className="text-sm opacity-80" data-testid="invalid-address">
-              That address doesn't look right — check for typos.
+              That address doesn&apos;t look right — check for typos.
             </p>
           ) : (
             <>
