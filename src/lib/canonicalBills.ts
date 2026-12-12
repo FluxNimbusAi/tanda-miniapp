@@ -7,8 +7,8 @@ import { CHAIN } from "@/config/chainProfile";
 const CANONICAL_480_ALIASES: Record<string, Address> = {
   DF1: getAddress("0xc0901cFD785c31DCB7c4f93620f46EAd11910222"),
   "DF-1": getAddress("0xc0901cFD785c31DCB7c4f93620f46EAd11910222"),
-  B: getAddress("0xabe5154C7dAb3eF075aBf656F4becABbd554208E"),
-  C: getAddress("0xb9004D09003B1Be5ee6d0D6D5a9f2781A956283f"),
+  B: getAddress("0xaBe5154C7dAB3Ef075abF656f4BECAbbd554208E"),
+  C: getAddress("0xb9004D09003b1Be5eE6d0d6D5a9F2781a956283F"),
   D1: getAddress("0xfc584eb1e11f32bd9794ff5cac67486d6e33e7fe"),
   "D-1": getAddress("0xfc584eb1e11f32bd9794ff5cac67486d6e33e7fe"),
 };
