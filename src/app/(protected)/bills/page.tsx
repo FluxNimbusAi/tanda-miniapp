@@ -4,6 +4,7 @@ import { Page } from '@/components/PageLayout';
 import { TopBar } from '@worldcoin/mini-apps-ui-kit-react';
 import { BillsDashboard } from '@/components/BillsDashboard';
 import { StewardshipCloseoutCard } from '@/components/StewardshipCloseoutCard';
+import { TandaSaveReserves } from '@/components/TandaSaveReserves';
 import type { Metadata } from "next";
 
 // KZ-002 (per-route metadata, Flux LOOK verdict): shared links to /bills used
@@ -46,6 +47,9 @@ export default async function BillsPage() {
         </p>
         <BillsDashboard address={address} />
         <StewardshipCloseoutCard />
+        {/* SHIP B (owner directive): live TandaSave Reserves segmented view — the
+            dead design/tandasave.html mock is replaced by this real Next.js UI. */}
+        <TandaSaveReserves />
       </Page.Main>
     </Page>
   );
