@@ -7,6 +7,7 @@ import { Page } from "@/components/PageLayout";
 import { HomeLive } from "@/components/HomeLive";
 import { HomeProofBar } from "@/components/HomeLive/proofBar";
 import { HomeHero } from "@/components/Home/Hero";
+import { PillarStrip } from "@/components/Home/PillarStrip";
 import { LazyWalletTrustShowcase } from "@/components/WalletTrustShowcase/LazyMount";
 import { HowItWorks } from "@/components/Home/HowItWorks";
 import { BottomStrip } from "@/components/BottomStrip";
@@ -69,6 +70,8 @@ export default async function Home() {
         )}
         <HomeLive />
         <HomeHero signedIn={!!session} liveBillHref={liveBillHref} />
+        {/* Founding-CTO leap: all four pillars visible signed-out above the fold. */}
+        <PillarStrip />
         {openBills === 0 && <HomeProofBar />}
         {/* §3 guided section doors: anchors viewport 1 to the three guided
             sections WITHOUT being a hero button, clear of BottomStrip. */}

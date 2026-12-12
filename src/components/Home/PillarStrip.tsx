@@ -1,0 +1,59 @@
+import Link from "next/link";
+
+// Founding-CTO leap (owner 2026-12-13): signed-out strangers see ALL FOUR pillars
+// above the fold on home — Q1 of the stranger walkthrough failed with TandaSave and
+// $TANDA invisible to brand-new visitors. Natural human English, no dev jargon,
+// honest mechanics only (no invented numbers).
+const PILLARS = [
+  {
+    name: "TandaBill escrow",
+    line: "Split the bill and keep the money in escrow until every seat is paid — or auto-refunded after 72 hours.",
+    cta: "Create a split",
+    href: "/create",
+  },
+  {
+    name: "TandaHBS trust",
+    line: "Check a counterparty's track record across six chains before you split. Free, no wallet needed.",
+    cta: "Run a trust scan",
+    href: "/#wallet-trust-showcase",
+  },
+  {
+    name: "TandaSave reserves",
+    line: "Set aside USDC or WLD reserves that stay in your control — plain savings, held by multi-sig, never a game.",
+    cta: "See reserves",
+    href: "/bills",
+  },
+  {
+    name: "$TANDA PoC credit",
+    line: "Found a bug or a UX pain? Ship the fix note and earn community credit — never a checkout fee.",
+    cta: "See the PoC ledger",
+    href: "/profile",
+  },
+];
+
+export function PillarStrip() {
+  return (
+    <section
+      data-testid="home-pillar-strip"
+      aria-label="The four TandaBill pillars"
+      className="mx-auto mt-8 grid max-w-5xl grid-cols-1 gap-3 px-4 sm:grid-cols-2"
+    >
+      {PILLARS.map((p) => (
+        <div
+          key={p.name}
+          data-testid={`pillar-${p.name.split(" ")[0]}`}
+          className="flex flex-col gap-2 rounded-2xl border border-line bg-surface-2/70 p-4"
+        >
+          <h3 className="text-sm font-bold text-foreground">{p.name}</h3>
+          <p className="text-xs leading-relaxed text-slate-300">{p.line}</p>
+          <Link
+            href={p.href}
+            className="mt-auto inline-flex min-h-[36px] w-fit items-center justify-center rounded-full border border-sky-500/50 bg-sky-500/10 px-3 text-xs font-semibold text-sky-300"
+          >
+            {p.cta} →
+          </Link>
+        </div>
+      ))}
+    </section>
+  );
+}
