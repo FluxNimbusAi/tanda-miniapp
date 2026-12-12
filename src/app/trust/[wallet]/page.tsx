@@ -48,7 +48,7 @@ export default async function TrustBureauPage({
     <main className="mx-auto flex min-h-[70vh] max-w-2xl flex-col gap-4 px-6 py-10">
       <h1 className="text-xl font-bold text-foreground">TandaBureau Card</h1>
       <p className="text-sm text-slate-300" data-testid="trust-bureau-subject">
-        Subject: <span className="font-mono">{decoded}</span>
+        Subject: <span className="font-mono break-all">{decoded}</span>
       </p>
       <p className="text-xs opacity-70">
         Bureau Cards carry mechanics and share metadata — live scores render only from the
