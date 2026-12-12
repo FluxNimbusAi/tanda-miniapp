@@ -28,6 +28,6 @@ describe('route gate 20s timeout (K1 #380)', () => {
     act(() => { vi.advanceTimersByTime(1); });
     const to = screen.getByTestId('route-loading-timeout');
     expect(to).toBeInTheDocument();
-    expect(/bridge not connected/i.test(to.textContent || '')).toBe(true);
+    expect(/world app connection timed out/i.test(to.textContent || '')).toBe(true);
   });
 });
