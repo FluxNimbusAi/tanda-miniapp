@@ -81,6 +81,14 @@ export async function loadSnapshot(): Promise<Snapshot | null> {
   }
 }
 
+// #379 non-determinism source: the RPC legs (eth_getLogs x MAX_CHUNKS +
+// eth_blockNumber) were UNBOUNDED — a slow/hung RPC stalled the (protected)
+// route server render past any flush window, streaming the loading gate as a
+// hidden-div swap that waits on client runtime boot (12-45s silent gates).
+// Bounded 4s abort degrades to the honest empty state (throw preserved;
+// callers catch -> null/empty), never an eternal suspension.
+const RPC_TIMEOUT_MS = 4000;
+
 async function rpcLogs(fromBlock: number, toBlock: number): Promise<LogEntry[]> {
   const res = await fetchJson(RPC_URL, {
     method: "POST",
@@ -88,12 +96,13 @@ async function rpcLogs(fromBlock: number, toBlock: number): Promise<LogEntry[]> 
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_getLogs", params: [
       { fromBlock: `0x${fromBlock.toString(16)}`, toBlock: `0x${toBlock.toString(16)}`, topics: [`0x${TOPIC0}`] }
     ]}),
+    signal: AbortSignal.timeout(RPC_TIMEOUT_MS),
   });
   return ((res as { result?: LogEntry[] }).result) ?? [];
 }
 
 export async function bridgeGap(snapshot: Snapshot): Promise<LogEntry[]> {
-  const headRaw = await fetchJson(RPC_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_blockNumber", params: [] }) });
+  const headRaw = await fetchJson(RPC_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_blockNumber", params: [] }), signal: AbortSignal.timeout(RPC_TIMEOUT_MS) });
   const head = parseInt((headRaw as { result?: string }).result ?? "0", 16);
   const start = snapshot.as_of_block + 1;
   if (start > head) return [];

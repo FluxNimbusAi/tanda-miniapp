@@ -1,9 +1,11 @@
 "use client";
 // QUALITY WAVE 1 (I1c) + KAIZEN K1 (crown gate fix): route-level loading gate
-// with graceful degradation. A 20s timeout flips the bare "loading live state"
-// gate into an error state with retry + an "Open in World App" CTA, instead of
-// an infinite silent dead-end outside the World App webview. Read-only hint
-// shown while pending so SSR content is never silently hidden.
+// with graceful degradation. #379 ruled fix (Flux dogfood 12-11): gate timeout
+// tightened 20s -> 10s — a cold visitor outside the World App sees a named exit
+// (retry + Open-in-World-App CTA) within 10s, never a silent infinite loader.
+// Pending state carries a deterministic signed-out baseline: public copy that
+// explains the surface + the crown honesty marker, so SSR content is never
+// silently hidden behind a bare spinner.
 // CTA resolves through the ONE canonical launch surface (OpenInWorldApp over
 // lib/worldAppLaunch, universal world.org/mini-app link); never a re-cooked
 // href (portalAnchors single-source law). Inside World App the component
@@ -14,7 +16,8 @@ import OpenInWorldApp from "@/components/OpenInWorldApp";
 export default function Loading() {
   const [timedOut, setTimedOut] = useState(false);
   useEffect(() => {
-    const t = setTimeout(() => setTimedOut(true), 20000);
+    // #379 spec item 2: ~10s gate timeout, never silent infinite loading.
+    const t = setTimeout(() => setTimedOut(true), 10000);
     return () => clearTimeout(t);
   }, []);
 
@@ -56,6 +59,13 @@ export default function Loading() {
       <div className="h-4 w-64 animate-pulse rounded bg-white/10" />
       <div className="h-4 w-52 animate-pulse rounded bg-white/10" />
       <p className="text-xs opacity-60">loading live state...</p>
+      {/* #379 spec item 1 (deterministic signed-out baseline slice): public copy
+          rendered while the live gate is pending — the visitor always knows what
+          this surface is and that nothing is invented while it loads. */}
+      <p className="max-w-sm px-4 text-center text-xs leading-relaxed text-slate-400">
+        Live bill state is loading. Outside the World App this can take a moment —
+        your data is never invented while it loads.
+      </p>
       <p className="text-[10px] opacity-40">live update pending — read-only until the bridge connects</p>
     </main>
   );

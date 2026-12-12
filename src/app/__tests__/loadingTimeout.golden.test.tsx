@@ -6,14 +6,15 @@ import '@testing-library/jest-dom/vitest';
 import Loading from '../loading';
 
 // K1 #380 validation receipt: a stuck gate flips to error + Retry + World App CTA
-// at the 20s timeout (never an infinite silent "loading live state" gate).
-describe('route gate 20s timeout (K1 #380)', () => {
+// at the gate timeout (never an infinite silent "loading live state" gate).
+// #379 ruled fix: timeout tightened 20s -> 10s.
+describe('route gate 10s timeout (#379)', () => {
   afterEach(() => { cleanup(); vi.useRealTimers(); });
-  it('flips stuck gate to error+retry+WorldApp CTA after 20s', () => {
+  it('flips stuck gate to error+retry+WorldApp CTA after 10s', () => {
     vi.useFakeTimers();
     render(<Loading />);
     expect(screen.getByTestId('route-loading')).toBeInTheDocument();
-    act(() => { vi.advanceTimersByTime(20000); });
+    act(() => { vi.advanceTimersByTime(10000); });
     const to = screen.getByTestId('route-loading-timeout');
     expect(to).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /retry/i })).toBeInTheDocument();
