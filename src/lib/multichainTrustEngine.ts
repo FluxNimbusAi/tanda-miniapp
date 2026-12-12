@@ -1,4 +1,6 @@
 import { HBS_BANDS } from "./hbsBand";
+import { computeVrisk, multiplicativeVeto, type FlowLink } from "./wtsRisk";
+import { WTS_AUDITED_DELEGATES, getWtsVetoIndex } from "./wtsSeedSync";
 
 // TandaHBS v2.0 Two-Part Multi-Chain Wallet Intelligence & Internal $TANDA HBS Synthesizer.
 // Scans 6 EVM chains in parallel via zero-cost JSON-RPC batches (zero indexing APIs).
@@ -455,7 +457,22 @@ export function isQuarantinedAddress(addressLower: string): boolean {
   if (!lower) return false;
   if (lower === QUARANTINED_DUST) return true;
   const profile = loadProprietaryProfile();
-  return profile.quarantined_addresses.includes(lower);
+  // KZ-004 P2 S3: legacy mechanism preserved side-by-side; WTS veto ADDS (never replaces).
+  return profile.quarantined_addresses.includes(lower) || evaluateWtsTerm(lower).quarantined;
+}
+
+/** KZ-004 P2 S3 — WTS V_risk term (red-team ledger gap #1). Boot-built index, zero-API
+ *  request path (P2-C6); audited-AA never quarantines (C5; whitelist = KZ-005); bloom FP
+ *  alone never vetoes (C3 exact confirm). Constitution: binds band cap $0 ONLY — never
+ *  claimSettlement()/72h refundExpired(). Flow links: none on the standing path yet. */
+export type WtsTerm = { quarantined: boolean; veto: boolean; taint: number };
+export function evaluateWtsTerm(addressLower: string, links: readonly FlowLink[] = []): WtsTerm {
+  return computeVrisk({
+    addr: addressLower,
+    idx: getWtsVetoIndex(),
+    audited: WTS_AUDITED_DELEGATES,
+    links,
+  });
 }
 
 const _scanCache = new Map<string, { exp: number; networks: ScannedNetworkRow[] }>();
@@ -1386,6 +1403,8 @@ export async function evaluateMultichainAndTwoPart(input: {
 
   const quarantinedSet = new Set(profile.quarantined_addresses);
   const isQuarantined = quarantinedSet.has(lower);
+  // KZ-004 P2 S3: WTS V_risk term — legacy quarantine preserved side-by-side (never replaced).
+  const wtsTerm = evaluateWtsTerm(lower);
   const isFounder = input.founderExcluded || lower === FOUNDER_EXCLUDED;
   const thresholds = profile.thresholds;
   const deductions = profile.risk_deductions;
@@ -1398,6 +1417,14 @@ export async function evaluateMultichainAndTwoPart(input: {
         severity: "high",
         label: "Quarantined Spam/Dust Contract",
         detail: "Known spam/dust contract flagged at the contract boundary — avoid open token approvals.",
+      });
+    }
+    if (wtsTerm.quarantined && !isQuarantined) {
+      cautionIndicators.push({
+        id: "wts_sanctions_exploit_veto",
+        severity: "high",
+        label: "Sanctions / Exploit Registry Veto (V_risk)",
+        detail: "Listed in the synced sanctions & public-exploit seed registry (OFAC SDN + cited exploit sources; per-entry source receipts). Standing capped at neutral Band 1 with $0 claim ceiling; settlement and 72h self-rescue rights are unaffected (constitution).",
       });
     }
     const delegated = networks.filter((n) => n.eip7702Delegated).map((n) => n.name);
@@ -1835,7 +1862,10 @@ export async function evaluateMultichainAndTwoPart(input: {
     indepRaw = Math.min(indepRaw, hasSevere ? 48.0 : 64.0);
   }
 
-  const independentScore = Math.round(indepRaw);
+  // KZ-004 P2 S3: WTS V_risk binds the headline trust score MULTIPLICATIVELY ONLY
+  // (quarantine -> 0, never additive; constitution: band cap $0 only — settlement and
+  // 72h self-rescue rights untouched). Legacy isQuarantined path preserved byte-identical.
+  const independentScore = multiplicativeVeto(Math.round(indepRaw), wtsTerm.quarantined);
   const part1Int = isQuarantined ? 10 : Math.round(clampScore(part1Raw, 5.0, 99.0));
   const part2Int = isQuarantined ? 10 : Math.round(part2Score);
 
