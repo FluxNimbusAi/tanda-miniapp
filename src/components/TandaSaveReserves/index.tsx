@@ -104,7 +104,7 @@ export function TandaSaveReserves() {
             </div>
           ))}
           <p className="text-[11px] opacity-70">
-            5% fixed deposit fee, disclosed before signing — never conflated with TandaBill's
+            5% fixed deposit fee, disclosed before signing — never conflated with TandaBill&apos;s
             zero-fee escrow. 0 paid yield boosts per World App policy.
           </p>
         </div>
