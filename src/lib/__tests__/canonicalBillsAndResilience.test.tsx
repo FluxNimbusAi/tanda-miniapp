@@ -91,3 +91,36 @@ describe("canonical Chain-480 proof bill alias resolution", () => {
     );
   });
 });
+
+describe("canonical alias literals pass strict EIP-55 (KZ-002 LOOK 12-12)", () => {
+  // LOOK 2026-12-12: /bill/<checksum-mixed addr> hit viem strict isAddress ->
+  // bill=null -> false "trail unavailable" + false "malformed link" blame on a
+  // LIVE crown page whose API served full data in 0.3s. Root cause: two poisoned
+  // non-EIP-55 literals (B, C) in canonicalBills.ts source. getAddress() re-
+  // checksums at runtime (zero behavior change), but raw literals published
+  // anywhere (docs, packets, links) carry the trap. This pin kills the class.
+  it("every getAddress literal in canonicalBills.ts source is a valid EIP-55 checksum", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const { isAddress } = await import("viem");
+    const srcFile = path.resolve(process.cwd(), "src/lib/canonicalBills.ts");
+    const src = fs.readFileSync(srcFile, "utf8");
+    const literals = [...src.matchAll(/getAddress\("(0x[0-9a-fA-F]{40})"\)/g)].map((m) => m[1]);
+    expect(literals.length).toBeGreaterThanOrEqual(4);
+    for (const lit of literals) {
+      expect(isAddress(lit), `literal fails EIP-55: ${lit}`).toBe(true);
+    }
+  });
+
+  it("B and C resolve to their true EIP-55 checksums on mainnet 480", async () => {
+    vi.stubEnv("NEXT_PUBLIC_TANDA_CHAIN_ID", "480");
+    vi.resetModules();
+    const mod = await import("../canonicalBills");
+    expect(mod.resolveCanonicalBillAlias("B")).toBe(
+      "0xaBe5154C7dAB3Ef075abF656f4BECAbbd554208E",
+    );
+    expect(mod.resolveCanonicalBillAlias("C")).toBe(
+      "0xb9004D09003b1Be5eE6d0d6D5a9F2781a956283F",
+    );
+  });
+});
