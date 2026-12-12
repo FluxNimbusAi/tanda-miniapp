@@ -52,9 +52,9 @@ describe('routerWrite Mainnet 480 verb coverage', () => {
     for (const r of [ZERO_ROUTER, null]) {
       for (const fn of ['confirmSettlement', 'executeSettlement', 'claimSettlement', 'refundSettlement'] as const) {
         const res = laneAction(BILL, fn, BigInt(0), r);
-        expect(res.lane).toBe('factory');
+        expect(res.lane).toBe('router');
         expect(res.ops).not.toBeNull();
-        expect(res.ops![0].to.toLowerCase()).toBe(DEPLOY_STATE_480.factory.toLowerCase());
+        expect(res.ops![0].to.toLowerCase()).toBe(DEPLOY_STATE_480.router.toLowerCase());
       }
       const dep = laneDeposit({
         bill: BILL,
@@ -65,10 +65,10 @@ describe('routerWrite Mainnet 480 verb coverage', () => {
         billRouter: r,
       });
       expect(dep.lane).toBe('factory');
-      expect(dep.ops[dep.ops.length - 1].to.toLowerCase()).toBe(DEPLOY_STATE_480.factory.toLowerCase());
+      expect(dep.ops[dep.ops.length - 1].to.toLowerCase()).toBe(DEPLOY_STATE_480.router.toLowerCase());
 
       const esc = laneRefundExpired(BILL, r);
-      expect(esc.to.toLowerCase()).toBe(DEPLOY_STATE_480.factory.toLowerCase());
+      expect(esc.to.toLowerCase()).toBe(DEPLOY_STATE_480.router.toLowerCase());
     }
 
     // Explicitly router-bound clone still rides TandaRouter

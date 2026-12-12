@@ -271,7 +271,7 @@ describe("World App permit_deadline_too_long fix & Venmo/CashApp UX upgrades", (
       const ops = sendOpsMock.mock.calls[0]?.[0] ?? [];
       expect(ops).toHaveLength(2);
       expect(ops[0].to.toLowerCase()).toBe(DEPLOY_STATE_480.permit2.toLowerCase());
-      expect(ops[1].to.toLowerCase()).toBe(DEPLOY_STATE_480.factory.toLowerCase());
+      expect(ops[1].to.toLowerCase()).toBe(DEPLOY_STATE_480.router.toLowerCase());
 
       const decoded = decodeFunctionData({
         abi: PERMIT2_APPROVE_ABI,
@@ -279,7 +279,7 @@ describe("World App permit_deadline_too_long fix & Venmo/CashApp UX upgrades", (
       });
       expect(decoded.functionName).toBe("approve");
       expect((decoded.args?.[0] as string).toLowerCase()).toBe(USDC_480.toLowerCase());
-      expect((decoded.args?.[1] as string).toLowerCase()).toBe(billId.toLowerCase());
+      expect((decoded.args?.[1] as string).toLowerCase()).toBe(DEPLOY_STATE_480.router.toLowerCase());
       expect(Number(decoded.args?.[3])).toBe(0);
     }
   });
