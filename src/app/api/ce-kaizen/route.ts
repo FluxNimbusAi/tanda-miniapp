@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { evaluateCeKaizenSubmission, getCeKaizenDigest } from "@/lib/ceKaizenAirlock";
+import { forwardCeKaizenToAgentMail, type CeKaizenIntakeStatus } from "@/lib/ceKaizenIntake";
 import { extractTrustedClientIpKey } from "@/lib/csoHbsShield";
 
 export const dynamic = "force-dynamic";
@@ -96,7 +97,16 @@ export async function POST(req: NextRequest) {
   const callerKey = extractTrustedClientIpKey(req.headers);
   const outcome = evaluateCeKaizenSubmission(body, { callerKey });
 
-  return NextResponse.json(outcome, {
+  // Lane-2 intake (t_b35e8415, Gate A condition b): forward ONLY fresh VALID
+  // verdicts — never rejected/garbage, never deduped re-sends (amplification
+  // guard). Send failure never 500s the drawer (condition c): the helper
+  // swallows + logs, and the additive `intake` field reports it honestly.
+  let intake: CeKaizenIntakeStatus | undefined;
+  if (outcome.ok && !outcome.deduped) {
+    intake = (await forwardCeKaizenToAgentMail(outcome.record)).status;
+  }
+
+  return NextResponse.json(intake ? { ...outcome, intake } : outcome, {
     status: outcome.status,
     headers: corsHeaders,
   });
