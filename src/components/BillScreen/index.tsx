@@ -1168,7 +1168,7 @@ export function BillScreen({ billId }: { billId: string }) {
               Circle roster ({status.seat_wallets.length} {status.seat_wallets.length === 1 ? 'seat' : 'seats'})
             </p>
             <span className="text-[0.68rem] text-neutral-400">
-              $0.00 fee · 0 bps · {status.refunded ? 'Returned via refundExpired()' : 'Settles via claimSettlement()'}
+              $0.00 fee · 0 bps · {status.refunded ? 'Returned via self-rescue refund' : 'Settles via per-seat claim'}
             </span>
           </div>
           {myWallet && (
@@ -1259,7 +1259,7 @@ export function BillScreen({ billId }: { billId: string }) {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="text-sm font-semibold text-neutral-100">Your settlement payout is ready to claim</p>
-              <p className="text-xs text-neutral-400">Executed on-chain — pull your share straight into your wallet via claimSettlement().</p>
+              <p className="text-xs text-neutral-400">Executed on-chain — pull your share straight into your wallet.</p>
             </div>
             <button
               type="button"
@@ -1761,10 +1761,10 @@ export function BillScreen({ billId }: { billId: string }) {
                 </p>
                 <p className="text-xs leading-relaxed text-neutral-300">
                   {status.refunded
-                    ? "Returned to funders via permissionless 72h refundExpired(). Zero TandaHBS penalty."
+                    ? "Returned to funders via permissionless 72h self-rescue. Zero TandaHBS penalty."
                     : expiredUnfundedDraft
                       ? "Expired with 0.00 USDC funded — zero funds moved, zero TandaHBS penalty."
-                      : "Settled on-chain per seat via claimSettlement(). Zero custody."}
+                      : "Settled on-chain per seat. Zero custody."}
                 </p>
               </div>
               <div

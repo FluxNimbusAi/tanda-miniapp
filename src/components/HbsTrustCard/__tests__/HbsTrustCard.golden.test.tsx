@@ -26,11 +26,11 @@ describe("HbsTrustCard golden UI [TandaHBS v0.3]", () => {
     expect(screen.getByTestId("hbs-class-summary").textContent).toContain("$500 USDC");
   });
 
-  it("mounts clean on /create variant and displays PSTI + A4 refundExpired zero-penalty guarantee", () => {
+  it("mounts clean on /create variant and displays PSTI + A4 self-rescue zero-penalty guarantee", () => {
     render(<HbsTrustCard variant="create" billTotalUsdc={40} initialClass="verified_human" />);
     expect(screen.getByTestId("hbs-trust-card-create")).toBeInTheDocument();
     expect(screen.getByTestId("hbs-comfort-line").textContent).toContain("Within B1");
-    expect(screen.getByTestId("hbs-a4-safety").textContent).toContain("refundExpired()");
+    expect(screen.getByTestId("hbs-a4-safety").textContent).toContain("self-rescue");
     expect(screen.getByTestId("hbs-a4-safety").textContent).toContain("zero TandaHBS penalty");
   });
 

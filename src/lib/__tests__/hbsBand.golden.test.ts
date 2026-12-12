@@ -150,8 +150,8 @@ test("HBS-G6: HbsTrustCard mounts on /profile and /create with semantic <article
   const card = src("components/HbsTrustCard/index.tsx");
   assert.match(card, /<article[\s\S]*data-testid=\{rootTestId\}/);
   assert.match(card, /<details[\s\S]*data-testid="hbs-band-details"/);
-  assert.match(card, /claimSettlement\(\)/);
-  assert.match(card, /refundExpired\(\)/);
+  assert.match(card, /per-seat claim/);
+  assert.match(card, /72h self-rescue refund/);
   assert.match(card, /TandaHBS/);
   const bannedRe = new RegExp(["TB" + "TS", "\\$WL" + "D", "pays out" + " on its own", "loyalty" + " perks"].join("|"), "i");
   assert.ok(
