@@ -155,9 +155,9 @@ export const ClaimSweep = () => {
       summary: {
         fn: "claimSettlement",
         amount: formatUSDC(pool),
-        // The factory is the single write target; N wrapped calls ride one
-        // userOp — the summary names it honestly (bills stay behind callBill).
-        target: TANDA.factory,
+        // The write target is named honestly per leg plan: mainnet sweeps ride
+        // the whitelisted Router; rehearsal rides the factory forwarder.
+        target: plan[0]?.to ?? TANDA.factory,
       },
     });
   };
