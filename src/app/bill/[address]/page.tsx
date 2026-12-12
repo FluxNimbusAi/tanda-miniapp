@@ -69,10 +69,16 @@ export default async function BillProfile({
   }
   raw = resolveCanonicalBillAlias(raw) ?? raw;
   const valid = ADDRESS_RE.test(raw);
-  // viem strict EIP-55 gate (W2.5-4): shaped-but-mixed-case junk keeps the
-  // honest trail but never mounts a fabricated shell probe.
-  const bill: Address | null =
-    valid && isAddress(raw) ? (raw as Address) : null;
+  // KZ-003 Part 2 (A1 two-tier, CoS RULING 4): the read-only trail tier
+  // normalizes shape-valid any-casing addresses (broken EIP-55 -> lowercase)
+  // so /api/settlements serves the trail instead of double false-blaming a
+  // healthy one. The viem strict EIP-55 shell gate (W2.5-4) stays
+  // byte-identical and feeds ONLY TandaBill initialBill — no new casing
+  // reaches any write surface.
+  const bill: string | null = valid
+    ? (isAddress(raw) ? raw : raw.toLowerCase())
+    : null;
+  const shellBill: Address | null = isAddress(raw) ? (raw as Address) : null;
   // Session is an enhancement, never a gate (public page — signed-out renders
   // the identical trail + shell). auth() failing open is acceptable: the
   // chrome simply stays hidden.
@@ -124,8 +130,10 @@ export default async function BillProfile({
             </span>
           </header>
           {!valid ? (
+            // KZ-003 Part 2 (A2): shape-fail copy is typo-framed, never
+            // checksum-framed (shape-fail is not a checksum failure).
             <p className="text-sm opacity-80" data-testid="invalid-address">
-              That address is not a valid wallet or bill address. Check the link.
+              That address doesn't look right — check for typos.
             </p>
           ) : (
             <>
@@ -174,21 +182,16 @@ export default async function BillProfile({
                       </Link>
                     );
                   })()}
-                  {/* W2.5-4: invite landing = full shell, read-only auto-probe;
-                      every write still requires the normal in-app gates. */}
-                  <TandaBill initialBill={bill} hidePromo />
+                  {/* KZ-003 Part 2 (A2): the malformed-invite/owner-blame copy
+                      is REMOVED from the shape-valid path — a client-side
+                      casing issue never blames the bill owner. Shell probe
+                      stays strict: only a true EIP-55 address mounts TandaBill
+                      (W2.5-4: every write still requires the in-app gates). */}
+                  {shellBill ? <TandaBill initialBill={shellBill} hidePromo /> : null}
                   {/* ui-t1 P2: lifecycle timeline - pure function of indexer reads */}
                   <SettlementTimeline bill={bill} />
                 </>
-              ) : (
-                <p
-                  className="text-sm opacity-70"
-                  data-testid="bill-deeplink-invalid"
-                >
-                  That invite link is malformed — ask the bill owner for a fresh
-                  one.
-                </p>
-              )}
+              ) : null}
             </>
           )}
           <Link
