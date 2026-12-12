@@ -6,8 +6,9 @@
 // ENGINE-52 (t_8e034a78) EXTENSION — goldens extended, never replaced: the
 // W2.5-4 invite shell now folds into this same PUBLIC page. Valid checksummed
 // addresses must mount TandaBill(initialBill) + SettlementTimeline; shaped
-// junk with a broken EIP-55 case gets the malformed-invite copy with no shell
-// probe; percent-encoded paths must parse (World App hands the path pre- or
+// any-casing addresses normalize to the honest read-only trail (broken EIP-55
+// -> lowercase) with NO shell probe and NO owner-blame copy (KZ-003 Part 2
+// A1/A2); percent-encoded paths must parse (World App hands the path pre- or
 // post-decoded); and a null or throwing session must NEVER wall the page.
 // Heavy children are stubbed at the module boundary (repo pattern:
 // InvitePanel.test.tsx, notify route tests).
@@ -76,8 +77,12 @@ describe("/bill/[address] shell (C4)", () => {
       params: Promise.resolve({ address: "0xnope" }),
     });
     render(ui as never);
+    // KZ-003 Part 2 (A2): shape-fail copy is typo-framed, never checksum-framed.
     expect(screen.getByTestId("invalid-address").textContent).toContain(
-      "not a valid wallet",
+      "doesn't look right",
+    );
+    expect(screen.getByTestId("invalid-address").textContent).not.toContain(
+      "checksum",
     );
     expect(screen.queryByTestId("trail-region")).toBeNull();
   });
@@ -98,18 +103,38 @@ describe("/bill/[address] invite shell (ENGINE-52 fold of W2.5-4)", () => {
       "not real funds",
     );
   });
-  it("broken checksum: honest trail, malformed-invite copy, NO shell probe", async () => {
+  it("broken checksum: normalized honest trail, NO owner-blame, NO shell probe", async () => {
+    // KZ-003 Part 2 (A1/A2): shape-valid any-casing normalizes to the read-only
+    // trail — the malformed-invite/owner-blame copy is removed from this path.
     const ui = await BillProfile({
       params: Promise.resolve({ address: BAD_CHECKSUM }),
     });
     render(ui as never);
-    expect(screen.getByTestId("bill-deeplink-invalid").textContent).toContain(
-      "malformed",
-    );
+    expect(screen.queryByTestId("bill-deeplink-invalid")).toBeNull();
+    // NO shell probe preserved: the strict EIP-55 gate never mounts TandaBill.
     expect(screen.queryByTestId("tandabill-shell")).toBeNull();
+    // trail renders: the timeline serves the lowercased read-only bill.
+    expect(
+      screen.getByTestId("settlement-timeline").getAttribute("data-bill"),
+    ).toBe(BAD_CHECKSUM.toLowerCase());
+    expect(screen.getByTestId("trail-region")).toBeTruthy();
+    // chip law survives every render path
     expect(screen.getByTestId("chain-chip").textContent).toContain(
       "not real funds",
     );
+  });
+  it("all-lowercase address: strict-pass lane unchanged (shell + timeline)", async () => {
+    // KZ-003 Part 2 condition (ii): lowercase unchanged — viem strict passes
+    // all-lowercase, so shell + timeline mount exactly as before.
+    const LOW = BAD_CHECKSUM.toLowerCase();
+    const ui = await BillProfile({ params: Promise.resolve({ address: LOW }) });
+    render(ui as never);
+    expect(
+      screen.getByTestId("tandabill-shell").getAttribute("data-bill"),
+    ).toBe(LOW);
+    expect(
+      screen.getByTestId("settlement-timeline").getAttribute("data-bill"),
+    ).toBe(LOW);
   });
   it("percent-encoded path parses to the shell (decode-tolerant lane)", async () => {
     const ui = await BillProfile({
