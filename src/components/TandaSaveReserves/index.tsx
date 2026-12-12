@@ -5,7 +5,8 @@ import { useState } from "react";
 // SHIP B (owner 3-hour directive): live TandaSave Reserves segmented view inside
 // /bills — replaces the dead design/tandasave.html mock with real Next.js UI.
 // Honest mechanics only: no invented balances, no APY promises, no paid yield
-// boosts (World App policy), 5% fixed deposit fee disclosed before signing.
+// boosts (World App policy). Economics: 0% fee on principal while reserves
+// accumulate; 5% fee applies only to Phase-2 yield earned, disclosed pre-sign.
 const PHASES = [
   {
     id: "p1",
@@ -104,7 +105,7 @@ export function TandaSaveReserves() {
             </div>
           ))}
           <p className="text-[11px] opacity-70">
-            5% fixed deposit fee, disclosed before signing — never conflated with TandaBill&apos;s
+            0% fee on principal while reserves accumulate; the 5% fee applies only to yield earned in Phase 2 (MultiSig routing), disclosed before you sign — never conflated with TandaBill&apos;s
             zero-fee escrow. 0 paid yield boosts per World App policy.
           </p>
         </div>

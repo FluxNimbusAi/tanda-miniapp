@@ -15,7 +15,7 @@ describe('TandaSaveReserves — live segmented view (SHIP B)', () => {
     expect(screen.getByTestId('tandasave-phase-p1')).toBeInTheDocument();
     expect(screen.getByTestId('tandasave-phase-p2')).toBeInTheDocument();
     expect(screen.getByTestId('tandasave-phase-p3')).toBeInTheDocument();
-    expect(screen.getByText(/5% fixed deposit fee/i)).toBeInTheDocument();
+    expect(screen.getByText(/0% fee on principal/i)).toBeInTheDocument();
     expect(screen.getByText(/0 paid yield boosts per World App policy/i)).toBeInTheDocument();
   });
 
