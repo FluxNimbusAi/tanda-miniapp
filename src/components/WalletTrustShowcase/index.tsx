@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { getAddress } from "viem";
 import type {
   FairnessAuditResult,
   HistoricInsightsResult,
@@ -224,6 +225,17 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
 
   const subjectHandle = data?.worldHandle ?? null;
   const subjectAddress = data?.address ?? null;
+  // SHIP A (owner): hard-vetoed scans (Score 0) name their tier honestly instead of
+  // borrowing the friendly archetype pill; header address renders EIP-55 checksummed.
+  const vetoZero = scoreVal === 0;
+  const displayAddress = (() => {
+    if (!subjectAddress) return subjectAddress;
+    try {
+      return getAddress(subjectAddress);
+    } catch {
+      return subjectAddress;
+    }
+  })();
 
   const presets: Array<{ label: string; target: string; source: "example" | "live" }> = [
     ...(signedIn && walletAddress
@@ -397,9 +409,9 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                 )}
                 <span
                   data-testid="showcase-classification"
-                  className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${clsBadgeClass}`}
+                  className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${vetoZero ? "border-rose-500/50 bg-rose-500/15 text-rose-300" : clsBadgeClass}`}
                 >
-                  {ts?.classificationLabel ?? "Baseline"}
+                  {vetoZero ? "Quarantined · Registry Veto ($0 Cap)" : (ts?.classificationLabel ?? "Baseline")}
                 </span>
                 <span className="rounded-full border border-slate-600/60 bg-background px-2.5 py-0.5 text-xs font-semibold text-slate-300">
                   PoH Band {data.band.id} · {data.band.label}
@@ -434,7 +446,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                     data-testid="showcase-subject-address"
                     className="min-w-0 break-all font-mono text-xs text-slate-300"
                   >
-                    {subjectAddress}
+                    {displayAddress}
                   </span>
                   <button
                     type="button"
