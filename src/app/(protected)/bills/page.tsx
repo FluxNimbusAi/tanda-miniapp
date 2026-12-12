@@ -45,11 +45,13 @@ export default async function BillsPage() {
         <p className="text-sm text-slate-400">
           Bills you created or were invited to — held safely per bill until settled or auto-refunded after 72h.
         </p>
+        {/* Fix-Forward (Flux UX-gate): signed-out reviewers see TandaSave ABOVE the
+            connect wall; signed-in users keep it below the dashboard. Exactly once
+            per auth state. */}
+        {!address && <TandaSaveReserves />}
         <BillsDashboard address={address} />
         <StewardshipCloseoutCard />
-        {/* SHIP B (owner directive): live TandaSave Reserves segmented view — the
-            dead design/tandasave.html mock is replaced by this real Next.js UI. */}
-        <TandaSaveReserves />
+        {address && <TandaSaveReserves />}
       </Page.Main>
     </Page>
   );

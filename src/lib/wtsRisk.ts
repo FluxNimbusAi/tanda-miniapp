@@ -46,6 +46,30 @@ export function maxAncestorTaint(links: readonly FlowLink[]): number {
   return t;
 }
 
+// PR-A (Harley candid assessment, owner auto-promotion): graded soft-taint with
+// magnitude-weighted hop decay replaces the binary "any taint hard-quarantines".
+// Log-odds-flavoured grading: each link contributes magnitude × decay^(hop-1);
+// sub-grade traces stay informative (grade: "trace") without touching the score;
+// only soft >= SOFT_TAINT_GRADE quarantines, and hard bloom veto stays multiplicative.
+export const HOP_DECAY = 0.5;
+export const SOFT_TAINT_GRADE = 0.25;
+export type TaintGrade = "clean" | "trace" | "soft" | "hard";
+export function gradedSoftTaint(links: readonly FlowLink[]): number {
+  let s = 0;
+  for (const l of links) {
+    if (l.hop <= PINNED_HOPS && l.taint > 0) {
+      s += l.taint * Math.pow(HOP_DECAY, Math.max(0, l.hop - 1));
+    }
+  }
+  return s;
+}
+export function taintGrade(soft: number, veto: boolean): TaintGrade {
+  if (veto) return "hard";
+  if (soft >= SOFT_TAINT_GRADE) return "soft";
+  if (soft > 0) return "trace";
+  return "clean";
+}
+
 export type HyState = "clean" | "quarantined";
 /** C2 hysteresis: enter at < THETA_Q; exit only after T_CLEAN_EXIT epochs >= entry+margin. */
 export function hystStep(
@@ -75,11 +99,13 @@ export type VriskInput = {
   audited: ReadonlySet<string>;
   links: readonly FlowLink[];
 };
-export function computeVrisk(inp: VriskInput): { quarantined: boolean; taint: number; veto: boolean } {
-  if (isAuditedAA(inp.addr, inp.audited)) return { quarantined: false, taint: 0, veto: false };
+export function computeVrisk(inp: VriskInput): { quarantined: boolean; taint: number; veto: boolean; softTaint: number; grade: TaintGrade } {
+  if (isAuditedAA(inp.addr, inp.audited)) return { quarantined: false, taint: 0, veto: false, softTaint: 0, grade: "clean" };
   const taint = maxAncestorTaint(inp.links);
+  const softTaint = gradedSoftTaint(inp.links);
   const veto = vetoHit(inp.idx, inp.addr);
-  return { quarantined: veto || taint > 0, taint, veto };
+  const grade = taintGrade(softTaint, veto);
+  return { quarantined: veto || grade === "soft", taint, veto, softTaint, grade };
 }
 /** Asymmetric multiplicative veto: quarantine multiplies the score toward $0, never adds. */
 export const multiplicativeVeto = (score: number, quarantined: boolean): number =>

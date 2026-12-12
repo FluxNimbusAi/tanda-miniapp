@@ -19,6 +19,8 @@
     "cyoa_quest": "https://app.tandabill.world/try?invited=1",
     "ce_kaizen_feedback": "https://app.tandabill.world/api/ce-kaizen",
     "create_split": "https://app.tandabill.world/create",
+    "tandasave_reserves_ui": "https://app.tandabill.world/bills",
+    "tanda_poc_credit_ledger": "https://app.tandabill.world/profile",
     "trust_studio": "https://app.tandabill.world/trust",
     "circles_studio": "https://app.tandabill.world/circles",
     "mcp_streamable_http": "https://fluxnimbusai.com/mcp",
