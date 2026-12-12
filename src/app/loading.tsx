@@ -26,7 +26,7 @@ export default function Loading() {
         className="flex min-h-[60vh] flex-col items-center justify-center gap-4 px-6"
         data-testid="route-loading-timeout"
       >
-        <p className="text-sm text-slate-300">Bridge not connected — named exit.</p>
+        <p className="text-sm text-slate-300">World App connection timed out — viewing read-only preview.</p>
         <p className="text-xs opacity-60">
           Your bill data may still be updating. Retry, or open inside the World App for a live bridge.
         </p>

@@ -425,7 +425,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                     data-testid="showcase-archetype-pill"
                     className="rounded-full border border-sky-500/40 bg-sky-500/10 px-2.5 py-0.5 text-xs font-semibold text-sky-300"
                   >
-                    {hi.archetypeLabel}
+                    {scoreVal === 0 ? "Quarantined · Registry Veto ($0 Cap)" : hi.archetypeLabel}
                   </span>
                 )}
                 {ts && (
