@@ -155,6 +155,10 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
       }
       setErrorMsg(null);
       setCopiedAttestation("");
+      // OUT_B (Harley 4x catch, owner Law 1 auto-promotion): 4s cap on the
+      // standing lookup — a slow @handle resolve never hangs the scan silently.
+      const ac = new AbortController();
+      const timer = setTimeout(() => ac.abort(), 4000);
       try {
         const isOwn =
           walletAddress && q.toLowerCase() === walletAddress.toLowerCase();
@@ -163,7 +167,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
             ? `&requester=${encodeURIComponent(walletAddress)}`
             : "";
         const url = `/api/hbs-standing?address=${encodeURIComponent(q)}&verified=${isOwn ? 1 : 0}${reqParam}`;
-        const res = await fetch(url, { cache: "no-store" });
+        const res = await fetch(url, { cache: "no-store", signal: ac.signal });
         const body = (await res.json().catch(() => ({}))) as ShowcaseStandingResponse;
         if (!res.ok || body.error) {
           throw new Error(body.error || "Unable to evaluate wallet right now.");
@@ -177,8 +181,15 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
           }),
         );
       } catch (err) {
-        setErrorMsg(err instanceof Error ? err.message : "Scan failed. Please retry.");
+        setErrorMsg(
+          err instanceof DOMException && err.name === "AbortError"
+            ? "Handle lookup slow — paste 0x address or open in World App"
+            : err instanceof Error
+              ? err.message
+              : "Scan failed. Please retry.",
+        );
       } finally {
+        clearTimeout(timer);
         setLoading(false);
       }
     },
