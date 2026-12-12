@@ -4,6 +4,22 @@ import { Page } from '@/components/PageLayout';
 import { TopBar } from '@worldcoin/mini-apps-ui-kit-react';
 import { CreateBillForm } from '@/components/CreateBillForm';
 import { HbsTrustCard } from '@/components/HbsTrustCard';
+import type { Metadata } from "next";
+
+// KZ-002 (per-route metadata, Flux LOOK verdict): shared links to /create used
+// to carry home-page title/description/OG. Copy is navigational only — drawn
+// from this page's own rendered strings, no product claims added.
+export const metadata: Metadata = {
+  title: "Create a Protected Bill · TandaBill",
+  description:
+    "Create a protected bill: lock seats in escrow, everyone pays their share, money moves only when the whole circle confirms.",
+  openGraph: {
+    title: "Create a Protected Bill · TandaBill",
+    description:
+      "Lock seats in escrow and split the tab — money moves only when the whole circle confirms.",
+    url: "https://app.tandabill.world/create",
+  },
+};
 
 // Tab 2 — create a bill/escrow. The on-chain leg routes through the factory's
 // callBill singleton (Flux's hooks); this lane owns the form + invite surface.

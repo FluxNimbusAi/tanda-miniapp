@@ -4,6 +4,22 @@ import { Page } from '@/components/PageLayout';
 import { TopBar } from '@worldcoin/mini-apps-ui-kit-react';
 import { BillsDashboard } from '@/components/BillsDashboard';
 import { StewardshipCloseoutCard } from '@/components/StewardshipCloseoutCard';
+import type { Metadata } from "next";
+
+// KZ-002 (per-route metadata, Flux LOOK verdict): shared links to /bills used
+// to carry home-page title/description/OG. Copy is navigational only — drawn
+// from this page's own rendered strings, no product claims added.
+export const metadata: Metadata = {
+  title: "Your Bills · TandaBill",
+  description:
+    "Bills you created or were invited to — held safely per bill until settled or auto-refunded after 72h.",
+  openGraph: {
+    title: "Your Bills · TandaBill",
+    description:
+      "Bills you created or were invited to, held in escrow until settled or auto-refunded after 72h.",
+    url: "https://app.tandabill.world/bills",
+  },
+};
 
 // LANE-1 HARD RESET (owner 2026-11-29): Tab 1 — the dashboard of the user's
 // bills. Session wallet address resolves server-side (no raw hex round-trip
