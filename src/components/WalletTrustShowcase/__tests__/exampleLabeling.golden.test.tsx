@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 vi.mock("next/link", () => ({
   default: ({ children, href, ...props }: { children: React.ReactNode; href: string }) => (
@@ -91,5 +91,85 @@ describe("WalletTrustShowcase example labeling + full-address truth (t_b33e73db)
     // Subject still shows the full scanned address, never a mid-word fragment
     const addr = screen.getByTestId("showcase-subject-address");
     expect(addr.textContent).toBe(FULL_ADDRESS);
+  });
+});
+// KZ-001 (Gate A, d3b0m3n directive): tap-feedback matrix for the Trust Scan
+// form — binary acceptance P1–P3 from the approved spec.
+describe("KZ-001 tap feedback matrix", () => {
+  const SCAN_BTN = () => screen.getByTestId("showcase-scan-btn");
+  const INPUT = () => screen.getByTestId("showcase-query-input") as HTMLInputElement;
+
+  it("P1: invalid tap shows error + aria-invalid instantly and never sticks loading", async () => {
+    stubStandingFetch();
+    render(<WalletTrustShowcase signedIn={false} walletAddress={null} />);
+    await waitFor(() => {
+      expect(screen.getByTestId("showcase-independent-score")).toBeInTheDocument();
+    });
+    fireEvent.change(INPUT(), { target: { value: "!!not-a-handle!!" } });
+    fireEvent.click(SCAN_BTN());
+    const err = await screen.findByRole("alert");
+    expect(err).toHaveTextContent(/valid World @username or 42-character 0x address/i);
+    expect(INPUT()).toHaveAttribute("aria-invalid", "true");
+    expect(INPUT()).toHaveAttribute("aria-describedby", "showcase-query-error");
+    expect(err.id).toBe("showcase-query-error");
+    // button must not be stuck in loading after the invalid path
+    expect(SCAN_BTN()).not.toBeDisabled();
+  });
+
+  it("P2: valid tap disables the button and shows the scanning label during fetch", async () => {
+    const resolvers: Array<(r: Response) => void> = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        () =>
+          new Promise<Response>((resolve) => {
+            resolvers.push(resolve);
+          }),
+      ),
+    );
+    render(<WalletTrustShowcase signedIn={false} walletAddress={null} />);
+    // mount-time scan is pending: button reacts immediately
+    await waitFor(() => {
+      expect(SCAN_BTN()).toBeDisabled();
+    });
+    expect(SCAN_BTN()).toHaveTextContent("Scanning 6 Chains...");
+    const payload = {
+      schema: "test/v1",
+      address: FULL_ADDRESS,
+      worldUsername: null,
+      worldHandle: "@samaltman",
+      verified: false,
+      band: { id: "B1", label: "first trust", humanCapUsdc: 50, guestCapUsdc: 25 },
+    };
+    resolvers[0](new Response(JSON.stringify(payload), { status: 200 }));
+    await waitFor(() => {
+      expect(SCAN_BTN()).not.toBeDisabled();
+    });
+    expect(screen.getByTestId("showcase-updated-stamp")).toBeInTheDocument();
+  });
+
+  it("P3: re-scan re-stamps the Updated HH:MM line", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date(2026, 0, 1, 10, 0, 0));
+      stubStandingFetch();
+      render(<WalletTrustShowcase signedIn={false} walletAddress={null} />);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(50);
+      });
+      const stamp1 = screen.getByTestId("showcase-updated-stamp").textContent;
+      expect(stamp1).toMatch(/^Updated \d{2}:\d{2}$/);
+      vi.setSystemTime(new Date(2026, 0, 1, 10, 2, 0));
+      fireEvent.change(INPUT(), { target: { value: "@someone-else" } });
+      fireEvent.click(SCAN_BTN());
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(50);
+      });
+      const stamp2 = screen.getByTestId("showcase-updated-stamp").textContent;
+      expect(stamp2).not.toBe(stamp1);
+      expect(stamp2).toMatch(/^Updated \d{2}:\d{2}$/);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

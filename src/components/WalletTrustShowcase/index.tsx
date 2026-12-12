@@ -66,6 +66,9 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
   const [data, setData] = useState<ShowcaseStandingResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  // KZ-001 (Gate A, d3b0m3n directive): "Updated HH:MM" stamp on every
+  // successful scan so repeat scans carry perceptible feedback.
+  const [updatedLabel, setUpdatedLabel] = useState<string | null>(null);
   const [copiedAttestation, setCopiedAttestation] = useState<string>("");
   const [scanSource, setScanSource] = useState<"example" | "live">(
     signedIn && walletAddress ? "live" : "example",
@@ -140,13 +143,17 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
   const runScan = useCallback(
     async (rawTarget: string) => {
       const q = rawTarget.trim();
+      // KZ-001: tap feedback on ALL paths — loading flips before the
+      // validation branch so the button reacts instantly even on invalid
+      // input; the invalid branch clears it again so it never sticks.
+      setLoading(true);
       if (!QUERY_RE.test(q)) {
         setErrorMsg("Enter a valid World @username or 42-character 0x address.");
+        setLoading(false);
         return;
       }
       setErrorMsg(null);
       setCopiedAttestation("");
-      setLoading(true);
       try {
         const isOwn =
           walletAddress && q.toLowerCase() === walletAddress.toLowerCase();
@@ -161,6 +168,13 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
           throw new Error(body.error || "Unable to evaluate wallet right now.");
         }
         setData(body);
+        setUpdatedLabel(
+          new Date().toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: false,
+          }),
+        );
       } catch (err) {
         setErrorMsg(err instanceof Error ? err.message : "Scan failed. Please retry.");
       } finally {
@@ -294,6 +308,8 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
             autoCapitalize="none"
             spellCheck={false}
             enterKeyHint="search"
+            aria-invalid={errorMsg ? true : undefined}
+            aria-describedby={errorMsg ? "showcase-query-error" : undefined}
             className="min-h-[44px] flex-1 rounded-xl border border-slate-600/60 bg-background px-3.5 py-2 text-base text-foreground placeholder:text-slate-500 focus:border-sky-500 focus:outline-none"
           />
           <div className="flex items-center gap-2">
@@ -326,13 +342,25 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
       </div>
 
       {errorMsg && (
-        <p role="alert" className="mt-2 text-xs font-semibold text-rose-400">
+        <p
+          id="showcase-query-error"
+          role="alert"
+          className="mt-2 text-xs font-semibold text-rose-400"
+        >
           {errorMsg}
         </p>
       )}
 
       {data && (
         <div className="mt-4 space-y-4">
+          {updatedLabel && (
+            <p
+              data-testid="showcase-updated-stamp"
+              className="text-xs font-semibold text-slate-400"
+            >
+              Updated {updatedLabel}
+            </p>
+          )}
           {/* Top Independent Score Hero */}
           <div className="flex flex-wrap items-center gap-4 rounded-xl border border-line bg-surface-2/80 p-3.5 sm:p-4">
             <div className="relative grid shrink-0 place-items-center">
