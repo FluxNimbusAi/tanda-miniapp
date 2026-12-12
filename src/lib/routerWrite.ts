@@ -160,12 +160,17 @@ export function laneAction(
   arg?: bigint,
   billRouter?: string | null,
 ): { lane: Lane; ops: WriteOp[] } | { lane: Lane; ops: null; error: string } {
-  if (TANDA_ROUTER && cloneUsesRouter(billRouter)) {
+  // billRouter is the API-symmetric hint consumed by cloneUsesRouter(); the
+  // lane decision here is governed by TANDA_ROUTER under the Portal whitelist law.
+  void billRouter;
+  if (TANDA_ROUTER) {
+    // Owner Portal law (2026-12-13): the whitelisted static Router accepts ANY
+    // verified clone (_requireVerifiedClone), so factory-era clones ride it too —
+    // factory.callBill stays direct ONLY where the Router has no verb (createBill).
     const routed = ROUTED[fn];
     if (routed) {
       return { lane: 'router', ops: [routedActionLeg(TANDA_ROUTER, bill, routed, arg ?? BigInt(0))] };
     }
-    return { lane: 'factory', ops: [billActionData(bill, fn, arg)] };
   }
   return { lane: 'factory', ops: [billActionData(bill, fn, arg)] };
 }
@@ -174,7 +179,8 @@ export function laneAction(
  *  router-bound clones; Factory lane: wraps bill.refundExpired() through the
  *  allowlisted factory.callBill forwarder for factory-era clones and rehearsal. */
 export function laneRefundExpired(bill: Address, billRouter?: string | null): BundleLeg {
-  if (TANDA_ROUTER && cloneUsesRouter(billRouter)) return refundExpiredLeg(TANDA_ROUTER, bill);
+  void billRouter; // API-symmetric hint (see cloneUsesRouter); routing is TANDA_ROUTER-governed
+  if (TANDA_ROUTER) return refundExpiredLeg(TANDA_ROUTER, bill);
   const op = refundExpiredCallBillData(bill);
   return { to: op.to as Address, data: op.data as `0x${string}` };
 }
