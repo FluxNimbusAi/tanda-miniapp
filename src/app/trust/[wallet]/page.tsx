@@ -21,6 +21,14 @@ export async function generateMetadata({
       description:
         "6-chain trust mechanics + non-custodial USDC/WLD escrow. Start a protected split.",
       url: `https://app.tandabill.world/trust/${encodeURIComponent(decoded)}`,
+      images: [
+        {
+          url: `https://app.tandabill.world/api/og?wallet=${encodeURIComponent(decoded)}`,
+          width: 1200,
+          height: 630,
+          alt: `TandaBureau trust card for ${label}`,
+        },
+      ],
     },
     twitter: {
       card: "summary_large_image",
