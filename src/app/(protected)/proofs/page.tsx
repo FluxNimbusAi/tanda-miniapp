@@ -51,7 +51,4 @@ export default async function ProofsPage() {
 }
 
 
-// SHIP #402 route hygiene: store-clean per-route title (no emoji).
-export const metadata: import('next').Metadata = {
-  title: 'Proofs — Settled Receipts · TandaBill',
-};
+

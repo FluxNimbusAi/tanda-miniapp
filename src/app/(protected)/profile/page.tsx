@@ -123,7 +123,4 @@ export default function ProfilePage() {
   );
 }
 
-// SHIP #402 route hygiene: store-clean per-route title (no emoji).
-export const metadata: import('next').Metadata = {
-  title: 'Profile — Stewardship & Seat · TandaBill',
-};
+
