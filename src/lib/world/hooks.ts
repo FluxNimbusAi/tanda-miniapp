@@ -24,6 +24,30 @@ const WRITE_LANE = CHAIN_SUPPORTED && CHAIN.isMainnet ? DEPLOY_STATE_480 : DEPLO
 export const FACTORY = WRITE_LANE.factory;
 export const USDC = WRITE_LANE.usdc;
 export const PERMIT2 = WRITE_LANE.permit2;
+// SHIP 3a (owner directive 2026-12-13): every post-create write leg routes through
+// the WHITELISTED Router (Portal entrypoint) on MAINNET. FACTORY stays direct ONLY
+// for createBill (clone deploy — Router exposes no create path) and on the 4801
+// rehearsal lane (no router deployed there); one-line owner alert filed per directive.
+const ROUTER_MAIN: Address = DEPLOY_STATE_480.router;
+export const ROUTER: Address = ROUTER_MAIN;
+const R_CONFIRM = toFunctionSelector("confirm(address,uint256)");
+const R_EXECUTE = toFunctionSelector("execute(address,uint256)");
+const R_CLAIM = toFunctionSelector("claim(address,uint256)");
+const R_REFUND = toFunctionSelector("refund(address,uint256)");
+const R_ADD_EXPENSE = toFunctionSelector("addExpense(address,uint256)");
+const R_INITIATE = toFunctionSelector("initiateSettlement(address)");
+const R_REFUND_EXPIRED = toFunctionSelector("refundExpired(address)");
+const R_FUND_AND_INITIATE = toFunctionSelector("fundAndInitiate(address,address,uint256)");
+/** Inner-sig -> Router pass-through selector (TandaRouterV2 L92-120, each _requireVerifiedClone). */
+const ROUTER_BY_SIG: Record<string, string> = {
+  "confirmSettlement(uint256)": R_CONFIRM,
+  "executeSettlement(uint256)": R_EXECUTE,
+  "claimSettlement(uint256)": R_CLAIM,
+  "refundSettlement(uint256)": R_REFUND,
+  "addExpense(uint256)": R_ADD_EXPENSE,
+  "initiateSettlement()": R_INITIATE,
+  "refundExpired()": R_REFUND_EXPIRED,
+};
 
 // Factory selectors (source + live-bytecode verified):
 //   createBill(address,address[]) -> 11d2dc64   callBill(address,bytes) -> 7396c6bd
@@ -158,17 +182,43 @@ export function fundEscrowBatch(
   if (!opts.skipTokenApprove) {
     legs.push({ to: tok, data: `${APPROVE}${addrArg(PERMIT2)}${uintArg(MAX_UINT160)}` as `0x${string}` });
   }
+  // SHIP 3a: mainnet Router._fundFrom reads allowance(msg.sender, token, ROUTER) —
+  // the permit2 spender must be the Router, not the clone. Rehearsal lane keeps the
+  // clone spender (factory pull path).
+  const spender = CHAIN.isMainnet ? ROUTER_MAIN : bill;
   legs.push({
     to: PERMIT2,
-    data: `${PERMIT2_APPROVE}${addrArg(tok)}${addrArg(bill)}${uintArg(amount)}${uintArg(opts.expiration ?? 0)}` as `0x${string}`,
+    data: `${PERMIT2_APPROVE}${addrArg(tok)}${addrArg(spender)}${uintArg(amount)}${uintArg(opts.expiration ?? 0)}` as `0x${string}`,
   });
-  legs.push(callBillData(bill, inner("fundEscrowFromPermit2(uint256)", uintArg(amount))));
+  if (CHAIN.isMainnet) {
+    legs.push({
+      to: ROUTER_MAIN,
+      data: `${R_FUND_AND_INITIATE}${addrArg(bill)}${addrArg(tok)}${uintArg(amount)}` as `0x${string}`,
+    });
+  } else {
+    legs.push(callBillData(bill, inner("fundEscrowFromPermit2(uint256)", uintArg(amount))));
+  }
   return legs;
 }
 
-/** Generic Tab-3 hook: wrap any V2 op through the factory forwarder. */
+/** Generic Tab-3 hook: mainnet routes every V2 op through the whitelisted Router
+ *  pass-through (TandaRouterV2 L92-120); rehearsal lane keeps the factory forwarder. */
+export function routerOpData(
+  bill: Address,
+  sig: string,
+  encodedArgs = "",
+  mainnet: boolean = CHAIN.isMainnet,
+): WriteOp | null {
+  const rSel = mainnet ? ROUTER_BY_SIG[sig] : undefined;
+  if (!rSel) return null;
+  return {
+    to: ROUTER_MAIN,
+    data: `${rSel}${padWord(bill.slice(2))}${encodedArgs.replace(/^0x/, "")}` as `0x${string}`,
+  };
+}
+
 export function writeHook(bill: Address, sig: string, encodedArgs = ""): WriteOp {
-  return callBillData(bill, inner(sig, encodedArgs));
+  return routerOpData(bill, sig, encodedArgs) ?? callBillData(bill, inner(sig, encodedArgs));
 }
 
 /** MiniKit 2.0.3: { chainId, transactions } -> { executedWith, data: { userOpHash,

@@ -15,6 +15,7 @@
 //
 // ES2017 target discipline (tsconfig): BigInt(x) calls, never 1n literals.
 import { billAction, type ActionSpec } from './billActions';
+import { routerOpData, uintArg } from './world/hooks';
 import { formatUnits, type Address } from 'viem';
 
 /** One claimable (bill, settlement) pair for the current wallet. */
@@ -54,9 +55,16 @@ export function buildSweepPlan(
     .filter((e) => e.unclaimedUnits > BigInt(0))
     .slice()
     .sort(compareRows)
-    .map((e) =>
-      billAction(e.bill, factory, 'claimSettlement', [BigInt(e.settlementId)]),
-    );
+    .map((e) => {
+      // SHIP 3a: mainnet claim leg rides the whitelisted Router pass-through;
+      // rehearsal lane falls back to the factory forwarder (factory param kept
+      // for that lane only). Label rides billAction so goldens stay label-stable.
+      const spec = billAction(e.bill, factory, 'claimSettlement', [BigInt(e.settlementId)]);
+      const op = routerOpData(e.bill, 'claimSettlement(uint256)', uintArg(BigInt(e.settlementId)));
+      return op
+        ? { ...spec, to: op.to as Address, data: op.data as `0x${string}` }
+        : spec;
+    });
 }
 
 /** Sum of bill-level pools across rows (units, never float). */
