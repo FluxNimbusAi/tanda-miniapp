@@ -81,7 +81,7 @@ const APP_JSON_LD = {
       operatingSystem: 'Web, World App',
       url: 'https://app.tandabill.world/',
       description:
-        'Non-custodial World Chain Mainnet (480) group bill splitting and cultural savings circles. USDC and WLD only, $0.00 MVP fee, claimSettlement(), and permissionless 72-hour refundExpired().',
+        'Non-custodial World Chain Mainnet (480) group bill splitting and cultural savings circles. USDC and WLD only, $0.00 MVP fee, per-seat claims, and a permissionless 72-hour self-rescue refund.',
       offers: { '@type': 'Offer', price: '0.00', priceCurrency: 'USDC' },
       publisher: { '@type': 'Organization', name: 'FluxNimbusAi' },
     },

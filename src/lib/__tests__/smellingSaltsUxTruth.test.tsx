@@ -147,7 +147,7 @@ describe("Smelling-Salts 390x844 live UX truth alignment", () => {
     expect(roster).not.toHaveTextContent("Pending");
     expect(roster).toHaveTextContent("Returned ✓");
     expect(roster).toHaveTextContent("Closed");
-    expect(roster).toHaveTextContent("Returned via refundExpired()");
+    expect(roster).toHaveTextContent("Returned via self-rescue refund");
   });
 
   it("BillScreen reports honest unavailable state instead of 'Created · Waiting on funding' when chain plane returns 503 degraded", async () => {

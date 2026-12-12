@@ -191,7 +191,7 @@ const DEFAULT_PILLARS: LiveStandingResponse["pillars"] = [
     label: "Settlement Reliability",
     tier: "Baseline",
     fillPct: 20,
-    summary: "Starts calmly at Band 1 — every completed circle via claimSettlement() builds trust.",
+    summary: "Starts calmly at Band 1 — every completed circle builds trust.",
   },
   {
     id: "diversity",
@@ -205,7 +205,7 @@ const DEFAULT_PILLARS: LiveStandingResponse["pillars"] = [
     label: "Escrow Integrity & A4 Protection",
     tier: "Established",
     fillPct: 92,
-    summary: "Using the 72h refundExpired() self-rescue carries strictly zero TandaHBS penalty.",
+    summary: "The 72h self-rescue refund carries strictly zero TandaHBS penalty.",
   },
   {
     id: "identity",
@@ -1309,8 +1309,7 @@ export function HbsTrustCard({
               <p>
                 <strong>d3b0m3n</strong> ideates for the FluxNimbusAi Swarm (founder wallet pinned
                 to neutral Band 1). TandaBill contracts on World Chain 480 hold and settle USDC &amp; WLD
-                100% by immutable code (<code>claimSettlement()</code> + 72h{" "}
-                <code>refundExpired()</code>), and TandaHBS standing is 100% AI-evaluated from
+                100% by immutable code (per-seat claim + 72h self-rescue), and TandaHBS standing is 100% AI-evaluated from
                 verifiable facts with zero human score overrides.
               </p>
               <div className="flex flex-wrap items-center gap-2">
@@ -1360,8 +1359,8 @@ export function HbsTrustCard({
 
       <p data-testid="hbs-a4-safety" className="mt-2 text-xs leading-relaxed text-neutral-400">
         Positive Sum Trust Inequality: every cap stays strictly below earned history. All
-        seats settle non-custodially via <code>claimSettlement()</code>, and using the 72h{" "}
-        <code>refundExpired()</code> self-rescue carries zero TandaHBS penalty.
+        seats settle non-custodially (per-seat claim), and the 72h self-rescue
+        refund carries zero TandaHBS penalty.
       </p>
 
       <details
