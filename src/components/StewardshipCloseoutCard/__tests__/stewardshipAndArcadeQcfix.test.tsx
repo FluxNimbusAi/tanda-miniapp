@@ -65,7 +65,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe("Chain-480 Open-Bill Stewardship & Unfunded Draft Truth", () => {
+describe("World Chain Open-Bill Stewardship & Unfunded Draft Truth", () => {
   it("suppresses reverting Refund button and shows calm 'Window closed · No funds were escrowed' on expired unfunded drafts", async () => {
     const pastExpiry = Math.floor(Date.now() / 1000) - 3600;
     vi.stubGlobal(
@@ -255,23 +255,23 @@ describe("AdventureJourney 3-Level Graphical Arcade & 10min QCFix API", () => {
   it("renders Level 1 SVG character select, Level 2 mission grid, Level 3 node navigation, and Ungameable Boss Fork", () => {
     render(<AdventureJourney signedIn userHandle="tester" walletAddress={OWNER} />);
 
-    const arcade = screen.getByTestId("cyoa-avatar-arcade");
+    const arcade = screen.getByTestId("demo-avatar-arcade");
     expect(arcade.querySelectorAll("svg").length).toBe(3);
-    expect(screen.getByTestId("cyoa-mission-grid").querySelectorAll("svg").length).toBe(3);
+    expect(screen.getByTestId("demo-mission-grid").querySelectorAll("svg").length).toBe(3);
 
-    fireEvent.click(screen.getByTestId("cyoa-level-node-3"));
-    expect(screen.getByTestId("adventure-sim-stage").textContent).toContain("claimSettlement()");
+    fireEvent.click(screen.getByTestId("demo-level-node-3"));
+    expect(screen.getByTestId("adventure-sim-stage").textContent).toContain("one-tap claims");
 
-    fireEvent.click(screen.getByTestId("cyoa-mission-2"));
-    expect(screen.getByTestId("cyoa-boss-fork")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("demo-mission-2"));
+    expect(screen.getByTestId("demo-boss-fork")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByTestId("cyoa-choice-guard"));
-    expect(screen.getByTestId("cyoa-boss-outcome").textContent).toContain("SHIELD DEFLECTED · 0 HBS GAINED");
+    fireEvent.click(screen.getByTestId("demo-choice-guard"));
+    expect(screen.getByTestId("demo-boss-outcome").textContent).toContain("SHIELD DEFLECTED · 0 HBS GAINED");
 
-    fireEvent.click(screen.getByTestId("cyoa-choice-honest"));
-    expect(screen.getByTestId("cyoa-boss-outcome").textContent).toContain("VALUE VERIFIED · EARN-TO-BURN UNLOCKED");
+    fireEvent.click(screen.getByTestId("demo-choice-honest"));
+    expect(screen.getByTestId("demo-boss-outcome").textContent).toContain("VALUE VERIFIED · EARN-TO-BURN UNLOCKED");
     expect(screen.getByTestId("ce-progress-strip").textContent).toContain("shield tested ✓");
-    expect(screen.getByTestId("cyoa-stewardship-quest")).toHaveAttribute("href", "/bills");
+    expect(screen.getByTestId("demo-stewardship-quest")).toHaveAttribute("href", "/bills");
   });
 
   it("GET /api/qcfix-offer rotates 10-minute slots cleanly with zero heartbeat HBS points", async () => {
@@ -342,18 +342,18 @@ describe("AdventureJourney 3-Level Graphical Arcade & 10min QCFix API", () => {
 
     const { unmount } = render(<AdventureJourney signedIn compactOnHome />);
     expect(screen.getByTestId("home-launch-try")).toHaveAttribute("href", "/try");
-    expect(screen.queryByTestId("cyoa-screen-stepper")).toBeNull();
+    expect(screen.queryByTestId("demo-screen-stepper")).toBeNull();
     unmount();
 
     window.history.replaceState({}, "", "/try?invited=1&persona=venture");
     render(<AdventureJourney signedIn userHandle="tester" walletAddress={OWNER} defaultOpen steppedScreens />);
 
-    expect(screen.getByTestId("cyoa-invited-banner")).toBeInTheDocument();
-    expect(screen.getByTestId("cyoa-screen-stepper")).toBeInTheDocument();
+    expect(screen.getByTestId("demo-invited-banner")).toBeInTheDocument();
+    expect(screen.getByTestId("demo-screen-stepper")).toBeInTheDocument();
 
-    const s1 = screen.getByTestId("cyoa-screen-1") as HTMLDetailsElement;
-    const s2 = screen.getByTestId("cyoa-screen-2") as HTMLDetailsElement;
-    const s3 = screen.getByTestId("cyoa-screen-3") as HTMLDetailsElement;
+    const s1 = screen.getByTestId("demo-screen-1") as HTMLDetailsElement;
+    const s2 = screen.getByTestId("demo-screen-2") as HTMLDetailsElement;
+    const s3 = screen.getByTestId("demo-screen-3") as HTMLDetailsElement;
     expect(s1.open).toBe(true);
     expect(s2.open).toBe(false);
     expect(s3.open).toBe(false);
@@ -362,13 +362,13 @@ describe("AdventureJourney 3-Level Graphical Arcade & 10min QCFix API", () => {
     expect(s1.open).toBe(false);
     expect(s2.open).toBe(true);
 
-    fireEvent.click(screen.getByTestId("cyoa-mission-2"));
+    fireEvent.click(screen.getByTestId("demo-mission-2"));
     expect(s2.open).toBe(false);
     expect(s3.open).toBe(true);
-    expect(screen.getByTestId("cyoa-boss-fork")).toBeInTheDocument();
+    expect(screen.getByTestId("demo-boss-fork")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByTestId("cyoa-share-tester"));
-    await waitFor(() => expect(screen.getByTestId("cyoa-share-status")).toHaveTextContent("Tester invite link ready to share ✓"));
+    fireEvent.click(screen.getByTestId("demo-share-tester"));
+    await waitFor(() => expect(screen.getByTestId("demo-share-status")).toHaveTextContent("Tester invite link ready to share ✓"));
     expect(MiniKit.share).toHaveBeenCalledWith(
       expect.objectContaining({
         url: "https://app.tandabill.world/try?invited=1&persona=agent",
@@ -376,7 +376,7 @@ describe("AdventureJourney 3-Level Graphical Arcade & 10min QCFix API", () => {
     );
 
     vi.mocked(MiniKit.isInstalled).mockReturnValueOnce(false);
-    fireEvent.click(screen.getByTestId("cyoa-share-tester"));
+    fireEvent.click(screen.getByTestId("demo-share-tester"));
     await waitFor(() => expect(writeText).toHaveBeenCalled());
     const sharedText = String((writeText.mock.calls[0] as unknown[])[0] ?? "");
     expect(sharedText).toContain("https://app.tandabill.world/try?invited=1&persona=agent");

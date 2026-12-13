@@ -1,5 +1,5 @@
 // VP Guru of Users (New & Retention) — Dual-Door Welcome & Personal Lifecycle Concierge.
-// Pure, SSR-safe helpers unifying TandaBill (Chain-480 non-custodial splits) and
+// Pure, SSR-safe helpers unifying TandaBill (World Chain non-custodial splits) and
 // TandaHBS Trust (6-chain behavioral standing) across invited arrivals, active circles,
 // payouts/72h self-rescue, repeaters, and closed-loop co-builders.
 import {
@@ -290,10 +290,10 @@ export const WELCOME_UI_COPY: Record<CeLocale, WelcomeUiCopy> = {
     heroTitleBill: "Split Group Bills Safely on TandaBill",
     heroTitleTrust: "Check Any Peer on TandaHBS Trust",
     heroSubtitle:
-      "Every split lives in an isolated per-bill lockbox you control—$0.00 (0 bps) protocol fee, pull payouts, and full 72-hour self-refund without asking permission.",
-    proofSummary: "Verify smart-contract rules (claimSettlement() · refundExpired())",
+      "Every split lives in an isolated per-bill lockbox you control—$0.00 protocol fee, pull payouts, and full 72-hour self-refund without asking permission.",
+    proofSummary: "Verify smart-contract rules (one-tap claims · 72h automatic refunds)",
     proofBody:
-      "Each bill uses 5-minute exact-amount Permit2 approvals, a 1-hour confirmation window, pull payouts via claimSettlement(), and penalty-free self-refunds via refundExpired() after 72 hours.",
+      "Each bill uses 5-minute exact-amount Permit2 approvals, a 1-hour confirmation window, pull payouts with one-tap claims, and penalty-free self-refunds via the 72h automatic refund after 72 hours.",
     proofExplorerLink: "Inspect live settled receipts on Proofs →",
     door1Title: "Door 1 · TandaBill Escrow Splits",
     door1Badge: "$0.00 Fee · 72h Self-Rescue",
@@ -341,10 +341,10 @@ export const WELCOME_UI_COPY: Record<CeLocale, WelcomeUiCopy> = {
     heroTitleBill: "Divide cuentas y tandas con seguridad",
     heroTitleTrust: "Consulta el historial en TandaHBS Trust",
     heroSubtitle:
-      "Cada cuenta vive en su propio contrato aislado: tarifa de protocolo $0.00 (0 bps), cobro directo y reembolso total tras 72 horas sin pedir permiso.",
-    proofSummary: "Verificar reglas del contrato (claimSettlement() · refundExpired())",
+      "Cada cuenta vive en su propio contrato aislado: tarifa de protocolo $0.00, cobro directo y reembolso total tras 72 horas sin pedir permiso.",
+    proofSummary: "Verificar reglas del contrato (cobro con un toque · reembolso automatico de 72h)",
     proofBody:
-      "Cada cuenta usa autorizaciones Permit2 exactas por 5 minutos, ventana de 1 hora, retiro directo con claimSettlement() y rescate sin penalizacion con refundExpired() a las 72h.",
+      "Cada cuenta usa autorizaciones Permit2 exactas por 5 minutos, ventana de 1 hora, retiro directo con un toque y rescate sin penalizacion con el reembolso automatico de 72 horas.",
     proofExplorerLink: "Ver recibos reales en Proofs →",
     door1Title: "Puerta 1 · Cuentas en custodia TandaBill",
     door1Badge: "Tarifa $0.00 · Rescate 72h",
@@ -392,10 +392,10 @@ export const WELCOME_UI_COPY: Record<CeLocale, WelcomeUiCopy> = {
     heroTitleBill: "Divida vaquinhas com seguranca",
     heroTitleTrust: "Consulte qualquer par no TandaHBS Trust",
     heroSubtitle:
-      "Cada conta fica em seu proprio contrato isolado: taxa de protocolo $0.00 (0 bps), saque direto e reembolso proprio apos 72 horas sem pedir permissao.",
-    proofSummary: "Verificar regras do contrato (claimSettlement() · refundExpired())",
+      "Cada conta fica em seu proprio contrato isolado: taxa de protocolo $0.00, saque direto e reembolso proprio apos 72 horas sem pedir permissao.",
+    proofSummary: "Verificar regras do contrato (saque com um toque · reembolso automatico de 72h)",
     proofBody:
-      "Cada vaquinha usa autorizacao Permit2 exata por 5 minutos, espera de 1 hora, saque com claimSettlement() e resgate sem penalidade via refundExpired() em 72h.",
+      "Cada vaquinha usa autorizacao Permit2 exata por 5 minutos, espera de 1 hora, saque com um toque e resgate sem penalidade via o reembolso automatico de 72 horas.",
     proofExplorerLink: "Ver recibos liquidados no Proofs →",
     door1Title: "Porta 1 · Divisoes em custodia TandaBill",
     door1Badge: "Taxa $0.00 · Resgate 72h",
@@ -443,10 +443,10 @@ export const WELCOME_UI_COPY: Record<CeLocale, WelcomeUiCopy> = {
     heroTitleBill: "Patungan Aman di Kontrak TandaBill",
     heroTitleTrust: "Periksa Rekan di TandaHBS Trust",
     heroSubtitle:
-      "Setiap patungan berada di kontrak escrow terpisah milik grup Anda—biaya protokol $0.00 (0 bps), penarikan langsung, dan pengembalian dana penuh setelah 72 jam tanpa izin.",
-    proofSummary: "Lihat aturan kontrak pintar (claimSettlement() · refundExpired())",
+      "Setiap patungan berada di kontrak escrow terpisah milik grup Anda—biaya protokol $0.00, penarikan langsung, dan pengembalian dana penuh setelah 72 jam tanpa izin.",
+    proofSummary: "Lihat aturan kontrak pintar (penarikan sekali ketuk · pengembalian otomatis 72 jam)",
     proofBody:
-      "Setiap tagihan memakai izin Permit2 tepat 5 menit, jeda aman 1 jam, penarikan via claimSettlement(), serta pemulihan tanpa penalti via refundExpired() setelah 72 jam.",
+      "Setiap tagihan memakai izin Permit2 tepat 5 menit, jeda aman 1 jam, penarikan sekali ketuk, serta pemulihan tanpa penalti melalui pengembalian otomatis setelah 72 jam.",
     proofExplorerLink: "Lihat bukti nyata di Proofs →",
     door1Title: "Pintu 1 · Patungan Escrow TandaBill",
     door1Badge: "Biaya $0.00 · Pulih 72 Jam",
@@ -528,9 +528,9 @@ export const CONCIERGE_UI_COPY: Record<CeLocale, ConciergeUiCopy> = {
     shippedLoopsHeading: "You Said, We Shipped",
     supportCenterLabel: "Support Center",
     memoryLabelPrefix: "Device memory sovereignty:",
-    memoryLabelSuffix: "Chain-480 receipts stay immutable on-chain.",
+    memoryLabelSuffix: "World Chain receipts stay immutable on-chain.",
     clearMemoryBtn: "Clear local concierge memory",
-    wipedStatus: "Local concierge and circle memory cleared; Chain-480 receipts stay intact.",
+    wipedStatus: "Local concierge and circle memory cleared; World Chain receipts stay intact.",
     doorLabels: {
       both: "TandaBill + Trust",
       tandabill: "TandaBill Escrow",
@@ -591,9 +591,9 @@ export const CONCIERGE_UI_COPY: Record<CeLocale, ConciergeUiCopy> = {
     shippedLoopsHeading: "Tu lo dijiste, lo publicamos",
     supportCenterLabel: "Centro de soporte",
     memoryLabelPrefix: "Memoria local del dispositivo:",
-    memoryLabelSuffix: "Los recibos en Chain-480 permanecen inmutables.",
+    memoryLabelSuffix: "Los recibos en World Chain permanecen inmutables.",
     clearMemoryBtn: "Borrar memoria local",
-    wipedStatus: "Memoria local borrada; tus recibos Chain-480 siguen intactos.",
+    wipedStatus: "Memoria local borrada; tus recibos World Chain siguen intactos.",
     doorLabels: {
       both: "TandaBill + Trust",
       tandabill: "Solo TandaBill",
@@ -654,9 +654,9 @@ export const CONCIERGE_UI_COPY: Record<CeLocale, ConciergeUiCopy> = {
     shippedLoopsHeading: "Voce pediu, nos lancamos",
     supportCenterLabel: "Central de suporte",
     memoryLabelPrefix: "Soberania de memoria local:",
-    memoryLabelSuffix: "Recibos na Chain-480 seguem imutaveis.",
+    memoryLabelSuffix: "Recibos na World Chain seguem imutaveis.",
     clearMemoryBtn: "Limpar memoria local",
-    wipedStatus: "Memoria local limpa; os recibos da Chain-480 permanecem intactos.",
+    wipedStatus: "Memoria local limpa; os recibos da World Chain permanecem intactos.",
     doorLabels: {
       both: "TandaBill + Trust",
       tandabill: "So TandaBill",
@@ -717,9 +717,9 @@ export const CONCIERGE_UI_COPY: Record<CeLocale, ConciergeUiCopy> = {
     shippedLoopsHeading: "Usulan Anda, Kami Rilis",
     supportCenterLabel: "Pusat Bantuan",
     memoryLabelPrefix: "Kedaulatan memori perangkat:",
-    memoryLabelSuffix: "Bukti Chain-480 tetap kekal di jaringan.",
+    memoryLabelSuffix: "Bukti World Chain tetap kekal di jaringan.",
     clearMemoryBtn: "Hapus memori lokal",
-    wipedStatus: "Memori lokal dibersihkan; bukti Chain-480 tetap aman.",
+    wipedStatus: "Memori lokal dibersihkan; bukti World Chain tetap aman.",
     doorLabels: {
       both: "TandaBill + Trust",
       tandabill: "TandaBill Saja",
@@ -871,7 +871,7 @@ export function rehearseGroupSplit(opts: {
     en: {
       guest_b1: {
         label: "Guest B1 Ready · Zero World ID Needed",
-        detail: "Fits both Guest/BiStander (25 USDC) and Verified Human B1 (50 USDC) starter bounds.",
+        detail: "Fits both Guest (25 USDC) and Verified Human B1 (50 USDC) starter bounds.",
       },
       guest_ceiling: {
         label: `Guest Ceiling Friendly (<= 500 USDC) · Human ${minHumanBand}`,
@@ -992,35 +992,35 @@ export function buildDualDoorInviteLinks(opts: {
   const bodies: Record<CeLocale, Record<WelcomeDoor, string>> = {
     en: {
       tandabill:
-        `${whoPrefix ?? "A friend"} invited you to split bills in isolated World Chain escrow: $0.00 MVP protocol fee, direct claimSettlement() payouts, and 72h refundExpired() self-rescue.`,
+        `${whoPrefix ?? "A friend"} invited you to split bills in isolated World Chain escrow: $0.00 MVP protocol fee, direct one-tap payouts, and 72h automatic refund.`,
       trust:
         `${whoPrefix ?? "A friend"} shared TandaHBS Trust: inspect calm 6-chain behavioral standing for any @username or wallet without connecting yours first.`,
       both:
-        `${whoPrefix ?? "A friend"} invited you to TandaBill ($0.00 fee escrow with claimSettlement() & 72h refundExpired()) and TandaHBS Trust (6-chain standing checks without connecting a wallet).`,
+        `${whoPrefix ?? "A friend"} invited you to TandaBill ($0.00 fee escrow with one-tap claims & 72h automatic refund) and TandaHBS Trust (6-chain standing checks without connecting a wallet).`,
     },
     es: {
       tandabill:
-        `${whoPrefix ?? "Un amigo"} te invito a dividir tandas y cuentas en deposito aislado sobre World Chain: tarifa $0.00 (0 bps), cobro con claimSettlement() y rescate de 72h via refundExpired().`,
+        `${whoPrefix ?? "Un amigo"} te invito a dividir tandas y cuentas en deposito aislado sobre World Chain: tarifa $0.00, cobro con un toque y rescate automatico de 72 horas.`,
       trust:
         `${whoPrefix ?? "Un amigo"} compartio TandaHBS Trust: revisa el historial en 6 redes de cualquier @username o billetera sin conectar la tuya primero.`,
       both:
-        `${whoPrefix ?? "Un amigo"} te invito a TandaBill (deposito $0.00 con claimSettlement() y rescate 72h refundExpired()) y TandaHBS Trust (consulta en 6 redes sin conectar billetera).`,
+        `${whoPrefix ?? "Un amigo"} te invito a TandaBill (deposito $0.00 con cobro con un toque y rescate automatico de 72 horas) y TandaHBS Trust (consulta en 6 redes sin conectar billetera).`,
     },
     pt: {
       tandabill:
-        `${whoPrefix ?? "Um amigo"} convidou voce para dividir vaquinhas em custodia isolada na World Chain: taxa $0.00 (0 bps), saque via claimSettlement() e resgate em 72h via refundExpired().`,
+        `${whoPrefix ?? "Um amigo"} convidou voce para dividir vaquinhas em custodia isolada na World Chain: taxa $0.00, saque com um toque e resgate automatico em 72 horas.`,
       trust:
         `${whoPrefix ?? "Um amigo"} compartilhou o TandaHBS Trust: consulte o historico em 6 redes de qualquer @username ou carteira sem conectar a sua.`,
       both:
-        `${whoPrefix ?? "Um amigo"} convidou voce para o TandaBill (custodia taxa $0.00 com claimSettlement() e resgate 72h refundExpired()) e o TandaHBS Trust (consulta em 6 redes sem conectar carteira).`,
+        `${whoPrefix ?? "Um amigo"} convidou voce para o TandaBill (custodia taxa $0.00 com saque imediato e resgate automatico de 72 horas) e o TandaHBS Trust (consulta em 6 redes sem conectar carteira).`,
     },
     id: {
       tandabill:
-        `${whoPrefix ?? "Teman Anda"} mengajak patungan di escrow terpisah World Chain: biaya protokol $0.00 (0 bps), tarik lewat claimSettlement(), dan pemulihan 72 jam via refundExpired().`,
+        `${whoPrefix ?? "Teman Anda"} mengajak patungan di escrow terpisah World Chain: biaya protokol $0.00, tarik sekali ketuk, dan pemulihan otomatis 72 jam.`,
       trust:
         `${whoPrefix ?? "Teman Anda"} membagikan TandaHBS Trust: periksa rekam jejak 6 jaringan untuk @username atau dompet mana saja tanpa menghubungkan dompet Anda.`,
       both:
-        `${whoPrefix ?? "Teman Anda"} mengajak Anda ke TandaBill (escrow biaya $0.00 dengan claimSettlement() dan pemulihan 72h refundExpired()) serta TandaHBS Trust (cek 6 jaringan tanpa koneksi dompet).`,
+        `${whoPrefix ?? "Teman Anda"} mengajak Anda ke TandaBill (escrow biaya $0.00 dengan penarikan sekali ketuk dan pemulihan otomatis 72 jam) serta TandaHBS Trust (cek 6 jaringan tanpa koneksi dompet).`,
     },
   };
 
@@ -1055,7 +1055,7 @@ const STAGE_COPY: Record<
       shortLabel: "Practice",
       headline: "Rehearse a 0.02 USDC split or check your circle",
       summary:
-        "Live MVP bills carry a $0.00 (0 bps) protocol fee, exact 5-minute approvals, and 72h refundExpired() recovery.",
+        "Live MVP bills carry a $0.00 protocol fee, exact 5-minute approvals, and 72h automatic refund recovery.",
       primary: "Start 0.02 USDC Micro-Split",
       secondary: "Open Welcome Door",
     },
@@ -1073,7 +1073,7 @@ const STAGE_COPY: Record<
       shortLabel: "Claim",
       headline: "Funds ready to claim or rescue",
       summary:
-        "Pull settled payouts directly via claimSettlement() or recover expired escrow 100% penalty-free via refundExpired().",
+        "Pull settled payouts directly with one-tap claims or recover expired escrow 100% penalty-free via the 72h automatic refund.",
       primary: "Claim or Rescue Now",
       secondary: "Verify Receipts in Proofs",
     },
@@ -1111,7 +1111,7 @@ const STAGE_COPY: Record<
       shortLabel: "Prueba",
       headline: "Prueba una division de 0.02 USDC",
       summary:
-        "Las cuentas MVP tienen tarifa $0.00 (0 bps), aprobacion exacta por 5 minutos y rescate a las 72h via refundExpired().",
+        "Las cuentas MVP tienen tarifa $0.00, aprobacion exacta por 5 minutos y rescate a las 72h via the 72h automatic refund.",
       primary: "Crear prueba de 0.02 USDC",
       secondary: "Abrir puerta de bienvenida",
     },
@@ -1129,7 +1129,7 @@ const STAGE_COPY: Record<
       shortLabel: "Cobro",
       headline: "Tienes fondos listos para cobrar o rescatar",
       summary:
-        "Retira tu parte con claimSettlement() o recupera tu deposito tras 72h sin penalizacion con refundExpired().",
+        "Retira tu parte con one-tap claim o recupera tu deposito tras 72h sin penalizacion con 72h automatic refunds.",
       primary: "Cobrar o rescatar ahora",
       secondary: "Ver recibos en Proofs",
     },
@@ -1167,7 +1167,7 @@ const STAGE_COPY: Record<
       shortLabel: "Teste",
       headline: "Teste uma divisao de 0.02 USDC",
       summary:
-        "Vaquinhas MVP tem taxa $0.00 (0 bps), aprovacao exata de 5 minutos e resgate de 72h via refundExpired().",
+        "Vaquinhas MVP tem taxa $0.00, aprovacao exata de 5 minutos e resgate de 72h via the 72h automatic refund.",
       primary: "Criar teste de 0.02 USDC",
       secondary: "Abrir pagina de boas-vindas",
     },
@@ -1185,7 +1185,7 @@ const STAGE_COPY: Record<
       shortLabel: "Saque",
       headline: "Valores prontos para saque ou resgate",
       summary:
-        "Saque sua parte com claimSettlement() ou recupere 100% apos 72h sem penalidade com refundExpired().",
+        "Saque sua parte com one-tap claim ou recupere 100% apos 72h sem penalidade com the 72h automatic refund.",
       primary: "Sacar ou resgatar agora",
       secondary: "Ver recibos no Proofs",
     },
@@ -1223,7 +1223,7 @@ const STAGE_COPY: Record<
       shortLabel: "Latih",
       headline: "Latih patungan mikro 0.02 USDC",
       summary:
-        "Patungan MVP bebas biaya protokol $0.00 (0 bps), izin tepat 5 menit, dan pemulihan 72 jam via refundExpired().",
+        "Patungan MVP bebas biaya protokol $0.00, izin tepat 5 menit, dan pemulihan 72 jam via the 72h automatic refund.",
       primary: "Buat uji 0.02 USDC",
       secondary: "Buka pintu sambutan",
     },
@@ -1241,7 +1241,7 @@ const STAGE_COPY: Record<
       shortLabel: "Tarik",
       headline: "Dana siap ditarik atau dipulihkan",
       summary:
-        "Tarik bagian Anda langsung lewat claimSettlement() atau pulihkan 100% dana kedaluwarsa tanpa penalti via refundExpired().",
+        "Tarik bagian Anda langsung lewat one-tap claim atau pulihkan 100% dana kedaluwarsa tanpa penalti via the 72h automatic refund.",
       primary: "Tarik atau pulihkan",
       secondary: "Lihat bukti di Proofs",
     },

@@ -77,7 +77,7 @@ test("18-decimal WLD BigInt wei amounts format accurately without precision loss
   assert.match(over.block ?? "", /MORE than your exact share/);
 });
 
-test("known Chain-480 WLD lowercase address resolves 18 decimals even when ev.decimals is omitted", () => {
+test("known World Chain WLD lowercase address resolves 18 decimals even when ev.decimals is omitted", () => {
   const c = deriveWitnessCard(
     { ...base, asset: W_WLD, shareMinor: "2500000000000000000" },
     { token: W_WLD, amountMinor: "2500000000000000000", spender: "router" },

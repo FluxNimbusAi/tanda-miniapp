@@ -236,7 +236,7 @@ describe("Curated Experiences (CEs), Gate-0 Airlock & Earn-to-Burn Kaizen Loop",
     expect(shippedBox.textContent).toContain("KZ-SHIPPED-01");
   });
 
-  it("supports 4-locale cultural bridge, live seat visualizer, split math sandbox, peer standing check, Chain-480 proofs, confidence prefill, friction topic chips, and saved receipt memory", async () => {
+  it("supports 4-locale cultural bridge, live seat visualizer, split math sandbox, peer standing check, World Chain proofs, confidence prefill, friction topic chips, and saved receipt memory", async () => {
     const fetchMock = vi.fn(async (input: unknown, init?: RequestInit) => {
       if (String(input).includes("/api/hbs-standing")) {
         return new Response(
@@ -280,63 +280,63 @@ describe("Curated Experiences (CEs), Gate-0 Airlock & Earn-to-Burn Kaizen Loop",
     render(<AdventureJourney signedIn userHandle="vpgtester" defaultOpen />);
 
     // 4-locale switcher (ES / PT / ID / EN)
-    fireEvent.click(screen.getByTestId("cyoa-locale-es"));
-    expect(screen.getByTestId("cyoa-cultural-bridge")).toHaveTextContent("Tandas y Cuentas Compartidas");
-    fireEvent.click(screen.getByTestId("cyoa-locale-pt"));
-    expect(screen.getByTestId("cyoa-cultural-bridge")).toHaveTextContent("Vaquinhas e Divisao Justa");
-    fireEvent.click(screen.getByTestId("cyoa-locale-id"));
-    expect(screen.getByTestId("cyoa-cultural-bridge")).toHaveTextContent("Arisan & Patungan Bersama");
+    fireEvent.click(screen.getByTestId("demo-locale-es"));
+    expect(screen.getByTestId("demo-cultural-bridge")).toHaveTextContent("Tandas y Cuentas Compartidas");
+    fireEvent.click(screen.getByTestId("demo-locale-pt"));
+    expect(screen.getByTestId("demo-cultural-bridge")).toHaveTextContent("Vaquinhas e Divisao Justa");
+    fireEvent.click(screen.getByTestId("demo-locale-id"));
+    expect(screen.getByTestId("demo-cultural-bridge")).toHaveTextContent("Arisan & Patungan Bersama");
 
     // Live Seat & Lockbox visualizer updates across steps, rescue, and boss check
-    expect(screen.getByTestId("cyoa-seat-visualizer")).toHaveTextContent("0 Custody Ready");
+    expect(screen.getByTestId("demo-seat-visualizer")).toHaveTextContent("0 Custody Ready");
     fireEvent.click(screen.getByTestId("adventure-sim-next"));
-    expect(screen.getByTestId("cyoa-seat-visualizer")).toHaveTextContent("5m Exact Approval");
+    expect(screen.getByTestId("demo-seat-visualizer")).toHaveTextContent("5m Exact Approval");
     fireEvent.click(screen.getByTestId("adventure-sim-rescue"));
-    expect(screen.getByTestId("cyoa-seat-visualizer")).toHaveTextContent("100% Refunded");
-    fireEvent.click(screen.getByTestId("cyoa-mission-2"));
-    fireEvent.click(screen.getByTestId("cyoa-choice-guard"));
-    expect(screen.getByTestId("cyoa-seat-visualizer")).toHaveTextContent("Wash Net = ~0");
+    expect(screen.getByTestId("demo-seat-visualizer")).toHaveTextContent("100% Refunded");
+    fireEvent.click(screen.getByTestId("demo-mission-2"));
+    fireEvent.click(screen.getByTestId("demo-choice-guard"));
+    expect(screen.getByTestId("demo-seat-visualizer")).toHaveTextContent("Wash Net = ~0");
 
     // Interactive Try Your Real Split Math sandbox + stepper + scenario draft link
-    expect(screen.getByTestId("cyoa-sandbox-breakdown")).toHaveTextContent("0.01 USDC/seat");
-    fireEvent.click(screen.getByTestId("cyoa-sandbox-preset-dinner"));
-    expect(screen.getByTestId("cyoa-sandbox-preset-dinner")).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByTestId("cyoa-sandbox-breakdown")).toHaveTextContent("8.00 USDC/seat");
-    fireEvent.click(screen.getByTestId("cyoa-seats-plus"));
-    expect(screen.getByTestId("cyoa-seats-value")).toHaveTextContent("4 seats");
-    expect(screen.getByTestId("cyoa-sandbox-breakdown")).toHaveTextContent("6.00 USDC/seat");
-    expect(screen.getByTestId("cyoa-draft-scenario")).toHaveAttribute("href", "/create?amount=24");
+    expect(screen.getByTestId("demo-sandbox-breakdown")).toHaveTextContent("0.01 USDC/seat");
+    fireEvent.click(screen.getByTestId("demo-sandbox-preset-dinner"));
+    expect(screen.getByTestId("demo-sandbox-preset-dinner")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("demo-sandbox-breakdown")).toHaveTextContent("8.00 USDC/seat");
+    fireEvent.click(screen.getByTestId("demo-seats-plus"));
+    expect(screen.getByTestId("demo-seats-value")).toHaveTextContent("4 seats");
+    expect(screen.getByTestId("demo-sandbox-breakdown")).toHaveTextContent("6.00 USDC/seat");
+    expect(screen.getByTestId("demo-draft-scenario")).toHaveAttribute("href", "/create?amount=24");
 
-    // Real Chain-480 proof links (DF1 settled + D1 rescued)
-    expect(screen.getByTestId("cyoa-proof-settled")).toHaveAttribute(
+    // Real World Chain proof links (DF1 settled + D1 rescued)
+    expect(screen.getByTestId("demo-proof-settled")).toHaveAttribute(
       "href",
       "/bills/0xc0901cFD785c31DCB7c4f93620f46EAd11910222",
     );
-    expect(screen.getByTestId("cyoa-proof-rescued")).toHaveAttribute(
+    expect(screen.getByTestId("demo-proof-rescued")).toHaveAttribute(
       "href",
       "/bills/0xfc584eb1e11f32bd9794ff5cac67486d6e33e7fe",
     );
 
     // 4-checkpoint confidence meter & safe prefill promise
-    const meter = screen.getByTestId("cyoa-confidence-meter");
+    const meter = screen.getByTestId("demo-confidence-meter");
     expect(meter).toHaveTextContent("72h Exit (Verified ✓)");
     expect(meter).toHaveTextContent("Anti-Sybil (Verified ✓)");
     expect(meter).toHaveTextContent("Peer Trust (Optional @peer check)");
-    expect(screen.getByTestId("cyoa-safe-promise")).toHaveTextContent("Safe Prefill Only");
+    expect(screen.getByTestId("demo-safe-promise")).toHaveTextContent("Safe Prefill Only");
 
     // Optional counterparty prefill validation, zero-wallet peer standing check, and clean handoff
-    fireEvent.change(screen.getByTestId("cyoa-prefill-peer"), { target: { value: "invalid peer!" } });
+    fireEvent.change(screen.getByTestId("demo-prefill-peer"), { target: { value: "invalid peer!" } });
     fireEvent.click(screen.getByTestId("adventure-try-micro"));
-    expect(screen.getByTestId("cyoa-prefill-hint")).toBeInTheDocument();
+    expect(screen.getByTestId("demo-prefill-hint")).toBeInTheDocument();
     expect(nav.push).not.toHaveBeenCalled();
 
-    fireEvent.change(screen.getByTestId("cyoa-prefill-peer"), { target: { value: "@friend" } });
-    fireEvent.click(screen.getByTestId("cyoa-check-peer-btn"));
-    const peerPreview = await screen.findByTestId("cyoa-peer-trust-preview");
+    fireEvent.change(screen.getByTestId("demo-prefill-peer"), { target: { value: "@friend" } });
+    fireEvent.click(screen.getByTestId("demo-check-peer-btn"));
+    const peerPreview = await screen.findByTestId("demo-peer-trust-preview");
     expect(peerPreview).toHaveTextContent("@friend · B2 · Steady (Trust 84)");
     expect(peerPreview).toHaveTextContent("Guest cap $100 · Human cap $250");
     expect(meter).toHaveTextContent("Peer Trust (Verified ✓)");
-    expect(screen.getByTestId("cyoa-draft-scenario")).toHaveAttribute(
+    expect(screen.getByTestId("demo-draft-scenario")).toHaveAttribute(
       "href",
       "/create?amount=24&to=%40friend",
     );
@@ -356,9 +356,9 @@ describe("Curated Experiences (CEs), Gate-0 Airlock & Earn-to-Burn Kaizen Loop",
     expect(screen.getByTestId("kaizen-eligibility-hint")).toHaveTextContent("PR-review ready");
 
     fireEvent.click(screen.getByTestId("kaizen-submit-direct"));
-    const savedBox = await screen.findByTestId("cyoa-saved-receipts");
+    const savedBox = await screen.findByTestId("demo-saved-receipts");
     expect(savedBox).toHaveTextContent("KZ-20261208-SIMPLER-CAFE42");
-    expect(screen.getByTestId("cyoa-portal-link")).toHaveAttribute(
+    expect(screen.getByTestId("demo-portal-link")).toHaveAttribute(
       "href",
       "https://fluxnimbusai.com/tandabill/rewards/#contribute",
     );
@@ -407,13 +407,13 @@ describe("Curated Experiences (CEs), Gate-0 Airlock & Earn-to-Burn Kaizen Loop",
     vi.stubGlobal("fetch", fetchMock);
 
     render(<AdventureJourney signedIn userHandle="tester" defaultOpen />);
-    fireEvent.change(screen.getByTestId("cyoa-prefill-peer"), { target: { value: "@samaltman" } });
-    fireEvent.click(screen.getByTestId("cyoa-check-peer-btn"));
+    fireEvent.change(screen.getByTestId("demo-prefill-peer"), { target: { value: "@samaltman" } });
+    fireEvent.click(screen.getByTestId("demo-check-peer-btn"));
 
-    const peerPreview = await screen.findByTestId("cyoa-peer-trust-preview");
+    const peerPreview = await screen.findByTestId("demo-peer-trust-preview");
     expect(peerPreview).toHaveTextContent("@samaltman · B1 · First Trust · Normal Use (Trust 69)");
     expect(peerPreview).toHaveTextContent("Guest cap $25 · Human cap $50 · Smart Contract / AA");
-    expect(screen.getByTestId("cyoa-peer-trust-open-dossier")).toHaveAttribute(
+    expect(screen.getByTestId("demo-peer-trust-open-dossier")).toHaveAttribute(
       "href",
       "/trust?q=%40samaltman",
     );

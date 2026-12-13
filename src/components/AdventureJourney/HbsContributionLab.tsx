@@ -35,11 +35,11 @@ const ACTOR_LABELS: Record<HbsActorClass, { short: string; note: string }> = {
     note: "World ID verified · B1 ($50) to B5 ($15,000) · 1.00x Phase-1 River recognition",
   },
   guest_bistander: {
-    short: "Guest / BiStander",
+    short: "Guest",
     note: "Zero-shame open access ($25-$500 cap) · 0.40x provisional credit unlocks retroactively",
   },
   hba_sponsored: {
-    short: "Sponsored HBA",
+    short: "Sponsored Agent",
     note: "Bounded human mandate ($0 on B1-B2 · $150 B3 · $750 B4 · $2,500 B5)",
   },
   standalone_bot: {
@@ -210,7 +210,7 @@ export function HbsContributionLab({
 
   return (
     <details
-      data-testid="cyoa-hbs-growth-lab"
+      data-testid="demo-hbs-growth-lab"
       className="mt-3 rounded-xl border border-sky-500/35 bg-neutral-950/75 px-3 py-1"
     >
       <summary className="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 text-xs font-semibold text-sky-200">
@@ -222,7 +222,7 @@ export function HbsContributionLab({
 
       <div className="flex flex-col gap-3 pb-3 pt-1">
         <div
-          data-testid="cyoa-hbs-sim-panel"
+          data-testid="demo-hbs-sim-panel"
           className="rounded-xl border border-neutral-800 bg-neutral-900/70 p-3"
         >
           <p className="text-[11px] font-bold uppercase tracking-wider text-sky-300">
@@ -244,7 +244,7 @@ export function HbsContributionLab({
                   <button
                     key={cls}
                     type="button"
-                    data-testid={`cyoa-hbs-actor-${cls}`}
+                    data-testid={`demo-hbs-actor-${cls}`}
                     aria-pressed={selected}
                     onClick={() => setActorClass(cls)}
                     className={`min-h-[44px] rounded-xl border px-2 text-xs font-semibold transition-colors ${
@@ -272,7 +272,7 @@ export function HbsContributionLab({
                 <button
                   key={band.id}
                   type="button"
-                  data-testid={`cyoa-hbs-preset-${band.id}`}
+                  data-testid={`demo-hbs-preset-${band.id}`}
                   aria-pressed={active}
                   onClick={() => applyPreset(band.id)}
                   className={`min-h-[44px] rounded-lg border px-1 font-mono text-[11px] font-bold transition-colors ${
@@ -290,7 +290,7 @@ export function HbsContributionLab({
           <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
             <button
               type="button"
-              data-testid="cyoa-hbs-add-split"
+              data-testid="demo-hbs-add-split"
               onClick={simulateSplit}
               className="min-h-[44px] rounded-xl bg-sky-500 px-3 text-xs font-bold text-slate-950 transition-colors hover:bg-sky-400"
             >
@@ -298,7 +298,7 @@ export function HbsContributionLab({
             </button>
             <button
               type="button"
-              data-testid="cyoa-hbs-test-a4"
+              data-testid="demo-hbs-test-a4"
               onClick={simulateA4SelfRescue}
               className="min-h-[44px] rounded-xl border border-amber-400/50 bg-amber-500/10 px-3 text-xs font-semibold text-amber-200 transition-colors hover:border-amber-300"
             >
@@ -307,7 +307,7 @@ export function HbsContributionLab({
           </div>
 
           <div
-            data-testid="cyoa-hbs-readout"
+            data-testid="demo-hbs-readout"
             role="status"
             className="mt-2 rounded-xl border border-neutral-800 bg-neutral-950/85 p-2.5 text-[11px]"
           >
@@ -327,20 +327,20 @@ export function HbsContributionLab({
             </p>
             {victimSelfRescueRefunds > 0 && (
               <p
-                data-testid="cyoa-hbs-a4-proof"
+                data-testid="demo-hbs-a4-proof"
                 className="mt-1.5 rounded-lg border border-emerald-500/35 bg-emerald-950/35 px-2 py-1 text-emerald-200"
               >
                 [A4] Zero-Penalty Exit Verified: {profile.a4.victimRefundCount} self-rescue refund(s) · ${profile.a4.standingPenaltyUsdc} standing penalty · {profile.a4.epochPenalty} epoch penalty
               </p>
             )}
-            <p data-testid="cyoa-hbs-next-band" className="mt-1.5 text-sky-200">
+            <p data-testid="demo-hbs-next-band" className="mt-1.5 text-sky-200">
               {nextBandInfo}
             </p>
           </div>
         </div>
 
         <div
-          data-testid="cyoa-contribution-lanes"
+          data-testid="demo-contribution-lanes"
           className="rounded-xl border border-neutral-800 bg-neutral-900/70 p-3"
         >
           <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-300">
@@ -356,7 +356,7 @@ export function HbsContributionLab({
               </div>
               <Link
                 href="/create?preset=micro"
-                data-testid="cyoa-contrib-split-cta"
+                data-testid="demo-contrib-split-cta"
                 className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-emerald-500 px-3 text-xs font-bold text-slate-950 hover:bg-emerald-400"
               >
                 Start 0.01 USDC Split -&gt;
@@ -372,7 +372,7 @@ export function HbsContributionLab({
               </div>
               <button
                 type="button"
-                data-testid="cyoa-launch-kaizen-idea"
+                data-testid="demo-launch-kaizen-idea"
                 onClick={() => onJumpToKaizenIdea?.("hbs-progression")}
                 className="min-h-[44px] rounded-xl bg-sky-500 px-3 text-xs font-bold text-slate-950 hover:bg-sky-400"
               >
@@ -389,7 +389,7 @@ export function HbsContributionLab({
               </div>
               <Link
                 href="/bills"
-                data-testid="cyoa-contrib-steward-cta"
+                data-testid="demo-contrib-steward-cta"
                 className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-neutral-700 bg-neutral-900 px-3 text-xs font-semibold text-sky-200 hover:border-sky-400"
               >
                 Stewardship Quests (/bills) -&gt;
@@ -407,7 +407,7 @@ export function HbsContributionLab({
                 href="https://fluxnimbusai.com/tandabill/rewards/#contribute"
                 target="_blank"
                 rel="noreferrer"
-                data-testid="cyoa-contrib-portal-cta"
+                data-testid="demo-contrib-portal-cta"
                 className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 text-xs font-semibold text-sky-200 hover:border-sky-300"
               >
                 Open Contributions Portal ↗
@@ -417,7 +417,7 @@ export function HbsContributionLab({
         </div>
 
         <div
-          data-testid="cyoa-live-kaizen-board"
+          data-testid="demo-live-kaizen-board"
           className="rounded-xl border border-neutral-800 bg-neutral-900/70 p-3 text-[11px]"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -426,7 +426,7 @@ export function HbsContributionLab({
             </span>
             <button
               type="button"
-              data-testid="cyoa-load-live-queue"
+              data-testid="demo-load-live-queue"
               disabled={queueBusy}
               onClick={() => void loadSymbioticQueue()}
               className="min-h-[44px] rounded-xl border border-sky-500/45 bg-sky-500/15 px-3 text-xs font-semibold text-sky-200 hover:border-sky-300 disabled:opacity-50"
@@ -442,7 +442,7 @@ export function HbsContributionLab({
           )}
 
           {liveQueue && (
-            <div data-testid="cyoa-live-queue-summary" className="mt-2 space-y-1 text-neutral-300">
+            <div data-testid="demo-live-queue-summary" className="mt-2 space-y-1 text-neutral-300">
               <p className="font-mono text-[10px] text-sky-200 tabular-nums">
                 {liveQueue.submissions} pulses · {liveQueue.prEligibleCount} PR-eligible · {liveQueue.hbsSimCount} HBS sims
               </p>
@@ -465,14 +465,14 @@ export function HbsContributionLab({
             <div className="mt-2.5 flex flex-col gap-1.5 border-t border-neutral-800 pt-2">
               <button
                 type="button"
-                data-testid="cyoa-copy-receipt-proof"
+                data-testid="demo-copy-receipt-proof"
                 onClick={() => void copyPassportSummary()}
                 className="min-h-[44px] w-full rounded-xl border border-emerald-500/45 bg-emerald-500/15 px-3 text-xs font-semibold text-emerald-200 hover:border-emerald-300"
               >
                 Copy Contribution Passport Proof ({savedReceipts[0].receiptId})
               </button>
               {passportCopyStatus && (
-                <p data-testid="cyoa-passport-copy-status" role="status" className="text-emerald-300">
+                <p data-testid="demo-passport-copy-status" role="status" className="text-emerald-300">
                   {passportCopyStatus}
                 </p>
               )}

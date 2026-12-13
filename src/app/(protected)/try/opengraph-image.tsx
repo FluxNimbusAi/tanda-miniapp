@@ -72,7 +72,7 @@ export default function TryOpenGraphImage() {
                 1. Pick Role (EN · ES · PT · ID)
               </div>
               <div style={{ display: "flex", fontSize: 22, color: MUTED }}>
-                Verified Human · BiStander Guest · Sponsored HBA
+                Verified Human · Guest · Sponsored Agent
               </div>
             </div>
             <div
@@ -88,7 +88,7 @@ export default function TryOpenGraphImage() {
               }}
             >
               <div style={{ display: "flex", fontSize: 20, fontWeight: 800, color: MINT }}>
-                2. Real Split Math &amp; Chain-480
+                2. Real Split Math &amp; World Chain
               </div>
               <div style={{ display: "flex", fontSize: 22, color: MUTED }}>
                 $0.02 / $24 / $120 / $1,500 · DF1 &amp; D1 Proofs

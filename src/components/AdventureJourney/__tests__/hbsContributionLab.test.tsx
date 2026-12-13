@@ -144,71 +144,71 @@ describe("Wave 2 HbsContributionLab & hbs-progression CE Kaizen Airlock", () => 
       />,
     );
 
-    const labRoot = screen.getByTestId("cyoa-hbs-growth-lab");
+    const labRoot = screen.getByTestId("demo-hbs-growth-lab");
     expect(labRoot.querySelectorAll("svg")).toHaveLength(0);
     // Do not auto-fetch /api/ce-kaizen on mount
     expect(fetchMock).not.toHaveBeenCalled();
 
     // Progressive split simulation from B1 ($50) to B2 ($250)
-    const readout = screen.getByTestId("cyoa-hbs-readout");
+    const readout = screen.getByTestId("demo-hbs-readout");
     expect(readout).toHaveTextContent("B1 · first trust");
     expect(readout).toHaveTextContent("Comfort Cap: $50 USDC");
 
-    fireEvent.click(screen.getByTestId("cyoa-hbs-add-split"));
-    fireEvent.click(screen.getByTestId("cyoa-hbs-add-split"));
-    fireEvent.click(screen.getByTestId("cyoa-hbs-add-split"));
+    fireEvent.click(screen.getByTestId("demo-hbs-add-split"));
+    fireEvent.click(screen.getByTestId("demo-hbs-add-split"));
+    fireEvent.click(screen.getByTestId("demo-hbs-add-split"));
     expect(onSimulatedGrowth).toHaveBeenCalledTimes(3);
     expect(readout).toHaveTextContent("B2 · steady hands");
     expect(readout).toHaveTextContent("Comfort Cap: $250 USDC");
 
     // Actor class caps at B5
-    fireEvent.click(screen.getByTestId("cyoa-hbs-preset-B5"));
+    fireEvent.click(screen.getByTestId("demo-hbs-preset-B5"));
     expect(readout).toHaveTextContent("Comfort Cap: $15,000 USDC");
 
-    fireEvent.click(screen.getByTestId("cyoa-hbs-actor-guest_bistander"));
+    fireEvent.click(screen.getByTestId("demo-hbs-actor-guest_bistander"));
     expect(readout).toHaveTextContent("Comfort Cap: $500 USDC");
 
-    fireEvent.click(screen.getByTestId("cyoa-hbs-actor-hba_sponsored"));
+    fireEvent.click(screen.getByTestId("demo-hbs-actor-hba_sponsored"));
     expect(readout).toHaveTextContent("Comfort Cap: $2,500 USDC");
 
-    fireEvent.click(screen.getByTestId("cyoa-hbs-actor-standalone_bot"));
+    fireEvent.click(screen.getByTestId("demo-hbs-actor-standalone_bot"));
     expect(readout).toHaveTextContent("Comfort Cap: $250 USDC");
-    expect(screen.getByTestId("cyoa-hbs-next-band")).toHaveTextContent("$250 USDC (B2)");
+    expect(screen.getByTestId("demo-hbs-next-band")).toHaveTextContent("$250 USDC (B2)");
 
     // [A4] 72h self-rescue immunity proof
-    fireEvent.click(screen.getByTestId("cyoa-hbs-test-a4"));
-    const a4Proof = screen.getByTestId("cyoa-hbs-a4-proof");
+    fireEvent.click(screen.getByTestId("demo-hbs-test-a4"));
+    const a4Proof = screen.getByTestId("demo-hbs-a4-proof");
     expect(a4Proof).toHaveTextContent("[A4] Zero-Penalty Exit Verified: 1 self-rescue refund(s)");
     expect(a4Proof).toHaveTextContent("$0 standing penalty");
     expect(a4Proof).toHaveTextContent("0 epoch penalty");
 
     // 4 contribution lanes + jump callback
-    expect(screen.getByTestId("cyoa-contrib-split-cta")).toHaveAttribute(
+    expect(screen.getByTestId("demo-contrib-split-cta")).toHaveAttribute(
       "href",
       "/create?preset=micro",
     );
-    expect(screen.getByTestId("cyoa-contrib-steward-cta")).toHaveAttribute("href", "/bills");
-    expect(screen.getByTestId("cyoa-contrib-portal-cta")).toHaveAttribute(
+    expect(screen.getByTestId("demo-contrib-steward-cta")).toHaveAttribute("href", "/bills");
+    expect(screen.getByTestId("demo-contrib-portal-cta")).toHaveAttribute(
       "href",
       "https://fluxnimbusai.com/tandabill/rewards/#contribute",
     );
-    fireEvent.click(screen.getByTestId("cyoa-launch-kaizen-idea"));
+    fireEvent.click(screen.getByTestId("demo-launch-kaizen-idea"));
     expect(onJumpToKaizenIdea).toHaveBeenCalledWith("hbs-progression");
 
     // On-demand live Kaizen hotspot queue fetch
-    fireEvent.click(screen.getByTestId("cyoa-load-live-queue"));
-    const queueSummary = await screen.findByTestId("cyoa-live-queue-summary");
+    fireEvent.click(screen.getByTestId("demo-load-live-queue"));
+    const queueSummary = await screen.findByTestId("demo-live-queue-summary");
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(queueSummary).toHaveTextContent("4 pulses · 2 PR-eligible · 3 HBS sims");
     expect(queueSummary).toHaveTextContent("hbs-progression (2) -> /try HbsContributionLab & /create Comfort Cap");
 
     // Contribution Passport clipboard copy
-    fireEvent.click(screen.getByTestId("cyoa-copy-receipt-proof"));
+    fireEvent.click(screen.getByTestId("demo-copy-receipt-proof"));
     await waitFor(() => {
       expect(writeText).toHaveBeenCalledTimes(1);
     });
     expect(copiedTexts[0]).toContain("KZ-20261208-IDEA-BEEF01");
-    expect(screen.getByTestId("cyoa-passport-copy-status")).toHaveTextContent(
+    expect(screen.getByTestId("demo-passport-copy-status")).toHaveTextContent(
       "Copied passport proof (KZ-20261208-IDEA-BEEF01) to clipboard.",
     );
   });
@@ -240,13 +240,13 @@ describe("Wave 2 HbsContributionLab & hbs-progression CE Kaizen Airlock", () => 
 
     expect(fetchMock).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByTestId("cyoa-hbs-preset-B3"));
-    expect(screen.getByTestId("cyoa-hbs-readout")).toHaveTextContent("Comfort Cap: $1,500 USDC");
+    fireEvent.click(screen.getByTestId("demo-hbs-preset-B3"));
+    expect(screen.getByTestId("demo-hbs-readout")).toHaveTextContent("Comfort Cap: $1,500 USDC");
 
     const detailsBox = screen.getByTestId("kaizen-feedback-box") as HTMLDetailsElement;
     expect(detailsBox.open).toBe(false);
 
-    fireEvent.click(screen.getByTestId("cyoa-launch-kaizen-idea"));
+    fireEvent.click(screen.getByTestId("demo-launch-kaizen-idea"));
     expect(detailsBox.open).toBe(true);
     expect(screen.getByTestId("kaizen-react-idea")).toHaveAttribute("aria-checked", "true");
     expect(screen.getByTestId("kaizen-topic-hbs-progression")).toHaveAttribute("aria-pressed", "true");
@@ -257,7 +257,7 @@ describe("Wave 2 HbsContributionLab & hbs-progression CE Kaizen Airlock", () => 
     });
     fireEvent.click(screen.getByTestId("kaizen-submit-direct"));
 
-    const copyBtn = await screen.findByTestId("cyoa-copy-receipt-proof");
+    const copyBtn = await screen.findByTestId("demo-copy-receipt-proof");
     expect(copyBtn).toHaveTextContent("KZ-20261208-IDEA-HBS007");
 
     expect(fetchMock).toHaveBeenCalledTimes(1);

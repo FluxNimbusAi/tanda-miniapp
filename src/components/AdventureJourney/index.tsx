@@ -57,7 +57,7 @@ const PERSONA_META: Record<
   }
 > = {
   everyday: {
-    classTag: "CLASS 01 · HUMAN & BISTANDER",
+    classTag: "CLASS 01 · HUMAN & GUEST",
     title: "Everyday Split",
     subtitle: "Friends, dinner, cat food · $0.02–$50 USDC",
     statLine: "B1–B5 $50–$15k · Guest $25–$500",
@@ -84,18 +84,18 @@ const PERSONA_META: Record<
         protectionNote: "TandaBill never holds your keys; neutral contract enforces the terms.",
       },
       {
-        label: "4. Pulled via claimSettlement()",
-        actorNote: "Each seat claims 100% of its payout cleanly ($0.00 / 0 bps protocol fee).",
+        label: "4. Pulled with one-tap claims",
+        actorNote: "Each seat claims 100% of its payout cleanly ($0.00 protocol fee).",
         contractState: "Settled ✓ · Zero Fee MVP",
         protectionNote: "Honest closes strengthen your TandaHBS standing across diverse circles.",
       },
     ],
     rescueCopy:
-      "72h Self-Rescue Active: If anyone ghosts past 72 hours, any participant calls refundExpired() permissionlessly for a 100% refund with strictly zero TandaHBS penalty.",
+      "72h Self-Rescue Active: If anyone ghosts past 72 hours, any participant triggers the automatic refund permissionlessly for a 100% refund with strictly zero TandaHBS penalty.",
     bossGuardResult:
       "SHIELD DEFLECTED · 0 HBS GAINED: Repeating two friend wallets A↔B to inflate volume hits concave Sybil weights (log-bounded to ~0), while Permit2 single-bill signatures prevent over-approval exposure.",
     bossHonestResult:
-      "VALUE VERIFIED · EARN-TO-BURN UNLOCKED: Settling across real distinct peers + shipping helpful Kaizen feedback grows your B1–B5 cap ($50 -> $15,000) while keeping BiStander guests welcome ($25 -> $500).",
+      "VALUE VERIFIED · EARN-TO-BURN UNLOCKED: Settling across real distinct peers + shipping helpful Kaizen feedback grows your B1–B5 cap ($50 -> $15,000) while keeping Guest guests welcome ($25 -> $500).",
   },
   venture: {
     classTag: "CLASS 02 · VENTURE ARCHITECT",
@@ -125,24 +125,24 @@ const PERSONA_META: Record<
         protectionNote: "Full audit trail + Worldscan QR Living Receipt on every state transition.",
       },
       {
-        label: "4. Per-Seat Pull via claimSettlement()",
+        label: "4. Per-Seat Pull with one-tap claims",
         actorNote: "Each beneficiary pulls funds straight to their treasury ($0.00 MVP protocol fee).",
         contractState: "Settled ✓ · Permanent Proof",
         protectionNote: "Distinct-counterparty closes compound TandaHBS Band progression toward B5 ($15,000).",
       },
     ],
     rescueCopy:
-      "72h Commercial Deadlock Escape: Unfinished deals unwind after 72 hours via refundExpired() with zero arbiter fee and zero TandaHBS stain on the party that exited cleanly.",
+      "72h Commercial Deadlock Escape: Unfinished deals unwind after 72 hours via the 72h automatic refund with zero arbiter fee and zero TandaHBS stain on the party that exited cleanly.",
     bossGuardResult:
       "SHIELD DEFLECTED · 0 HBS GAINED: Closed-loop syndicates or repeated transfers cannot outrun TandaHBS's earn-to-burn cost curve, and FounderExcluded guarantees zero insider override or custody.",
     bossHonestResult:
       "VALUE VERIFIED · EARN-TO-BURN UNLOCKED: Verified multi-sign closes and permissionless network stewardship closeouts build durable treasury standing toward Band B5 ($15,000).",
   },
   agent: {
-    classTag: "CLASS 03 · GOOD BOT (HBA)",
+    classTag: "CLASS 03 · GOOD BOT",
     title: "AI Agent & Bot Rail",
-    subtitle: "Good bots welcome · JSON calldata & bounded HBA caps ($250 standalone)",
-    statLine: "Solo $250 · Sponsored $2,500 HBA",
+    subtitle: "Good bots welcome · JSON calldata & bounded agent caps ($250 standalone)",
+    statLine: "Solo $250 · Sponsored $2,500",
     shieldBar: 94,
     sampleTotal: "0.02 USDC API micro-escrow",
     perSeat: "0.01 USDC per agent seat",
@@ -166,14 +166,14 @@ const PERSONA_META: Record<
         protectionNote: "Circular-loop deduplication nets A -> B -> A penny transfers to zero weight.",
       },
       {
-        label: "4. Agent Pull via claimSettlement()",
+        label: "4. Agent Pull with one-tap claims",
         actorNote: "Destination claims exact micro-USDC share with $0.00 protocol cut.",
         contractState: "Settled ✓ · Receipt Indexed",
         protectionNote: "First Handshake bills (<$1) verify connectivity without inflating volume bands.",
       },
     ],
     rescueCopy:
-      "72h Bot Failsafe: Stalled autonomous jobs never lock capital forever — either counterparty triggers refundExpired() after 72h for 100% principal return.",
+      "72h Bot Failsafe: Stalled autonomous jobs never lock capital forever — either counterparty triggers the automatic refund after 72h for 100% principal return.",
     bossGuardResult:
       "SHIELD DEFLECTED · 0 HBS GAINED: Unscreened feedback inputs are filtered at Gate-0 (HTTP 422), raw bot clicks earn 0 score, and circular agent transfers net to 0.",
     bossHonestResult:
@@ -260,9 +260,9 @@ const EPIC_CHAPTERS: Array<{
     },
   },
   {
-    title: "Ch 2 · 1-Hour Hold & claimSettlement()",
+    title: "Ch 2 · 1-Hour Hold & one-tap claim",
     headline: "Neutral smart-contract custody until every seat confirms",
-    body: "Money moves only after all participants confirm and a 1-hour safety hold clears. Every recipient then pulls their share directly with claimSettlement().",
+    body: "Money moves only after all participants confirm and a 1-hour safety hold clears. Every recipient then pulls their share directly with one-tap claims.",
     personaTakeaway: {
       everyday: "No single friend or host holds the cash in Venmo or a personal wallet.",
       venture: "Clear quorum logs + sharable Living Receipts prove settlement for bookkeeping.",
@@ -270,9 +270,9 @@ const EPIC_CHAPTERS: Array<{
     },
   },
   {
-    title: "Ch 3 · 72h refundExpired() Mercy",
+    title: "Ch 3 · 72h automatic refund Mercy",
     headline: "Stalled circles unlock 100% principal with zero penalty",
-    body: "If someone forgets or disappears, waiting past 72 hours lets any participant trigger refundExpired() directly on the network. Victims pay zero TandaHBS standing penalty.",
+    body: "If someone forgets or disappears, waiting past 72 hours lets any participant trigger the 72h automatic refund directly on the network. Victims pay zero TandaHBS standing penalty.",
     personaTakeaway: {
       everyday: "Proven live on Mainnet Bill D1 — stranded USDC came straight back home.",
       venture: "Unconfirmed deals never sit stuck waiting for support tickets.",
@@ -292,7 +292,7 @@ const EPIC_CHAPTERS: Array<{
   {
     title: "Ch 5 · Community River & Kaizen Loop",
     headline: "Shape TandaBill and earn verified Ecosystem Value",
-    body: "Protocol bills cost $0.00 (0 bps) today. Constructive bug catches, PRs, translations, and actionable onboarding insights reviewed by the Swarm strengthen the Community Contributions pillar.",
+    body: "Protocol bills cost $0.00 today. Constructive bug catches, PRs, translations, and actionable onboarding insights reviewed by the Swarm strengthen the Community Contributions pillar.",
     personaTakeaway: {
       everyday: "Flag confusing wording below -> when shipped, your handle earns real credit.",
       venture: "Suggest multi-sign UX improvements straight into the Swarm backlog.",
@@ -381,7 +381,7 @@ const FRICTION_TOPIC_LABELS: Record<CeFrictionTopic, string> = {
   "refund-72h": "72h Exit & 1h Hold",
   "guest-limits": "Guest / Band Caps",
   "invite-flow": "@name & Invite Link",
-  "agent-json": "Agent JSON / HBA",
+  "agent-json": "Agent JSON / Mandate",
   "hbs-progression": "HBS Bands & Contributions",
 };
 
@@ -389,7 +389,7 @@ const NOTE_PLACEHOLDERS: Record<FeedbackReaction, string> = {
   clear: "What built your trust most? Tell us what felt crystal clear...",
   simpler: "Which step, term, or button slowed you down? Humans & agents read every note...",
   idea: "What group split, currency, or circle scenario should TandaBill support next?",
-  bot: "Which JSON endpoint, MCP tool, or HBA mandate guard would help your agent rail?",
+  bot: "Which JSON endpoint, MCP tool, or agent mandate guard would help your agent rail?",
 };
 
 const SAVED_RECEIPTS_KEY = "tandabill.kaizen.receipts.v1";
@@ -597,7 +597,7 @@ export function AdventureJourney({
         ? "Tier Fit: Guest B2+ ($100-$500), Human B2-B5 ($250-$15,000), & Solo Bot ($250) ✓"
         : activePreset.total <= 500
           ? "Tier Fit: Guest B4 ceiling ($500) & Verified Human B3-B5 ($1,500-$15,000) ✓"
-          : "Tier Fit: Verified Human B3-B5 ($1,500-$15,000) or Sponsored HBA ($2,500) · Above $500 Guest cap";
+          : "Tier Fit: Verified Human B3-B5 ($1,500-$15,000) or Sponsored Agent ($2,500) · Above $500 Guest cap";
 
   const kaizenPacket = useMemo(() => {
     const cleanHandle = sanitizeFeedback(handleInput, 64) || "anonymous";
@@ -851,7 +851,7 @@ export function AdventureJourney({
         <header className="flex flex-col gap-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 id={`${baseId}-heading`} className="text-sm font-bold text-neutral-50">
-              Choose Your Own Adventure
+              The 60-Second Demo Quest
             </h2>
             <span className="rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
               $0 · No Wallet
@@ -873,7 +873,7 @@ export function AdventureJourney({
               <Link
                 key={key}
                 href={`/try?persona=${key}`}
-                data-testid={`home-cyoa-chip-${key}`}
+                data-testid={`home-demo-chip-${key}`}
                 className="inline-flex min-h-[44px] items-center justify-center gap-1 rounded-xl border border-line bg-surface-2/80 px-1.5 py-1.5 text-center text-[11px] font-semibold text-sky-200 hover:border-sky-400"
               >
                 <PersonaEmblem persona={key} />
@@ -916,10 +916,10 @@ export function AdventureJourney({
             id={`${baseId}-heading`}
             className={headingAs === "h1" ? "text-xl font-bold text-neutral-50" : "text-base font-bold text-neutral-50"}
           >
-            Choose Your Own Adventure
+            The 60-Second Demo Quest
           </HeadingTag>
           <span className="rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
-            Humans, BiStanders &amp; Good Bots · $0.00 Fee
+            Humans, Guests &amp; Good Bots · $0.00 Fee
           </span>
         </div>
         <p className="text-xs leading-relaxed text-neutral-300">
@@ -928,7 +928,7 @@ export function AdventureJourney({
       </header>
 
       <div
-        data-testid="cyoa-locale-bar"
+        data-testid="demo-locale-bar"
         role="group"
         aria-label="Guide language"
         className={`${steppedScreens ? "mt-1.5" : "mt-2.5"} grid grid-cols-4 gap-1.5`}
@@ -937,7 +937,7 @@ export function AdventureJourney({
           <button
             key={loc}
             type="button"
-            data-testid={`cyoa-locale-${loc}`}
+            data-testid={`demo-locale-${loc}`}
             aria-label={`${LOCALE_META[loc].code} · ${LOCALE_META[loc].label}`}
             aria-pressed={locale === loc}
             onClick={() => setLocale(loc)}
@@ -950,7 +950,7 @@ export function AdventureJourney({
 
       {invitedTester && (
         <p
-          data-testid="cyoa-invited-banner"
+          data-testid="demo-invited-banner"
           className="mt-1.5 rounded-xl border border-emerald-500/35 bg-emerald-950/25 px-3 py-1.5 text-[11px] leading-relaxed text-emerald-200"
         >
           Friendly Tester Mode · Walk through 3 quick screens (~60s) and tap a reaction below. No wallet or login required.
@@ -958,7 +958,7 @@ export function AdventureJourney({
       )}
 
       <details
-        data-testid="cyoa-context-drawer"
+        data-testid="demo-context-drawer"
         open={!steppedScreens}
         className={`group ${steppedScreens ? "mt-1.5" : "mt-2"} rounded-xl border border-sky-500/25 bg-neutral-950/60 px-3 py-0.5 text-[11px] open:pb-2.5`}
       >
@@ -982,7 +982,7 @@ export function AdventureJourney({
         </summary>
         <div className="space-y-2 border-t border-neutral-800/80 pt-2">
           <div
-            data-testid="cyoa-cultural-bridge"
+            data-testid="demo-cultural-bridge"
             className="leading-relaxed text-neutral-200"
           >
             <span className="mr-1.5 inline-block rounded-full border border-sky-500/40 bg-sky-500/10 px-2 py-0.5 font-semibold text-sky-300">
@@ -1044,7 +1044,7 @@ export function AdventureJourney({
 
       {steppedScreens && track === "quick" && (
         <div
-          data-testid="cyoa-screen-stepper"
+          data-testid="demo-screen-stepper"
           role="group"
           aria-label="Quest screens"
           className="mt-1.5 grid grid-cols-3 gap-1.5"
@@ -1057,7 +1057,7 @@ export function AdventureJourney({
             <button
               key={s.n}
               type="button"
-              data-testid={`cyoa-step-btn-${s.n}`}
+              data-testid={`demo-step-btn-${s.n}`}
               aria-pressed={activeScreen === s.n}
               onClick={() => setActiveScreen(s.n)}
               className={`min-h-[44px] rounded-xl px-2 text-center text-[11px] font-semibold leading-tight transition-colors ${
@@ -1075,7 +1075,7 @@ export function AdventureJourney({
       {/* Level 1: Graphical Character Select Arcade */}
       {(() => {
         const avatarArcade = (
-          <div className={steppedScreens ? "pt-1" : "mt-3"} data-testid="cyoa-avatar-arcade">
+          <div className={steppedScreens ? "pt-1" : "mt-3"} data-testid="demo-avatar-arcade">
             <div className="mb-1.5 flex items-center justify-between gap-2">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-sky-300">
                 Level 1 · Character Select
@@ -1139,7 +1139,7 @@ export function AdventureJourney({
         if (steppedScreens) {
           return (
             <details
-              data-testid="cyoa-screen-1"
+              data-testid="demo-screen-1"
               open={track === "epic" || activeScreen === 1}
               className="mt-1.5 rounded-xl border border-neutral-800 bg-neutral-950/60 px-3 py-0.5"
             >
@@ -1172,7 +1172,7 @@ export function AdventureJourney({
               : "Standard Escrow Run";
 
         const missionGrid = (
-          <div data-testid="cyoa-mission-grid" className={steppedScreens ? "pt-1" : undefined}>
+          <div data-testid="demo-mission-grid" className={steppedScreens ? "pt-1" : undefined}>
             <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
               Level 2 · Tap a Mission Classification
             </p>
@@ -1208,7 +1208,7 @@ export function AdventureJourney({
                     type="button"
                     role="radio"
                     aria-checked={activeMission}
-                    data-testid={`cyoa-mission-${m.idx}`}
+                    data-testid={`demo-mission-${m.idx}`}
                     data-arcade-card="true"
                     data-arcade-selected={activeMission ? "true" : "false"}
                     onClick={() => {
@@ -1235,7 +1235,7 @@ export function AdventureJourney({
         );
 
         const questStage = (
-          <div data-testid="cyoa-quest-screen" className="flex flex-col gap-2.5">
+          <div data-testid="demo-quest-screen" className="flex flex-col gap-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
               <span className="font-semibold text-sky-300">
                 Level 3 · Live Simulation · {currentPersona.sampleTotal}
@@ -1252,7 +1252,7 @@ export function AdventureJourney({
                   <button
                     key={step.label}
                     type="button"
-                    data-testid={`cyoa-level-node-${idx}`}
+                    data-testid={`demo-level-node-${idx}`}
                     data-arcade-card="true"
                     data-arcade-selected={activeNode ? "true" : "false"}
                     onClick={() => {
@@ -1288,14 +1288,14 @@ export function AdventureJourney({
               {rescuePreview ? (
                 <>
                   <p className="text-xs font-bold text-amber-200">
-                    72h Auto-Exit Preview · refundExpired() ✓
+                    72h Auto-Exit Preview · the 72h automatic refund ✓
                   </p>
                   <p className="mt-1 text-xs leading-relaxed text-neutral-200">
                     {currentPersona.rescueCopy}
                   </p>
                 </>
               ) : mission === "boss" ? (
-                <div data-testid="cyoa-boss-fork" className="flex flex-col gap-2">
+                <div data-testid="demo-boss-fork" className="flex flex-col gap-2">
                   <div className="flex flex-wrap items-center justify-between gap-1">
                     <p className="text-xs font-bold text-rose-200">
                       Shield Verification · Ungameable Value Guard
@@ -1310,7 +1310,7 @@ export function AdventureJourney({
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     <button
                       type="button"
-                      data-testid="cyoa-choice-guard"
+                      data-testid="demo-choice-guard"
                       data-arcade-card="true"
                       data-arcade-selected={bossChoice === "guard" ? "true" : "false"}
                       onClick={() => setBossChoice("guard")}
@@ -1320,7 +1320,7 @@ export function AdventureJourney({
                     </button>
                     <button
                       type="button"
-                      data-testid="cyoa-choice-honest"
+                      data-testid="demo-choice-honest"
                       data-arcade-card="true"
                       data-arcade-selected={bossChoice === "honest" ? "true" : "false"}
                       onClick={() => setBossChoice("honest")}
@@ -1331,7 +1331,7 @@ export function AdventureJourney({
                   </div>
                   {bossChoice !== null && (
                     <p
-                      data-testid="cyoa-boss-outcome"
+                      data-testid="demo-boss-outcome"
                       role="status"
                       className={`rounded-lg border px-2.5 py-2 text-xs leading-relaxed ${
                         bossChoice === "guard"
@@ -1412,14 +1412,14 @@ export function AdventureJourney({
                             { title: "3. Peer Seat", state: "Confirmed + 1h Hold", tone: "text-emerald-300 border-emerald-500/35" },
                           ]
                         : [
-                            { title: "1. Your Seat", state: "Pulled via claimSettlement()", tone: "text-emerald-300 border-emerald-500/35" },
+                            { title: "1. Your Seat", state: "Pulled with one-tap claims", tone: "text-emerald-300 border-emerald-500/35" },
                             { title: "2. Bill Contract", state: "Settled ✓ · $0 Held", tone: "text-emerald-300 border-emerald-500/35" },
                             { title: "3. Peer Seat", state: "Pulled 100% Share", tone: "text-emerald-300 border-emerald-500/35" },
                           ];
 
               return (
                 <div
-                  data-testid="cyoa-seat-visualizer"
+                  data-testid="demo-seat-visualizer"
                   className="grid grid-cols-3 gap-1.5"
                   aria-label="Live escrow seat flow"
                 >
@@ -1437,7 +1437,7 @@ export function AdventureJourney({
             })()}
 
             <div
-              data-testid="cyoa-split-sandbox"
+              data-testid="demo-split-sandbox"
               className="mt-2.5 rounded-xl border border-neutral-800 bg-neutral-950/70 p-3"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1445,7 +1445,7 @@ export function AdventureJourney({
                   Try Your Real Split Math
                 </p>
                 <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-200">
-                  $0.00 / 0 bps fee
+                  $0.00 fee
                 </span>
               </div>
               <div
@@ -1459,7 +1459,7 @@ export function AdventureJourney({
                     <button
                       key={preset.id}
                       type="button"
-                      data-testid={`cyoa-sandbox-preset-${preset.id}`}
+                      data-testid={`demo-sandbox-preset-${preset.id}`}
                       aria-pressed={selected}
                       onClick={() => {
                         setSandboxPreset(preset.id);
@@ -1483,7 +1483,7 @@ export function AdventureJourney({
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
-                    data-testid="cyoa-seats-minus"
+                    data-testid="demo-seats-minus"
                     aria-label="Decrease seats"
                     data-tap-tight="true"
                     disabled={sandboxSeats <= 2}
@@ -1493,14 +1493,14 @@ export function AdventureJourney({
                     -
                   </button>
                   <span
-                    data-testid="cyoa-seats-value"
+                    data-testid="demo-seats-value"
                     className="min-w-[64px] text-center font-mono text-xs font-bold text-neutral-100"
                   >
                     {sandboxSeats} seats
                   </span>
                   <button
                     type="button"
-                    data-testid="cyoa-seats-plus"
+                    data-testid="demo-seats-plus"
                     aria-label="Increase seats"
                     data-tap-tight="true"
                     disabled={sandboxSeats >= 5}
@@ -1512,14 +1512,14 @@ export function AdventureJourney({
                 </div>
               </div>
               <div
-                data-testid="cyoa-sandbox-breakdown"
+                data-testid="demo-sandbox-breakdown"
                 className="mt-2 rounded-lg border border-neutral-800 bg-neutral-900/75 px-2.5 py-2 text-[11px] text-neutral-200"
               >
                 <p className="font-mono font-bold text-emerald-200">
                   {perSeatUsdc} USDC/seat · {activePreset.total.toFixed(2)} USDC total ({sandboxSeats} seats)
                 </p>
                 <p className="mt-0.5 text-neutral-300">
-                  5m Exact Permit2 Lock · $0.00 (0 bps) fee
+                  5m Exact Permit2 Lock · $0.00 fee
                 </p>
                 <p className="mt-0.5 text-sky-200">{tierFitLine}</p>
               </div>
@@ -1559,19 +1559,19 @@ export function AdventureJourney({
             </div>
 
             <div
-              data-testid="cyoa-live-proofs"
+              data-testid="demo-live-proofs"
               className="grid grid-cols-1 gap-1.5 sm:grid-cols-2"
             >
               <Link
                 href="/bills/0xc0901cFD785c31DCB7c4f93620f46EAd11910222"
-                data-testid="cyoa-proof-settled"
+                data-testid="demo-proof-settled"
                 className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-neutral-800 bg-neutral-950/70 px-3 text-center text-[11px] font-semibold text-sky-300 hover:border-sky-400"
               >
                 Verify Real Settled Bill (DF1) ↗
               </Link>
               <Link
                 href="/bills/0xfc584eb1e11f32bd9794ff5cac67486d6e33e7fe"
-                data-testid="cyoa-proof-rescued"
+                data-testid="demo-proof-rescued"
                 className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-neutral-800 bg-neutral-950/70 px-3 text-center text-[11px] font-semibold text-amber-200 hover:border-amber-400"
               >
                 Verify Real 72h Self-Rescue (D1) ↗
@@ -1590,7 +1590,7 @@ export function AdventureJourney({
             {steppedScreens ? (
               <>
                 <details
-                  data-testid="cyoa-screen-2"
+                  data-testid="demo-screen-2"
                   open={activeScreen === 2}
                   className="rounded-xl border border-neutral-800 bg-neutral-950/60 px-3 py-1"
                 >
@@ -1609,7 +1609,7 @@ export function AdventureJourney({
                   <div className="pb-3">{missionGrid}</div>
                 </details>
                 <details
-                  data-testid="cyoa-screen-3"
+                  data-testid="demo-screen-3"
                   open={activeScreen === 3}
                   className="rounded-xl border border-neutral-800 bg-neutral-950/60 px-3 py-1"
                 >
@@ -1692,14 +1692,14 @@ export function AdventureJourney({
 
       {/* Real 0.01 USDC First-Handshake Action + Confidence Readiness Card */}
       <div
-        data-testid="cyoa-confidence-card"
+        data-testid="demo-confidence-card"
         className="mt-3 rounded-xl border border-emerald-500/35 bg-emerald-950/20 p-3"
       >
         <p className="text-xs font-bold text-emerald-200">
           Ready for a Real On-Chain Handshake? Try 0.01 USDC Per Share
         </p>
         <div
-          data-testid="cyoa-confidence-meter"
+          data-testid="demo-confidence-meter"
           className="mt-2 grid grid-cols-2 gap-1.5 text-[10px]"
         >
           <span
@@ -1740,10 +1740,10 @@ export function AdventureJourney({
           </span>
         </div>
         <p className="mt-2 text-[11px] leading-relaxed text-neutral-300">
-          Pre-fills a 0.02 USDC split (0.01 USDC each · $0.00 / 0 bps fee) so you can verify exact approvals, claim 100% of your confirmed share directly, or refund 100% after 72 hours with zero penalty. Concave Sybil weights stop bots from farming standing by looping pennies.
+          Pre-fills a 0.02 USDC split (0.01 USDC each · $0.00 fee) so you can verify exact approvals, claim 100% of your confirmed share directly, or refund 100% after 72 hours with zero penalty. Concave Sybil weights stop bots from farming standing by looping pennies.
         </p>
         <p
-          data-testid="cyoa-safe-promise"
+          data-testid="demo-safe-promise"
           className="mt-1.5 rounded-lg border border-sky-500/25 bg-neutral-950/55 px-2.5 py-1.5 text-[11px] text-sky-200"
         >
           Safe Prefill Only: tapping below opens a 0.02 USDC test transaction (0.01 USDC per seat, $0.00 fee) and never auto-signs or moves funds.
@@ -1753,7 +1753,7 @@ export function AdventureJourney({
             Optional: pre-fill or verify a friend&apos;s @username or 0x address
             <input
               type="text"
-              data-testid="cyoa-prefill-peer"
+              data-testid="demo-prefill-peer"
               value={peerPrefill}
               onChange={(e) => {
                 setPeerPrefill(e.target.value);
@@ -1768,7 +1768,7 @@ export function AdventureJourney({
           </label>
           <button
             type="button"
-            data-testid="cyoa-check-peer-btn"
+            data-testid="demo-check-peer-btn"
             disabled={peerCheckBusy}
             onClick={() => void checkPeerStanding()}
             className="min-h-[44px] shrink-0 rounded-xl border border-sky-500/45 bg-sky-500/15 px-3.5 text-xs font-semibold text-sky-200 transition-colors hover:border-sky-300 disabled:opacity-50"
@@ -1777,13 +1777,13 @@ export function AdventureJourney({
           </button>
         </div>
         {prefillHint && (
-          <p data-testid="cyoa-prefill-hint" role="status" className="mt-1 text-[11px] text-amber-300">
+          <p data-testid="demo-prefill-hint" role="status" className="mt-1 text-[11px] text-amber-300">
             {prefillHint}
           </p>
         )}
         {peerTrustResult && (
           <div
-            data-testid="cyoa-peer-trust-preview"
+            data-testid="demo-peer-trust-preview"
             role="status"
             className={`mt-2 rounded-xl border px-3 py-2 text-[11px] ${
               peerTrustResult.ok
@@ -1808,7 +1808,7 @@ export function AdventureJourney({
                 {peerTrustResult.queryTarget && (
                   <Link
                     href={`/trust?q=${encodeURIComponent(peerTrustResult.queryTarget)}`}
-                    data-testid="cyoa-peer-trust-open-dossier"
+                    data-testid="demo-peer-trust-open-dossier"
                     className="inline-flex min-h-[44px] items-center font-semibold text-sky-300 underline underline-offset-4 hover:text-sky-200"
                   >
                     Inspect full 6-chain Trust Score →
@@ -1837,7 +1837,7 @@ export function AdventureJourney({
                   ? `&to=${encodeURIComponent(peerPrefill.trim())}`
                   : ""
               }`}
-              data-testid="cyoa-draft-scenario"
+              data-testid="demo-draft-scenario"
               className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-sky-400/50 bg-sky-500/15 px-4 text-xs font-semibold text-sky-200 transition-colors hover:border-sky-300"
             >
               Draft {activePreset.label} Split ({perSeatUsdc} USDC/seat · {sandboxSeats} seats) →
@@ -1853,7 +1853,7 @@ export function AdventureJourney({
             </Link>
             <Link
               href="/bills"
-              data-testid="cyoa-stewardship-quest"
+              data-testid="demo-stewardship-quest"
               className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 text-center text-xs font-semibold text-sky-200 hover:border-sky-400"
             >
               Stewardship Quests (/bills)
@@ -2049,7 +2049,7 @@ export function AdventureJourney({
           )}
           {savedReceipts.length > 0 && (
             <div
-              data-testid="cyoa-saved-receipts"
+              data-testid="demo-saved-receipts"
               className="rounded-xl border border-neutral-800 bg-neutral-900/60 p-2.5 text-[11px]"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2060,7 +2060,7 @@ export function AdventureJourney({
                   href="https://fluxnimbusai.com/tandabill/rewards/#contribute"
                   target="_blank"
                   rel="noreferrer"
-                  data-testid="cyoa-portal-link"
+                  data-testid="demo-portal-link"
                   className="font-semibold text-emerald-300 underline underline-offset-2 hover:text-emerald-200"
                 >
                   Full Contributions Portal ↗
@@ -2107,7 +2107,7 @@ export function AdventureJourney({
       </details>
 
       <div
-        data-testid="cyoa-tester-invite"
+        data-testid="demo-tester-invite"
         className="mt-2.5 flex flex-col gap-2 rounded-xl border border-neutral-800 bg-neutral-950/65 p-3"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2118,14 +2118,14 @@ export function AdventureJourney({
         </div>
         <button
           type="button"
-          data-testid="cyoa-share-tester"
+          data-testid="demo-share-tester"
           onClick={() => void inviteTester()}
           className="min-h-[44px] w-full rounded-xl border border-sky-500/40 bg-sky-500/10 px-4 text-xs font-semibold text-sky-200 hover:border-sky-400"
         >
           Invite a Friend to Test &amp; Review ↗
         </button>
         {shareStatus && (
-          <p data-testid="cyoa-share-status" role="status" className="font-mono text-[10px] text-emerald-300 break-all">
+          <p data-testid="demo-share-status" role="status" className="font-mono text-[10px] text-emerald-300 break-all">
             {shareStatus}
           </p>
         )}

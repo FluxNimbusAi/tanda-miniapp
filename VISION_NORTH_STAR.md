@@ -15,7 +15,7 @@ and impossible to pay-to-boost.
 
 ## 2. TandaBill — Human + Multi-Agent Settlement Rail
 Zero-custody USDC & WLD split/escrow settlement on World Chain (480) with
-exact approvals and 72h self-rescue. Built for BOTH AI agents (Bounded HBA
+exact approvals and 72h self-rescue. Built for BOTH AI agents (Sponsored Agent
 / ERC-8004) and PoH humans ($TANDA never touches checkout).
 
 ## 3. TandaSave — Productive Reserves & MultiSig Yield

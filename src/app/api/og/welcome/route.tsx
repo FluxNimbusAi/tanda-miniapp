@@ -23,7 +23,7 @@ const WHITE = "#FFFFFF";
 const DOOR_PILL: Record<"tandabill" | "trust" | "both", string> = {
   tandabill: "DOOR 1 · TANDABILL ESCROW",
   trust: "DOOR 2 · TANDAHBS 6-CHAIN TRUST",
-  both: "DUAL-DOOR INVITE · CHAIN 480",
+  both: "DUAL-DOOR INVITE · WORLD CHAIN",
 };
 
 function safeQr(url: string): { d: string; size: number } {
@@ -216,7 +216,7 @@ export async function GET(req: NextRequest) {
                 Live Protocol Fee
               </div>
               <div style={{ display: "flex", fontSize: 22, fontWeight: 700, color: MINT }}>
-                $0.00 (0 bps)
+                $0.00
               </div>
             </div>
             <div
@@ -235,7 +235,7 @@ export async function GET(req: NextRequest) {
                 Escrow Safety
               </div>
               <div style={{ display: "flex", fontSize: 22, fontWeight: 700, color: BLUE }}>
-                claimSettlement() · 72h Self-Rescue
+                one-tap claim · 72h Self-Rescue
               </div>
             </div>
             <div

@@ -111,19 +111,19 @@ export function WorldCircleStudio({
       <div className="space-y-1.5">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <span className="font-mono font-semibold text-sky-500">
-            Chain 480 · Sacred Checkout (0 $TANDA)
+            World Chain · Zero-Fee Checkout (0 $TANDA)
           </span>
           <span className="font-mono text-emerald-400">
             $0.00 Protocol Fee
           </span>
         </div>
         <h2 className="text-title font-bold text-foreground">
-          Circles, Crypto Proofs &amp; Agent Leash
+          Circles, Crypto Proofs &amp; Agent Guardrails
         </h2>
         <p className="text-xs leading-relaxed text-slate-400">
           {inWorldApp
             ? "See how real friend tabs work with mixed Orb and guest seats, $TANDA appreciation boundaries, and bounded agent rules."
-            : "Explore how World App cultural circles, TandaHBS anti-Sybil math, and ERC-8004 agent spending limits fit together on World Chain."}
+            : "Explore how World App cultural circles, TandaHBS anti-Sybil math, and open-standard agent spending limits fit together on World Chain."}
         </p>
       </div>
 
@@ -137,7 +137,7 @@ export function WorldCircleStudio({
           [
             { id: "circle", label: "World Circles" },
             { id: "redteam", label: "Red-Team Proofs" },
-            { id: "agent", label: "Agent Leash" },
+            { id: "agent", label: "Agent Guardrails" },
           ] as const
         ).map((tab) => {
           const active = mode === tab.id;
@@ -270,7 +270,7 @@ export function WorldCircleStudio({
               <div>
                 <div className="flex justify-between">
                   <label htmlFor="guest-seats-range" className="font-medium text-slate-400">
-                    Guest BiStanders
+                    Guests
                   </label>
                   <span className="font-mono font-bold text-foreground">{guestSeats}</span>
                 </div>
@@ -330,7 +330,7 @@ export function WorldCircleStudio({
                 }`}
               >
                 {simulateRescue72h
-                  ? "✓ 72h refundExpired() Clear"
+                  ? "✓ 72h automatic refund Clear"
                   : circleEval.withinComfortCap
                     ? "✓ Within Total-Bill Cap"
                     : "△ Split Into Smaller Stages"}
@@ -399,7 +399,7 @@ export function WorldCircleStudio({
         <div data-testid="studio-panel-agent" className="space-y-3 text-xs">
           <div className="space-y-2.5 rounded-xl border border-line bg-surface-2 p-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-bold text-foreground">ERC-8004 Sponsor Mandate</span>
+              <span className="font-bold text-foreground">Agent Sponsor Mandate</span>
               <button
                 type="button"
                 data-testid="agent-revoke-toggle"
@@ -421,7 +421,7 @@ export function WorldCircleStudio({
                   Sponsor Band
                 </label>
                 <span className="font-mono font-bold text-sky-400">
-                  {agentEval.sponsorBandId} ({agentEval.sponsorBandHbaCeilingUsdc} USDC HBA)
+                  {agentEval.sponsorBandId} ({agentEval.sponsorBandHbaCeilingUsdc} USDC Agent Limit)
                 </span>
               </div>
               <input
@@ -431,7 +431,7 @@ export function WorldCircleStudio({
                 max={5}
                 step={1}
                 value={sponsorBandStep}
-                aria-valuetext={`${agentEval.sponsorBandId}, HBA limit ${agentEval.sponsorBandHbaCeilingUsdc} USDC`}
+                aria-valuetext={`${agentEval.sponsorBandId}, agent limit ${agentEval.sponsorBandHbaCeilingUsdc} USDC`}
                 onChange={(e) => setSponsorBandStep(Number(e.target.value))}
                 className="w-full accent-sky-500"
               />
@@ -503,7 +503,7 @@ export function WorldCircleStudio({
 
       <details className="group rounded-xl border border-line bg-surface-2 px-3 py-1 text-xs open:pb-2.5">
         <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-2 font-semibold text-foreground [&::-webkit-details-marker]:hidden">
-          <span>Chain-480 &amp; Genesis 98/2 Guarantees</span>
+          <span>World Chain &amp; Genesis 98/2 Guarantees</span>
           <span aria-hidden className="text-sky-400 transition-transform duration-200 group-open:rotate-180">
             &#9662;
           </span>

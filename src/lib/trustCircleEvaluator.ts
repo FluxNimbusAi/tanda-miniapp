@@ -530,7 +530,7 @@ export function evaluateCircleStandingRoster(
   const recommendations: string[] = [];
   if (duplicateCount > 0) {
     recommendations.push(
-      `Duplicate wallet slot detected (${duplicateCount} duplicate): use distinct participant wallets for clean Escrow claimSettlement().`,
+      `Duplicate wallet slot detected (${duplicateCount} duplicate): use distinct participant wallets for clean Escrow one-tap claim.`,
     );
   }
   if (ringDensity >= 0.5) {
@@ -540,7 +540,7 @@ export function evaluateCircleStandingRoster(
   }
   if (cautionSeatCount > 0) {
     recommendations.push(
-      `${cautionSeatCount} seat(s) show verifiable risk caution flags: start modestly and keep 72h refundExpired() self-rescue active.`,
+      `${cautionSeatCount} seat(s) show verifiable risk caution flags: start modestly and keep 72h automatic refund active.`,
     );
   }
   if (readinessVerdict === "milestone_split_recommended") {
@@ -550,7 +550,7 @@ export function evaluateCircleStandingRoster(
   }
   if (recommendations.length === 0) {
     recommendations.push(
-      `All ${nSeats} distinct seats fit comfortably within PSTI escrow bounds ($${weakestLinkCapUsdc.toLocaleString("en-US")} USDC weakest-link cap, 0 bps MVP fee, 72h refundExpired() active).`,
+      `All ${nSeats} distinct seats fit comfortably within PSTI escrow bounds ($${weakestLinkCapUsdc.toLocaleString("en-US")} USDC weakest-link cap, $0.00 MVP fee, 72h automatic refund active).`,
     );
   }
 

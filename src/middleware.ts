@@ -4,11 +4,11 @@ const MARKDOWN_ROUTES: Record<string, string> = {
   '/': [
     '# TandaBill — Split Group Bills in Escrow on World Chain (480)',
     '',
-    '> Zero-custody per-bill escrow on World Chain Mainnet (`chainId: 480`). Live MVP protocol fee: `$0.00` (`0 bps`), settling in `USDC` and `WLD` only. Payouts execute via explicit `claimSettlement()`; unexecuted escrows auto-unlock full permissionless refunds after 72 hours via `refundExpired()`.',
+    '> Zero-custody per-bill escrow on World Chain Mainnet (`chainId: 480`). Live MVP protocol fee: `$0.00`, settling in `USDC` and `WLD` only. Payouts execute via explicit one-tap claims; unexecuted escrows auto-unlock full permissionless refunds after 72 hours via the 72h automatic refund.',
     '',
     '## Zero-Wallet Interactive Doors (`EN · ES · PT · ID`)',
     '- **4-Locale 30s Interactive Demo & Split Rehearsal:** https://app.tandabill.world/try',
-    '- **60-Second Interactive CYOA Quest:** https://app.tandabill.world/try?invited=1',
+    '- **60-Second Interactive Demo Quest:** https://app.tandabill.world/try?invited=1',
     '- **Create Escrow Bill (`$0.00` Fee):** https://app.tandabill.world/create',
     '- **Trust & Cultural Circles Studios:** https://app.tandabill.world/trust · https://app.tandabill.world/circles',
     '- **Live Proofs & World Chain Explorer:** https://app.tandabill.world/proofs',
@@ -33,21 +33,21 @@ const MARKDOWN_ROUTES: Record<string, string> = {
   '/try': [
     '# Try TandaBill — 60-Second Zero-Wallet Walkthrough',
     '',
-    'Walk through normal settlement (`claimSettlement()`), exact-amount Permit2 bounds (`5` min), and `72h` permissionless self-rescue (`refundExpired()`) without risking funds or connecting a wallet.',
+    'Walk through normal settlement (one-tap claims), exact-amount Permit2 bounds (`5` min), and `72h` permissionless self-rescue (the 72h automatic refund) without risking funds or connecting a wallet.',
     '- **Interactive Quest:** https://app.tandabill.world/try?invited=1',
     '- **CE Feedback Intake JSON:** `POST https://app.tandabill.world/api/ce-kaizen`',
   ].join('\n'),
   '/create': [
     '# Create Escrow Bill (`$0.00` MVP Fee · World Chain 480)',
     '',
-    'Deploy an isolated per-bill escrow in `USDC` or `WLD` with zero custody, exact-bound Permit2 approval, explicit `claimSettlement()` payout, and permissionless `72h` `refundExpired()` safety.',
+    'Deploy an isolated per-bill escrow in `USDC` or `WLD` with zero custody, exact-bound Permit2 approval, explicit one-tap claims payout, and permissionless `72h` the 72h automatic refund safety.',
     '- **Open Create Flow:** https://app.tandabill.world/create',
     '- **Micro Practice Split:** https://app.tandabill.world/create?preset=micro',
   ].join('\n'),
   '/trust': [
     '# TandaHBS Trust & Peer Standing Studio',
     '',
-    'Inspect verifiable behavioral standing (`Band 1 -> Band 5`: Human `50 / 250 / 1,500 / 5,000 / 15,000 USDC`; Guest/BiStander `25 / 100 / 300 / 500 / 500 USDC`; Standalone Bot ceiling `250 USDC`). `human_score_override_possible: false`.',
+    'Inspect verifiable behavioral standing (`Band 1 -> Band 5`: Human `50 / 250 / 1,500 / 5,000 / 15,000 USDC`; Guest `25 / 100 / 300 / 500 / 500 USDC`; Standalone Bot ceiling `250 USDC`). `human_score_override_possible: false`.',
     '- **Mini-App Trust Studio:** https://app.tandabill.world/trust',
     '- **6-Chain Zero-API Bureau:** https://fluxnimbusai.com/tandabill/trust/',
     '- **Public Lookup JSON:** `GET https://app.tandabill.world/api/hbs-standing?address=<0x_or_@handle>`',
@@ -72,7 +72,7 @@ const MARKDOWN_ROUTES: Record<string, string> = {
     '- **Open Proofs Explorer:** https://app.tandabill.world/proofs',
   ].join('\n'),
   '/explorer': [
-    '# TandaBill Chain-480 Proofs (the Explorer tab was retired — Wave U2, owner 2026-12-13)',
+    '# TandaBill World Chain Proofs (the Explorer tab was retired — Wave U2, owner 2026-12-13)',
     '- **Open Proofs:** https://app.tandabill.world/proofs',
   ].join('\n'),
   '/save': [
@@ -137,7 +137,7 @@ function resolveMarkdownForPath(pathname: string): string | null {
       '',
       `- **World Chain (480) Contract View:** https://worldscan.org/address/${billAddr}`,
       `- **Open Interactive Bill Receipt:** https://app.tandabill.world/bill/${billAddr}`,
-      '- **Settlement Rule:** Payouts require explicit `claimSettlement()`; unexecuted escrows auto-unlock full permissionless refunds via `refundExpired()` after 72 hours.',
+      '- **Settlement Rule:** Payouts require explicit one-tap claims; unexecuted escrows auto-unlock full permissionless refunds via the 72h automatic refund after 72 hours.',
     ].join('\n');
   }
   return null;

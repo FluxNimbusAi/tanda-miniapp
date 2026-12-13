@@ -86,8 +86,7 @@ export default function ProfilePage() {
         />
         {/* U4 (owner dispatch 2026-12-13): Personal TandaHBS Passport. The
             6-stage debug lifecycle stepper (UserConciergeCard) is removed
-            from /profile; its jargon copy (claimSettlement() / refundExpired()
-            / 0 bps) is purged at the lib source. Added: the non-gaming
+            from /profile; its contract-method and fee jargon is purged at the lib source. Added: the non-gaming
             $TANDA proof-of-concept hub. */}
         <section
           data-testid="tanda-poc-hub"

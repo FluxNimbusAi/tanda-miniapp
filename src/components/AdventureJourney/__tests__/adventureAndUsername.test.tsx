@@ -210,7 +210,7 @@ describe("Choose Your Own Adventure onboarding & 0.01 USDC practice flow", () =>
     expect(screen.getByTestId("adventure-sim-stage").textContent).toContain("2. Exact 5-Min Approval Lock");
 
     fireEvent.click(screen.getByTestId("adventure-sim-rescue"));
-    expect(screen.getByTestId("adventure-sim-stage").textContent).toContain("refundExpired()");
+    expect(screen.getByTestId("adventure-sim-stage").textContent).toContain("72h automatic refund");
 
     fireEvent.click(screen.getByTestId("persona-agent"));
     expect(screen.getByTestId("adventure-sim-stage").textContent).toContain("Bounded Mandate Preflight");
@@ -219,7 +219,7 @@ describe("Choose Your Own Adventure onboarding & 0.01 USDC practice flow", () =>
     expect(screen.getByTestId("panel-epic")).toBeInTheDocument();
     expect(screen.getByTestId("epic-chapter-body").textContent).toContain("Permit2");
     fireEvent.click(screen.getByTestId("epic-next"));
-    expect(screen.getByTestId("epic-chapter-body").textContent).toContain("claimSettlement()");
+    expect(screen.getByTestId("epic-chapter-body").textContent).toContain("one-tap claims");
 
     fireEvent.click(screen.getByTestId("kaizen-react-bot"));
     fireEvent.change(screen.getByTestId("kaizen-note-input"), {

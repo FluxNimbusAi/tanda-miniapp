@@ -18,7 +18,7 @@ import { WorldCircleStudio } from "../../components/WorldCircleStudio";
 afterEach(cleanup);
 
 describe("worldCommunityPulse — SSOT rules, red-team & agent leash", () => {
-  it("keeps Sacred Checkout at 0 $TANDA, 0 bps fee, and enforces [A3] + [A4] across presets", () => {
+  it("keeps Zero-Fee Checkout at 0 $TANDA, $0.00 fee, and enforces [A3] + [A4] across presets", () => {
     const es = evaluateCircleHarmony({
       presetId: "es_tanda_cena",
       bandId: "B3",
@@ -34,8 +34,8 @@ describe("worldCommunityPulse — SSOT rules, red-team & agent leash", () => {
     expect(es.guestAccrualWeight).toBe(0.4);
     expect(es.protocolFeeBps).toBe(0);
     expect(es.sacredCheckoutTandaRequired).toBe(0);
-    expect(es.claimMechanism).toBe("claimSettlement()");
-    expect(es.rescueMechanism).toBe("refundExpired()");
+    expect(es.claimMechanism).toBe("One-tap claim");
+    expect(es.rescueMechanism).toBe("72h automatic refund");
 
     const rescued = evaluateCircleHarmony({
       presetId: "id_patungan",
@@ -49,7 +49,7 @@ describe("worldCommunityPulse — SSOT rules, red-team & agent leash", () => {
     });
     expect(rescued.billAmountFormatted).toBe("85.00 WLD");
     expect(rescued.a4StandingPenalty).toBe(0);
-    expect(rescued.comfortVerdict).toContain("refundExpired()");
+    expect(rescued.comfortVerdict).toContain("automatic refund after 72h");
   });
 
   it("proves 0 extractable advantage across all 4 crypto skeptic challenges", () => {

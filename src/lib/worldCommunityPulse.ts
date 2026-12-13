@@ -47,7 +47,7 @@ export const CULTURAL_CIRCLE_PRESETS: Record<CirclePresetId, CulturalCirclePrese
     defaultVerifiedSeats: 2,
     defaultGuestSeats: 2,
     localizedSummary:
-      "Non-custodial Chain-480 escrow settles via claimSettlement() at 0 bps fee and zero $TANDA required at checkout.",
+      "Non-custodial World Chain escrow settles with one-tap claims at $0.00 fee and zero $TANDA required at checkout.",
   },
   es_tanda_cena: {
     id: "es_tanda_cena",
@@ -61,7 +61,7 @@ export const CULTURAL_CIRCLE_PRESETS: Record<CirclePresetId, CulturalCirclePrese
     defaultVerifiedSeats: 3,
     defaultGuestSeats: 2,
     localizedSummary:
-      "Cero comisiones en el contrato actual y salida automatica sin penalizacion con refundExpired() a las 72 horas.",
+      "Cero comisiones en el contrato actual y salida automatica sin penalizacion con el reembolso automatico de 72 horas.",
   },
   pt_vaquinha: {
     id: "pt_vaquinha",
@@ -75,7 +75,7 @@ export const CULTURAL_CIRCLE_PRESETS: Record<CirclePresetId, CulturalCirclePrese
     defaultVerifiedSeats: 2,
     defaultGuestSeats: 3,
     localizedSummary:
-      "Cada pessoa saca sua parte com claimSettlement(), mantendo os limites BiStander em 25 / 100 / 300 / 500 USDC.",
+      "Cada pessoa saca sua parte com um toque, mantendo os limites de convidado em 25 / 100 / 300 / 500 USDC.",
   },
   id_patungan: {
     id: "id_patungan",
@@ -89,7 +89,7 @@ export const CULTURAL_CIRCLE_PRESETS: Record<CirclePresetId, CulturalCirclePrese
     defaultVerifiedSeats: 1,
     defaultGuestSeats: 4,
     localizedSummary:
-      "Patungan selesai lewat claimSettlement() tanpa biaya protokol ($0.00) dan tanpa penalti [A4] pada refundExpired().",
+      "Patungan selesai lewat penarikan sekali ketuk tanpa biaya protokol ($0.00) dan tanpa penalti [A4] pada pengembalian otomatis 72 jam.",
   },
 };
 
@@ -122,8 +122,8 @@ export interface CircleHarmonyEvaluation {
   readonly sacredCheckoutTandaRequired: 0;
   readonly a4StandingPenalty: 0;
   readonly comfortVerdict: string;
-  readonly claimMechanism: "claimSettlement()";
-  readonly rescueMechanism: "refundExpired()";
+  readonly claimMechanism: "One-tap claim";
+  readonly rescueMechanism: "72h automatic refund";
 }
 
 const WLD_REFERENCE_USD = 0.4;
@@ -169,19 +169,19 @@ export function evaluateCircleHarmony(
     guestSeats > 0 && input.retroactiveWorldIdUnlock ? 1.0 : 0.4;
 
   const holdModeLabel = input.simulateRescue72h
-    ? "72h refundExpired() (0 HBS penalty)"
+    ? "72h automatic refund (0 HBS penalty)"
     : guestSeats > 0
       ? input.retroactiveWorldIdUnlock
-        ? "BiStander 1.0x [A3] retroactive unlock"
-        : "BiStander 0.40x [A3] provisional hold"
+        ? "Guest 1.0x [A3] retroactive unlock"
+        : "Guest 0.40x [A3] provisional hold"
       : "Verified Human 1.0x direct accrual";
 
   let comfortVerdict: string;
   if (input.simulateRescue72h) {
     comfortVerdict =
-      "Bad Day Dignity active [A4]: any participant triggers refundExpired() after 72h for 100% principal return with 0 TandaHBS standing or epoch penalty.";
+      "Bad Day Dignity active [A4]: any participant triggers the automatic refund after 72h for 100% principal return with 0 TandaHBS standing or epoch penalty.";
   } else if (withinComfortCap) {
-    comfortVerdict = `Within ${band.id} (${band.label}) total ceiling of ${effectiveCircleCapUsdc.toLocaleString("en-US")} USDC. Settles via claimSettlement() at $0.00 fee and 0 $TANDA required.`;
+    comfortVerdict = `Within ${band.id} (${band.label}) total ceiling of ${effectiveCircleCapUsdc.toLocaleString("en-US")} USDC. Settles with one-tap claims at $0.00 fee and 0 $TANDA required.`;
   } else {
     comfortVerdict = `Total (${billTotalUsdcEq.toFixed(2)} USDC eq.) sits above the ${effectiveCircleCapUsdc.toLocaleString("en-US")} USDC cap for this roster. Split into smaller tabs or verify Guest seats; escrow custody stays identical.`;
   }
@@ -204,8 +204,8 @@ export function evaluateCircleHarmony(
     sacredCheckoutTandaRequired: 0,
     a4StandingPenalty: 0,
     comfortVerdict,
-    claimMechanism: "claimSettlement()",
-    rescueMechanism: "refundExpired()",
+    claimMechanism: "One-tap claim",
+    rescueMechanism: "72h automatic refund",
   };
 }
 
@@ -263,7 +263,7 @@ const SKEPTIC_CHALLENGES: Record<SkepticChallengeId, SkepticChallengeReport> = {
     extractableAdvantageUsdc: 0,
     roiRatio: 0.0,
     explanation:
-      "TandaHBS bands unlock strictly from verified Chain-480 settlements, distinct peers, and clean epochs (3/10/25/60). Paid boosts do not exist; burns only extend high-volume API quotas.",
+      "TandaHBS bands unlock strictly from verified World Chain settlements, distinct peers, and clean epochs (3/10/25/60). Paid boosts do not exist; burns only extend high-volume API quotas.",
   },
 };
 
@@ -322,11 +322,11 @@ export function evaluateAgentLeash(input: {
   let enforcementNote: string;
   if (input.revoked) {
     enforcementNote =
-      "MANDATE_REVOKED (RT-H5): Effective agent limit dropped to 0 USDC immediately; unspent mandate escrow returns via 72h refundExpired().";
+      "MANDATE_REVOKED (RT-H5): Effective agent limit dropped to 0 USDC immediately; unspent mandate escrow returns via 72h automatic refund.";
   } else if (band.hbaCapUsdc === 0) {
-    enforcementNote = `Sponsor band ${band.id} carries 0 USDC delegated HBA allowance (requires B3+ with 10 settled / 4 peers). Standalone bots remain hard-capped at ${STANDALONE_BOT_CEILING_USDC} USDC.`;
+    enforcementNote = `Sponsor band ${band.id} carries 0 USDC delegated agent allowance (requires B3+ with 10 settled / 4 peers). Standalone bots remain hard-capped at ${STANDALONE_BOT_CEILING_USDC} USDC.`;
   } else {
-    enforcementNote = `RT-H3 bounded at ${hba.effectiveCapUsdc.toLocaleString("en-US")} USDC = min(Mandate ${mandateCapUsdc}, Band HBA ${band.hbaCapUsdc}, floor(${rolling24hRemainingUsdc}/${concurrentSplits})) with 10% sponsor stake.`;
+    enforcementNote = `RT-H3 bounded at ${hba.effectiveCapUsdc.toLocaleString("en-US")} USDC = min(Mandate ${mandateCapUsdc}, Band agent limit ${band.hbaCapUsdc}, floor(${rolling24hRemainingUsdc}/${concurrentSplits})) with 10% sponsor stake.`;
   }
 
   return {

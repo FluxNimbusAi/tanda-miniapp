@@ -42,7 +42,7 @@ const read = (rel: string) =>
 const stripComments = (s: string) =>
   s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '');
 
-describe('C6 zero-hit (#241) — chain-480 render path is mainnet-clean', () => {
+describe('C6 zero-hit (#241) — World Chain render path is mainnet-clean', () => {
   it('canonical numeric hold map: 480 -> TandaBillV2 1h/72h, 4801 -> Fast 60/120', () => {
     expect(holdConstantsFor(480)).toEqual({
       SETTLEMENT_WINDOW_SEC: 3600,
@@ -191,7 +191,7 @@ describe('C6 zero-hit (#241) — chain-480 render path is mainnet-clean', () => 
   });
 
   it('#241 STAMPED: the mainnet profile carries ONLY live-480 money coordinates', async () => {
-    // The whole render+write plane for a chain-480 build must resolve the
+    // The whole render+write plane for a World Chain build must resolve the
     // stamped mainnet trio — no rehearsal address may reach the wallet.
     vi.resetModules();
     const savedChain = process.env.NEXT_PUBLIC_TANDA_CHAIN_ID;

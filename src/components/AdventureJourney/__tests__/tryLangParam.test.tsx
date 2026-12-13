@@ -35,7 +35,7 @@ describe("/try?lang= i18n pre-set (t_de9af756)", () => {
     render(<AdventureJourney initialLocale="es" defaultOpen steppedScreens headingAs="h1" />);
     expect(screen.getByTestId("track-quick")).toHaveTextContent("Explorar en 60s · 3 Pasos");
     expect(screen.getByTestId("track-epic")).toHaveTextContent("Guia Completa (5 Capitulos)");
-    expect(screen.getByTestId("cyoa-locale-es")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("demo-locale-es")).toHaveAttribute("aria-pressed", "true");
     expect(document.documentElement.lang).toBe("es");
   });
 
@@ -49,7 +49,7 @@ describe("/try?lang= i18n pre-set (t_de9af756)", () => {
     render(<AdventureJourney initialLocale="id" defaultOpen steppedScreens headingAs="h1" />);
     expect(screen.getByTestId("track-quick")).toHaveTextContent("Jelajahi 60d · 3 Langkah");
     expect(document.documentElement.lang).toBe("id");
-    fireEvent.click(screen.getByTestId("cyoa-locale-pt"));
+    fireEvent.click(screen.getByTestId("demo-locale-pt"));
     expect(document.documentElement.lang).toBe("pt");
     expect(screen.getByTestId("track-quick")).toHaveTextContent("Explorar em 60s · 3 Passos");
   });

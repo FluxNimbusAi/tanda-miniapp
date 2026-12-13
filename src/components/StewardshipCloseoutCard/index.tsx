@@ -71,7 +71,7 @@ type ClassifiedItem =
 /**
  * KZ-003-DH display hygiene: EIP-55 checksum form for rendered address text.
  * Malformed strings pass through untouched so a display-only fix can never
- * crash the card; the Chain-480 watch constants are shape-valid (strict
+ * crash the card; the World Chain watch constants are shape-valid (strict
  * isAddress verified), getAddress() only re-case for display.
  */
 function eip55(addr: string): string {
@@ -119,7 +119,7 @@ function classifyBill(
       badge: `Ready to Execute · ${amt} ${sym}`,
       cta: "Open & Execute →",
       description:
-        "All seats confirmed and 1h safety hold cleared. Trigger executeSettlement() so each seat can pull via claimSettlement().",
+        "All seats confirmed and 1h safety hold cleared. Trigger executeSettlement() so each seat can pull with one tap.",
       href: `/bills/${addr}`,
       tone: "sky",
     };
@@ -134,7 +134,7 @@ function classifyBill(
       badge: `72h Self-Rescue Ready · ${amt} ${sym}`,
       cta: "Open & Rescue 100% →",
       description:
-        "Past the 72-hour hold. Trigger refundExpired() permissionlessly to return 100% of funds to the original funder with 0 TandaHBS penalty.",
+        "Past the 72-hour hold. Trigger the 72h automatic refund permissionlessly to return 100% of funds to the original funder with 0 TandaHBS penalty.",
       href: `/bills/${addr}`,
       tone: "amber",
     };
@@ -219,7 +219,7 @@ export function StewardshipCloseoutCard({
       className="rounded-2xl border border-card-edge bg-surface p-4 text-foreground"
     >
       <summary className="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 text-xs font-bold uppercase tracking-wider text-sky-400">
-        <span>Community Stewardship · Chain-480</span>
+        <span>Community Stewardship · World Chain</span>
         <span className="rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
           {hasFundedAction
             ? "Action Ready · $0.00 Fee"
@@ -232,17 +232,17 @@ export function StewardshipCloseoutCard({
       </summary>
       <p className="mt-2 text-xs leading-relaxed text-slate-400">
         Permissionless closeouts never move funds to a stranger — executed payouts go strictly to confirmed seats via{" "}
-        <code>claimSettlement()</code> and 72h rescues return 100% to the original funder. Only confirmed on-chain closeouts credit Spring-4 Stewardship; unconfirmed clicks do not change standing.
+        <code>one-tap claim</code> and 72h rescues return 100% to the original funder. Only confirmed on-chain closeouts credit Spring-4 Stewardship; unconfirmed clicks do not change standing.
       </p>
 
       {items === null ? (
         <p className="mt-3 text-xs text-slate-500" role="status">
-          Checking live Chain-480 status…
+          Checking live World Chain status…
         </p>
       ) : items.length === 0 ? (
         <p className="mt-3 text-xs text-slate-400">
           {degraded
-            ? "Live Chain-480 status unavailable — retrying; not treating this as all-clear."
+            ? "Live World Chain status unavailable — retrying; not treating this as all-clear."
             : "All funded escrows are clear — no closeout action needed right now."}
         </p>
       ) : (

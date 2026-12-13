@@ -30,9 +30,9 @@ const ADDRESS_LOWER_RE = /^0x[0-9a-f]{40}$/;
 
 export const CANONICAL_EXEMPT_ADDRESSES: ReadonlySet<string> = Object.freeze(
   new Set([
-    "0x720febe8d0856ac74f2c191e4a3ee6130faea0b6", // Chain-480 Router
-    "0x0eb13774afc2583bb75126a8f7edbd53b9eb3691", // Chain-480 Factory
-    "0x783661cb862b5044ad9f0be8a4afb4e91041d95a", // Chain-480 Implementation
+    "0x720febe8d0856ac74f2c191e4a3ee6130faea0b6", // World Chain Router
+    "0x0eb13774afc2583bb75126a8f7edbd53b9eb3691", // World Chain Factory
+    "0x783661cb862b5044ad9f0be8a4afb4e91041d95a", // World Chain Implementation
     "0x000000000022d473030f116ddee9f6b43ac78ba3", // Canonical Permit2
     "0x79a02482a880bce3f13e09da970dc34db4cd24d1", // USDC (World Chain 480)
     "0x2cfc85d8e48f8eab294be644d9e25c3030863003", // WLD (World Chain 480)

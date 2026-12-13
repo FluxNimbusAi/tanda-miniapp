@@ -482,7 +482,7 @@ progress.hbs-ring::-moz-progress-bar {
   background: none;
 }
 
-/* CYOA 3-Level Quest Arcade choice cards: fixed 2px border prevents layout shift (Modern Web Guidance) */
+/* Demo 3-Level Quest Arcade choice cards: fixed 2px border prevents layout shift (Modern Web Guidance) */
 #adventure-journey [data-arcade-card="true"] {
   background: rgba(17, 21, 32, 0.88);
   border: 2px solid #1f2636;
@@ -546,7 +546,7 @@ button[data-tap-tight][aria-pressed="true"] {
   padding-inline: 0.7rem;
 }
 
-/* Wave V3: prevent unlayered button box/border/padding bleed onto APG underline tabs & compact 3/4-col CYOA steppers */
+/* Wave V3: prevent unlayered button box/border/padding bleed onto APG underline tabs & compact 3/4-col demo steppers */
 [role="tablist"] > button[role="tab"]:not([data-tap-tight]):not([data-cta]) {
   background: transparent;
   border-color: transparent;
@@ -560,10 +560,10 @@ button[data-tap-tight][aria-pressed="true"] {
   box-shadow: none;
   color: var(--color-sky-500);
 }
-[data-testid="cyoa-screen-stepper"] > button:not([data-tap-tight]):not([data-cta]) {
+[data-testid="demo-screen-stepper"] > button:not([data-tap-tight]):not([data-cta]) {
   padding-inline: 0.25rem;
 }
-[data-testid="cyoa-locale-bar"] > button:not([data-tap-tight]):not([data-cta]) {
+[data-testid="demo-locale-bar"] > button:not([data-tap-tight]):not([data-cta]) {
   padding-inline: 0.5rem;
 }
 [data-testid="concierge-stage-stepper"] button:not([data-tap-tight]):not([data-cta]) {

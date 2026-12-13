@@ -473,7 +473,7 @@ export function isQuarantinedAddress(addressLower: string): boolean {
 /** KZ-004 P2 S3 — WTS V_risk term (red-team ledger gap #1). Boot-built index, zero-API
  *  request path (P2-C6); audited-AA never quarantines (C5; whitelist = KZ-005); bloom FP
  *  alone never vetoes (C3 exact confirm). Constitution: binds band cap $0 ONLY — never
- *  claimSettlement()/72h refundExpired(). Flow links: none on the standing path yet. */
+ *  one-tap claim/72h automatic refund. Flow links: none on the standing path yet. */
 export type WtsTerm = { quarantined: boolean; veto: boolean; taint: number };
 export function evaluateWtsTerm(addressLower: string, links: readonly FlowLink[] = []): WtsTerm {
   return computeVrisk({
@@ -749,7 +749,7 @@ function analyzePublicPermit2Posture(chain480: ScannedNetworkRow | undefined): H
     label: "Permit2 status unavailable",
     scorePenalty: 0,
     punitive: false,
-    detail: "Canonical Permit2 allowance slot was unavailable on Chain-480 RPC; zero impact on standing.",
+    detail: "Canonical Permit2 allowance slot was unavailable on World Chain RPC; zero impact on standing.",
   };
 }
 
@@ -890,7 +890,7 @@ function buildHistoricInsights(params: {
   } else if (cautionIds.size > 0) {
     narrative = `${archetypeLabel}: verifiable caution telemetry flagged (${cautionIndicators.map((c) => c.label).join("; ")}) across ${totalVerifiedTxs.toLocaleString("en-US")} verified txs (${chainsActive}/6 chains, Neff ${hillEffectiveChains}).`;
   } else {
-    narrative = `${archetypeLabel} active across ${chainsActive} of 6 scanned networks (Hill Neff ${hillEffectiveChains}, ${totalVerifiedTxs.toLocaleString("en-US")} verified outbound/AA txs) with ${settledBills} settled Chain-480 TandaBill${settledBills === 1 ? "" : "s"}.`;
+    narrative = `${archetypeLabel} active across ${chainsActive} of 6 scanned networks (Hill Neff ${hillEffectiveChains}, ${totalVerifiedTxs.toLocaleString("en-US")} verified outbound/AA txs) with ${settledBills} settled World Chain TandaBill${settledBills === 1 ? "" : "s"}.`;
   }
 
   return {
@@ -976,8 +976,8 @@ function buildFairnessAudit(params: {
       constitutionallyGuaranteed: true,
       detail:
         refundedSelfRescues > 0
-          ? `${refundedSelfRescues} permissionless 72h refundExpired() self-rescue recorded with strictly zero TandaHBS penalty.`
-          : "Permissionless 72h refundExpired() exits carry strictly zero TandaHBS penalty.",
+          ? `${refundedSelfRescues} permissionless 72h automatic refund recorded with strictly zero TandaHBS penalty.`
+          : "Permissionless 72h automatic refund exits carry strictly zero TandaHBS penalty.",
     },
     {
       id: "hill_dust_poke_immunity",
@@ -1744,10 +1744,10 @@ export async function evaluateMultichainAndTwoPart(input: {
           status: "uninitiated",
           score100: 50,
           subcategories: [
-            { id: "settlement_reliability", label: "Escrow Settlement Reliability", score100: 50, tier: "Baseline", detail: "Ready — settle 1st Chain-480 bill to activate Part II." },
+            { id: "settlement_reliability", label: "Escrow Settlement Reliability", score100: 50, tier: "Baseline", detail: "Ready — settle 1st World Chain bill to activate Part II." },
             { id: "circle_diversity", label: "Counterparty Graph Diversity", score100: 50, tier: "Baseline", detail: "Starts at calm Band 1 baseline (50/100)." },
-            { id: "escrow_stewardship", label: "72h Self-Rescue Stewardship", score100: 50, tier: "Baseline", detail: "72h refundExpired() self-rescue carries 0 penalty." },
-            { id: "poh_kaizen_mastery", label: "World PoH & Curated Mastery", score100: 50, tier: "Baseline", detail: "Connect World ID & Chain-480 split to initiate $TANDA flow." },
+            { id: "escrow_stewardship", label: "72h Self-Rescue Stewardship", score100: 50, tier: "Baseline", detail: "72h automatic refund carries 0 penalty." },
+            { id: "poh_kaizen_mastery", label: "World PoH & Curated Mastery", score100: 50, tier: "Baseline", detail: "Connect World ID & World Chain split to initiate $TANDA flow." },
           ],
         },
       },
@@ -1759,7 +1759,7 @@ export async function evaluateMultichainAndTwoPart(input: {
         riverStatus: "b1_poh_gate_required",
         participantMultipliers: { ...PUBLIC_PARTICIPANT_MULTIPLIERS },
         earnToBurnBound: PUBLIC_EARN_TO_BURN_BOUND,
-        synthesisNote: "Ready — Complete your first Chain-480 split to initiate $TANDA HBS flow (Value Out < Value In).",
+        synthesisNote: "Ready — Complete your first World Chain split to initiate $TANDA HBS flow (Value Out < Value In).",
       },
       multichainScan,
       historicInsights: newInsights,
@@ -2002,7 +2002,7 @@ export async function evaluateMultichainAndTwoPart(input: {
             label: "All-Time Tx Depth & Vintage",
             score100: depthInt,
             tier: tierForSubscore(depthInt),
-            detail: `${totalVerifiedTxs.toLocaleString("en-US")} verified outbound txs${vintage1yActive ? " · 1y+ Chain-480 vintage" : vintage90dActive ? " · 90d+ vintage" : ""}.`,
+            detail: `${totalVerifiedTxs.toLocaleString("en-US")} verified outbound txs${vintage1yActive ? " · 1y+ World Chain vintage" : vintage90dActive ? " · 90d+ vintage" : ""}.`,
           },
           {
             id: "economic_posture",
@@ -2039,8 +2039,8 @@ export async function evaluateMultichainAndTwoPart(input: {
             tier: part2Status === "uninitiated" ? "Baseline" : tierForSubscore(relInt),
             detail:
               input.settledBills > 0
-                ? `${input.settledBills} completed settlement${input.settledBills === 1 ? "" : "s"} pulled cleanly via claimSettlement().`
-                : "No completed Chain-480 TandaBill settlements yet (starts calmly at 50).",
+                ? `${input.settledBills} completed settlement${input.settledBills === 1 ? "" : "s"} pulled cleanly with one-tap claims.`
+                : "No completed World Chain TandaBill settlements yet (starts calmly at 50).",
           },
           {
             id: "circle_diversity",
@@ -2059,7 +2059,7 @@ export async function evaluateMultichainAndTwoPart(input: {
             tier: part2Status === "uninitiated" ? "Baseline" : tierForSubscore(stewInt),
             detail:
               input.refundedSelfRescues > 0
-                ? `${input.refundedSelfRescues} clean 72h refundExpired() self-rescue recorded with zero penalty.`
+                ? `${input.refundedSelfRescues} clean 72h automatic refund recorded with zero penalty.`
                 : "Zero adverse defaults; 72h self-rescue protects every participant.",
           },
           {
@@ -2069,7 +2069,7 @@ export async function evaluateMultichainAndTwoPart(input: {
             tier: part2Status === "uninitiated" ? "Baseline" : tierForSubscore(pohKInt),
             detail: input.worldUsername
               ? `@${input.worldUsername} anchored on World Chain 480.`
-              : "Link World App Proof-of-Human + Chain-480 bills to unlock B2–B5 & $TANDA River tiers.",
+              : "Link World App Proof-of-Human + World Chain bills to unlock B2–B5 & $TANDA River tiers.",
           },
         ],
       },
@@ -2084,7 +2084,7 @@ export async function evaluateMultichainAndTwoPart(input: {
       earnToBurnBound: PUBLIC_EARN_TO_BURN_BOUND,
       synthesisNote:
         pohNonBypassEnforced && input.settledBills === 0
-          ? `Multi-chain wallet score is ${independentScore}/100, while internal $TANDA rewards stay anchored at B1 until verified Chain-480 Proof-of-Human settlements complete (Value Out < Value In).`
+          ? `Multi-chain wallet score is ${independentScore}/100, while internal $TANDA rewards stay anchored at B1 until verified World Chain Proof-of-Human settlements complete (Value Out < Value In).`
           : `Internal $TANDA HBS Index (${compositeInt}/100 · ${internalBand}) combines 6-chain HBS trust (${independentScore}/100) with cooperative TandaBill standing (${part2Int}/100) under Value Out < Value In conservation.`,
     },
     multichainScan,

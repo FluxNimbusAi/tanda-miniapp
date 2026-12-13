@@ -686,7 +686,7 @@ const EXPIRED_RESCUE_TOPIC = keccak256(
 const PULLED_REFUNDED_TOPIC = keccak256(
   toBytes("PulledRefunded(address,uint256)"),
 );
-const RESCUE_SCAN_MAX_CHUNKS = 120; // <= 12,000 blocks back (~6.7h on Chain 480)
+const RESCUE_SCAN_MAX_CHUNKS = 120; // <= 12,000 blocks back (~6.7h on World Chain)
 const RESCUE_SCAN_WAVE = 4;
 const RESCUE_SCAN_BUDGET_MS = 1800;
 const RESCUE_MEMO_TTL_MS = 5 * 60 * 1000;

@@ -82,8 +82,8 @@ describe("VPGU Users (New & Retention) concierge & dual-door welcome", () => {
     expect(links.worldAppUniversalUrl).toContain("https://world.org/mini-app?app_id=app_");
     expect(links.trustBureauUrl).toContain("https://fluxnimbusai.com/tandabill/trust/?lang=pt&q=%40sofia");
     expect(links.trustBureauUrl).not.toContain("self=1");
-    expect(links.shareText).toContain("claimSettlement()");
-    expect(links.shareText).toContain("refundExpired()");
+    expect(links.shareText).toContain("saque imediato");
+    expect(links.shareText).toContain("resgate automatico de 72 horas");
   });
 
   it("computes integer-exact group split rehearsal & TandaHBS comfort fit without shame", () => {
@@ -345,7 +345,7 @@ describe("VPGU Users (New & Retention) concierge & dual-door welcome", () => {
     fireEvent.click(screen.getByTestId("concierge-clear-memory"));
     expect(window.localStorage.getItem(CONCIERGE_STORAGE_KEY)).toBeNull();
     expect(window.localStorage.getItem(KAIZEN_RECEIPTS_KEY)).toBeNull();
-    expect(screen.getByTestId("concierge-wipe-status").textContent).toContain("Chain-480");
+    expect(screen.getByTestId("concierge-wipe-status").textContent).toContain("World Chain");
 
     // Helper summary check
     recordSavedKaizenReceipt({

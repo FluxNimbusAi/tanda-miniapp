@@ -160,7 +160,7 @@ export function getBandSpec(bandId: HbsBandId): HbsBandSpec {
 
 /**
  * [A4] Attribution-first griefing immunity:
- * A victim using the 72h refundExpired() self-rescue path incurs zero
+ * A victim using the 72h automatic refund path incurs zero
  * TandaHBS penalty to standing or clean epochs.
  */
 export function evaluateA4VictimRefundPenalty(
@@ -357,7 +357,7 @@ export function assessBillComfort(
       billTotalUsdc: safeTotal,
       capUsdc: profile.effectiveCapUsdc,
       headroomUsdc,
-      summary: `Within ${profile.band.id} (${profile.band.label}) escrow ceiling of $${profile.effectiveCapUsdc.toLocaleString("en-US")} USDC; settles via claimSettlement() with 72h exit intact.`,
+      summary: `Within ${profile.band.id} (${profile.band.label}) escrow ceiling of $${profile.effectiveCapUsdc.toLocaleString("en-US")} USDC; settles with one-tap claims with 72h exit intact.`,
     };
   }
   return {

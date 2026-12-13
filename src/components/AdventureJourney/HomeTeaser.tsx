@@ -53,22 +53,22 @@ export function AdventureHomeTeaser() {
           </span>
         </div>
         <p className="text-xs leading-relaxed text-neutral-300">
-          Pick your role (Human, Guest / BiStander, or AI Agent), test 72h self-rescue &amp; our Ungameable Value shield, and drop a 1-tap UX pulse — zero wallet required.
+          Pick your role (Human, Guest, or AI Agent), test 72h self-rescue &amp; our Ungameable Value shield, and drop a 1-tap UX pulse — zero wallet required.
         </p>
       </header>
       <div className="mt-3 grid grid-cols-3 gap-2">
         {(["everyday", "venture", "agent"] as const).map((key) => {
           const label =
             key === "everyday"
-              ? "Human & BiStander"
+              ? "Human & Guest"
               : key === "venture"
                 ? "Venture & Milestones"
-                : "AI Agent HBA";
+                : "AI Agent";
           return (
             <Link
               key={key}
               href={`/try?persona=${key}`}
-              data-testid={`home-cyoa-chip-${key}`}
+              data-testid={`home-demo-chip-${key}`}
               className="flex min-h-[44px] flex-col items-center justify-center gap-1 rounded-xl border border-line bg-surface-2/80 px-2 py-2 text-center text-[11px] font-semibold text-sky-200 hover:border-sky-400"
             >
               <PersonaEmblem persona={key} />

@@ -165,7 +165,7 @@ export function WelcomeConciergeView({
           `https://fluxnimbusai.com/tandabill/trust/?lang=${activeLang}&q=${encodeURIComponent(clean)}`,
         verdict:
           data.fairEscrowGuideline?.verdict ??
-          "Zero custody escrow with claimSettlement() and 72h refundExpired().",
+          "Zero custody escrow with one-tap claims and 72h automatic refund.",
         isCaution,
         cautionLabel: firstCaution,
       });
@@ -405,7 +405,7 @@ export function WelcomeConciergeView({
               <div className="min-w-0 rounded-lg border border-white/10 bg-background/50 px-2 py-1.5">
                 <p className="text-[10px] text-slate-400">{ui.protocolFeeLabel}</p>
                 <p className="money whitespace-nowrap text-xs font-bold text-emerald-400">
-                  $0.00 (0 bps)
+                  $0.00
                 </p>
               </div>
               <div className="min-w-0 rounded-lg border border-white/10 bg-background/50 px-2 py-1.5">

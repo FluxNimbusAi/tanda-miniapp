@@ -568,7 +568,7 @@ export function HbsTrustCard({
               : "border-neutral-700 bg-neutral-950/60 text-neutral-300"
           }`}
         >
-          Guest / BiStander
+          Guest
         </button>
         <button
           type="button"
@@ -585,7 +585,7 @@ export function HbsTrustCard({
               : "border-neutral-700 bg-neutral-950/60 text-neutral-300"
           }`}
         >
-          Bounded HBA
+          Sponsored Agent
         </button>
       </div>
 
@@ -598,7 +598,7 @@ export function HbsTrustCard({
         )}
         {effectiveClass === "guest_bistander" && (
           <>
-            Guest / BiStander friends split freely with zero judgment and equal escrow
+            Guest friends split freely with zero judgment and equal escrow
             safety. Unverified wallets scale across $25 / $100 / $300 / $500 / $500 up to a
             hard ${GUEST_BISTANDER_CEILING_USDC} USDC per-bill ceiling.
           </>
@@ -1136,7 +1136,7 @@ export function HbsTrustCard({
                   {riverPassport.founderExcluded
                     ? "Founder Pinned B1 (0 $TANDA)"
                     : riverPassport.provisionalHoldActive
-                      ? "BiStander Provisional Tree"
+                      ? "Guest Provisional Tree"
                       : `Verified Human Tree (${riverPassport.validAscentMaskHex})`}
                 </span>
               </div>
@@ -1379,8 +1379,8 @@ export function HbsTrustCard({
               <tr className="border-b border-neutral-800 text-neutral-400">
                 <th className="py-1.5 pr-2 font-medium">Band</th>
                 <th className="py-1.5 pr-2 font-medium">Verified Human</th>
-                <th className="py-1.5 pr-2 font-medium">Guest / BiStander</th>
-                <th className="py-1.5 font-medium">Bounded HBA</th>
+                <th className="py-1.5 pr-2 font-medium">Guest</th>
+                <th className="py-1.5 font-medium">Sponsored Agent</th>
               </tr>
             </thead>
             <tbody>

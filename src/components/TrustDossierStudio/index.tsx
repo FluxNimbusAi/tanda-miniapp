@@ -191,7 +191,7 @@ const TRUST_UI: Record<TrustLocale, TrustUiStrings> = {
     twoPartBadge: "Part 1 Independent of TandaBill",
     part1Label: "Part 1 · 6-Chain Wallet Usage",
     part2Label: "Part 2 · TandaBill Escrow Stewardship",
-    multichainHeading: "6-Chain Zero-API Telemetry & Chain-480 Horizons",
+    multichainHeading: "6-Chain Zero-API Telemetry & World Chain Horizons",
     activeChainsWord: "active chains",
     verifiedTxsWord: "verified txs",
     cadence480Label: "World Chain 480 Activity Horizons",
@@ -298,7 +298,7 @@ const TRUST_UI: Record<TrustLocale, TrustUiStrings> = {
     twoPartBadge: "Parte 1 Independiente de TandaBill",
     part1Label: "Parte 1 · Uso Multicadena (6 Redes)",
     part2Label: "Parte 2 · Custodia en TandaBill",
-    multichainHeading: "Telemetría de 6 Redes y Horizontes Chain-480",
+    multichainHeading: "Telemetría de 6 Redes y Horizontes World Chain",
     activeChainsWord: "redes activas",
     verifiedTxsWord: "txs verificadas",
     cadence480Label: "Horizontes de Actividad en World Chain 480",
@@ -405,7 +405,7 @@ const TRUST_UI: Record<TrustLocale, TrustUiStrings> = {
     twoPartBadge: "Parte 1 Independente do TandaBill",
     part1Label: "Parte 1 · Uso Multichain (6 Redes)",
     part2Label: "Parte 2 · Custódia no TandaBill",
-    multichainHeading: "Telemetria de 6 Redes e Horizontes Chain-480",
+    multichainHeading: "Telemetria de 6 Redes e Horizontes World Chain",
     activeChainsWord: "redes ativas",
     verifiedTxsWord: "txs verificadas",
     cadence480Label: "Horizontes de Atividade na World Chain 480",
@@ -512,7 +512,7 @@ const TRUST_UI: Record<TrustLocale, TrustUiStrings> = {
     twoPartBadge: "Bagian 1 Independen dari TandaBill",
     part1Label: "Bagian 1 · Aktivitas Dompet 6-Rantai",
     part2Label: "Bagian 2 · Penatalayanan Escrow TandaBill",
-    multichainHeading: "Telemetri 6-Rantai Tanpa API & Horizon Chain-480",
+    multichainHeading: "Telemetri 6-Rantai Tanpa API & Horizon World Chain",
     activeChainsWord: "rantai aktif",
     verifiedTxsWord: "tx terverifikasi",
     cadence480Label: "Horizon Aktivitas World Chain 480",
@@ -1712,6 +1712,9 @@ export function TrustDossierStudio({
               {circleLoading ? ui.evalCircleBusy : ui.evalCircleIdle}
             </button>
 
+            {/* U4 dispatch law: a registry-vetoed (score 0) wallet gets no
+                split CTA — do not imply spend access at zero. */}
+            {!vetoZero && (
             <Link
               href={createSplitHref}
               data-cta
@@ -1720,6 +1723,7 @@ export function TrustDossierStudio({
             >
               {circleResult ? ui.startPrefilledSplitCta : ui.startSplitCta}
             </Link>
+            )}
 
             <span className="inline-flex items-center gap-2">
               <button

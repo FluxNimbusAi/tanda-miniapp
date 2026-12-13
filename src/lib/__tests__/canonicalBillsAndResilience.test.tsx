@@ -16,7 +16,7 @@ afterEach(() => {
   }
 });
 
-describe("canonical Chain-480 proof bill alias resolution", () => {
+describe("canonical World Chain proof bill alias resolution", () => {
   it("resolves DF1/DF-1/D1/B/C only when NEXT_PUBLIC_TANDA_CHAIN_ID=480", async () => {
     delete process.env.NEXT_PUBLIC_TANDA_CHAIN_ID;
     vi.resetModules();

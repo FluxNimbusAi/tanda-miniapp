@@ -7,7 +7,7 @@
   "bistander": [25, 100, 300, 500, 500],
   "standalone_bot_ceiling": 250,
   "bistander_psti_ceiling": 500,
-  "note": "BiStander caps 25/100/300/500/500 per bands doc bc49d4242 L12-16 (column saturates at B4); absolute BiStander ceiling 500 is CODEC-level; standalone-bot permanent cap 250 (no A5 mandate). Any surface shipping 25/100/500/1000/3000 is WRONG."
+  "note": "Guest caps 25/100/300/500/500 per bands doc bc49d4242 L12-16 (column saturates at B4); absolute Guest ceiling 500 is CODEC-level; standalone-bot permanent cap 250 (no A5 mandate). Any surface shipping 25/100/500/1000/3000 is WRONG."
  },
  "zero_fee_mvp": true,
  "fee_honesty_law": "contracts are fee-free MVP at main tip (FastTandaBillV2.sol L28); present-tense fee strings (12c/$5) are banned; River copy may be design-direction only until R7 ships",
@@ -19,7 +19,7 @@
   "app_e691f66620f3537878f639160a0e31f7",
   "app_037888545fd6af21d686a535524c0e11"
  ],
- "claim_fn": "claimSettlement()",
+ "claim_fn": "one-tap claim",
  "banned_terms": [
   "$WLD",
   "TBTS",

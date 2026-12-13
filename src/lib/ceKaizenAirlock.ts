@@ -192,13 +192,13 @@ function mapSymbioticSurface(key: string): { targetAppSurface: string; symbiotic
       return {
         targetAppSurface: "/bills/[id] & StewardshipCloseoutCard",
         symbioticAction:
-          "Clarify the 1h safety hold vs 72h refundExpired() self-rescue exit and claimSettlement() pull flow.",
+          "Clarify the 1h safety hold vs 72h automatic refund exit and one-tap claim pull flow.",
       };
     case "guest-limits":
       return {
         targetAppSurface: "/profile & HbsTrustCard",
         symbioticAction:
-          "Highlight calm BiStander ($25-$500) vs Verified Human B1-B5 ($50-$15,000) limits without judgment chrome.",
+          "Highlight calm Guest ($25-$500) vs Verified Human B1-B5 ($50-$15,000) limits without judgment chrome.",
       };
     case "invite-flow":
     case "step_0":
@@ -218,7 +218,7 @@ function mapSymbioticSurface(key: string): { targetAppSurface: string; symbiotic
       return {
         targetAppSurface: "/api/hbs-standing & /mcp",
         symbioticAction:
-          "Improve machine-readable Chain-480 calldata snippets, $250 solo HBA bounds, and MCP schema discoverability.",
+          "Improve machine-readable World Chain calldata snippets, $250 solo agent bounds, and MCP schema discoverability.",
       };
   }
 }
