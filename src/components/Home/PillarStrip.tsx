@@ -4,6 +4,8 @@ import Link from "next/link";
 // above the fold on home — Q1 of the stranger walkthrough failed with TandaSave and
 // $TANDA invisible to brand-new visitors. Natural human English, no dev jargon,
 // honest mechanics only (no invented numbers).
+// U3 (owner CIC GURU 2026-12-13): 4-Pillar Bento — 2x2 on every viewport,
+// World spacing 16px gap/pad; first pillar sky-rimmed for hierarchy.
 const PILLARS = [
   {
     name: "TandaBill escrow",
@@ -36,13 +38,15 @@ export function PillarStrip() {
     <section
       data-testid="home-pillar-strip"
       aria-label="The four TandaBill pillars"
-      className="mx-auto mt-8 grid max-w-5xl grid-cols-1 gap-3 px-4 sm:grid-cols-2"
+      className="mx-auto mt-8 grid max-w-5xl grid-cols-2 gap-4 px-4"
     >
-      {PILLARS.map((p) => (
+      {PILLARS.map((p, i) => (
         <div
           key={p.name}
           data-testid={`pillar-${p.name.split(" ")[0]}`}
-          className="flex flex-col gap-2 rounded-2xl border border-line bg-surface-2/70 p-4"
+          className={`flex flex-col gap-2 rounded-2xl border bg-surface-2/70 p-4 ${
+            i === 0 ? "border-sky-500/40" : "border-line"
+          }`}
         >
           <h3 className="text-sm font-bold text-foreground">{p.name}</h3>
           <p className="text-xs leading-relaxed text-slate-300">{p.line}</p>
