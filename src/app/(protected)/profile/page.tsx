@@ -97,12 +97,12 @@ export default function ProfilePage() {
             id="tanda-poc-hub-heading"
             className="text-sm font-semibold text-foreground"
           >
-            TANDA · Proof-of-Concept Hub
+            Proof-of-Contribution Hub
           </h2>
           <p className="mt-2 text-xs text-slate-400">
             The token behind trusted-circle tandas: savings reserves, HBS
             trust scores and river rewards. Non-gaming preview — nothing to
-            buy, no points, no mint yet. Utility first.
+            buy, no points, no mint yet. Utility first. Checkout settles in USDC or WLD.
           </p>
           <Link
             href="/save"

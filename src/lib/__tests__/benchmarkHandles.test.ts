@@ -19,3 +19,18 @@ describe("resolveBenchmarkHandle — U4 Gate-B A typed-handle fix", () => {
     expect(resolveBenchmarkHandle("")).toBeNull();
   });
 });
+
+import { VITALIK_BENCHMARK_WALLET } from "@/components/WalletTrustShowcase";
+
+describe("U4.8 P0 — char-35 typo fix: vitalik.eth resolves to the 64-Info benchmark wallet", () => {
+  it("BENCHMARK_HANDLE_MAP['vitalik.eth'] === VITALIK_BENCHMARK_WALLET (case-insensitive)", () => {
+    expect(BENCHMARK_HANDLE_MAP["vitalik.eth"].toLowerCase()).toBe(
+      VITALIK_BENCHMARK_WALLET.toLowerCase(),
+    );
+  });
+  it("resolveBenchmarkHandle('vitalik.eth').lower is the checksummed benchmark wallet lowercased", () => {
+    expect(resolveBenchmarkHandle("vitalik.eth")?.lower).toBe(
+      VITALIK_BENCHMARK_WALLET.toLowerCase(),
+    );
+  });
+});
