@@ -371,11 +371,15 @@ export interface CircleSeatStandingInput {
   washCycleSuspected?: boolean;
   cautions?: Array<{ id: string; severity: string; label: string }>;
   attestationDigestSha256?: string | null;
+  /** Wave U4.5b item 1: explicit multiplicative V_risk veto (wts_seed_veto / registry quarantine). */
+  vetoZero?: boolean;
 }
 
 export interface CircleSeatEvaluation extends CircleSeatStandingInput {
   slot: number;
   lowerBound90: number;
+  /** Wave U4.5b item 1: multiplicative V_risk veto enforced by the evaluator — score 0, $0 cap. */
+  vetoZero: boolean;
   seatShareUsdc: number;
   withinBillCap: boolean;
   withinShareCap: boolean;
@@ -449,10 +453,20 @@ export function evaluateCircleStandingRoster(
   let riskOrDelegateClones = 0;
 
   const seatsOut: CircleSeatEvaluation[] = seats.map((s, idx) => {
-    const score100 = Math.min(99, Math.max(5, Math.round(Number(s.score100 ?? 50))));
+    // Wave U4.5b item 1: multiplicative V_risk veto. A quarantined seat
+    // (wts_seed_veto / registry quarantine / resolved score 0) keeps score 0
+    // and a $0 cap — the floor clamp must never launder it into B1.
+    const rawScore100 = Math.round(Number(s.score100 ?? 50));
+    const vetoed =
+      s.vetoZero === true ||
+      rawScore100 <= 0 ||
+      String(s.classification ?? "").toLowerCase() === "quarantined";
+    const score100 = vetoed ? 0 : Math.min(99, Math.max(5, rawScore100));
     const assurance01 = Math.min(1, Math.max(0.01, Number(s.assurance01 ?? 0.05)));
     const ci90Halfwidth = Math.max(0, Number(s.ci90Halfwidth ?? 24.5));
-    const lowerBound90 = Math.round(Math.max(5, score100 - 0.5 * ci90Halfwidth) * 100) / 100;
+    const lowerBound90 = vetoed
+      ? 0
+      : Math.round(Math.max(5, score100 - 0.5 * ci90Halfwidth) * 100) / 100;
     const cautions = Array.isArray(s.cautions) ? s.cautions : [];
     const archetypeId = String(s.archetypeId ?? "fresh_clean_slate");
     if (
@@ -465,13 +479,16 @@ export function evaluateCircleStandingRoster(
     const shareUsdc = opts?.seatSharesUsdc
       ? Math.round(Number(opts.seatSharesUsdc[idx]) * 100) / 100
       : defaultShare;
-    const humanCap = Math.max(0, Number(s.humanCapUsdc ?? 50));
+    const humanCap = vetoed ? 0 : Math.max(0, Number(s.humanCapUsdc ?? 50));
 
     return {
       ...s,
       address: String(s.address).trim().toLowerCase(),
       slot: idx + 1,
+      vetoZero: vetoed,
       score100,
+      humanCapUsdc: vetoed ? 0 : Number(s.humanCapUsdc ?? 50),
+      guestCapUsdc: vetoed ? 0 : Number(s.guestCapUsdc ?? 25),
       assurance01: Math.round(assurance01 * 10000) / 10000,
       ci90Halfwidth: Math.round(ci90Halfwidth * 100) / 100,
       lowerBound90,
@@ -500,6 +517,7 @@ export function evaluateCircleStandingRoster(
   const cautionSeatCount = seatsOut.filter(
     (s) => s.cautionCount > 0 || s.classification === "risky_caution",
   ).length;
+  const vetoedSeatCount = seatsOut.filter((s) => s.vetoZero).length;
   const newSeatCount = seatsOut.filter((s) => s.classification === "new").length;
 
   const logLbSum = seatsOut.reduce((acc, s) => acc + Math.log(Math.max(5, s.lowerBound90)), 0);
@@ -510,7 +528,8 @@ export function evaluateCircleStandingRoster(
     99,
     Math.max(5, 0.78 * geomLb + 14 * independenceRatio + 8 * withinComfortRatio),
   );
-  const hasRiskOrCollusion = cautionSeatCount > 0 || duplicateCount > 0 || ringDensity >= 0.5;
+  const hasRiskOrCollusion =
+    cautionSeatCount > 0 || vetoedSeatCount > 0 || duplicateCount > 0 || ringDensity >= 0.5;
   if (hasRiskOrCollusion) rawReadiness = Math.min(rawReadiness, 45);
   const readinessScore100 = Math.round(rawReadiness);
 
@@ -528,6 +547,11 @@ export function evaluateCircleStandingRoster(
   }
 
   const recommendations: string[] = [];
+  if (vetoedSeatCount > 0) {
+    recommendations.push(
+      `${vetoedSeatCount} quarantined seat${vetoedSeatCount === 1 ? "" : "s"} blocked by a risk veto (sanctioned or exploit-linked wallet): remove ${vetoedSeatCount === 1 ? "it" : "them"} from the circle to enable split. No milestone plan applies while a quarantined seat is in the circle.`,
+    );
+  }
   if (duplicateCount > 0) {
     recommendations.push(
       `Duplicate wallet slot detected (${duplicateCount} duplicate): use distinct participant wallets for clean Escrow one-tap claim.`,
@@ -535,7 +559,7 @@ export function evaluateCircleStandingRoster(
   }
   if (ringDensity >= 0.5) {
     recommendations.push(
-      `Circular transfer concentration flagged ([A1] effective independent seats ${effectiveIndependentSeats.toFixed(2)}/${nSeats}): closed self-loops do not advance PSTI standing.`,
+      `Circular transfer concentration flagged: ${effectiveIndependentSeats.toFixed(2)} of ${nSeats} seats are independent — closed loops between the same wallets do not build trust standing.`,
     );
   }
   if (cautionSeatCount > 0) {
@@ -545,12 +569,12 @@ export function evaluateCircleStandingRoster(
   }
   if (readinessVerdict === "milestone_split_recommended") {
     recommendations.push(
-      `A healthy new or growing Band seat holds a $${weakestLinkCapUsdc.toLocaleString("en-US")} USDC single-bill comfort guide (zero penalty for new accounts); split $${billTotal.toFixed(2)} into ${suggestedMilestoneCount} milestones of $${suggestedMilestoneUsdc.toFixed(2)} USDC.`,
+      `Your weakest seat holds a $${weakestLinkCapUsdc.toLocaleString("en-US")} USDC single-bill comfort guide (zero penalty for new accounts); split $${billTotal.toFixed(2)} into ${suggestedMilestoneCount} milestones of $${suggestedMilestoneUsdc.toFixed(2)} USDC.`,
     );
   }
   if (recommendations.length === 0) {
     recommendations.push(
-      `All ${nSeats} distinct seats fit comfortably within PSTI escrow bounds ($${weakestLinkCapUsdc.toLocaleString("en-US")} USDC weakest-link cap, $0.00 MVP fee, 72h automatic refund active).`,
+      `All ${nSeats} distinct seats fit comfortably inside the escrow cap ($${weakestLinkCapUsdc.toLocaleString("en-US")} USDC weakest link, $0.00 MVP fee, 72-hour automatic refund active).`,
     );
   }
 

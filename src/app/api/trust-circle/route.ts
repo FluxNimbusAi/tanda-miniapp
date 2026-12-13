@@ -191,6 +191,11 @@ async function evaluateCirclePayload(
       washCycleSuspected,
       cautions,
       attestationDigestSha256: payload.trustAttestation?.digestSha256 ?? null,
+      // Wave U4.5b item 1: carry the standing engine's V_risk veto into the
+      // circle roster so the evaluator enforces score 0 / $0 cap.
+      vetoZero:
+        Number(payload.trustScore?.score100 ?? 50) <= 0 ||
+        String(payload.trustScore?.classification ?? "").toLowerCase() === "quarantined",
     };
   });
 

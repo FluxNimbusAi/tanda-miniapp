@@ -1038,6 +1038,12 @@ export function TrustDossierStudio({
     }
   }
 
+  // Wave U4.5b item 1: a vetoed (quarantined) seat in the circle roster blocks
+  // the prefilled split CTA until the wallet is removed.
+  const circleVetoed = Boolean(
+    circleResult?.seats.some((seat) => seat.vetoZero || seat.score100 === 0),
+  );
+
   const createSplitHref = useMemo(() => {
     if (!circleResult || circleResult.seats.length === 0) return "/create";
     const viewerLower = (viewerAddress ?? "").toLowerCase();
@@ -1167,7 +1173,7 @@ export function TrustDossierStudio({
               tabIndex={selected ? 0 : -1}
               onClick={() => activateTab(tabId, false)}
               onKeyDown={(e) => handleTabKeyDown(e, idx)}
-              className={`relative min-h-[44px] min-w-[7.25rem] flex-none flex-1 px-2 py-2 text-center text-xs sm:text-body font-semibold leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
+              className={`relative min-h-[44px] min-w-0 flex-1 px-2 py-2 text-center text-xs sm:text-body font-semibold leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
                 selected
                   ? "text-sky-500 after:absolute after:inset-x-1.5 after:bottom-0 after:border-b-[3px] after:border-sky-500"
                   : "text-slate-400 hover:text-foreground"
@@ -1715,8 +1721,10 @@ export function TrustDossierStudio({
             </button>
 
             {/* U4 dispatch law: a registry-vetoed (score 0) wallet gets no
-                split CTA — do not imply spend access at zero. */}
-            {!vetoZero && (
+                split CTA — do not imply spend access at zero.
+                Wave U4.5b item 1: a quarantined seat in the CIRCLE ROSTER also
+                disables the prefilled split until the wallet is removed. */}
+            {!vetoZero && !circleVetoed && (
             <Link
               href={createSplitHref}
               data-cta
@@ -1725,6 +1733,12 @@ export function TrustDossierStudio({
             >
               {circleResult ? ui.startPrefilledSplitCta : ui.startSplitCta}
             </Link>
+            )}
+
+            {circleVetoed && (
+              <p className="text-label font-semibold text-rose-400">
+                Split is disabled while a quarantined wallet is in the circle — remove it to continue.
+              </p>
             )}
 
             <span className="inline-flex items-center gap-2">
@@ -1820,20 +1834,25 @@ export function TrustDossierStudio({
                       {seat.worldHandle ?? <span className="break-all font-mono">{seat.address}</span>}
                     </p>
                     <p className="text-slate-400">
-                      {seat.score100 === 0 ? "Quarantined ($0 Cap)" : seat.bandId} · Score {seat.score100} (LB90 {seat.lowerBound90}) · Cap $
-                      {seat.humanCapUsdc.toLocaleString("en-US")} USDC
+                      {seat.vetoZero || seat.score100 === 0
+                        ? "0/100 · Quarantined ($0 Cap)"
+                        : `${seat.bandId} · Score ${seat.score100} (LB90 ${seat.lowerBound90}) · Cap $${seat.humanCapUsdc.toLocaleString("en-US")} USDC`}
                     </p>
                   </div>
                   <span
                     className={
-                      seat.cautionCount > 0
-                        ? "font-semibold text-amber-400"
-                        : "font-semibold text-emerald-400"
+                      seat.vetoZero || seat.score100 === 0
+                        ? "font-semibold text-rose-400"
+                        : seat.cautionCount > 0
+                          ? "font-semibold text-amber-400"
+                          : "font-semibold text-emerald-400"
                     }
                   >
-                    {seat.cautionCount > 0
-                      ? `${seat.cautionCount} ${ui.cautionWord}`
-                      : ui.clearWord}
+                    {seat.vetoZero || seat.score100 === 0
+                      ? "Quarantined"
+                      : seat.cautionCount > 0
+                        ? `${seat.cautionCount} ${ui.cautionWord}`
+                        : ui.clearWord}
                   </span>
                 </div>
               ))}
