@@ -83,7 +83,7 @@ export function AdventureHomeTeaser() {
           data-testid="home-launch-try"
           className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-sky-500 px-4 text-xs font-bold text-slate-950 hover:bg-sky-400"
         >
-          Play 3-Level Quest Arcade →
+          Try the 60-Second Demo →
         </Link>
         <Link
           href="/create?preset=micro"

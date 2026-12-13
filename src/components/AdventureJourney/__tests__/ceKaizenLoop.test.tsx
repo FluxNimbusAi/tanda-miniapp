@@ -212,7 +212,7 @@ describe("Curated Experiences (CEs), Gate-0 Airlock & Earn-to-Burn Kaizen Loop",
       const strip = screen.getByTestId("ce-progress-strip").textContent ?? "";
       expect(strip).toContain("2/4 steps explored");
       expect(strip).toContain("72h rescue tested ✓");
-      expect(strip).toContain("0 raw click pts");
+      expect(strip).toContain("clicks never move your score");
     });
 
     fireEvent.click(screen.getByTestId("kaizen-react-idea"));

@@ -107,7 +107,12 @@ export function LiveStanding({ wallet }: { wallet: string }) {
           >
             {score}/100
           </span>
-          {bandId || bandLabel ? (
+          {quarantined ? (
+            <span className="text-xs font-semibold text-rose-300">
+              {" "}
+              · Quarantined ($0 Cap)
+            </span>
+          ) : bandId || bandLabel ? (
             <span className="text-xs text-slate-400">
               {" "}
               · {bandId ?? ""}

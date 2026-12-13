@@ -1315,7 +1315,9 @@ export function TrustDossierStudio({
                   />
                 </div>
                 <p className="mt-1 text-label text-slate-400">
-                  {dossier.trustScore?.classificationLabel ?? "Baseline"}
+                  {vetoZero
+                    ? "Quarantined ($0 Cap)"
+                    : (dossier.trustScore?.classificationLabel ?? "Baseline")}
                   {assurancePct !== null ? ` · ${ui.assuranceWord} ${assurancePct}%` : ""}
                 </p>
               </div>
@@ -1818,7 +1820,7 @@ export function TrustDossierStudio({
                       {seat.worldHandle ?? <span className="break-all font-mono">{seat.address}</span>}
                     </p>
                     <p className="text-slate-400">
-                      {seat.bandId} · Score {seat.score100} (LB90 {seat.lowerBound90}) · Cap $
+                      {seat.score100 === 0 ? "Quarantined ($0 Cap)" : seat.bandId} · Score {seat.score100} (LB90 {seat.lowerBound90}) · Cap $
                       {seat.humanCapUsdc.toLocaleString("en-US")} USDC
                     </p>
                   </div>

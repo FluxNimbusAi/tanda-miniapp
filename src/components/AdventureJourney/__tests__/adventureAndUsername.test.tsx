@@ -226,8 +226,7 @@ describe("Choose Your Own Adventure onboarding & 0.01 USDC practice flow", () =>
       target: { value: "Great agent sandbox walkthrough <script>" },
     });
     expect(screen.getByTestId("kaizen-receipt-preview").textContent).toMatch(/KZ-\d{8}-BOT-/);
-    const ghHref = screen.getByTestId("kaizen-submit-github").getAttribute("href") ?? "";
-    expect(ghHref).toContain("%5BKAIZEN%5D");
+    expect(screen.queryByTestId("kaizen-submit-github")).toBeNull();
 
     fireEvent.click(screen.getByTestId("adventure-try-micro"));
     expect(nav.push).toHaveBeenCalledWith("/create?preset=micro&persona=agent");

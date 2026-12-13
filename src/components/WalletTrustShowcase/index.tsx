@@ -847,7 +847,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
               href="/try"
               className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-line bg-surface-2 px-4 text-xs font-semibold text-foreground hover:border-sky-500"
             >
-              Play 3-Level Demo Tutorial
+              See the 60-Second Demo
             </Link>
             <a
               href={bureauHref}

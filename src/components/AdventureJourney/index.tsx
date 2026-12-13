@@ -57,7 +57,7 @@ const PERSONA_META: Record<
   }
 > = {
   everyday: {
-    classTag: "CLASS 01 · HUMAN & GUEST",
+    classTag: "ROLE 01 · HUMAN & GUEST",
     title: "Everyday Split",
     subtitle: "Friends, dinner, cat food · $0.02–$50 USDC",
     statLine: "B1–B5 $50–$15k · Guest $25–$500",
@@ -98,7 +98,7 @@ const PERSONA_META: Record<
       "VALUE VERIFIED · EARN-TO-BURN UNLOCKED: Settling across real distinct peers + shipping helpful Kaizen feedback grows your B1–B5 cap ($50 -> $15,000) while keeping Guest guests welcome ($25 -> $500).",
   },
   venture: {
-    classTag: "CLASS 02 · VENTURE ARCHITECT",
+    classTag: "ROLE 02 · VENTURE ARCHITECT",
     title: "Pro & Multi-Sign Escrow",
     subtitle: "Milestones, freelancers & syndicates · up to $15,000 USDC (B5)",
     statLine: "B5 $15,000 Cap · Quorum + QR Proof",
@@ -139,7 +139,7 @@ const PERSONA_META: Record<
       "VALUE VERIFIED · EARN-TO-BURN UNLOCKED: Verified multi-sign closes and permissionless network stewardship closeouts build durable treasury standing toward Band B5 ($15,000).",
   },
   agent: {
-    classTag: "CLASS 03 · GOOD BOT",
+    classTag: "ROLE 03 · GOOD BOT",
     title: "AI Agent & Bot Rail",
     subtitle: "Good bots welcome · JSON calldata & bounded agent caps ($250 standalone)",
     statLine: "Solo $250 · Sponsored $2,500",
@@ -889,7 +889,7 @@ export function AdventureJourney({
             data-testid="home-launch-try"
             className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-sky-500 px-3 text-xs font-bold text-background hover:bg-sky-400"
           >
-            Play 3-Level Quest Arcade →
+            Try the 60-Second Demo →
           </Link>
           <Link
             href="/create?preset=micro"
@@ -974,7 +974,7 @@ export function AdventureJourney({
             {testedBossEver ? " · shield tested ✓" : ""}
           </span>
           <span className="flex items-center gap-1 text-right text-neutral-400">
-            <span>0 raw click pts · {activeLocale.guidePillLabel}</span>
+            <span>clicks never move your score · {activeLocale.guidePillLabel}</span>
             <span aria-hidden className="text-sky-400 transition-transform duration-200 group-open:rotate-180">
               &#9662;
             </span>
@@ -1996,15 +1996,6 @@ export function AdventureJourney({
             >
               {submittingDirect ? "Screening & Sending…" : "Submit Instant CE Pulse"}
             </button>
-            <a
-              href={`https://github.com/FluxNimbusAi/tanda/issues/new?title=${encodeURIComponent(`[KAIZEN] ${kaizenPacket.receiptId}: ${kaizenPacket.reactionLabel}`)}&body=${encodeURIComponent(kaizenPacket.body)}`}
-              target="_blank"
-              rel="noreferrer"
-              data-testid="kaizen-submit-github"
-              className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-sky-500 px-4 text-xs font-bold text-slate-950 hover:bg-sky-400"
-            >
-              Send to Swarm Board
-            </a>
             <button
               type="button"
               data-testid="kaizen-copy-btn"
