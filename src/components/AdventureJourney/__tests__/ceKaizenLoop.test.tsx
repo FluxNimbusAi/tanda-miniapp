@@ -212,7 +212,7 @@ describe("Curated Experiences (CEs), Gate-0 Airlock & Earn-to-Burn Kaizen Loop",
       const strip = screen.getByTestId("ce-progress-strip").textContent ?? "";
       expect(strip).toContain("2/4 steps explored");
       expect(strip).toContain("72h rescue tested ✓");
-      expect(strip).toContain("0 raw click pts");
+      expect(strip).toContain("clicks never move your score");
     });
 
     fireEvent.click(screen.getByTestId("kaizen-react-idea"));
@@ -333,7 +333,7 @@ describe("Curated Experiences (CEs), Gate-0 Airlock & Earn-to-Burn Kaizen Loop",
     fireEvent.change(screen.getByTestId("demo-prefill-peer"), { target: { value: "@friend" } });
     fireEvent.click(screen.getByTestId("demo-check-peer-btn"));
     const peerPreview = await screen.findByTestId("demo-peer-trust-preview");
-    expect(peerPreview).toHaveTextContent("@friend · B2 · Steady (Trust 84)");
+    expect(peerPreview).toHaveTextContent("@friend · Steady (Trust 84)");
     expect(peerPreview).toHaveTextContent("Guest cap $100 · Human cap $250");
     expect(meter).toHaveTextContent("Peer Trust (Verified ✓)");
     expect(screen.getByTestId("demo-draft-scenario")).toHaveAttribute(
@@ -411,7 +411,7 @@ describe("Curated Experiences (CEs), Gate-0 Airlock & Earn-to-Burn Kaizen Loop",
     fireEvent.click(screen.getByTestId("demo-check-peer-btn"));
 
     const peerPreview = await screen.findByTestId("demo-peer-trust-preview");
-    expect(peerPreview).toHaveTextContent("@samaltman · B1 · First Trust · Normal Use (Trust 69)");
+    expect(peerPreview).toHaveTextContent("@samaltman · First Trust · Normal Use (Trust 69)");
     expect(peerPreview).toHaveTextContent("Guest cap $25 · Human cap $50 · Smart Contract / AA");
     expect(screen.getByTestId("demo-peer-trust-open-dossier")).toHaveAttribute(
       "href",

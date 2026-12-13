@@ -610,6 +610,13 @@ export async function GET(req: NextRequest) {
     );
   }
 
+  // U4.5c item-2 (owner 12-13): a quarantined wallet must never advertise a
+  // nonzero cap — band.id stays B1 (B1 is not a risk band) but caps zero with
+  // the veto, so every surface reads "Quarantined ($0 Cap)".
+  const bandOut = quarantinedTarget
+    ? { ...derived.band, humanCapUsdc: 0, guestCapUsdc: 0 }
+    : derived.band;
+
   const comfortVerdict = founderExcluded
     ? "Founder Neutrality baseline (50 USDC Human / 25 USDC Guest) inside non-custodial escrow ($0.00) with one-tap claims and 72h automatic refund."
     : twoPartBundle.cautionIndicators.length > 0
@@ -670,10 +677,10 @@ export async function GET(req: NextRequest) {
     band: {
       id: derived.band.id as HbsBandId,
       label: derived.band.label,
-      humanCapUsdc: derived.band.humanCapUsdc,
-      guestCapUsdc: derived.band.guestCapUsdc,
-      hbaCapUsdc: derived.band.hbaCapUsdc,
-      effectiveCapUsdc: derived.effectiveCapUsdc,
+      humanCapUsdc: bandOut.humanCapUsdc,
+      guestCapUsdc: bandOut.guestCapUsdc,
+      hbaCapUsdc: bandOut.hbaCapUsdc,
+      effectiveCapUsdc: quarantinedTarget ? 0 : derived.effectiveCapUsdc,
       standaloneCapUsdc: STANDALONE_BOT_CEILING_USDC,
       nextBandId: nextBand.id as HbsBandId,
       nextBandLabel: nextBand.label,
@@ -688,8 +695,8 @@ export async function GET(req: NextRequest) {
     trustAttestation: twoPartBundle.trustAttestation,
     cautionIndicators: twoPartBundle.cautionIndicators,
     fairEscrowGuideline: {
-      verifiedHumanCapUsdc: derived.band.humanCapUsdc,
-      guestBistanderCapUsdc: derived.band.guestCapUsdc,
+      verifiedHumanCapUsdc: bandOut.humanCapUsdc,
+      guestBistanderCapUsdc: bandOut.guestCapUsdc,
       sponsoredAgentCapUsdc: derived.band.hbaCapUsdc,
       standaloneBotCeilingUsdc: STANDALONE_BOT_CEILING_USDC,
       firstSplitSuggestionUsdc: clampBandToB1 ? 10 : settledBills >= 3 ? 100 : settledBills >= 1 ? 25 : 10,

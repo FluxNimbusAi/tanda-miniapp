@@ -367,7 +367,7 @@ export function HbsContributionLab({
               <div>
                 <p className="font-bold text-neutral-100">2. Ship UX &amp; Code Kaizen</p>
                 <p className="mt-0.5 text-neutral-300">
-                  Submit a 12+ char note below. Merged fixes earn PR-verified credit (0 raw click pts).
+                  Submit a 12+ char note below. Merged fixes earn PR-verified credit (clicks alone earn nothing).
                 </p>
               </div>
               <button

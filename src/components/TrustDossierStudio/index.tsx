@@ -170,7 +170,7 @@ const TRUST_UI: Record<TrustLocale, TrustUiStrings> = {
     queryHelp: "Accepts any 42-character 0x address or World @username across 6 EVM chains.",
     presetSamAltman: "Inspect @samaltman",
     presetSelf: "My Standing",
-    presetBaseline: "Caution · vitalik.eth",
+    presetBaseline: "vitalik.eth",
     presetCircle150: "2-Seat $150 Split",
     scanBtnIdle: "Run Trust Scan",
     scanBtnBusy: "Scanning...",
@@ -186,7 +186,7 @@ const TRUST_UI: Record<TrustLocale, TrustUiStrings> = {
     permit2CardTitle: "Permit2 & Cadence",
     permit2CheckedFallback: "Permit2 Checked",
     cleanSlateFallback: "Clean Slate",
-    hillChainsWord: "Hill chains",
+    hillChainsWord: "Chain breadth",
     twoPartHeading: "Two-Part Score Separation",
     twoPartBadge: "Part 1 Independent of TandaBill",
     part1Label: "Part 1 · 6-Chain Wallet Usage",
@@ -277,7 +277,7 @@ const TRUST_UI: Record<TrustLocale, TrustUiStrings> = {
     queryHelp: "Acepta cualquier dirección 0x de 42 caracteres o @usuario de World en 6 redes EVM.",
     presetSamAltman: "Inspeccionar @samaltman",
     presetSelf: "Mi Reputación",
-    presetBaseline: "Precaución · vitalik.eth",
+    presetBaseline: "vitalik.eth",
     presetCircle150: "División 2 Asientos $150",
     scanBtnIdle: "Escanear Confianza",
     scanBtnBusy: "Escaneando...",
@@ -293,7 +293,7 @@ const TRUST_UI: Record<TrustLocale, TrustUiStrings> = {
     permit2CardTitle: "Permit2 y Cadencia",
     permit2CheckedFallback: "Permit2 Revisado",
     cleanSlateFallback: "Inicio Limpio",
-    hillChainsWord: "Redes Hill",
+    hillChainsWord: "Amplitud de redes",
     twoPartHeading: "Separación de Puntaje en Dos Partes",
     twoPartBadge: "Parte 1 Independiente de TandaBill",
     part1Label: "Parte 1 · Uso Multicadena (6 Redes)",
@@ -384,7 +384,7 @@ const TRUST_UI: Record<TrustLocale, TrustUiStrings> = {
     queryHelp: "Aceita qualquer endereço 0x de 42 caracteres ou @usuário World em 6 redes EVM.",
     presetSamAltman: "Inspecionar @samaltman",
     presetSelf: "Minha Reputação",
-    presetBaseline: "Cautela · vitalik.eth",
+    presetBaseline: "vitalik.eth",
     presetCircle150: "Divisão 2 Lugares $150",
     scanBtnIdle: "Analisar Confiança",
     scanBtnBusy: "Analisando...",
@@ -400,7 +400,7 @@ const TRUST_UI: Record<TrustLocale, TrustUiStrings> = {
     permit2CardTitle: "Permit2 e Cadência",
     permit2CheckedFallback: "Permit2 Verificado",
     cleanSlateFallback: "Base Inicial",
-    hillChainsWord: "Redes Hill",
+    hillChainsWord: "Amplitude de redes",
     twoPartHeading: "Separação de Pontuação em Duas Partes",
     twoPartBadge: "Parte 1 Independente do TandaBill",
     part1Label: "Parte 1 · Uso Multichain (6 Redes)",
@@ -491,7 +491,7 @@ const TRUST_UI: Record<TrustLocale, TrustUiStrings> = {
     queryHelp: "Menerima alamat 0x 42 karakter atau @username World lintas 6 jaringan EVM.",
     presetSamAltman: "Periksa @samaltman",
     presetSelf: "Reputasi Saya",
-    presetBaseline: "Peringatan · vitalik.eth",
+    presetBaseline: "vitalik.eth",
     presetCircle150: "Patungan 2 Kursi $150",
     scanBtnIdle: "Jalankan Pindai",
     scanBtnBusy: "Memindai...",
@@ -507,7 +507,7 @@ const TRUST_UI: Record<TrustLocale, TrustUiStrings> = {
     permit2CardTitle: "Permit2 & Irama",
     permit2CheckedFallback: "Permit2 Diperiksa",
     cleanSlateFallback: "Awal Bersih",
-    hillChainsWord: "Rantai Hill",
+    hillChainsWord: "Lebar rantai",
     twoPartHeading: "Pemisahan Skor Dua Bagian",
     twoPartBadge: "Bagian 1 Independen dari TandaBill",
     part1Label: "Bagian 1 · Aktivitas Dompet 6-Rantai",
@@ -629,10 +629,10 @@ type DossierStandingResponse = {
 const VITALIK_CAUTION_ADDRESS = "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045";
 
 const EMPTY_TRUST_PROMPT: Record<TrustLocale, string> = {
-  en: "Enter any World @username or 0x wallet above — or tap @samaltman or Caution · vitalik.eth — to run a free 6-chain trust scan.",
-  es: "Ingresa cualquier @usuario de World o cartera 0x arriba — o toca @samaltman o Precaución · vitalik.eth — para escanear gratis en 6 redes.",
-  pt: "Digite qualquer @usuário World ou carteira 0x acima — ou toque em @samaltman ou Cautela · vitalik.eth — para escanear grátis em 6 redes.",
-  id: "Masukkan @username World atau dompet 0x di atas — atau ketuk @samaltman atau Peringatan · vitalik.eth — untuk pindai gratis di 6 jaringan.",
+  en: "Enter any World @username or 0x wallet above — or tap @samaltman or vitalik.eth — to run a free 6-chain trust scan.",
+  es: "Ingresa cualquier @usuario de World o cartera 0x arriba — o toca @samaltman o vitalik.eth — para escanear gratis en 6 redes.",
+  pt: "Digite qualquer @usuário World ou carteira 0x acima — ou toque em @samaltman ou vitalik.eth — para escanear grátis em 6 redes.",
+  id: "Masukkan @username World ou dompet 0x di atas — ou ketuk @samaltman atau vitalik.eth — untuk pindai gratis di 6 jaringan.",
 };
 
 const EXAMPLE_WALLETS = [
@@ -1038,6 +1038,12 @@ export function TrustDossierStudio({
     }
   }
 
+  // Wave U4.5b item 1: a vetoed (quarantined) seat in the circle roster blocks
+  // the prefilled split CTA until the wallet is removed.
+  const circleVetoed = Boolean(
+    circleResult?.seats.some((seat) => seat.vetoZero || seat.score100 === 0),
+  );
+
   const createSplitHref = useMemo(() => {
     if (!circleResult || circleResult.seats.length === 0) return "/create";
     const viewerLower = (viewerAddress ?? "").toLowerCase();
@@ -1167,7 +1173,7 @@ export function TrustDossierStudio({
               tabIndex={selected ? 0 : -1}
               onClick={() => activateTab(tabId, false)}
               onKeyDown={(e) => handleTabKeyDown(e, idx)}
-              className={`relative min-h-[44px] min-w-[7.25rem] flex-none flex-1 px-2 py-2 text-center text-xs sm:text-body font-semibold leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
+              className={`relative min-h-[44px] min-w-0 flex-1 px-2 py-2 text-center text-xs sm:text-body font-semibold leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
                 selected
                   ? "text-sky-500 after:absolute after:inset-x-1.5 after:bottom-0 after:border-b-[3px] after:border-sky-500"
                   : "text-slate-400 hover:text-foreground"
@@ -1315,7 +1321,9 @@ export function TrustDossierStudio({
                   />
                 </div>
                 <p className="mt-1 text-label text-slate-400">
-                  {dossier.trustScore?.classificationLabel ?? "Baseline"}
+                  {vetoZero
+                    ? "Quarantined ($0 Cap)"
+                    : (dossier.trustScore?.classificationLabel ?? "Baseline")}
                   {assurancePct !== null ? ` · ${ui.assuranceWord} ${assurancePct}%` : ""}
                 </p>
               </div>
@@ -1713,8 +1721,10 @@ export function TrustDossierStudio({
             </button>
 
             {/* U4 dispatch law: a registry-vetoed (score 0) wallet gets no
-                split CTA — do not imply spend access at zero. */}
-            {!vetoZero && (
+                split CTA — do not imply spend access at zero.
+                Wave U4.5b item 1: a quarantined seat in the CIRCLE ROSTER also
+                disables the prefilled split until the wallet is removed. */}
+            {!vetoZero && !circleVetoed && (
             <Link
               href={createSplitHref}
               data-cta
@@ -1723,6 +1733,12 @@ export function TrustDossierStudio({
             >
               {circleResult ? ui.startPrefilledSplitCta : ui.startSplitCta}
             </Link>
+            )}
+
+            {circleVetoed && (
+              <p className="text-label font-semibold text-rose-400">
+                Split is disabled while a quarantined wallet is in the circle — remove it to continue.
+              </p>
             )}
 
             <span className="inline-flex items-center gap-2">
@@ -1818,20 +1834,25 @@ export function TrustDossierStudio({
                       {seat.worldHandle ?? <span className="break-all font-mono">{seat.address}</span>}
                     </p>
                     <p className="text-slate-400">
-                      {seat.bandId} · Score {seat.score100} (LB90 {seat.lowerBound90}) · Cap $
-                      {seat.humanCapUsdc.toLocaleString("en-US")} USDC
+                      {seat.vetoZero || seat.score100 === 0
+                        ? "0/100 · Quarantined ($0 Cap)"
+                        : `${seat.bandId} · Score ${seat.score100} (LB90 ${seat.lowerBound90}) · Cap $${seat.humanCapUsdc.toLocaleString("en-US")} USDC`}
                     </p>
                   </div>
                   <span
                     className={
-                      seat.cautionCount > 0
-                        ? "font-semibold text-amber-400"
-                        : "font-semibold text-emerald-400"
+                      seat.vetoZero || seat.score100 === 0
+                        ? "font-semibold text-rose-400"
+                        : seat.cautionCount > 0
+                          ? "font-semibold text-amber-400"
+                          : "font-semibold text-emerald-400"
                     }
                   >
-                    {seat.cautionCount > 0
-                      ? `${seat.cautionCount} ${ui.cautionWord}`
-                      : ui.clearWord}
+                    {seat.vetoZero || seat.score100 === 0
+                      ? "Quarantined"
+                      : seat.cautionCount > 0
+                        ? `${seat.cautionCount} ${ui.cautionWord}`
+                        : ui.clearWord}
                   </span>
                 </div>
               ))}

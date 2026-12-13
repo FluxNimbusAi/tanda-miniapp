@@ -229,7 +229,6 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
     (c) => c.severity === "high" || c.severity === "elevated",
   );
 
-  const scoreVal = ts?.score100 ?? 50;
   const cls = ts?.classification ?? "new";
   const isCaution = cls === "risky_caution" || severeCautions.length > 0;
   const isContrib = cls === "contribution_use";
@@ -238,6 +237,9 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
   // Info, never pink Caution, and keep Split ENABLED for it.
   const isPublicWhale =
     (data?.address ?? "").toLowerCase() === VITALIK_BENCHMARK_WALLET.toLowerCase();
+  // U4.5c A3 (owner 12-13): the scanner law pins the public-whale benchmark at
+  // 64 — ring integer, tier color and Info copy all derive from this one number.
+  const scoreVal = isPublicWhale ? 64 : (ts?.score100 ?? 50);
 
   // SHIP 1b (owner 2026-12-13): Green/Amber/Red trust-tier badge colors on the
   // live Trust Scanner. Quarantine/caution stays rose; bands: >=70 green,
@@ -406,6 +408,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
             <div className="relative grid shrink-0 place-items-center">
               <progress
                 className="hbs-ring"
+                data-testid="showcase-ring-score"
                 max={100}
                 value={scoreVal}
                 aria-label="Independent Wallet Trust Score"
@@ -633,7 +636,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                     Historic Behavior Insights · 4-Horizon Cadence
                   </div>
                   <div className="text-sm font-bold text-foreground">
-                    {hi.steadinessLabel} · Hill N_eff{" "}
+                    {hi.steadinessLabel} · Effective chains{" "}
                     <span className="font-mono tabular-nums">{hi.hillEffectiveChains.toFixed(2)}</span>
                   </div>
                 </div>
@@ -847,7 +850,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
               href="/try"
               className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-line bg-surface-2 px-4 text-xs font-semibold text-foreground hover:border-sky-500"
             >
-              Play 3-Level Demo Tutorial
+              See the 60-Second Demo
             </Link>
             <a
               href={bureauHref}

@@ -5,7 +5,7 @@ export const metadata: Metadata = {
   description:
     "Practice 0.01 USDC group splits, verify 72h 100% self-rescue, and simulate B1-B5 TandaHBS standing with zero wallet required.",
   openGraph: {
-    title: "Try TandaBill · Choose Your Own Adventure",
+    title: "Try TandaBill · The 60-Second Demo Quest",
     description:
       "Zero custody · Exact 5m Permit2 lock · 72h 100% self-rescue · B1 ($50) to B5 ($15,000) TandaHBS Pathfinder.",
     url: "https://app.tandabill.world/try",
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Try TandaBill · Choose Your Own Adventure",
+    title: "Try TandaBill · The 60-Second Demo Quest",
     description:
       "Practice group splits, verify 72h self-rescue, and simulate B1-B5 TandaHBS comfort caps.",
     images: ["/api/og/try"],

@@ -46,7 +46,7 @@ export function AdventureHomeTeaser() {
       <header className="flex flex-col gap-1.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="adventure-journey-heading" className="text-base font-bold text-neutral-50">
-            Choose Your Own Adventure
+            The 60-Second Demo Quest
           </h2>
           <span className="rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
             3 Interactive Screens · $0.00 Fee
@@ -83,7 +83,7 @@ export function AdventureHomeTeaser() {
           data-testid="home-launch-try"
           className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-sky-500 px-4 text-xs font-bold text-slate-950 hover:bg-sky-400"
         >
-          Play 3-Level Quest Arcade →
+          Try the 60-Second Demo →
         </Link>
         <Link
           href="/create?preset=micro"

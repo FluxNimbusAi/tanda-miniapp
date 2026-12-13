@@ -143,7 +143,11 @@ test("HBS-G5: A4 griefing immunity guarantees 72h refundExpired() victim self-re
 
   const comfort = assessBillComfort(victim, 1200);
   assert.equal(comfort.withinCap, true);
-  assert.ok(comfort.summary.includes("claimSettlement()"));
+  // U4.5b item-0: deliberate pin move — the wire name left the consumer copy
+  // in the U4 prose purge. Semantic invariant kept and strengthened: claims
+  // stay one-tap AND the 72h exit (self-rescue window) survives.
+  assert.ok(comfort.summary.includes("one-tap claims"), "within-cap comfort copy keeps one-tap claims");
+  assert.ok(comfort.summary.includes("72h exit intact"), "within-cap comfort copy keeps the 72h exit invariant");
 });
 
 test("HBS-G6: HbsTrustCard mounts on /profile and /create with semantic <article>/<details> and zero compliance-banned copy", () => {

@@ -166,6 +166,54 @@ describe("Wave 3 & Wave 4 TandaHBS Trust Evaluator, Circle Pre-Check API & 4-Loc
     expect(duplicate.readinessScore100).toBeLessThanOrEqual(45);
   });
 
+  it("Wave U4.5b item 1 golden: a V_risk-vetoed quarantined seat stays 0/100 · $0 Cap, blocks the milestone plan, and never reads Clear", () => {
+    const healthySeat: CircleSeatStandingInput = {
+      address: "0x4444444444444444444444444444444444444444",
+      score100: 84,
+      assurance01: 0.9,
+      ci90Halfwidth: 6,
+      classification: "trusted_established",
+      bandId: "B3",
+      humanCapUsdc: 1500,
+      guestCapUsdc: 300,
+      cautions: [],
+    };
+    const vetoedSeat: CircleSeatStandingInput = {
+      // Sanctioned/exploit-linked seed (Ronin bridge) — the multiplicative
+      // V_risk veto must survive the evaluator, not be clamped up to B1.
+      address: "0x098b716b8aaf21512996dc57eb0615e2383e2f96",
+      score100: 0,
+      assurance01: 0,
+      ci90Halfwidth: 0,
+      classification: "quarantined",
+      vetoZero: true,
+      bandId: "B1",
+      humanCapUsdc: 50,
+      guestCapUsdc: 25,
+      cautions: [],
+    };
+    const roster = evaluateCircleStandingRoster(
+      [healthySeat, vetoedSeat],
+      150,
+      { issuedAt: 1700000000 },
+    );
+    const vetoedOut = roster.seats.find((seat) => seat.vetoZero);
+    // Multiplicative V_risk: the veto survives the clamp — 0/100 and $0 cap.
+    expect(vetoedOut).toBeDefined();
+    expect(vetoedOut?.score100).toBe(0);
+    expect(vetoedOut?.humanCapUsdc).toBe(0);
+    expect(vetoedOut?.lowerBound90).toBe(0);
+    // The roster is blocked: caution review, no milestone plan, cap 0.
+    expect(roster.readinessVerdict).toBe("caution_review_recommended");
+    expect(roster.readinessScore100).toBeLessThanOrEqual(45);
+    expect(roster.suggestedMilestoneCount).toBe(1);
+    expect(roster.suggestedMilestoneUsdc).toBe(150);
+    expect(roster.weakestLinkCapUsdc).toBe(0);
+    expect(roster.recommendations.some((rec) => /quarantined/i.test(rec))).toBe(true);
+    // Consumer-copy token purge: no formula jargon in any recommendation.
+    expect(roster.recommendations.every((rec) => !/PSTI|\[A1\]|Band seat/i.test(rec))).toBe(true);
+  });
+
   it("handles POST /api/trust-circle for verify_attestation and rejects out-of-range wallets", async () => {
     mockRpcFetchHealthy();
     const res = await evaluateMultichainAndTwoPart({
@@ -477,7 +525,7 @@ describe("Wave 3 & Wave 4 TandaHBS Trust Evaluator, Circle Pre-Check API & 4-Loc
     expect(screen.getByTestId("circle-verdict-badge")).toHaveTextContent("Ready Within Comfort");
   });
 
-  it("starts with an empty search input when signed out and supports the Caution · vitalik.eth preset", async () => {
+  it("starts with an empty search input when signed out and supports the vitalik.eth preset", async () => {
     const mockVitalikPayload = {
       address: "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
       verified: false,
@@ -510,7 +558,7 @@ describe("Wave 3 & Wave 4 TandaHBS Trust Evaluator, Circle Pre-Check API & 4-Loc
     expect(fetchMock).not.toHaveBeenCalled();
 
     const presetBtn = screen.getByTestId("trust-preset-baseline");
-    expect(presetBtn).toHaveTextContent("Caution · vitalik.eth");
+    expect(presetBtn).toHaveTextContent("vitalik.eth");
     fireEvent.click(presetBtn);
 
     await waitFor(() => {

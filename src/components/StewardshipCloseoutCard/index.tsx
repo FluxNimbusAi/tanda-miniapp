@@ -232,7 +232,7 @@ export function StewardshipCloseoutCard({
       </summary>
       <p className="mt-2 text-xs leading-relaxed text-slate-400">
         Permissionless closeouts never move funds to a stranger — executed payouts go strictly to confirmed seats via{" "}
-        <code>one-tap claim</code> and 72h rescues return 100% to the original funder. Only confirmed on-chain closeouts credit Spring-4 Stewardship; unconfirmed clicks do not change standing.
+        one-tap claim and 72h rescues return 100% to the original funder. Only confirmed on-chain closeouts earn Stewardship recognition; unconfirmed clicks do not change standing.
       </p>
 
       {items === null ? (

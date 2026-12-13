@@ -57,10 +57,10 @@ const PERSONA_META: Record<
   }
 > = {
   everyday: {
-    classTag: "CLASS 01 · HUMAN & GUEST",
+    classTag: "ROLE 01 · HUMAN & GUEST",
     title: "Everyday Split",
     subtitle: "Friends, dinner, cat food · $0.02–$50 USDC",
-    statLine: "B1–B5 $50–$15k · Guest $25–$500",
+    statLine: "Caps $50–$15k · Guest $25–$500",
     shieldBar: 96,
     sampleTotal: "0.02 USDC starter (or $24 dinner)",
     perSeat: "0.01 USDC per seat",
@@ -95,13 +95,13 @@ const PERSONA_META: Record<
     bossGuardResult:
       "SHIELD DEFLECTED · 0 HBS GAINED: Repeating two friend wallets A↔B to inflate volume hits concave Sybil weights (log-bounded to ~0), while Permit2 single-bill signatures prevent over-approval exposure.",
     bossHonestResult:
-      "VALUE VERIFIED · EARN-TO-BURN UNLOCKED: Settling across real distinct peers + shipping helpful Kaizen feedback grows your B1–B5 cap ($50 -> $15,000) while keeping Guest guests welcome ($25 -> $500).",
+      "VALUE VERIFIED · EARN-TO-BURN UNLOCKED: Settling across real distinct peers + shipping helpful Kaizen feedback grows your cap ($50 -> $15,000) while keeping Guest guests welcome ($25 -> $500).",
   },
   venture: {
-    classTag: "CLASS 02 · VENTURE ARCHITECT",
+    classTag: "ROLE 02 · VENTURE ARCHITECT",
     title: "Pro & Multi-Sign Escrow",
-    subtitle: "Milestones, freelancers & syndicates · up to $15,000 USDC (B5)",
-    statLine: "B5 $15,000 Cap · Quorum + QR Proof",
+    subtitle: "Milestones, freelancers & syndicates · up to $15,000 USDC (top tier)",
+    statLine: "$15,000 Cap · Quorum + QR Proof",
     shieldBar: 99,
     sampleTotal: "1,500 USDC milestone (or $0.02 rehearsal)",
     perSeat: "Per-seat deterministic split",
@@ -128,7 +128,7 @@ const PERSONA_META: Record<
         label: "4. Per-Seat Pull with one-tap claims",
         actorNote: "Each beneficiary pulls funds straight to their treasury ($0.00 MVP protocol fee).",
         contractState: "Settled ✓ · Permanent Proof",
-        protectionNote: "Distinct-counterparty closes compound TandaHBS Band progression toward B5 ($15,000).",
+        protectionNote: "Distinct-counterparty closes compound TandaHBS Band progression toward the $15,000 cap.",
       },
     ],
     rescueCopy:
@@ -136,10 +136,10 @@ const PERSONA_META: Record<
     bossGuardResult:
       "SHIELD DEFLECTED · 0 HBS GAINED: Closed-loop syndicates or repeated transfers cannot outrun TandaHBS's earn-to-burn cost curve, and FounderExcluded guarantees zero insider override or custody.",
     bossHonestResult:
-      "VALUE VERIFIED · EARN-TO-BURN UNLOCKED: Verified multi-sign closes and permissionless network stewardship closeouts build durable treasury standing toward Band B5 ($15,000).",
+      "VALUE VERIFIED · EARN-TO-BURN UNLOCKED: Verified multi-sign closes and permissionless network stewardship closeouts build durable treasury standing toward the $15,000 cap.",
   },
   agent: {
-    classTag: "CLASS 03 · GOOD BOT",
+    classTag: "ROLE 03 · GOOD BOT",
     title: "AI Agent & Bot Rail",
     subtitle: "Good bots welcome · JSON calldata & bounded agent caps ($250 standalone)",
     statLine: "Solo $250 · Sponsored $2,500",
@@ -284,7 +284,7 @@ const EPIC_CHAPTERS: Array<{
     headline: "No bans, start at Band 1, positive work outpaces gaming",
     body: "Your 5 standing pillars track reliability, peer diversity, A4 stewardship, verification tier, and community contributions under a proprietary AI model that cannot be gamed or spun around on fresh wallets.",
     personaTakeaway: {
-      everyday: "Guests split up to $500 USDC cleanly; World ID opens B1–B5 up to $15,000.",
+      everyday: "Guests split up to $500 USDC cleanly; World ID opens caps up to $15,000.",
       venture: "Consistent closes across unique peers unlock higher escrow limits naturally.",
       agent: "Good bots cap safely at $250 standalone or scale cleanly inside human mandates.",
     },
@@ -333,7 +333,7 @@ const LOCALE_META: Record<
     quickTabLabel: "I'm Interested · Show Me More",
     epicTabLabel: "Epic Journey (5 Chapters)",
     stepLabels: ["1 · Character", "2 · Mission", "3 · Play & Pulse"],
-    guidePillLabel: "Cultural & B1→B5 guide",
+    guidePillLabel: "Cultural guide — watch your cap grow",
   },
   es: {
     code: "ES",
@@ -346,7 +346,7 @@ const LOCALE_META: Record<
     quickTabLabel: "Explorar en 60s · 3 Pasos",
     epicTabLabel: "Guia Completa (5 Capitulos)",
     stepLabels: ["1 · Perfil", "2 · Mision", "3 · Simular"],
-    guidePillLabel: "Guia cultural y B1→B5",
+    guidePillLabel: "Guía cultural — mira crecer tu tope",
   },
   pt: {
     code: "PT",
@@ -359,7 +359,7 @@ const LOCALE_META: Record<
     quickTabLabel: "Explorar em 60s · 3 Passos",
     epicTabLabel: "Guia Completo (5 Capitulos)",
     stepLabels: ["1 · Perfil", "2 · Missao", "3 · Simular"],
-    guidePillLabel: "Guia cultural e B1→B5",
+    guidePillLabel: "Guia cultural — veja seu limite crescer",
   },
   id: {
     code: "ID",
@@ -372,7 +372,7 @@ const LOCALE_META: Record<
     quickTabLabel: "Jelajahi 60d · 3 Langkah",
     epicTabLabel: "Panduan Lengkap (5 Bab)",
     stepLabels: ["1 · Peran", "2 · Misi", "3 · Simulasi"],
-    guidePillLabel: "Panduan budaya & B1→B5",
+    guidePillLabel: "Panduan budaya — lihat batas Anda tumbuh",
   },
 };
 
@@ -592,12 +592,12 @@ export function AdventureJourney({
   const perSeatUsdc = (activePreset.total / sandboxSeats).toFixed(2);
   const tierFitLine =
     activePreset.total <= 25
-      ? "Tier Fit: Guest B1 ($25-$500), Human B1-B5 ($50-$15,000), & Solo Bot ($250) ✓"
+      ? "Tier Fit: Guest ($25-$500), Human ($50-$15,000), & Solo Bot ($250) ✓"
       : activePreset.total <= 250
-        ? "Tier Fit: Guest B2+ ($100-$500), Human B2-B5 ($250-$15,000), & Solo Bot ($250) ✓"
+        ? "Tier Fit: Guest+ ($100-$500), Human ($250-$15,000), & Solo Bot ($250) ✓"
         : activePreset.total <= 500
-          ? "Tier Fit: Guest B4 ceiling ($500) & Verified Human B3-B5 ($1,500-$15,000) ✓"
-          : "Tier Fit: Verified Human B3-B5 ($1,500-$15,000) or Sponsored Agent ($2,500) · Above $500 Guest cap";
+          ? "Tier Fit: Guest ceiling ($500) & Verified Human ($1,500-$15,000) ✓"
+          : "Tier Fit: Verified Human ($1,500-$15,000) or Sponsored Agent ($2,500) · Above $500 Guest cap";
 
   const kaizenPacket = useMemo(() => {
     const cleanHandle = sanitizeFeedback(handleInput, 64) || "anonymous";
@@ -763,7 +763,7 @@ export function AdventureJourney({
       setPeerTrustResult({
         ok: true,
         display: body.worldHandle || shortAddr,
-        bandLabel: `${body.band.id ?? "B1"} · ${body.band.label ?? "Starter"}`,
+        bandLabel: `${body.band.label ?? "Starter"}`,
         score: numericScore,
         classificationLabel,
         queryTarget,
@@ -889,7 +889,7 @@ export function AdventureJourney({
             data-testid="home-launch-try"
             className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-sky-500 px-3 text-xs font-bold text-background hover:bg-sky-400"
           >
-            Play 3-Level Quest Arcade →
+            Try the 60-Second Demo →
           </Link>
           <Link
             href="/create?preset=micro"
@@ -974,7 +974,7 @@ export function AdventureJourney({
             {testedBossEver ? " · shield tested ✓" : ""}
           </span>
           <span className="flex items-center gap-1 text-right text-neutral-400">
-            <span>0 raw click pts · {activeLocale.guidePillLabel}</span>
+            <span>clicks never move your score · {activeLocale.guidePillLabel}</span>
             <span aria-hidden className="text-sky-400 transition-transform duration-200 group-open:rotate-180">
               &#9662;
             </span>
@@ -995,7 +995,7 @@ export function AdventureJourney({
             className="flex flex-wrap items-center justify-between gap-1.5 rounded-lg border border-amber-500/25 bg-amber-500/10 px-2.5 py-1.5 text-amber-100"
           >
             <span className="font-semibold text-amber-300">
-              TandaHBS Path: B1 ($50) → B2 ($250) → B3 ($1,500) → B4 ($5,000) → B5 ($15,000)
+              TandaHBS Path: $50 → $250 → $1,500 → $5,000 → $15,000
             </span>
             <span className="text-neutral-300">
               Real settlements &amp; shipped ideas build standing
@@ -1262,7 +1262,7 @@ export function AdventureJourney({
                     }}
                     className="min-h-[44px] rounded-lg px-2 py-1 text-center font-mono text-[10px] font-bold text-neutral-200"
                   >
-                    LVL {idx + 1}
+                    Step {idx + 1}
                   </button>
                 );
               })}
@@ -1996,15 +1996,6 @@ export function AdventureJourney({
             >
               {submittingDirect ? "Screening & Sending…" : "Submit Instant CE Pulse"}
             </button>
-            <a
-              href={`https://github.com/FluxNimbusAi/tanda/issues/new?title=${encodeURIComponent(`[KAIZEN] ${kaizenPacket.receiptId}: ${kaizenPacket.reactionLabel}`)}&body=${encodeURIComponent(kaizenPacket.body)}`}
-              target="_blank"
-              rel="noreferrer"
-              data-testid="kaizen-submit-github"
-              className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-sky-500 px-4 text-xs font-bold text-slate-950 hover:bg-sky-400"
-            >
-              Send to Swarm Board
-            </a>
             <button
               type="button"
               data-testid="kaizen-copy-btn"

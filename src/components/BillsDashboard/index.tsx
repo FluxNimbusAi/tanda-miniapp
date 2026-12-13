@@ -10,7 +10,6 @@
 // globals.css @theme, money figures sky-500 tabular-nums, 44px tap targets.
 import { useEffect, useMemo, useState } from "react";
 import { AuthButton } from "@/components/AuthButton";
-import { OpenInWorldApp } from "@/components/OpenInWorldApp";
 import Link from "next/link";
 import { isAddress, type Address } from "viem";
 import { BillCardSkeleton } from "./BillCardSkeleton";
@@ -192,14 +191,9 @@ export function BillsDashboard({ address }: { address: string | null }) {
           >
             Create your first →
           </a>
-          {/* C-13 (t_5bad92b7): WALLET GATE deeplink fallback — outside WA
-              the empty state now offers a real launch link (universal form)
-              into the create flow, not just copy. */}
-          <OpenInWorldApp
-            path="/create"
-            testId="bills-empty-wa"
-            className="inline-flex min-h-[44px] items-center rounded-xl bg-rose-500 px-4 py-2 text-body font-semibold text-background hover:bg-rose-600"
-          />
+          {/* A2 (owner 12-13): bills-empty-wa launch anchor REMOVED —
+              world.org is off the 5-domain allowlist. The relative
+              "Create your first →" CTA above stays (allowlist-safe). */}
         </div>
       </div>
     );

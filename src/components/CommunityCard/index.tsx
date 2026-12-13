@@ -66,15 +66,9 @@ export const CommunityCard = ({
         >
           <span aria-hidden>𝕏</span> Twitter
         </a>
-        <a
-          href={CONFIG.social.telegram}
-          target="_blank"
-          rel="noreferrer"
-          data-testid="community-telegram"
-          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-sky-500/40 bg-sky-500/10 px-3.5 font-medium text-sky-300 active:bg-sky-500/20"
-        >
-          <span aria-hidden>✈</span> Telegram
-        </a>
+        {/* A2 (owner 12-13): Telegram anchor REMOVED — t.me is off the 5-domain
+            allowlist; 𝕏 (x.com) + Email remain. CONFIG.social.telegram cleanup
+            folds into U5-P0 slice 0 (global 0-off-allowlist floor). */}
         <a
           href={`mailto:${CONFIG.social.email}`}
           title={CONFIG.social.email}

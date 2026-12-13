@@ -262,7 +262,7 @@ export function simulateRiverWhatIf(
     summary = "Founder wallet remains permanently at neutral Band 1 with 0 $TANDA progression.";
   } else if (scenario === "stewardship_72h_rescue") {
     summary =
-      "[A4] Zero standing penalty on 72h automatic refunds rescues (+0 loss), while activating Spring-4 Public-Good Stewardship share.";
+      "[A4] Zero standing penalty on 72h automatic refunds rescues (+0 loss), while activating the Public-Good Stewardship share.";
   } else if (scenario === "verify_world_id") {
     summary =
       capDeltaUsdc > 0 || ascentDeltaTanda > 0
@@ -272,7 +272,7 @@ export function simulateRiverWhatIf(
     summary =
       capDeltaUsdc > 0
         ? `Adds 1 real settled bill with a distinct peer: unlocks ${after.bandId} (+$${capDeltaUsdc} USDC comfort, +${quotaDelta} daily checks, +${ascentDeltaTanda} $TANDA Ascent).`
-        : `Adds 1 real settled bill toward next band threshold (+150 USDC standing depth toward PSTI coverage, 0 checkout tokens needed).`;
+        : `Adds 1 real settled bill toward next band threshold (+150 USDC standing depth toward band coverage, 0 checkout tokens needed).`;
   }
 
   return {

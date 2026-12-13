@@ -68,7 +68,7 @@ export const CULTURAL_CIRCLE_PRESETS: Record<CirclePresetId, CulturalCirclePrese
     locale: "PT",
     title: "Vaquinha do Churrasco",
     culturalContext:
-      "Rateio transparente em grupo onde convidados sem Orb entram com seguranca igual e credito provisorio [A3].",
+      "Rateio transparente em grupo onde convidados sem Orb entram com seguranca igual e credito provisorio.",
     defaultBand: "B2",
     defaultAmount: 120,
     defaultAsset: "USDC",
@@ -172,8 +172,8 @@ export function evaluateCircleHarmony(
     ? "72h automatic refund (0 HBS penalty)"
     : guestSeats > 0
       ? input.retroactiveWorldIdUnlock
-        ? "Guest 1.0x [A3] retroactive unlock"
-        : "Guest 0.40x [A3] provisional hold"
+        ? "Guest 1.0x retroactive unlock"
+        : "Guest 0.40x provisional hold"
       : "Verified Human 1.0x direct accrual";
 
   let comfortVerdict: string;

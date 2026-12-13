@@ -686,9 +686,9 @@ export function HbsTrustCard({
                   setLookupErr(null);
                   setActiveLookup(vitalikAddr);
                 }}
-                className="min-h-[44px] rounded-full border border-neutral-700 bg-neutral-900 px-3 text-[11px] font-medium text-neutral-300 hover:border-rose-500/60"
+                className="min-h-[44px] rounded-full border border-neutral-700 bg-neutral-900 px-3 text-[11px] font-medium text-neutral-300 hover:border-sky-500/60"
               >
-                Caution · vitalik.eth
+                vitalik.eth
               </button>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -1007,7 +1007,7 @@ export function HbsTrustCard({
                           Historic Behavior Insights · {liveStanding.historicInsights.steadinessLabel}
                         </span>
                         <span className="font-mono text-[10px] tabular-nums text-neutral-300">
-                          Hill N_eff {liveStanding.historicInsights.hillEffectiveChains.toFixed(2)} · {liveStanding.historicInsights.accountArchitecture}
+                          Effective chains {liveStanding.historicInsights.hillEffectiveChains.toFixed(2)} · {liveStanding.historicInsights.accountArchitecture}
                         </span>
                       </div>
                       <p className="text-[11px] leading-relaxed text-neutral-200">

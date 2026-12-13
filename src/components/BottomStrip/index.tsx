@@ -1,9 +1,10 @@
 /* M5 close-out (owner 12-02, Call 4/5 fold): ONE bottom strip everywhere —
    opaque bg, hairline top border so body copy never visually collides with
-   the tagline; tagline + 5-tab cluster ride inside it. Replaces the
+   the nav; U4.5c A2 (owner 12-13): the "brought to life by" credit moved OFF
+   the fixed strip to Profile (CreditLine) — the 5-tab cluster rides alone.
+   Replaces the
    duplicated fixed-nav wrapper in (protected)/layout and the bare-flow pair
    in ModeGate (whose marketing branch shipped with NO shell at all). */
-import { FooterTagline } from "@/components/FooterTagline";
 import { Navigation } from "@/components/Navigation";
 
 export const BottomStrip = () => (
@@ -12,7 +13,6 @@ export const BottomStrip = () => (
    Static Tailwind arbitrary value — no client JS here, m5 pins untouched. */
   <nav className="fixed bottom-0 inset-x-0 z-30 border-t border-white/5 bg-background pb-[max(var(--kb-inset,0px),env(safe-area-inset-bottom))]">
     <div className="mx-auto w-full max-w-md">
-      <FooterTagline />
       <Navigation />
     </div>
   </nav>

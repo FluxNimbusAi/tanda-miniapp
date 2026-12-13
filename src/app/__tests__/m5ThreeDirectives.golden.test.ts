@@ -36,7 +36,7 @@ test("M5-2 shield logo: circular crop dead at every mount; regen pipeline = real
   assert.match(py, /shield_official\.(jpg|png)/);            // official source only
   assert.ok(!py.includes("polygon") && !py.includes("ellipse") && !py.includes("rectangle"), "no hand-coded PIL glyph shapes (edge-floodfill keying of the REAL art is processing, not authoring)");
 });
-test("M5-3 tagline on every nav-bearing page, readable zumba blue (WCAG AA), correct href", () => {
+test("M5-3 tagline/credit law: FooterTagline copy pins, credit OFF fixed nav, CreditLine in Profile (U4.5c A2)", () => {
   const ft = src("components/FooterTagline/index.tsx");
   assert.match(ft, /href="https:\/\/fluxnimbusai\.com"/);
   assert.match(ft, /rgba\(0, 174, 239, 0\.86\)/);
@@ -45,7 +45,11 @@ test("M5-3 tagline on every nav-bearing page, readable zumba blue (WCAG AA), cor
   const layout = src("app/(protected)/layout.tsx");
   assert.ok(layout.includes("<BottomStrip />"), "layout mounts the shared strip (M5 fold)");
   const strip = src("components/BottomStrip/index.tsx");
-  assert.match(strip, /<FooterTagline \/>[\s\S]{0,40}<Navigation \/>/);
+  // U4.5c A2 (owner 12-13): the credit moved OFF the fixed nav — Profile is the
+  // credit home (CreditLine); the strip carries the 5-tab cluster only.
+  assert.ok(!strip.includes("FooterTagline"), "fixed bottom nav carries no credit line (U4.5c A2)");
+  const profilePage = src("app/(protected)/profile/page.tsx");
+  assert.ok(profilePage.includes("<CreditLine />"), "CreditLine mounted in Profile (U4.5c A2 credit home)");
   const bill = src("app/bill/[address]/page.tsx");
   assert.match(bill, /<FooterTagline \/>/);
   const home = src("app/page.tsx");

@@ -76,20 +76,14 @@ afterEach(() => {
 });
 
 describe("AuthButton P0 login recovery", () => {
-  it("Chrome (plain, /profile): renders Open in World App with canonical PORTAL_APP_ID and /profile path", async () => {
+  it("A2 (owner 12-13, Chrome plain /profile): world.org launch anchor is GONE — plain-mode note intact", async () => {
     render(<AuthButton />);
-    const link = await screen.findByTestId("auth-open-in-worldapp");
-    const href = link.getAttribute("href") ?? "";
-    expect(href).toBe(
-      `https://world.org/mini-app?app_id=${PORTAL_APP_ID}&path=%2Fprofile`,
-    );
-    expect(href).not.toContain("app_e691"); // retired app id must never ship
-    expect(link.className).toMatch(/(?:^|\s)flex(?:\s|$)/);
-    expect(link.className).toMatch(/(?:^|\s)min-h-\[44px\](?:\s|$)/);
+    expect(await screen.findByTestId("auth-plain-note")).toBeTruthy();
+    expect(screen.queryByTestId("auth-open-in-worldapp")).toBeNull();
     expect(screen.queryByTestId("auth-connect-wallet")).toBeNull();
   });
 
-  it("Edge (MetaMask / EIP-1193 injected): keeps Open in World App primary and browser wallet retryable on error", async () => {
+  it("Edge (MetaMask / EIP-1193 injected): browser wallet retryable on error — A2: no world.org anchor", async () => {
     const account = privateKeyToAccount(generatePrivateKey());
     const personalSignCalls: Array<{ method: string; params?: unknown }> = [];
     let shouldRejectSign = true;
@@ -125,12 +119,9 @@ describe("AuthButton P0 login recovery", () => {
 
     render(<AuthButton />);
 
-    // Primary CTA stays Open in World App (MetaMask never hijacks World ID)
-    const waLink = await screen.findByTestId("auth-open-in-worldapp");
-    expect(waLink).toHaveAttribute(
-      "href",
-      `https://world.org/mini-app?app_id=${PORTAL_APP_ID}&path=%2Fprofile`,
-    );
+    // A2 (owner 12-13): no world.org launch anchor in plain mode — the
+    // browser-wallet CTA is the only affordance (MetaMask never hijacks World ID)
+    expect(screen.queryByTestId("auth-open-in-worldapp")).toBeNull();
 
     const browserBtn = screen.getByTestId("auth-connect-wallet");
     fireEvent.click(browserBtn);
@@ -139,8 +130,7 @@ describe("AuthButton P0 login recovery", () => {
     expect(alert).toHaveAttribute("role", "alert");
     expect(alert.textContent).toContain("dismissed");
 
-    // Both CTAs must remain visible and interactive after rejection (no LiveFeedback `.invisible`)
-    expect(hasInvisibleAncestor(waLink)).toBe(false);
+    // CTA must remain visible and interactive after rejection (no LiveFeedback `.invisible`)
     expect(hasInvisibleAncestor(browserBtn)).toBe(false);
     expect(browserBtn).not.toBeDisabled();
     expect(personalSignCalls).toHaveLength(1);

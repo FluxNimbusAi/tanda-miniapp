@@ -313,7 +313,7 @@ export function WorldCircleStudio({
                     : "border-line bg-background text-slate-400"
                 }`}
               >
-                {retroactiveWorldIdUnlock ? "✓ [A3] Unlock 1.0x" : "[A3] Hold 0.40x"}
+                {retroactiveWorldIdUnlock ? "✓ Unlock 1.0x" : "Hold 0.40x"}
               </button>
             </div>
           </div>
