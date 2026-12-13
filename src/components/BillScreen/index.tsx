@@ -1107,7 +1107,7 @@ export function BillScreen({ billId }: { billId: string }) {
             data-testid="bill-stewardship-callout"
             className="mt-2 rounded-xl border border-emerald-500/30 bg-emerald-950/20 px-3 py-2 text-[11px] leading-relaxed text-emerald-200"
           >
-            Community Stewardship: this step is permissionless on World Chain — any participant or Steward can complete it ($0.00 protocol fee, 0 TandaHBS penalty, eligible for Spring-4 Stewardship recognition).
+            Community Stewardship: this step is permissionless on World Chain — any participant or Steward can complete it ($0 platform fee, no trust-score penalty, eligible for Stewardship recognition).
           </p>
         )}
         {status?.fully_confirmed && !status?.executable && !closed && safetyRemainingSec !== null && (
@@ -1172,7 +1172,7 @@ export function BillScreen({ billId }: { billId: string }) {
               Circle roster ({status.seat_wallets.length} {status.seat_wallets.length === 1 ? 'seat' : 'seats'})
             </p>
             <span className="text-[0.68rem] text-neutral-400">
-              $0.00 fee · {status.refunded ? 'Returned via self-rescue refund' : 'Settles via per-seat claim'}
+              $0 platform fee · {status.refunded ? 'Returned via self-rescue refund' : 'Settles via per-seat claim'}
             </span>
           </div>
           {myWallet && (
@@ -1364,7 +1364,7 @@ export function BillScreen({ billId }: { billId: string }) {
               badge: 'Your turn · Payout ready',
               badgeCls: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300',
               title: 'Step 4 of 4 — Claim your share to your wallet',
-              detail: 'Settlement executed on-chain. Tap Claim payout to pull your share directly out of escrow ($0.00 fee).',
+              detail: 'Settlement executed on-chain. Tap Claim payout to pull your share directly out of escrow ($0 platform fee).',
             };
           }
           if (status.executable) {
@@ -1450,7 +1450,7 @@ export function BillScreen({ billId }: { billId: string }) {
                 {turnInfo.badge}
               </span>
               <span className="text-[0.7rem] text-neutral-400">
-                $0.00 fee · self-custody escrow
+                $0 platform fee · self-custody escrow
               </span>
             </div>
             <p className="text-xs font-semibold text-neutral-100">{turnInfo.title}</p>

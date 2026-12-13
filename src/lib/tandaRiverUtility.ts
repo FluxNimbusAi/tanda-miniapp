@@ -262,7 +262,7 @@ export function simulateRiverWhatIf(
     summary = "Founder wallet remains permanently at neutral Band 1 with 0 $TANDA progression.";
   } else if (scenario === "stewardship_72h_rescue") {
     summary =
-      "[A4] Zero standing penalty on 72h automatic refunds rescues (+0 loss), while activating Spring-4 Public-Good Stewardship share.";
+      "[A4] Zero standing penalty on 72h automatic refunds rescues (+0 loss), while activating the Public-Good Stewardship share.";
   } else if (scenario === "verify_world_id") {
     summary =
       capDeltaUsdc > 0 || ascentDeltaTanda > 0

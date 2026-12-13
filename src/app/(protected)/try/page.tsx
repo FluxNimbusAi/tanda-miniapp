@@ -70,26 +70,45 @@ export default async function TryAdventurePage({
             {ui.navExplorer}
           </Link>
         </nav>
-        <AdventureJourney
-          signedIn={!!session}
-          userHandle={user?.username ?? null}
-          walletAddress={user?.walletAddress ?? null}
-          defaultOpen
-          steppedScreens
-          headingAs="h1"
-          initialLocale={lang}
-        />
-        {/* U4 fold (t_ccafaf9a): the /welcome concierge now lives here,
-            under the 30s interactive demo. /welcome 308-redirects here
-            carrying door / who / lang. */}
-        <WelcomeConciergeView
-          door={welcomeParams.door}
-          who={welcomeParams.who}
-          lang={lang}
-          signedIn={!!session}
-          userHandle={user?.username ?? null}
-          walletAddress={user?.walletAddress ?? null}
-        />
+        <section
+          data-testid="try-sandbox"
+          className="flex w-full flex-col gap-1"
+        >
+          <AdventureJourney
+            signedIn={!!session}
+            userHandle={user?.username ?? null}
+            walletAddress={user?.walletAddress ?? null}
+            defaultOpen
+            steppedScreens
+            headingAs="h1"
+            initialLocale={lang}
+          />
+          {/* U4 fold (t_ccafaf9a): the /welcome concierge now lives here,
+              under the 30s interactive demo. /welcome 308-redirects here
+              carrying door / who / lang. */}
+        <div
+          data-testid="try-sandbox-connector"
+          className="flex w-full items-center gap-3 px-2 py-2"
+        >
+          <span className="h-px flex-1 bg-line" aria-hidden="true" />
+          <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-sky-400">
+          <span className="relative flex h-2 w-2" aria-hidden="true">
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-sky-400 opacity-60 motion-reduce:animate-none" />
+          <span className="relative inline-flex h-2 w-2 rounded-full bg-sky-400" />
+          </span>
+          Your turn
+          </span>
+          <span className="h-px flex-1 bg-line" aria-hidden="true" />
+        </div>
+          <WelcomeConciergeView
+            door={welcomeParams.door}
+            who={welcomeParams.who}
+            lang={lang}
+            signedIn={!!session}
+            userHandle={user?.username ?? null}
+            walletAddress={user?.walletAddress ?? null}
+          />
+        </section>
       </Page.Main>
     </Page>
   );
