@@ -34,9 +34,9 @@ function fmt(raw: bigint | null, decimals: number): string {
 export function ReserveDesk({ address }: { address?: string | null }) {
   const router = useRouter();
   const [chip, setChip] = useState<number>(25);
+  const [token, setToken] = useState<"USDC" | "WLD">("USDC");
   const [usdc, setUsdc] = useState<bigint | null>(null);
   const [wld, setWld] = useState<bigint | null>(null);
-  const [roadmapOpen, setRoadmapOpen] = useState(false);
 
   const loadBalances = useCallback(async (addr: string) => {
     try {
@@ -90,8 +90,18 @@ export function ReserveDesk({ address }: { address?: string | null }) {
         </p>
       )}
 
+      {/* Token selector */}
+      <div className="mt-4 flex gap-2" role="radiogroup" aria-label="Reserve token">
+        {(["USDC","WLD"] as const).map((t) => (
+          <button key={t} type="button" role="radio" aria-checked={token===t} data-testid={`desk-token-${t}`}
+            onClick={() => setToken(t)}
+            className={`min-h-[44px] rounded-full px-4 text-xs font-bold ${token===t?"border border-sky-500/60 bg-sky-500/15 text-sky-300":"border border-slate-600/60 bg-background text-slate-400"}`}>
+            {t}
+          </button>
+        ))}
+      </div>
       {/* Reserve chips $10-$250 */}
-      <p className="mt-4 text-xs font-semibold text-slate-200">Choose a reserve amount</p>
+      <p className="mt-3 text-xs font-semibold text-slate-200">Choose a reserve amount</p>
       <div className="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-label="Reserve amount">
         {CHIPS.map((c) => (
           <button
@@ -116,7 +126,7 @@ export function ReserveDesk({ address }: { address?: string | null }) {
       <button
         type="button"
         data-testid="desk-lock-escrow"
-        onClick={() => router.push(`/create?reserve=${chip}`)}
+        onClick={() => router.push(`/create?amount=${chip}&token=${token}`)}
         className="mt-4 inline-flex min-h-[44px] w-full items-center justify-center rounded-full bg-sky-500 px-4 text-sm font-bold text-white hover:bg-sky-400"
       >
         Lock Reserve Into Protected Escrow →
@@ -126,17 +136,11 @@ export function ReserveDesk({ address }: { address?: string | null }) {
         No yield, no APY, no paid boosts.
       </p>
 
-      {/* Roadmap folds away (collapsed by default) */}
-      <button
-        type="button"
-        data-testid="desk-roadmap-toggle"
-        aria-expanded={roadmapOpen}
-        onClick={() => setRoadmapOpen((v) => !v)}
-        className="mt-3 inline-flex min-h-[44px] items-center text-xs font-semibold text-sky-400 hover:underline"
-      >
-        {roadmapOpen ? "Hide roadmap ▲" : "View roadmap (Phase 2-3, planned) ▼"}
-      </button>
-      {roadmapOpen && (
+      {/* Roadmap folds away — one <details> */}
+      <details data-testid="desk-roadmap-details" className="mt-3">
+        <summary className="inline-flex min-h-[44px] cursor-pointer items-center text-xs font-semibold text-sky-400">
+          Roadmap (Phase 2-3, planned)
+        </summary>
         <div data-testid="desk-roadmap-panel" className="mt-2 space-y-2">
           <div className="rounded-xl border border-slate-700/50 bg-background/60 p-3">
             <p className="text-xs font-bold text-slate-100">Phase 2 — MultiSig Yield Routing</p>
@@ -147,7 +151,7 @@ export function ReserveDesk({ address }: { address?: string | null }) {
             <p className="mt-1 text-[11px] opacity-70">Planned — not live. $TANDA PoC credit, never a checkout fee.</p>
           </div>
         </div>
-      )}
+      </details>
     </section>
   );
 }
