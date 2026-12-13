@@ -1080,6 +1080,11 @@ export function BillScreen({ billId }: { billId: string }) {
         <p data-testid="bill-source-badge" className="mt-2 inline-flex items-center gap-1 rounded-full border border-neutral-700 bg-neutral-950 px-2.5 py-1 text-[0.65rem] text-neutral-400">
           {!status ? "Reading chain. The first answer can take a few seconds." : degraded ? "Chain read degraded. Retry on refresh." : dead ? "No bill found at this address" : `Live readback · ${CHAIN.shortLabel} · just now`}
         </p>
+        {signedOut && (
+          <p data-testid="bill-readonly-status" className="mt-2 rounded-lg border border-neutral-700 bg-neutral-900/60 px-3 py-2 text-[0.7rem] text-neutral-300">
+            Read-only view — this bill is shown for transparency. Sign in to fund, confirm or claim.
+          </p>
+        )}
         {!signedOut && myWallet && !closed && !dead && (
           <div className="mt-2 flex justify-start">
             <WalletRailStatus sessionWallet={myWallet} testId="bill-wallet-rail" />

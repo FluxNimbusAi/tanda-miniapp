@@ -1836,7 +1836,7 @@ export function TrustDossierStudio({
                     <p className="text-slate-400">
                       {seat.vetoZero || seat.score100 === 0
                         ? "0/100 · Quarantined ($0 Cap)"
-                        : `${seat.bandId} · Score ${seat.score100} (LB90 ${seat.lowerBound90}) · Cap $${seat.humanCapUsdc.toLocaleString("en-US")} USDC`}
+                        : `${seat.bandId} · Score ${seat.score100} · Cap $${seat.humanCapUsdc.toLocaleString("en-US")} USDC`}
                     </p>
                   </div>
                   <span

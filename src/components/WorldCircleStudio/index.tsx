@@ -460,7 +460,7 @@ export function WorldCircleStudio({
             <div>
               <div className="flex justify-between">
                 <label htmlFor="agent-splits-range" className="font-medium text-slate-400">
-                  Concurrent Splits (RT-H3)
+                  Concurrent Splits
                 </label>
                 <span className="font-mono font-bold text-foreground">{concurrentSplits}</span>
               </div>

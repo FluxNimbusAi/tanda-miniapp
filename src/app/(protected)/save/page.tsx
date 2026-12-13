@@ -2,7 +2,8 @@ import Image from "next/image";
 import { CHAIN } from "@/config/chainProfile";
 import { Page } from '@/components/PageLayout';
 import { TopBar } from '@worldcoin/mini-apps-ui-kit-react';
-import { TandaSaveReserves } from '@/components/TandaSaveReserves';
+import { auth } from '@/auth';
+import { ReserveDesk } from '@/components/ReserveDesk';
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -21,7 +22,9 @@ export const metadata: Metadata = {
 // own surface in the 5-tab bar. Same honest-mechanics component that lives
 // inside /bills: 0% fee on principal, Phase 2-3 labeled "Planned — not live",
 // zero live yield or APY, 0 paid boosts (World App policy).
-export default function SavePage() {
+export default async function SavePage() {
+  const session = await auth();
+  const address = session?.user?.walletAddress ?? null;
   return (
     <Page>
       <Page.Header className="p-0">
@@ -43,7 +46,7 @@ export default function SavePage() {
         <h1 className="text-lg font-bold tracking-tight text-foreground">
           TandaSave Reserves
         </h1>
-        <TandaSaveReserves />
+        <ReserveDesk address={address} />
       </Page.Main>
     </Page>
   );
