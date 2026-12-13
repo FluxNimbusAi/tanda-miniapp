@@ -1,5 +1,5 @@
 {
- "as_of_block": 38863809,
+ "as_of_block": 38892517,
  "bills": [
   {
    "bill_address": "0x409553ad09660a2b500be7bef563158e0d714f7f",
@@ -194,6 +194,35 @@
    "user_op_hash": null
   },
   {
+   "bill_address": "0xf38115a3747c2e5e07ecb775313e232987c7e2e1",
+   "created_at": null,
+   "creator": "0xb3d6c7745d84bcd845dbbc996994fe698dd171f8",
+   "legs": [
+    {
+     "amount_units": null,
+     "what": "created",
+     "who": "0xb3d6c7745d84bcd845dbbc996994fe698dd171f8"
+    },
+    {
+     "amount_units": null,
+     "what": "seat 1",
+     "who": "0x2cf606f6ca5a5159816ac3c55eed64c672e54a1b"
+    },
+    {
+     "amount_units": null,
+     "what": "seat 2",
+     "who": "0x31509269cfd3c227f5a7b2640bc03bd1da44084f"
+    }
+   ],
+   "seat_count": 3,
+   "settled_at": null,
+   "settlement_id": null,
+   "status": "open",
+   "token": "0x79a02482a880bce3f13e09da970dc34db4cd24d1",
+   "tx_hash": "0x1c588ab92d3bb9c53948ecb792aea1e956f676e017a796ef83dc440dc50ecdd3",
+   "user_op_hash": null
+  },
+  {
    "bill_address": "0xfc584eb1e11f32bd9794ff5cac67486d6e33e7fe",
    "created_at": null,
    "creator": "0x2cf606f6ca5a5159816ac3c55eed64c672e54a1b",
@@ -218,9 +247,9 @@
    "user_op_hash": null
   }
  ],
- "census_note": "walker: window 38843809-38863809, new_clones=0, bills=9",
+ "census_note": "walker: window 38872517-38892517, new_clones=1, bills=10",
  "chain_id": 480,
- "generated_at": "2026-12-12T08:15:16Z",
+ "generated_at": "2026-12-13T00:12:18Z",
  "schema": "tanda-bill-snapshot/v1",
  "seat_grants": [
   {
@@ -348,6 +377,27 @@
    "signal": null,
    "verified_at": null,
    "wallet_address": "0xb3d6c7745d84bcd845dbbc996994fe698dd171f8"
+  },
+  {
+   "bill_address": "0xf38115a3747c2e5e07ecb775313e232987c7e2e1",
+   "nullifier": "0x1c588ab92d3bb9c53948ecb792aea1e956f676e017a796ef83dc440dc50ecdd3:0x0000000000000000000000000000000000000000000000000000000000000000",
+   "signal": null,
+   "verified_at": null,
+   "wallet_address": "0xb3d6c7745d84bcd845dbbc996994fe698dd171f8"
+  },
+  {
+   "bill_address": "0xf38115a3747c2e5e07ecb775313e232987c7e2e1",
+   "nullifier": "0x1c588ab92d3bb9c53948ecb792aea1e956f676e017a796ef83dc440dc50ecdd3:0x0000000000000000000000000000000000000000000000000000000000000001",
+   "signal": null,
+   "verified_at": null,
+   "wallet_address": "0x2cf606f6ca5a5159816ac3c55eed64c672e54a1b"
+  },
+  {
+   "bill_address": "0xf38115a3747c2e5e07ecb775313e232987c7e2e1",
+   "nullifier": "0x1c588ab92d3bb9c53948ecb792aea1e956f676e017a796ef83dc440dc50ecdd3:0x0000000000000000000000000000000000000000000000000000000000000002",
+   "signal": null,
+   "verified_at": null,
+   "wallet_address": "0x31509269cfd3c227f5a7b2640bc03bd1da44084f"
   }
  ],
  "settlements": [
