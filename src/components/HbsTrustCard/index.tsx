@@ -1307,7 +1307,7 @@ export function HbsTrustCard({
             </summary>
             <div className="flex flex-col gap-2 pb-2.5 pt-1 text-[11px] leading-relaxed text-neutral-300">
               <p>
-                <strong>d3b0m3n</strong> ideates for the FluxNimbusAi Swarm (founder wallet pinned
+                <strong>The founder</strong> ideates for the FluxNimbusAi Swarm (founder wallet pinned
                 to neutral Band 1). TandaBill contracts on World Chain 480 hold and settle USDC &amp; WLD
                 100% by immutable code (per-seat claim + 72h self-rescue), and TandaHBS standing is 100% AI-evaluated from
                 verifiable facts with zero human score overrides.
