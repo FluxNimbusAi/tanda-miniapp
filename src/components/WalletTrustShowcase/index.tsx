@@ -636,7 +636,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                     Historic Behavior Insights · 4-Horizon Cadence
                   </div>
                   <div className="text-sm font-bold text-foreground">
-                    {hi.steadinessLabel} · Hill N_eff{" "}
+                    {hi.steadinessLabel} · Effective chains{" "}
                     <span className="font-mono tabular-nums">{hi.hillEffectiveChains.toFixed(2)}</span>
                   </div>
                 </div>

@@ -1043,7 +1043,7 @@ function buildFairnessAudit(params: {
       remainingCleanEpochs: remEpochs,
       remainingDistinctPeers: remPeers,
       remainingPstiStandingUsdc: remPsti,
-      summary: `To unlock ${nextSpec.id} (${nextSpec.label}): ${remBills} more settled bill${remBills === 1 ? "" : "s"}, ${remPeers} distinct peer${remPeers === 1 ? "" : "s"}, ${remEpochs} clean epoch${remEpochs === 1 ? "" : "s"}, and above $${nextSpec.humanCapUsdc.toLocaleString("en-US")} PSTI settled volume.`,
+      summary: `To unlock ${nextSpec.id} (${nextSpec.label}): ${remBills} more settled bill${remBills === 1 ? "" : "s"}, ${remPeers} distinct peer${remPeers === 1 ? "" : "s"}, ${remEpochs} clean epoch${remEpochs === 1 ? "" : "s"}, and above $${nextSpec.humanCapUsdc.toLocaleString("en-US")} settled volume.`,
     };
   }
 

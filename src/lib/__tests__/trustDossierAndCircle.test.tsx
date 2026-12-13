@@ -525,7 +525,7 @@ describe("Wave 3 & Wave 4 TandaHBS Trust Evaluator, Circle Pre-Check API & 4-Loc
     expect(screen.getByTestId("circle-verdict-badge")).toHaveTextContent("Ready Within Comfort");
   });
 
-  it("starts with an empty search input when signed out and supports the Caution · vitalik.eth preset", async () => {
+  it("starts with an empty search input when signed out and supports the vitalik.eth preset", async () => {
     const mockVitalikPayload = {
       address: "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
       verified: false,
@@ -558,7 +558,7 @@ describe("Wave 3 & Wave 4 TandaHBS Trust Evaluator, Circle Pre-Check API & 4-Loc
     expect(fetchMock).not.toHaveBeenCalled();
 
     const presetBtn = screen.getByTestId("trust-preset-baseline");
-    expect(presetBtn).toHaveTextContent("Caution · vitalik.eth");
+    expect(presetBtn).toHaveTextContent("vitalik.eth");
     fireEvent.click(presetBtn);
 
     await waitFor(() => {

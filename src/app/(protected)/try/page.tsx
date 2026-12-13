@@ -74,18 +74,18 @@ export default async function TryAdventurePage({
           data-testid="try-sandbox"
           className="flex w-full flex-col gap-1"
         >
-          <AdventureJourney
+          {/* U4.6 action-first (owner 12-13): the concierge calculator + trust
+              scan lead the sandbox; the 60-second demo quest (CLASS/LVL
+              chrome) follows. /welcome 308-redirects here carrying door /
+              who / lang. */}
+          <WelcomeConciergeView
+            door={welcomeParams.door}
+            who={welcomeParams.who}
+            lang={lang}
             signedIn={!!session}
             userHandle={user?.username ?? null}
             walletAddress={user?.walletAddress ?? null}
-            defaultOpen
-            steppedScreens
-            headingAs="h1"
-            initialLocale={lang}
           />
-          {/* U4 fold (t_ccafaf9a): the /welcome concierge now lives here,
-              under the 30s interactive demo. /welcome 308-redirects here
-              carrying door / who / lang. */}
         <div
           data-testid="try-sandbox-connector"
           className="flex w-full items-center gap-3 px-2 py-2"
@@ -100,13 +100,14 @@ export default async function TryAdventurePage({
           </span>
           <span className="h-px flex-1 bg-line" aria-hidden="true" />
         </div>
-          <WelcomeConciergeView
-            door={welcomeParams.door}
-            who={welcomeParams.who}
-            lang={lang}
+          <AdventureJourney
             signedIn={!!session}
             userHandle={user?.username ?? null}
             walletAddress={user?.walletAddress ?? null}
+            defaultOpen
+            steppedScreens
+            headingAs="h1"
+            initialLocale={lang}
           />
         </section>
       </Page.Main>

@@ -117,7 +117,7 @@ describe("HbsTrustCard golden UI [TandaHBS v0.3]", () => {
 
     try {
       render(<HbsTrustCard variant="profile" verified />);
-      const btn = screen.getByRole("button", { name: /Caution · vitalik\.eth/i });
+      const btn = screen.getByRole("button", { name: /^vitalik\.eth$/i });
       fireEvent.click(btn);
 
       await waitFor(() => {
