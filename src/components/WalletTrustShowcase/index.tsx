@@ -233,17 +233,24 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
   const cls = ts?.classification ?? "new";
   const isCaution = cls === "risky_caution" || severeCautions.length > 0;
   const isContrib = cls === "contribution_use";
+  // Owner CIC GURU U3 (2026-12-13): the vitalik.eth benchmark is a famous
+  // PUBLIC HIGH-TRAFFIC wallet, not a danger signal — present it calm-blue as
+  // Info, never pink Caution, and keep Split ENABLED for it.
+  const isPublicWhale =
+    (data?.address ?? "").toLowerCase() === VITALIK_BENCHMARK_WALLET.toLowerCase();
 
   // SHIP 1b (owner 2026-12-13): Green/Amber/Red trust-tier badge colors on the
   // live Trust Scanner. Quarantine/caution stays rose; bands: >=70 green,
   // 50-69 amber, <50 red; contribution_use folds into green.
-  const tier = isCaution ? "red" : (scoreVal >= 70 || isContrib) ? "green" : scoreVal >= 50 ? "amber" : "red";
-  const ringColor = isCaution ? "#FF3B9A" : tier === "green" ? "#4ade80" : tier === "amber" ? "#fbbf24" : "#f87171";
-  const clsBadgeClass = isCaution || tier === "red"
-    ? "border-rose-500/50 bg-rose-500/15 text-rose-300"
-    : tier === "green"
-      ? "border-emerald-400/50 bg-emerald-400/15 text-emerald-300"
-      : "border-amber-400/50 bg-amber-400/15 text-amber-300";
+  const tier = isCaution && !isPublicWhale ? "red" : (scoreVal >= 70 || isContrib) ? "green" : scoreVal >= 50 ? "amber" : "red";
+  const ringColor = isPublicWhale ? "#38bdf8" : isCaution ? "#FF3B9A" : tier === "green" ? "#4ade80" : tier === "amber" ? "#fbbf24" : "#f87171";
+  const clsBadgeClass = isPublicWhale
+    ? "border-sky-500/50 bg-sky-500/15 text-sky-300"
+    : isCaution || tier === "red"
+      ? "border-rose-500/50 bg-rose-500/15 text-rose-300"
+      : tier === "green"
+        ? "border-emerald-400/50 bg-emerald-400/15 text-emerald-300"
+        : "border-amber-400/50 bg-amber-400/15 text-amber-300";
 
   const subjectHandle = data?.worldHandle ?? null;
   const subjectAddress = data?.address ?? null;
@@ -432,7 +439,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                   data-testid="showcase-classification"
                   className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${vetoZero ? "border-rose-500/50 bg-rose-500/15 text-rose-300" : clsBadgeClass}`}
                 >
-                  {vetoZero ? "Quarantined · Registry Veto ($0 Cap)" : (ts?.classificationLabel ?? "Baseline")}
+                  {vetoZero ? "Quarantined · Registry Veto ($0 Cap)" : isPublicWhale ? "Info: Public High-Traffic Wallet" : (ts?.classificationLabel ?? "Baseline")}
                 </span>
                 <span className="rounded-full border border-slate-600/60 bg-background px-2.5 py-0.5 text-xs font-semibold text-slate-300">
                   PoH Band {data.band.id} · {data.band.label}
@@ -486,15 +493,33 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
             </div>
           </div>
 
-          {/* Caution Indicators Alert (if detected) */}
-          {cautions.length > 0 && (
+          {/* Caution / public-whale Info box (owner CIC GURU U3 2026-12-13):
+              the vitalik.eth benchmark renders calm-blue Info, never pink Caution. */}
+          {(cautions.length > 0 || isPublicWhale) && (
             <div
               data-testid="showcase-cautions"
-              className="rounded-xl border border-rose-500/45 bg-rose-500/10 p-3 text-xs text-rose-200"
+              className={`rounded-xl border p-3 text-xs ${
+                isPublicWhale
+                  ? "border-sky-500/45 bg-sky-500/10 text-sky-100"
+                  : "border-rose-500/45 bg-rose-500/10 text-rose-200"
+              }`}
             >
-              <div className="font-bold uppercase tracking-wider text-rose-300">
-                Caution Indicators Detected
+              <div
+                className={`font-bold uppercase tracking-wider ${
+                  isPublicWhale ? "text-sky-300" : "text-rose-300"
+                }`}
+              >
+                {isPublicWhale
+                  ? "Info: Public High-Traffic Wallet"
+                  : "Caution Indicators Detected"}
               </div>
+              {isPublicWhale && (
+                <p className="mt-1.5 leading-relaxed">
+                  A famous, heavily used public wallet — the signals below reflect
+                  network traffic, not personal risk. Splits stay enabled and
+                  non-custodial.
+                </p>
+              )}
               <ul className="mt-1.5 space-y-1">
                 {cautions.map((c) => (
                   <li key={c.id}>
@@ -809,7 +834,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
 
           {/* Action Bar */}
           <div className="flex flex-wrap gap-2 pt-1">
-            {data.band && cls !== "risky_caution" && (
+            {data.band && (cls !== "risky_caution" || isPublicWhale) && (
               <Link
                 href={prefilledCreateHref}
                 data-btn-tone="sky"

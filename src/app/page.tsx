@@ -8,7 +8,7 @@ import { HomeLive } from "@/components/HomeLive";
 import { HomeProofBar } from "@/components/HomeLive/proofBar";
 import { HomeHero } from "@/components/Home/Hero";
 import { PillarStrip } from "@/components/Home/PillarStrip";
-import { LazyWalletTrustShowcase } from "@/components/WalletTrustShowcase/LazyMount";
+import { WalletTrustShowcase } from "@/components/WalletTrustShowcase";
 import { HowItWorks } from "@/components/Home/HowItWorks";
 import { BottomStrip } from "@/components/BottomStrip";
 import { TopBar } from "@worldcoin/mini-apps-ui-kit-react";
@@ -107,29 +107,47 @@ export default async function Home({
             <span className="text-[11px] font-semibold leading-tight text-slate-200">How It Works{"\u00A0"}↓</span>
           </a>
         </nav>
-        <LazyWalletTrustShowcase
+        {/* U3 (owner CIC GURU 2026-12-13): eager mount — no LazyMount 240px
+            placeholder void. The component itself carries id + testid. */}
+        <WalletTrustShowcase
           signedIn={!!session}
           walletAddress={user?.walletAddress ?? null}
           compactOnHome
           scanTarget={scanTarget}
         />
         <HowItWorks />
-        <section className="w-full mt-6 pt-6 border-t border-white/10">
-          <h3 className="text-sm font-semibold text-slate-400 mb-3">Explore more</h3>
-          <div className="grid grid-cols-2 gap-3">
+        {/* U3 (owner CIC GURU 2026-12-13): Explore All Tools — 2x2 grid,
+            World spacing 16 (gap/p) / 24 (section) / 32 (bottom pad). */}
+        <section className="w-full mt-6 pt-6 pb-8 border-t border-white/10">
+          <h3 className="text-sm font-semibold text-slate-400 mb-4">Explore All Tools</h3>
+          <div className="grid grid-cols-2 gap-4">
             <a
               href="/try"
-              className="flex flex-col gap-1 rounded-xl border border-line bg-surface px-4 py-3 text-left hover:border-sky-400/50"
+              className="flex flex-col gap-1 rounded-xl border border-line bg-surface p-4 text-left hover:border-sky-400/50"
             >
               <span className="text-sm font-semibold text-slate-200">🎮 Tutorials &amp; Quests</span>
               <span className="text-xs text-slate-500">Practice with zero risk</span>
             </a>
             <a
-              href="https://fluxnimbusai.com/tandabill/"
-              className="flex flex-col gap-1 rounded-xl border border-line bg-surface px-4 py-3 text-left hover:border-sky-400/50"
+              href="/trust"
+              className="flex flex-col gap-1 rounded-xl border border-line bg-surface p-4 text-left hover:border-sky-400/50"
             >
-              <span className="text-sm font-semibold text-slate-200">🌐 Full Platform</span>
-              <span className="text-xs text-slate-500">Advanced features</span>
+              <span className="text-sm font-semibold text-slate-200">🛡️ Trust Bureau</span>
+              <span className="text-xs text-slate-500">Scan any wallet, free</span>
+            </a>
+            <a
+              href="/circles"
+              className="flex flex-col gap-1 rounded-xl border border-line bg-surface p-4 text-left hover:border-sky-400/50"
+            >
+              <span className="text-sm font-semibold text-slate-200">👥 Circles</span>
+              <span className="text-xs text-slate-500">Invite your people</span>
+            </a>
+            <a
+              href="/proofs"
+              className="flex flex-col gap-1 rounded-xl border border-line bg-surface p-4 text-left hover:border-sky-400/50"
+            >
+              <span className="text-sm font-semibold text-slate-200">🧾 Proofs</span>
+              <span className="text-xs text-slate-500">Verified on-chain receipts</span>
             </a>
           </div>
         </section>

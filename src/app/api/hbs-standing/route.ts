@@ -97,7 +97,8 @@ async function reverseLookupUsername(lower: string): Promise<string | null> {
         setTimeout(() => resolve(new Map()), 1800),
       ),
     ]);
-    return map.get(lower)?.username ?? null;
+    const rec = map.get(lower);
+    return rec ? rec.username.replace(/^@+/, "") || null : null;
   } catch {
     return null;
   }
@@ -216,7 +217,9 @@ export async function GET(req: NextRequest) {
         );
       }
       lower = rec.address.toLowerCase();
-      worldUsername = rec.username;
+      // Owner U3: strip any leading @ the service returns so worldHandle below
+      // carries exactly one @ ("@vitalik.eth", never "@@vitalik.eth").
+      worldUsername = rec.username.replace(/^@+/, "");
       resolvedHandleToken = handleToken;
     } catch (err) {
       const msg =
