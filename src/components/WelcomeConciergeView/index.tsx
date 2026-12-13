@@ -552,11 +552,19 @@ export function WelcomeConciergeView({
               </div>
               <p className="mt-1.5 text-slate-300">{lookupResult.verdict}</p>
               <p className="mt-1 font-mono text-[11px] text-slate-400">
-                {ui.humanCapLabel} {lookupResult.humanCapUsdc.toLocaleString("en-US")} USDC · {ui.guestCapLabel}{" "}
-                {lookupResult.guestCapUsdc.toLocaleString("en-US")} USDC
-                {lookupResult.trustScore100 !== null
-                  ? ` · ${ui.scoreLabel} ${lookupResult.trustScore100}/100`
-                  : ""}
+                {lookupResult.trustScore100 === 0 ? (
+                  <span data-testid="welcome-quarantine-cap">
+                    Quarantined · Registry Veto ($0 Cap)
+                  </span>
+                ) : (
+                  <>
+                    {ui.humanCapLabel} {lookupResult.humanCapUsdc.toLocaleString("en-US")} USDC · {ui.guestCapLabel}{" "}
+                    {lookupResult.guestCapUsdc.toLocaleString("en-US")} USDC
+                    {lookupResult.trustScore100 !== null
+                      ? ` · ${ui.scoreLabel} ${lookupResult.trustScore100}/100`
+                      : ""}
+                  </>
+                )}
               </p>
 
               {/* Calm B1-B5 TandaHBS Band Scale (zero red shame chrome) */}

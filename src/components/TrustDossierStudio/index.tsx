@@ -1087,6 +1087,10 @@ export function TrustDossierStudio({
       : null;
   const clampedScorePct =
     scoreValue !== null ? Math.max(0, Math.min(100, Math.round(scoreValue))) : 0;
+  // Wave U1 (#415, Card D1): registry veto — a resolved score of 0 is
+  // "Quarantined · Registry Veto ($0 Cap)"; the score, classification and
+  // cap trio must not imply spend access at zero.
+  const vetoZero = scoreValue === 0;
 
   const hasViewerIdentity = Boolean(
     (viewerUsername && viewerUsername.trim()) ||
@@ -1295,7 +1299,7 @@ export function TrustDossierStudio({
                 <p className="text-micro uppercase tracking-wider text-slate-400">
                   {ui.scoreCardTitle}
                 </p>
-                <p className="mt-1 text-display font-bold text-sky-500 money">
+                <p className={`mt-1 text-display font-bold money ${vetoZero ? "text-rose-400" : "text-sky-500"}`}>
                   {scoreValue ?? "--"}
                   <span className="text-body font-normal text-slate-400">
                     {ciHalfwidth !== null ? ` ± ${ciHalfwidth.toFixed(1)}` : ""}
@@ -1306,12 +1310,14 @@ export function TrustDossierStudio({
                   className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-surface"
                 >
                   <div
-                    className="h-full rounded-full bg-sky-500 transition-all"
+                    className={`h-full rounded-full transition-all ${vetoZero ? "bg-rose-500" : "bg-sky-500"}`}
                     style={{ width: `${clampedScorePct}%` }}
                   />
                 </div>
                 <p className="mt-1 text-label text-slate-400">
-                  {dossier.trustScore?.classificationLabel ?? "Baseline"}
+                  {vetoZero
+                    ? "Quarantined · Registry Veto ($0 Cap)"
+                    : (dossier.trustScore?.classificationLabel ?? "Baseline")}
                   {assurancePct !== null ? ` · ${ui.assuranceWord} ${assurancePct}%` : ""}
                 </p>
               </div>
@@ -1324,9 +1330,17 @@ export function TrustDossierStudio({
                   {dossier.band.id} · {dossier.band.label}
                 </p>
                 <p className="text-label text-slate-400 money">
-                  {ui.humanLabel} ${dossier.band.humanCapUsdc.toLocaleString("en-US")} ·{" "}
-                  {ui.guestLabel} ${dossier.band.guestCapUsdc.toLocaleString("en-US")} ·{" "}
-                  {ui.agentLabel} ${dossier.band.hbaCapUsdc.toLocaleString("en-US")}
+                  {vetoZero ? (
+                    <span data-testid="trust-quarantine-cap">
+                      Quarantined · Registry Veto ($0 Cap)
+                    </span>
+                  ) : (
+                    <>
+                      {ui.humanLabel} ${dossier.band.humanCapUsdc.toLocaleString("en-US")} ·{" "}
+                      {ui.guestLabel} ${dossier.band.guestCapUsdc.toLocaleString("en-US")} ·{" "}
+                      {ui.agentLabel} ${dossier.band.hbaCapUsdc.toLocaleString("en-US")}
+                    </>
+                  )}
                 </p>
               </div>
 
