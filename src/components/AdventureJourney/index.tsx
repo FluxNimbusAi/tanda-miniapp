@@ -333,7 +333,7 @@ const LOCALE_META: Record<
     quickTabLabel: "I'm Interested · Show Me More",
     epicTabLabel: "Epic Journey (5 Chapters)",
     stepLabels: ["1 · Character", "2 · Mission", "3 · Play & Pulse"],
-    guidePillLabel: "Cultural & B1→B5 guide",
+    guidePillLabel: "Cultural guide — watch your cap grow",
   },
   es: {
     code: "ES",
@@ -346,7 +346,7 @@ const LOCALE_META: Record<
     quickTabLabel: "Explorar en 60s · 3 Pasos",
     epicTabLabel: "Guia Completa (5 Capitulos)",
     stepLabels: ["1 · Perfil", "2 · Mision", "3 · Simular"],
-    guidePillLabel: "Guia cultural y B1→B5",
+    guidePillLabel: "Guía cultural — mira crecer tu tope",
   },
   pt: {
     code: "PT",
@@ -359,7 +359,7 @@ const LOCALE_META: Record<
     quickTabLabel: "Explorar em 60s · 3 Passos",
     epicTabLabel: "Guia Completo (5 Capitulos)",
     stepLabels: ["1 · Perfil", "2 · Missao", "3 · Simular"],
-    guidePillLabel: "Guia cultural e B1→B5",
+    guidePillLabel: "Guia cultural — veja seu limite crescer",
   },
   id: {
     code: "ID",
@@ -372,7 +372,7 @@ const LOCALE_META: Record<
     quickTabLabel: "Jelajahi 60d · 3 Langkah",
     epicTabLabel: "Panduan Lengkap (5 Bab)",
     stepLabels: ["1 · Peran", "2 · Misi", "3 · Simulasi"],
-    guidePillLabel: "Panduan budaya & B1→B5",
+    guidePillLabel: "Panduan budaya — lihat batas Anda tumbuh",
   },
 };
 
