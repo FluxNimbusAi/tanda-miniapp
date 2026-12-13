@@ -554,7 +554,7 @@ export function WelcomeConciergeView({
               <p className="mt-1 font-mono text-[11px] text-slate-400">
                 {lookupResult.trustScore100 === 0 ? (
                   <span data-testid="welcome-quarantine-cap">
-                    Quarantined · Registry Veto ($0 Cap)
+                    Blocked $0 Cap
                   </span>
                 ) : (
                   <>
