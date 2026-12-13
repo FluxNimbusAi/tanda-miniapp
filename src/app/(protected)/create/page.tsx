@@ -1,10 +1,14 @@
 import Image from "next/image";
+import { auth } from "@/auth";
 import { CHAIN } from "@/config/chainProfile";
 import { Page } from '@/components/PageLayout';
 import { TopBar } from '@worldcoin/mini-apps-ui-kit-react';
 import { CreateBillForm } from '@/components/CreateBillForm';
 import { HbsTrustCard } from '@/components/HbsTrustCard';
 import { RecentVerifiedSplits } from '@/components/RecentVerifiedSplits';
+import { BillsDashboard } from '@/components/BillsDashboard';
+import { StewardshipCloseoutCard } from '@/components/StewardshipCloseoutCard';
+import { CreateSegmentedTabs } from '@/components/CreateSegmentedTabs';
 import type { Metadata } from "next";
 
 // KZ-002 (per-route metadata, Flux LOOK verdict): shared links to /create used
@@ -22,13 +26,31 @@ export const metadata: Metadata = {
   },
 };
 
-// Tab 2 — create a bill/escrow. The on-chain leg routes through the factory's
-// callBill singleton (Flux's hooks); this lane owns the form + invite surface.
-export default function CreatePage() {
+// Tab 3 (U5-P0) — New: three views behind one segmented control:
+//   ?view=create (default) -> Create Split form + recent verified splits
+//   ?view=my-splits        -> the old /bills dashboard (BillsDashboard)
+//   ?view=paid-live        -> live/paid bill states (BillsDashboard, live=1)
+// The on-chain leg routes through the factory's callBill singleton (Flux's
+// hooks); this lane owns the form + invite + view surface.
+export default async function CreatePage({
+  searchParams,
+}: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const sp = (searchParams ? await searchParams : {}) ?? {};
+  const rawView = typeof sp.view === "string" ? sp.view : "";
+  const view =
+    rawView === "my-splits" || rawView === "paid-live" ? rawView : "create";
+
+  // Session wallet address resolves server-side (no raw hex round-trip in
+  // the browser) — same contract the old /bills page had.
+  const session = await auth();
+  const address = session?.user?.walletAddress ?? null;
+
   return (
     <Page>
       <Page.Header className="p-0">
-        <TopBar title="Create"
+        <TopBar title="New"
           startAdornment={
             <Image src="/brand/navbar-mark.png" alt="TandaBill brand mark" width={36} height={36} unoptimized className="object-contain" data-testid="navbar-brand-mark" />
           }
@@ -43,16 +65,41 @@ export default function CreatePage() {
             {CHAIN.chipName}
           </span>
         </div>
-        <h1 className="text-lg font-bold tracking-tight text-foreground">
-          Create a protected bill
-        </h1>
-        {/* P2A-DEVICE-4 (owner phone catch 12-15): this second explainer made
-            the intro TWO paragraphs stacked above the form — removed. The ONE
-            crisp line lives in CreateBillForm (create-explainer) so Amount +
-            the USDC/WLD picker sit above the fold. */}
-        <CreateBillForm />
-        <RecentVerifiedSplits />
-        <HbsTrustCard variant="create" />
+
+        <CreateSegmentedTabs active={view} />
+
+        {view === "create" && (
+          <>
+            <h1 className="text-lg font-bold tracking-tight text-foreground">
+              Create a protected bill
+            </h1>
+            {/* P2A-DEVICE-4 (owner phone catch 12-15): this second explainer made
+                the intro TWO paragraphs stacked above the form — removed. The ONE
+                crisp line lives in CreateBillForm (create-explainer) so Amount +
+                the USDC/WLD picker sit above the fold. */}
+            <CreateBillForm />
+            <RecentVerifiedSplits />
+            <HbsTrustCard variant="create" />
+          </>
+        )}
+
+        {view === "my-splits" && (
+          <>
+            <h1 className="sr-only">My Splits</h1>
+            <p className="text-sm text-slate-400">
+              Bills you created or were invited to — held safely per bill until settled or auto-refunded after 72h.
+            </p>
+            <BillsDashboard address={address} />
+            <StewardshipCloseoutCard />
+          </>
+        )}
+
+        {view === "paid-live" && (
+          <>
+            <h1 className="sr-only">Paid &amp; Live Bills</h1>
+            <BillsDashboard address={address} />
+          </>
+        )}
       </Page.Main>
     </Page>
   );

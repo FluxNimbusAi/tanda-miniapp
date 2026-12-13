@@ -97,10 +97,9 @@ describe("BATON-C-8 dark TopBar band [t_860e8e63]", () => {
     expect(["", "transparent", "rgba(0, 0, 0, 0)"]).toContain(bg);
   });
 
-  it("all 6 Page.Header consumers still mount through the fixed component", () => {
+  it("all 5 Page.Header consumers still mount through the fixed component (U5-P0: /bills is a redirect, not a shell page)", () => {
     for (const f of [
       "src/app/page.tsx",
-      "src/app/(protected)/bills/page.tsx",
       "src/app/(protected)/bills/[id]/page.tsx",
       "src/app/(protected)/create/page.tsx",
       "src/app/(protected)/proofs/page.tsx",
