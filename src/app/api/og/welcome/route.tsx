@@ -30,7 +30,7 @@ function safeQr(url: string): { d: string; size: number } {
   try {
     return qrSvg(url, { modulePx: 4 });
   } catch {
-    return qrSvg("https://app.tandabill.world/welcome", { modulePx: 4 });
+    return qrSvg("https://app.tandabill.world/try", { modulePx: 4 });
   }
 }
 
@@ -289,7 +289,7 @@ export async function GET(req: NextRequest) {
             TandaBill · TandaHBS Trust
           </div>
           <div style={{ display: "flex", fontSize: 26, color: MUTED }}>
-            app.tandabill.world/welcome · $0.00 Fee · 72h Self-Rescue
+            app.tandabill.world/try · $0.00 Fee · 72h Self-Rescue
           </div>
         </div>
       ),

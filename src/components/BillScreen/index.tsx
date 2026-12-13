@@ -1827,8 +1827,8 @@ export function BillScreen({ billId }: { billId: string }) {
                   : undefined;
                 const viewerHandle = (sessionHandle || seatHandle || "").replace(/^@+/, "");
                 const inviteHref = viewerHandle
-                  ? `/welcome?door=both&who=${encodeURIComponent(viewerHandle)}`
-                  : "/welcome?door=both";
+                  ? `/try?door=both&who=${encodeURIComponent(viewerHandle)}`
+                  : "/try?door=both";
                 return (
                   <Link
                     href={inviteHref}

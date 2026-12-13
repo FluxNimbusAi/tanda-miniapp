@@ -77,7 +77,7 @@ describe("VPGU Users (New & Retention) concierge & dual-door welcome", () => {
       locale: "pt",
     });
     expect(links.canonicalWelcomeUrl).toBe(
-      "https://app.tandabill.world/welcome?door=both&lang=pt&who=%40sofia",
+      "https://app.tandabill.world/try?door=both&lang=pt&who=%40sofia",
     );
     expect(links.worldAppUniversalUrl).toContain("https://world.org/mini-app?app_id=app_");
     expect(links.trustBureauUrl).toContain("https://fluxnimbusai.com/tandabill/trust/?lang=pt&q=%40sofia");

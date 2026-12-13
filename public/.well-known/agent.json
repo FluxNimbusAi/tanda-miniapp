@@ -12,7 +12,7 @@
     "schemes": ["none"]
   },
   "endpoints": {
-    "welcome_studio": "https://app.tandabill.world/welcome",
+    "welcome_studio": "https://app.tandabill.world/try",
     "welcome_og_card": "https://app.tandabill.world/api/og/welcome",
     "standing_api": "https://app.tandabill.world/api/hbs-standing",
     "live_status": "https://app.tandabill.world/api/live-status",

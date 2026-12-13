@@ -750,22 +750,22 @@ export interface TryUiCopy {
 
 export const TRY_UI_COPY: Record<CeLocale, TryUiCopy> = {
   en: {
-    topBarTitle: "Try TandaBill",
+    topBarTitle: "30s Interactive Demo",
     navBackHome: "← Back to Home",
     navExplorer: "Live Proofs →",
   },
   es: {
-    topBarTitle: "Prueba TandaBill",
+    topBarTitle: "Demo interactiva de 30 s",
     navBackHome: "← Volver al inicio",
     navExplorer: "Ver recibos →",
   },
   pt: {
-    topBarTitle: "Teste TandaBill",
+    topBarTitle: "Demo interativa de 30 s",
     navBackHome: "← Voltar ao inicio",
     navExplorer: "Ver recibos →",
   },
   id: {
-    topBarTitle: "Coba TandaBill",
+    topBarTitle: "Demo interaktif 30 detik",
     navBackHome: "← Kembali ke Beranda",
     navExplorer: "Lihat Bukti →",
   },
@@ -811,7 +811,7 @@ export function buildWelcomePath(opts: {
   params.set("door", door);
   params.set("lang", lang);
   if (cleanWho) params.set("who", `@${cleanWho}`);
-  return `/welcome?${params.toString()}`;
+  return `/try?${params.toString()}`;
 }
 
 export function rehearseGroupSplit(opts: {
@@ -1316,17 +1316,17 @@ export function buildLifecycleStagePlan(
   let secondaryCtaHref = `https://fluxnimbusai.com/tandabill/trust/?lang=${locale}`;
 
   if (stage === "invited_arrival") {
-    primaryCtaHref = door === "trust" ? `/welcome?door=trust&lang=${locale}` : `/try?invited=1&lang=${locale}`;
+    primaryCtaHref = door === "trust" ? `/try?door=trust&lang=${locale}` : `/try?invited=1&lang=${locale}`;
     secondaryCtaHref = `https://fluxnimbusai.com/tandabill/trust/?lang=${locale}`;
   } else if (stage === "explored_sandbox") {
     primaryCtaHref = `/create?preset=micro${inviterQuery}`;
-    secondaryCtaHref = `/welcome?door=${door}&lang=${locale}`;
+    secondaryCtaHref = `/try?door=${door}&lang=${locale}`;
   } else if (stage === "active_circle" || stage === "claim_or_rescue_ready") {
     primaryCtaHref = "/bills";
-    secondaryCtaHref = stage === "claim_or_rescue_ready" ? "/proofs" : `/welcome?door=${door}&lang=${locale}`;
+    secondaryCtaHref = stage === "claim_or_rescue_ready" ? "/proofs" : `/try?door=${door}&lang=${locale}`;
   } else if (stage === "trusted_repeater") {
     primaryCtaHref = `/create${inviterQuery ? `?${inviterQuery.slice(1)}` : ""}`;
-    secondaryCtaHref = `/welcome?door=both&lang=${locale}`;
+    secondaryCtaHref = `/try?door=both&lang=${locale}`;
   } else {
     primaryCtaHref = "/create";
     secondaryCtaHref = "https://fluxnimbusai.com/tandabill/rewards/#contribute";

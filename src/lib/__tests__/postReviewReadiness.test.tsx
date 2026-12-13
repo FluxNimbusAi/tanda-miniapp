@@ -485,7 +485,7 @@ describe("V3Guru Post-Freeze Wiring: WLD 18-dec + Mounted Crown Jewels", () => {
     );
     expect(screen.getByTestId("closed-receipt-qr").innerHTML).toContain("<svg");
     expect(screen.getByTestId("closed-receipt-invite-link").getAttribute("href")).toContain(
-      "/welcome?door=both",
+      "/try?door=both",
     );
     const copyBtn = screen.getByTestId("closed-receipt-copy");
     fireEvent.click(copyBtn);
