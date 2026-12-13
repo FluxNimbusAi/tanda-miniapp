@@ -33,7 +33,7 @@ export default function TryOpenGraphImage() {
           <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
             <div style={{ display: "flex", width: 18, height: 18, borderRadius: 9, background: BLUE }} />
             <div style={{ display: "flex", fontSize: 28, fontWeight: 800, letterSpacing: "0.02em" }}>
-              Try TandaBill · Choose Your Own Adventure
+              Try TandaBill · The 60-Second Demo Quest
             </div>
           </div>
           <div
