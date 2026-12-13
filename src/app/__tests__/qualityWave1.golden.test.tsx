@@ -27,7 +27,7 @@ describe("quality wave 1 - resilience layer", () => {
     render(<NotFound />);
     const el = screen.getByTestId("not-found");
     expect(el.textContent).toContain("No bill or page lives here");
-    expect(el.querySelector('a[href="/explorer"]')).toBeTruthy();
+    expect(el.querySelector('a[href="/proofs"]')).toBeTruthy();
   });
 
   it("loading is aria-busy with no false progress claim", () => {

@@ -64,7 +64,7 @@ owner phone (Settings → screenshots, then crop to 9:19.5):
 2. Landing hero — verified-human badge row / per-seat World ID orb.
 3. Create-bill — seat invite preview (InvitePanel).
 4. Confirm sheet — preview-before-sign trust gate.
-5. Explorer — read-only bill lookup with live chips.
+5. Proofs — read-only bill lookup with live chips.
 
 Blockers for clean shots: jargon-scrub gate + degraded-mode trail (tracked under APP-1/2
 lanes). Once those land, owner device captures are the authoritative set; portal upload

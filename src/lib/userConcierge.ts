@@ -283,7 +283,7 @@ export const TANDAHBS_BAND_SCALE: ReadonlyArray<{
 export const WELCOME_UI_COPY: Record<CeLocale, WelcomeUiCopy> = {
   en: {
     navBackHome: "← Back to Home",
-    navExplorer: "Live Explorer →",
+    navExplorer: "Live Proofs →",
     heroEyebrowDefault: "Two Open Front Doors · World Chain 480",
     heroEyebrowInvited: "invited you",
     heroTitleBoth: "Welcome to TandaBill & TandaHBS Trust",
@@ -294,7 +294,7 @@ export const WELCOME_UI_COPY: Record<CeLocale, WelcomeUiCopy> = {
     proofSummary: "Verify smart-contract rules (claimSettlement() · refundExpired())",
     proofBody:
       "Each bill uses 5-minute exact-amount Permit2 approvals, a 1-hour confirmation window, pull payouts via claimSettlement(), and penalty-free self-refunds via refundExpired() after 72 hours.",
-    proofExplorerLink: "Inspect live settled receipts on Explorer →",
+    proofExplorerLink: "Inspect live settled receipts on Proofs →",
     door1Title: "Door 1 · TandaBill Escrow Splits",
     door1Badge: "$0.00 Fee · 72h Self-Rescue",
     door1Body:
@@ -345,7 +345,7 @@ export const WELCOME_UI_COPY: Record<CeLocale, WelcomeUiCopy> = {
     proofSummary: "Verificar reglas del contrato (claimSettlement() · refundExpired())",
     proofBody:
       "Cada cuenta usa autorizaciones Permit2 exactas por 5 minutos, ventana de 1 hora, retiro directo con claimSettlement() y rescate sin penalizacion con refundExpired() a las 72h.",
-    proofExplorerLink: "Ver recibos reales en Explorer →",
+    proofExplorerLink: "Ver recibos reales en Proofs →",
     door1Title: "Puerta 1 · Cuentas en custodia TandaBill",
     door1Badge: "Tarifa $0.00 · Rescate 72h",
     door1Body:
@@ -396,7 +396,7 @@ export const WELCOME_UI_COPY: Record<CeLocale, WelcomeUiCopy> = {
     proofSummary: "Verificar regras do contrato (claimSettlement() · refundExpired())",
     proofBody:
       "Cada vaquinha usa autorizacao Permit2 exata por 5 minutos, espera de 1 hora, saque com claimSettlement() e resgate sem penalidade via refundExpired() em 72h.",
-    proofExplorerLink: "Ver recibos liquidados no Explorer →",
+    proofExplorerLink: "Ver recibos liquidados no Proofs →",
     door1Title: "Porta 1 · Divisoes em custodia TandaBill",
     door1Badge: "Taxa $0.00 · Resgate 72h",
     door1Body:
@@ -447,7 +447,7 @@ export const WELCOME_UI_COPY: Record<CeLocale, WelcomeUiCopy> = {
     proofSummary: "Lihat aturan kontrak pintar (claimSettlement() · refundExpired())",
     proofBody:
       "Setiap tagihan memakai izin Permit2 tepat 5 menit, jeda aman 1 jam, penarikan via claimSettlement(), serta pemulihan tanpa penalti via refundExpired() setelah 72 jam.",
-    proofExplorerLink: "Lihat bukti nyata di Explorer →",
+    proofExplorerLink: "Lihat bukti nyata di Proofs →",
     door1Title: "Pintu 1 · Patungan Escrow TandaBill",
     door1Badge: "Biaya $0.00 · Pulih 72 Jam",
     door1Body:
@@ -752,7 +752,7 @@ export const TRY_UI_COPY: Record<CeLocale, TryUiCopy> = {
   en: {
     topBarTitle: "Try TandaBill",
     navBackHome: "← Back to Home",
-    navExplorer: "Live Explorer →",
+    navExplorer: "Live Proofs →",
   },
   es: {
     topBarTitle: "Prueba TandaBill",
@@ -1075,7 +1075,7 @@ const STAGE_COPY: Record<
       summary:
         "Pull settled payouts directly via claimSettlement() or recover expired escrow 100% penalty-free via refundExpired().",
       primary: "Claim or Rescue Now",
-      secondary: "Verify Receipts in Explorer",
+      secondary: "Verify Receipts in Proofs",
     },
     trusted_repeater: {
       label: "Stage 5 · Trusted Circle",
@@ -1131,7 +1131,7 @@ const STAGE_COPY: Record<
       summary:
         "Retira tu parte con claimSettlement() o recupera tu deposito tras 72h sin penalizacion con refundExpired().",
       primary: "Cobrar o rescatar ahora",
-      secondary: "Ver recibos en Explorer",
+      secondary: "Ver recibos en Proofs",
     },
     trusted_repeater: {
       label: "Etapa 5 · Circulo verificado",
@@ -1187,7 +1187,7 @@ const STAGE_COPY: Record<
       summary:
         "Saque sua parte com claimSettlement() ou recupere 100% apos 72h sem penalidade com refundExpired().",
       primary: "Sacar ou resgatar agora",
-      secondary: "Ver recibos no Explorer",
+      secondary: "Ver recibos no Proofs",
     },
     trusted_repeater: {
       label: "Etapa 5 · Circulo confiavel",
@@ -1243,7 +1243,7 @@ const STAGE_COPY: Record<
       summary:
         "Tarik bagian Anda langsung lewat claimSettlement() atau pulihkan 100% dana kedaluwarsa tanpa penalti via refundExpired().",
       primary: "Tarik atau pulihkan",
-      secondary: "Lihat bukti di Explorer",
+      secondary: "Lihat bukti di Proofs",
     },
     trusted_repeater: {
       label: "Tahap 5 · Lingkar Terpercaya",

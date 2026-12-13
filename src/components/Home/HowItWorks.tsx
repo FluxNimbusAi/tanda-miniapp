@@ -171,11 +171,11 @@ const ACCORDIONS: { q: string; a: React.ReactNode }[] = [
     ),
   },
   {
-    q: "Public receipts on the Explorer",
+    q: "Public receipts on World Chain",
     a: (
       <>
         Every funding, confirmation, and payout is a public World Chain
-        receipt. Open the Explorer tab or check any bill on Worldscan to see
+        receipt. Open the Proofs page or check any bill on Worldscan to see
         the same truth our servers see. No private ledger, no &ldquo;trust
         us.&rdquo;
       </>

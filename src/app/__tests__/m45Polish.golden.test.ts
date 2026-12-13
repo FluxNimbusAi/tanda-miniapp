@@ -8,12 +8,17 @@ import path from "node:path";
 const src = (rel: string) =>
   readFileSync(path.resolve(process.cwd(), "src", rel), "utf8").replace(/\r\n/g, "\n");
 
-test("M45-1 naming: tab and header say EXPLORER; route stays /proofs (deep-link law)", () => {
+// Wave U2 (owner dispatch 2026-12-13): the Explorer TAB is retired (5-tab bar
+// is Home | Bills | New | Save | Profile). The ledger surface keeps ONE visible
+// name — PROOFS — matching its /proofs route; /explorer is now a redirect
+// alias, not a surface.
+test("M45-1 naming: Save tab + PROOFS surface name; route stays /proofs (deep-link law)", () => {
   const nav = src("components/Navigation/index.tsx");
   const page = src("app/(protected)/proofs/page.tsx");
-  assert.match(nav, /label="Explorer"/);
-  assert.match(page, /<TopBar title="Explorer"/);
+  assert.match(nav, /label="Save"/);
+  assert.match(page, /<TopBar title="Proofs"/);
   assert.ok(!page.includes('title="Receipts"'), "the third name is dead");
+  assert.ok(!page.includes('title="Explorer"'), "the retired tab name is dead on the surface");
 });
 
 test("M45-2 profile socials are pills with glyphs, 44px, sky family", () => {

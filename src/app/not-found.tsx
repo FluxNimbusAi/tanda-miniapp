@@ -12,13 +12,13 @@ export default function NotFound() {
       </p>
       <h1 className="text-xl font-semibold">No bill or page lives here</h1>
       <p className="max-w-sm text-sm opacity-80">
-        Check the link, or open the live explorer to see settlements on chain.
+        Check the link, or open the live proofs to see settlements on chain.
       </p>
       <Link
-        href="/explorer"
+        href="/proofs"
         className="rounded-full border border-sky-500 px-5 py-2 text-sm font-semibold text-sky-500"
       >
-        Open explorer
+        Open Proofs
       </Link>
     </main>
   );
