@@ -4,7 +4,6 @@ import { browserWalletAuth } from '@/auth/wallet/browser';
 import { Button, LiveFeedback } from '@worldcoin/mini-apps-ui-kit-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { probeCapability, type AuthCapability } from '@/lib/capability';
-import { OpenInWorldApp } from '@/components/OpenInWorldApp';
 import { safeRedirect } from '@/lib/inviteLink';
 import { walletErrorCopy } from '@/lib/wallet';
 
@@ -118,17 +117,15 @@ export const AuthButton = ({ redirectTo }: { redirectTo?: string }) => {
 
   return (
     <div className="w-full" data-testid="auth-plain">
-      <OpenInWorldApp
-        path={targetPath}
-        testId="auth-open-in-worldapp"
-        className="w-full rounded-xl font-semibold"
-      />
+      {/* A2 (owner 12-13): world.org launch anchor REMOVED from plain mode —
+          off the 5-domain allowlist. Inside WA this component self-hid anyway
+          (MiniKit.isInWorldApp); the in-WA MiniKit branch above is untouched.
+          Copy de-promised to match: no "one tap" button remains here. */}
       <p
         className="mt-2 text-center text-xs text-neutral-400"
         data-testid="auth-plain-note"
       >
-        TandaBill signs you in with your World ID wallet — one tap to continue
-        in the World App.
+        TandaBill signs you in with your World ID wallet.
       </p>
       {cap === 'eip1193' && (
         <div

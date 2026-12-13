@@ -21,16 +21,17 @@ test("M45-1 naming: Save tab + PROOFS surface name; route stays /proofs (deep-li
   assert.ok(!page.includes('title="Explorer"'), "the retired tab name is dead on the surface");
 });
 
-test("M45-2 profile socials are pills with glyphs, 44px, sky family", () => {
+test("M45-2 [A2 allowlist] profile socials are pills with glyphs, 44px, sky family; Telegram anchor dead", () => {
   const cc = src("components/CommunityCard/index.tsx");
-  for (const id of ["community-x", "community-telegram", "community-email"]) {
+  for (const id of ["community-x", "community-email"]) {
     const seg = cc.slice(cc.indexOf(id), cc.indexOf(id) + 400);
     assert.match(seg, /rounded-full border border-sky-500\/40/, id + " must be a pill");
     assert.match(seg, /min-h-\[44px\]/, id + " must be touch-grade");
   }
   assert.match(cc, /aria-hidden>𝕏/);
-  assert.match(cc, /aria-hidden>✈/);
   assert.match(cc, /aria-hidden>✉/);
+  assert.ok(!cc.includes("community-telegram"), "A2 (owner 12-13): t.me anchor removed");
+  assert.ok(!cc.includes("✈"), "A2: Telegram glyph dead");
 });
 
 test("M45-3 [UX-TRUST fold] the home connect affordance is the hero CTA itself (real tap target, sign-in at intent)", () => {

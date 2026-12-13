@@ -173,26 +173,21 @@ describe("dp2 behavior preservation", () => {
   });
 });
 
-// C-13 (t_5bad92b7): WALLET GATE deeplink fallback on the empty state —
-// outside World App the empty bills panel gains a universal launch link into
-// /create (44px, named tokens); inside WA it never renders.
-describe("C-13 empty-state WA deeplink", () => {
+// A2 (owner 12-13): the C-13 outside-WA universal launch link is REMOVED —
+// world.org is off the 5-domain allowlist. The empty state now asserts the
+// launch anchor is ABSENT on both sides of the WA boundary; the relative
+// "Create your first →" CTA (bills-empty-cta) stays primary everywhere.
+describe("A2 empty-state allowlist law", () => {
   afterEach(() => {
     delete (window as { WorldApp?: unknown }).WorldApp;
   });
 
-  it("outside WA: bills-empty ships Open-in-WA universal href to /create", async () => {
+  it("outside WA: bills-empty ships NO world.org launch anchor — primary CTA intact", async () => {
     mockBills([]);
     const { BillsDashboard } = await import("@/components/BillsDashboard");
     render(<BillsDashboard address={ADDR} />);
-    const wa = await screen.findByTestId("bills-empty-wa");
-    expect(wa).toHaveAttribute(
-      "href",
-      "https://world.org/mini-app?app_id=app_d3f03e8bce15b7c4580069bf4ea882c2&path=%2Fcreate",
-    );
-    expect(wa.className).toContain("min-h-[44px]");
-    expect(wa.className).not.toContain("bg-white");
-    expect(wa.className).not.toContain("text-black");
+    await screen.findByTestId("bills-empty-cta"); // mount + effects flushed
+    expect(screen.queryByTestId("bills-empty-wa")).toBeNull();
   });
 
   it("inside WA (window.WorldApp): no fallback link, primary CTA intact", async () => {
