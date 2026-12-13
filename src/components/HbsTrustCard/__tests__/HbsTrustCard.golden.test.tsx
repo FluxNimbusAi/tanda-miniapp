@@ -109,7 +109,7 @@ describe("HbsTrustCard golden UI [TandaHBS v0.3]", () => {
             id: "public_sink_low_poh_usage",
             severity: "medium",
             label: "Public Token Sink · Zero Personal PoH Usage",
-            detail: "Zero personal Chain-480 transfers.",
+            detail: "Zero personal World Chain transfers.",
           },
         ],
       }),

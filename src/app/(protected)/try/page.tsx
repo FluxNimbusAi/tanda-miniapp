@@ -3,8 +3,13 @@ import Link from "next/link";
 import { auth } from "@/auth";
 import { Page } from "@/components/PageLayout";
 import { AdventureJourney } from "@/components/AdventureJourney";
+import { WelcomeConciergeView } from "@/components/WelcomeConciergeView";
 import { TopBar } from "@worldcoin/mini-apps-ui-kit-react";
-import { TRY_UI_COPY, normalizeConciergeLocale } from "@/lib/userConcierge";
+import {
+  TRY_UI_COPY,
+  normalizeConciergeLocale,
+  parseWelcomeParams,
+} from "@/lib/userConcierge";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +21,7 @@ export default async function TryAdventurePage({
   const session = await auth().catch(() => null);
   const user = session?.user as { username?: string; walletAddress?: string } | undefined;
   const sp = (searchParams ? await searchParams : {}) ?? {};
+  const welcomeParams = parseWelcomeParams(sp);
   const rawLang = Array.isArray(sp.lang) ? undefined : sp.lang;
   const lang = normalizeConciergeLocale(rawLang);
   const ui = TRY_UI_COPY[lang];
@@ -72,6 +78,17 @@ export default async function TryAdventurePage({
           steppedScreens
           headingAs="h1"
           initialLocale={lang}
+        />
+        {/* U4 fold (t_ccafaf9a): the /welcome concierge now lives here,
+            under the 30s interactive demo. /welcome 308-redirects here
+            carrying door / who / lang. */}
+        <WelcomeConciergeView
+          door={welcomeParams.door}
+          who={welcomeParams.who}
+          lang={lang}
+          signedIn={!!session}
+          userHandle={user?.username ?? null}
+          walletAddress={user?.walletAddress ?? null}
         />
       </Page.Main>
     </Page>

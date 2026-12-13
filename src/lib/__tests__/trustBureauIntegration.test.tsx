@@ -111,7 +111,7 @@ function buildStandingPayload(opts: {
       { id: "settlement", label: "Settled Bills", status: "Starter", detail: "1 settled bill." },
       { id: "breadth", label: "Counterparty Breadth", status: "Starter", detail: "1 distinct peer." },
       { id: "disputes", label: "Self-Rescues & Drops", status: "Clean", detail: "0 self-rescues." },
-      { id: "chain", label: "Chain-480 History", status: "Active", detail: "18 confirmed txs." },
+      { id: "chain", label: "World Chain History", status: "Active", detail: "18 confirmed txs." },
     ],
     nextSteps: ["Complete another multi-peer split to climb toward Regular (B2)."],
     governanceNote:
@@ -288,7 +288,7 @@ describe("TandaHBS Wallet Trust Bureau & Pre-Split Integration", () => {
     expect(screen.getByTestId("hbs-copy-agent-prompt")).toBeInTheDocument();
   });
 
-  it("ships Chain-480 agent discovery files public/llms.txt and public/.well-known/agent.json without testnet strings", () => {
+  it("ships World Chain agent discovery files public/llms.txt and public/.well-known/agent.json without testnet strings", () => {
     const llmsPath = path.join(process.cwd(), "public", "llms.txt");
     const agentPath = path.join(process.cwd(), "public", ".well-known", "agent.json");
     expect(fs.existsSync(llmsPath)).toBe(true);
@@ -394,7 +394,7 @@ describe("TandaHBS Wallet Trust Bureau & Pre-Split Integration", () => {
                   id: "public_sink_low_poh_usage",
                   severity: "advisory",
                   label: "Public Token Sink · Zero Personal PoH Usage",
-                  detail: "High external activity with 0 personal Chain-480 outbound txs.",
+                  detail: "High external activity with 0 personal World Chain outbound txs.",
                 },
               ],
             }),

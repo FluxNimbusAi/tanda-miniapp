@@ -34,7 +34,7 @@ export default async function CirclesPage() {
         className="flex w-full max-w-md flex-col items-center justify-start gap-3 mb-20 px-4 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] overscroll-none"
         data-testid="tab-circles"
       >
-        <h1 className="sr-only">World Circles, Crypto Proofs, and Agent Leash</h1>
+        <h1 className="sr-only">World Circles, Crypto Proofs, and Agent Guardrails</h1>
         <nav
           aria-label="Breadcrumbs"
           data-testid="circles-breadcrumbs"

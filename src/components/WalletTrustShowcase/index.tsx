@@ -585,10 +585,10 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                     <div className="text-[11px] font-semibold uppercase tracking-wider text-rose-300">
                       Part II ·{" "}
                       {tp.part2TandaBillUsage.status === "active"
-                        ? "Active on Chain 480"
+                        ? "Active on World Chain"
                         : tp.part2TandaBillUsage.status === "founder_excluded"
                           ? "Founder Baseline"
-                          : "Uninitiated on Chain 480"}
+                          : "Uninitiated on World Chain"}
                     </div>
                     <h3 className="text-sm font-bold text-foreground">
                       TandaBill App Usage
@@ -751,10 +751,10 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                   {ir.participantMultipliers.verifiedHuman}× Verified Human
                 </span>
                 <span className="rounded-full border border-amber-500/30 bg-background/60 px-2 py-0.5">
-                  {ir.participantMultipliers.guestBistander}× Guest / BiStander
+                  {ir.participantMultipliers.guestBistander}× Guest
                 </span>
                 <span className="rounded-full border border-amber-500/30 bg-background/60 px-2 py-0.5">
-                  {ir.participantMultipliers.hbaSponsored}× Sponsored HBA
+                  {ir.participantMultipliers.hbaSponsored}× Sponsored Agent
                 </span>
                 <span className="rounded-full border border-amber-500/30 bg-background/60 px-2 py-0.5">
                   {ir.participantMultipliers.standaloneBot}× Standalone Bot
@@ -847,7 +847,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
               href="/try"
               className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-line bg-surface-2 px-4 text-xs font-semibold text-foreground hover:border-sky-500"
             >
-              Play 3-Level CYOA Tutorial
+              Play 3-Level Demo Tutorial
             </Link>
             <a
               href={bureauHref}

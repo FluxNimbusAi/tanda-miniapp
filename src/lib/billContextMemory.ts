@@ -1,6 +1,6 @@
 // Smart bill draft context & contact-specific prefill memory (client-side, fail-soft).
 // Stores planned amounts/notes locally across the Step 1 -> Step 2 gap and derives
-// counterparty prefills from Chain-480 /api/bills-for history so transactions
+// counterparty prefills from World Chain /api/bills-for history so transactions
 // auto-populate relevant amounts instead of falling back to hardcoded $25 defaults.
 import { getAddress, isAddress } from "viem";
 import { AMOUNT_RE } from "@/lib/inviteLink";

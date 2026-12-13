@@ -56,7 +56,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe("Chain-480 settlement fixes (Bill 0x5e04... & pull claim UX)", () => {
+describe("World Chain settlement fixes (Bill 0x5e04... & pull claim UX)", () => {
   it("shows committed 0.20 USDC escrow, hides PingUnfunded/Confirm/Refund, and routes Execute via factory.callBill", async () => {
     const { sendOps } = await import("@/components/TxLane");
     vi.stubGlobal(

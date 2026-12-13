@@ -1172,7 +1172,7 @@ export function BillScreen({ billId }: { billId: string }) {
               Circle roster ({status.seat_wallets.length} {status.seat_wallets.length === 1 ? 'seat' : 'seats'})
             </p>
             <span className="text-[0.68rem] text-neutral-400">
-              $0.00 fee · 0 bps · {status.refunded ? 'Returned via self-rescue refund' : 'Settles via per-seat claim'}
+              $0.00 fee · {status.refunded ? 'Returned via self-rescue refund' : 'Settles via per-seat claim'}
             </span>
           </div>
           {myWallet && (
@@ -1827,8 +1827,8 @@ export function BillScreen({ billId }: { billId: string }) {
                   : undefined;
                 const viewerHandle = (sessionHandle || seatHandle || "").replace(/^@+/, "");
                 const inviteHref = viewerHandle
-                  ? `/welcome?door=both&who=${encodeURIComponent(viewerHandle)}`
-                  : "/welcome?door=both";
+                  ? `/try?door=both&who=${encodeURIComponent(viewerHandle)}`
+                  : "/try?door=both";
                 return (
                   <Link
                     href={inviteHref}

@@ -16,14 +16,14 @@ Every user-facing surface and internal API uses **TandaHBS** (`schema: tandahbs-
    - Four qualitative pillars: Multi-Chain Ecosystem Breadth, All-Time Tx Depth & Vintage, Economic & Stablecoin Posture, and Contract Hygiene & Risk Shield (`v2.1` entity-aware EOA vs. Smart Contract / AA framing).
    - **Confidential IP Guard:** Production weights and calibration bounds stay strictly inside encrypted server-side `TANDAHBS_PROPRIETARY_PROFILE_V1` (private `FluxNimbusAi/agentmail-receiver`); public repositories retain only neutral `0.25` CI placeholders.
 2. **Part II — Chain-480 TandaBill Cooperative Activity:**
-   - Evaluates verified Chain-`480` group bill settlements (`claimSettlement()`), distinct counterparties under `[A1]` rolling 4-epoch cycle netting, 72-hour `refundExpired()` self-rescue stewardship, and World ID Proof-of-Humanity anchors.
+   - Evaluates verified Chain-`480` group bill settlements (one-tap claims), distinct counterparties under `[A1]` rolling 4-epoch cycle netting, 72-hour the 72h automatic refund self-rescue stewardship, and World ID Proof-of-Humanity anchors.
    - **World Chain `480` PoH Non-Bypass Law:** External L1/L2 transaction history improves Part I clarity without unlocking higher `B2–B5` TandaBill escrow ceilings; escrow bands unlock solely through Chain-`480` settlements and World ID verification.
 
 ---
 
 ## 2. Canonical 5-Band Caps, Three Neutral Classes & PSTI
 
-| Band | Label | Verified Human (`USDC`) | Guest / BiStander (`USDC`) | Sponsored HBA (`USDC`) | Threshold (`settled / peers / clean epochs`) |
+| Band | Label | Verified Human (`USDC`) | Guest / Guest (`USDC`) | Sponsored Agent (`USDC`) | Threshold (`settled / peers / clean epochs`) |
 |---|---|---|---|---|---|
 | **B1** | first trust | `50` | `25` | `0` | `0` / `0` / `0` (cold start) |
 | **B2** | steady hands | `250` | `100` | `0` | `3` / `2` / `2` |
@@ -35,7 +35,7 @@ Every user-facing surface and internal API uses **TandaHBS** (`schema: tandahbs-
 1. **Positive Sum Trust Inequality (PSTI):** Above cold-start `B1`, unlocked per-bill escrow caps sit strictly below earned standing (`earnedStandingUsdc > capUsdc`) so breaching a cap forfeits more value than the breach moves. Fresh wallets always begin at `B1` with `reset_advantage_usdc == 0`.
 2. **Three Neutral Actor Classes:**
    - **Verified Humans:** World ID PoH unlocks `B1–B5` (`50` to `15,000 USDC`) and `1.00x` Phase-1 shadow River accrual.
-   - **Guest / BiStanders:** Unverified humans splitting bills receive **zero judgment and equal escrow safety**, capped at the CODEC ceiling `25 / 100 / 300 / 500 / 500 USDC` (`$500` maximum) with `0.40x` provisional accrual unlocked retroactively once verified.
+   - **Guests:** Unverified humans splitting bills receive **zero judgment and equal escrow safety**, capped at the CODEC ceiling `25 / 100 / 300 / 500 / 500 USDC` (`$500` maximum) with `0.40x` provisional accrual unlocked retroactively once verified.
    - **Bounded Human-Backed Agents (HBAs):** Sponsored agents obey `cap <= min(mandateCap, bandColumn, rolling24hRemaining / n)` with instant `0`-cap mid-flight revocation; standalone bots without a human sponsor cap permanently at `$250` and draw `0.0` `$TANDA` River accrual.
 3. **Founder Neutrality (`FounderExcluded`):** `0xb3d6c7745d84bcd845dbbc996994fe698dd171f8` holds zero custody keys, cannot receive `TandaToken` genesis vaults, and stays pinned to `B1` (`50 / 25 USDC`) and `0` `$TANDA` River leaves.
 
@@ -43,14 +43,14 @@ Every user-facing surface and internal API uses **TandaHBS** (`schema: tandahbs-
 
 ## 3. `[A4]` Self-Rescue Law ("Using Your Exit Ramp Is Never Held Against You")
 
-- A participant who funds an escrow seat and later exercises the permissionless 72-hour `refundExpired()` exit after counterparties fail to complete **never** suffers a TandaHBS standing or clean-epoch penalty (`standingPenaltyUsdc == 0`, `epochPenalty == 0`).
-- Attribution distinguishes initiator abandonment from victim self-rescue: `refundExpired()` callers retain full standing and earn Spring-4 public-good stewardship credit.
+- A participant who funds an escrow seat and later exercises the permissionless 72-hour the 72h automatic refund exit after counterparties fail to complete **never** suffers a TandaHBS standing or clean-epoch penalty (`standingPenaltyUsdc == 0`, `epochPenalty == 0`).
+- Attribution distinguishes initiator abandonment from victim self-rescue: the 72h automatic refund callers retain full standing and earn Spring-4 public-good stewardship credit.
 
 ---
 
 ## 4. Sacred Checkout Separation & `$TANDA` Community River v2.1 Role
 
-- **Settlement Currencies (Forever Separated):** TandaBill escrow bills settle exclusively in **USDC** and **WLD** via `claimSettlement()` pull payouts and 72-hour `refundExpired()` self-rescue. `$TANDA` never enters escrow funding, Permit2 batches, or World Dev Portal allowlists.
+- **Settlement Currencies (Forever Separated):** TandaBill escrow bills settle exclusively in **USDC** and **WLD** via one-tap claims pull payouts and 72-hour the 72h automatic refund self-rescue. `$TANDA` never enters escrow funding, Permit2 batches, or World Dev Portal allowlists.
 - **Zero-Fee MVP:** Live `TandaBillV2` and `TandaRouter` contracts charge **`$0.00` (`0 bps`)** protocol fees. Any post-V1 protocol service fee is an explicit `[HUMAN_GATE]` owner decision (`d3b0m3n`) before shipping.
 - **Supply & Four-Spring River Design Direction:**
   - `TandaToken.sol` mints a fixed `33,000,000` `$TANDA` once at constructor genesis (`98.0%` = `32,340,000` `communityRiverVault`, `2.0%` = `660,000` proportional `polVault`, `0%` founder/team/investor) with zero `mint()` function and `FounderExcluded()` hard-reverts.

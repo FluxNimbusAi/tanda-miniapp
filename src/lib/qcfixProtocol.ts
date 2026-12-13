@@ -59,7 +59,7 @@ export const QCFIX_SURFACES: QcFixSurface[] = [
     url: "https://app.tandabill.world/bills",
     focusChecks: [
       "BillsDashboard signed-out / signed-in parity",
-      "StewardshipCloseoutCard live Chain-480 status classification",
+      "StewardshipCloseoutCard live World Chain status classification",
       "Zero reverting actions on unfunded $0.00 factory drafts",
     ],
   },
@@ -114,7 +114,7 @@ export const QCFIX_SURFACES: QcFixSurface[] = [
     url: "https://fluxnimbusai.com/tandabill/trust/",
     focusChecks: [
       "Wallet Behavior Trust Bureau @username + 0x lookup",
-      "Band B1-B5 caps ($50/$250/$1,500/$5,000/$15,000) & BiStander caps ($25-$500)",
+      "Band B1-B5 caps ($50/$250/$1,500/$5,000/$15,000) & Guest caps ($25-$500)",
       "Shareable 1200x630 /api/trust-og card parity",
     ],
   },
@@ -192,7 +192,7 @@ export function buildQcFixWorkOffer(
     stewardshipRule: "zero_for_empty_ping_credit_on_verified_defect_plus_merged_fix",
     checklist: [
       ...surface.focusChecks,
-      "Check live Chain-480 actionable Stewardship bills (0x5e041ca9 execute, 0xcdcf3689 rescue, 0x409553ad close)",
+      "Check live World Chain actionable Stewardship bills (0x5e041ca9 execute, 0xcdcf3689 rescue, 0x409553ad close)",
       "Escalate to 5-min Fix PR ONLY if reproducible DOM, screenshot, HTTP, or RPC defect is captured",
     ],
   };

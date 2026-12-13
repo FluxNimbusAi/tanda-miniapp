@@ -44,7 +44,7 @@ export const RIVER_SPRINGS: readonly RiverSpringSpec[] = [
     id: "stewardship",
     sharePct: 5,
     label: "Spring 4: Public-Good Stewardship",
-    summary: "Credits 72h refundExpired() self-rescues and open-source verified fixes.",
+    summary: "Credits 72h automatic refunds and open-source verified fixes.",
   },
 ] as const;
 
@@ -262,7 +262,7 @@ export function simulateRiverWhatIf(
     summary = "Founder wallet remains permanently at neutral Band 1 with 0 $TANDA progression.";
   } else if (scenario === "stewardship_72h_rescue") {
     summary =
-      "[A4] Zero standing penalty on refundExpired() rescues (+0 loss), while activating Spring-4 Public-Good Stewardship share.";
+      "[A4] Zero standing penalty on 72h automatic refunds rescues (+0 loss), while activating Spring-4 Public-Good Stewardship share.";
   } else if (scenario === "verify_world_id") {
     summary =
       capDeltaUsdc > 0 || ascentDeltaTanda > 0

@@ -1,5 +1,5 @@
 // Tanda shell config — chain-resolved targets: the rehearsal pair by default
-// (dev lane), the LIVE stamped mainnet coordinates (#241) on chain-480 builds.
+// (dev lane), the LIVE stamped mainnet coordinates (#241) on World Chain builds.
 // UGLY-3 re-freeze (Flux ruling 2026-11-24, DIRECTOR'S AUDIT ①): defaults now
 // single-sourced from ./deployState.ts — the canonical V3 hardened pair that
 // docs/DEPLOY_STATE.json (tanda repo) and tandabill.world both cite.

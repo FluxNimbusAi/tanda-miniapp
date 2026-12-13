@@ -300,7 +300,7 @@ describe("Wave 3 & Wave 4 TandaHBS Trust Evaluator, Circle Pre-Check API & 4-Loc
       expect(screen.getByTestId("trust-dossier-results")).toBeInTheDocument();
     });
 
-    // Two-Part breakdown + 6-chain telemetry + 4-horizon Chain-480 cadence render cleanly
+    // Two-Part breakdown + 6-chain telemetry + 4-horizon World Chain cadence render cleanly
     expect(screen.getByTestId("trust-two-part-breakdown")).toBeInTheDocument();
     expect(screen.getByTestId("trust-multichain-telemetry")).toBeInTheDocument();
     expect(screen.getByTestId("trust-cadence480-strip")).toBeInTheDocument();

@@ -19,25 +19,25 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 describe("VPGVD Wave 107 44px disclosures, /try fold drawer, unclipped 2x3 concierge grid & /circles containment", () => {
-  it("collapses /try steppedScreens preamble into cyoa-context-drawer and localizes track + 3-step pills across ES/PT/ID", () => {
+  it("collapses /try steppedScreens preamble into demo-context-drawer and localizes track + 3-step pills across ES/PT/ID", () => {
     render(<AdventureJourney defaultOpen steppedScreens />);
 
-    const drawer = screen.getByTestId("cyoa-context-drawer") as HTMLDetailsElement;
+    const drawer = screen.getByTestId("demo-context-drawer") as HTMLDetailsElement;
     expect(drawer.open).toBe(false);
     expect(screen.getByTestId("ce-progress-strip").className).toContain("min-h-[44px]");
     expect(screen.getByTestId("track-quick").textContent).toContain("Show Me More");
-    expect(screen.getByTestId("cyoa-step-btn-1").textContent).toBe("1 · Character");
+    expect(screen.getByTestId("demo-step-btn-1").textContent).toBe("1 · Character");
 
     for (const loc of ["en", "es", "pt", "id"]) {
-      const btn = screen.getByTestId(`cyoa-locale-${loc}`);
+      const btn = screen.getByTestId(`demo-locale-${loc}`);
       expect(btn.getAttribute("aria-label") ?? "").toContain(btn.textContent ?? "");
     }
 
-    fireEvent.click(screen.getByTestId("cyoa-locale-id"));
+    fireEvent.click(screen.getByTestId("demo-locale-id"));
     expect(screen.getByTestId("track-quick").textContent).toContain("Jelajahi 60d");
-    expect(screen.getByTestId("cyoa-step-btn-1").textContent).toBe("1 · Peran");
-    expect(screen.getByTestId("cyoa-step-btn-2").textContent).toBe("2 · Misi");
-    expect(screen.getByTestId("cyoa-step-btn-3").textContent).toBe("3 · Simulasi");
+    expect(screen.getByTestId("demo-step-btn-1").textContent).toBe("1 · Peran");
+    expect(screen.getByTestId("demo-step-btn-2").textContent).toBe("2 · Misi");
+    expect(screen.getByTestId("demo-step-btn-3").textContent).toBe("3 · Simulasi");
   });
 
   it("enforces 44x44px Welcome locale buttons and 44px Door-2 sample chips", () => {

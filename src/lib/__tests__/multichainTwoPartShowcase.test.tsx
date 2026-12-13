@@ -169,7 +169,7 @@ describe("TandaHBS v2.0 Two-Part Multi-Chain Engine & Home Showcase", () => {
     expect(screen.getByTestId("wallet-trust-showcase").textContent).toContain("Escrow Settlement Reliability");
   });
 
-  it("flags public_sink_low_poh_usage for high external activity with 0 personal Chain-480 outbound txs and passive Chain-480 tokens", async () => {
+  it("flags public_sink_low_poh_usage for high external activity with 0 personal World Chain outbound txs and passive World Chain tokens", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (url: unknown) => {

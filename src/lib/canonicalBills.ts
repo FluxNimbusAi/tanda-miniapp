@@ -15,7 +15,7 @@ const CANONICAL_480_ALIASES: Record<string, Address> = {
 
 /**
  * Resolve human-friendly proof bill aliases (DF1, D1, B, C) to their
- * checksummed Chain-480 contract addresses when running on mainnet (480).
+ * checksummed World Chain contract addresses when running on mainnet (480).
  * Returns null for unrecognized slugs or non-mainnet builds.
  */
 export function resolveCanonicalBillAlias(raw: string): Address | null {
@@ -29,7 +29,7 @@ const PROOF_BILL_SET = new Set<string>(
 );
 
 /**
- * Returns true when an address is one of the finalized Chain-480 proof bills
+ * Returns true when an address is one of the finalized World Chain proof bills
  * (settled DF1/B/C or 72h self-rescued D1) so receipt links stay read-only calm.
  */
 export function isKnownTerminalProofBill(address: string): boolean {

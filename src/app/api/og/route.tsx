@@ -21,31 +21,31 @@ type BillCardSpec = {
 
 const KNOWN_BILLS: Record<string, BillCardSpec> = {
   DF1: {
-    badge: 'SETTLED · CHAIN 480',
+    badge: 'SETTLED · WORLD CHAIN',
     badgeColor: '#7ee2a8',
     badgeBorder: '#1f3a2f',
     headline: 'Lunch split 2 ways · $0.25 each in USDC',
-    sub: 'Claimed per seat via claimSettlement(). Zero custody.',
+    sub: 'Claimed per seat with one-tap claims. Zero custody.',
     seats: '2 of 2 seats confirmed',
     block: '38589365',
     tx: '0x614b...54f8',
-    fee: '$0.00 (0 bps)',
+    fee: '$0.00',
     address: '0xc0901cfd785c31dcb7c4f93620f46ead11910222',
   },
   B: {
-    badge: 'SETTLED · CHAIN 480',
+    badge: 'SETTLED · WORLD CHAIN',
     badgeColor: '#7ee2a8',
     badgeBorder: '#1f3a2f',
     headline: 'Dinner split 2 ways · $0.10 each in USDC',
-    sub: 'Claimed per seat via claimSettlement(). Zero custody.',
+    sub: 'Claimed per seat with one-tap claims. Zero custody.',
     seats: '2 of 2 seats confirmed',
     block: '38531701',
     tx: '0x42a0...adbb',
-    fee: '$0.00 (0 bps)',
+    fee: '$0.00',
     address: '0xabe5154c7dab3ef075abf656f4becabbd554208e',
   },
   C: {
-    badge: 'SETTLED · CHAIN 480',
+    badge: 'SETTLED · WORLD CHAIN',
     badgeColor: '#7ee2a8',
     badgeBorder: '#1f3a2f',
     headline: 'Trip tab squared · 2 seats settled in WLD',
@@ -53,7 +53,7 @@ const KNOWN_BILLS: Record<string, BillCardSpec> = {
     seats: '2 of 2 seats confirmed',
     block: '38531729',
     tx: '0xdd72...a603',
-    fee: '$0.00 (0 bps)',
+    fee: '$0.00',
     address: '0xb9004d09003b1be5ee6d0d6d5a9f2781a956283f',
   },
   D1: {
@@ -61,11 +61,11 @@ const KNOWN_BILLS: Record<string, BillCardSpec> = {
     badgeColor: '#7ee2a8',
     badgeBorder: '#1f3a2f',
     headline: '0.10 USDC refunded · 72h self-rescue proven',
-    sub: 'Returned via permissionless refundExpired() on Chain 480. Zero custody.',
+    sub: 'Returned via permissionless automatic refund on World Chain. Zero custody.',
     seats: 'Escrow drained · 0.10 USDC refunded',
     block: '38666680',
     tx: '0xa5f9...d0fc',
-    fee: '$0.00 (0 bps)',
+    fee: '$0.00',
     address: '0xfc584eb1e11f32bd9794ff5cac67486d6e33e7fe',
   },
 };
@@ -88,15 +88,15 @@ function buildSnapshotCard(addr: string, row: SnapshotBill | null): BillCardSpec
   const lower = addr.toLowerCase();
   if (!row) {
     return {
-      badge: 'CHAIN 480 RECEIPT',
+      badge: 'WORLD CHAIN RECEIPT',
       badgeColor: '#3ec8ff',
       badgeBorder: '#1f445c',
       headline: `World Chain escrow · ${shortAddr(lower)}`,
-      sub: 'Per-seat claimSettlement() · 72h refundExpired() self-rescue.',
-      seats: 'Chain 480 verified bill contract',
+      sub: 'Per-seat one-tap claims · 72h automatic refund.',
+      seats: 'World Chain verified bill contract',
       block: 'World Chain 480',
       tx: shortAddr(lower),
-      fee: '$0.00 (0 bps)',
+      fee: '$0.00',
       address: lower,
     };
   }
@@ -107,15 +107,15 @@ function buildSnapshotCard(addr: string, row: SnapshotBill | null): BillCardSpec
   const amtText = amtVal !== null ? `${amtVal.toFixed(2)} ${sym}` : sym;
   const lastTx = row.tx_hash;
   return {
-    badge: 'CHAIN 480 RECEIPT',
+    badge: 'WORLD CHAIN RECEIPT',
     badgeColor: '#3ec8ff',
     badgeBorder: '#1f445c',
     headline: `Bill for ${row.seat_count} seat${row.seat_count === 1 ? '' : 's'} · ${amtText}`,
-    sub: 'Per-seat claimSettlement() · 72h refundExpired() self-rescue.',
+    sub: 'Per-seat one-tap claims · 72h automatic refund.',
     seats: `${row.seat_count} seat${row.seat_count === 1 ? '' : 's'} · ${amtText}`,
     block: row.status ? row.status.toUpperCase() : 'World Chain 480',
     tx: lastTx ? shortAddr(lastTx) : shortAddr(lower),
-    fee: '$0.00 (0 bps)',
+    fee: '$0.00',
     address: lower,
   };
 }
@@ -346,7 +346,7 @@ export async function GET(req: NextRequest) {
               color: '#a7adc0',
             }}
           >
-            <div>app.tandabill.world · Chain 480</div>
+            <div>app.tandabill.world · World Chain</div>
             <div>{spec.address}</div>
           </div>
         </div>

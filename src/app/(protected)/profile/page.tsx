@@ -10,7 +10,6 @@ import { NotificationConsent } from "@/components/NotificationConsent";
 import { AuthButton } from "@/components/AuthButton";
 import { CreditLine } from "@/components/CreditLine";
 import { HbsTrustCard } from "@/components/HbsTrustCard";
-import { UserConciergeCard } from "@/components/UserConciergeCard";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 
@@ -28,18 +27,17 @@ export default function ProfilePage() {
     | { walletAddress?: string; username?: string }
     | undefined;
   const myWallet = user?.walletAddress ?? null;
-  const myHandle = user?.username ?? null;
   return (
     <Page>
       <Page.Header className="p-0">
-        <TopBar title="Profile"
+        <TopBar title="Passport"
           startAdornment={
             <Image src="/brand/navbar-mark.png" alt="TandaBill brand mark" width={36} height={36} unoptimized className="object-contain" data-testid="navbar-brand-mark" />
           }
         />
       </Page.Header>
       <Page.Main className="flex flex-col gap-4 px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-        <h1 className="sr-only" data-testid="profile-heading">Profile</h1>
+        <h1 className="sr-only" data-testid="profile-heading">Personal TandaHBS Passport</h1>
         {session.status === "authenticated" ? (
           <UserInfo />
         ) : (
@@ -86,12 +84,34 @@ export default function ProfilePage() {
           verified={session.status === "authenticated"}
           walletAddress={myWallet}
         />
-        <UserConciergeCard
-          variant="profile"
-          verified={session.status === "authenticated"}
-          walletAddress={myWallet}
-          userHandle={myHandle}
-        />
+        {/* U4 (owner dispatch 2026-12-13): Personal TandaHBS Passport. The
+            6-stage debug lifecycle stepper (UserConciergeCard) is removed
+            from /profile; its contract-method and fee jargon is purged at the lib source. Added: the non-gaming
+            $TANDA proof-of-concept hub. */}
+        <section
+          data-testid="tanda-poc-hub"
+          aria-labelledby="tanda-poc-hub-heading"
+          className="rounded-2xl border border-line bg-surface-2 px-4 py-4"
+        >
+          <h2
+            id="tanda-poc-hub-heading"
+            className="text-sm font-semibold text-foreground"
+          >
+            TANDA · Proof-of-Concept Hub
+          </h2>
+          <p className="mt-2 text-xs text-slate-400">
+            The token behind trusted-circle tandas: savings reserves, HBS
+            trust scores and river rewards. Non-gaming preview — nothing to
+            buy, no points, no mint yet. Utility first.
+          </p>
+          <Link
+            href="/save"
+            className="mt-2 inline-flex min-h-[44px] items-center text-sm font-bold text-sky-500 hover:underline"
+            data-testid="tanda-poc-hub-save-link"
+          >
+            See your save position →
+          </Link>
+        </section>
         <NotificationConsent />
         <ViewPermissions />
         {/* OG-POLISH (owner phone check 2026-12-04): the outlined FIX-4
@@ -102,17 +122,17 @@ export default function ProfilePage() {
             absence law for /proofs stands; fix4Cta.golden.test.ts updated to
             pin profile as a no-mount route. */}
         <div
-          data-testid="profile-circle-studio-link"
+          data-testid="profile-circles-link"
           className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-surface-2 px-4 py-3 text-xs"
         >
           <span className="font-medium text-foreground">
-            Simulate mixed World circles, 72h rescue &amp; agent leashes
+            Circles — run group tandas with the people you trust
           </span>
           <Link
             href="/circles"
             className="inline-flex min-h-[44px] items-center font-bold text-sky-500 hover:underline"
           >
-            Open Circle Studio →
+            Open Circles →
           </Link>
         </div>
         <CommunityCard walletAddress={myWallet} />
