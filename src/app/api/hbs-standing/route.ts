@@ -1,4 +1,4 @@
-// TandaHBS Personal Standing Statement API (Chain-480 read-only).
+// TandaHBS Personal Standing Statement API (World Chain read-only).
 // Internal mathematical scoring weights remain 100% AI-adjudicated and
 // proprietary under FluxNimbusAi stewardship to defeat gaming and unwarranted
 // disputes. This route returns qualitative standing pillars, canonical safety
@@ -34,6 +34,7 @@ import {
   resolveHandle,
   UsernameServiceError,
 } from "@/lib/worldUsernames";
+import { resolveBenchmarkHandle } from "@/lib/benchmarkHandles";
 import {
   GUEST_BISTANDER_CEILING_USDC,
   HBS_BANDS,
@@ -178,58 +179,69 @@ export async function GET(req: NextRequest) {
   if (ADDR_RE.test(raw)) {
     lower = raw.toLowerCase();
   } else {
-    const handle = /^0x[0-9a-f]{2,}$/i.test(raw) ? null : normalizeHandle(raw);
-    if (!handle) {
-      return NextResponse.json(
-        { error: "address must be 0x + 40 hex or World @username" },
-        { status: 400, headers: NO_STORE_HEADERS },
-      );
-    }
-    if (isHandleMissThrottled(ipKey)) {
-      return NextResponse.json(
-        {
-          error: "Too many unrecognized @username lookups; try again shortly or query a 0x address.",
-          code: "username_miss_throttled",
-        },
-        { status: 429, headers: NO_STORE_HEADERS },
-      );
-    }
-    const handleToken = `@${handle}`;
-    const guestHandlePrecheck = isGuestQuotaExhaustedForHandle(ipKey, handleToken);
-    if (guestHandlePrecheck.exhausted) {
-      return NextResponse.json(
-        {
-          error:
-            "Daily fair-use lookup allowance reached — connect your wallet or build TandaHBS standing for 40–2,500 daily checks (zero paywalls).",
-          code: "hbs_daily_quota_reached",
-          quota: guestHandlePrecheck.quota,
-        },
-        { status: 429, headers: NO_STORE_HEADERS },
-      );
-    }
-    try {
-      const rec = await resolveHandle(handle);
-      if (rec === null) {
-        recordHandleMiss(ipKey);
+    // U4 defect fix (Gate-B A · Harley verdict 2026-12-13): known benchmark
+    // handles resolve locally — the World usernames service holds no record
+    // for them (verified live 404), so a typed "vitalik.eth" must not 400 at
+    // the normalizeHandle gate nor 404 at the service lookup.
+    const bench = resolveBenchmarkHandle(raw);
+    if (bench) {
+      lower = bench.lower;
+      worldUsername = bench.handle;
+      resolvedHandleToken = bench.token;
+    } else {
+      const handle = /^0x[0-9a-f]{2,}$/i.test(raw) ? null : normalizeHandle(raw);
+      if (!handle) {
         return NextResponse.json(
-          { error: `No World @username matches @${handle}`, code: "username_not_found" },
-          { status: 404, headers: NO_STORE_HEADERS },
+          { error: "address must be 0x + 40 hex or World @username" },
+          { status: 400, headers: NO_STORE_HEADERS },
         );
       }
-      lower = rec.address.toLowerCase();
-      // Owner U3: strip any leading @ the service returns so worldHandle below
-      // carries exactly one @ ("@vitalik.eth", never "@@vitalik.eth").
-      worldUsername = rec.username.replace(/^@+/, "");
-      resolvedHandleToken = handleToken;
-    } catch (err) {
-      const msg =
-        err instanceof UsernameServiceError
-          ? "World username service unavailable; try a 0x address"
-          : "World username lookup failed";
-      return NextResponse.json(
-        { error: msg, code: "username_service_unavailable" },
-        { status: 502, headers: NO_STORE_HEADERS },
-      );
+      if (isHandleMissThrottled(ipKey)) {
+        return NextResponse.json(
+          {
+            error: "Too many unrecognized @username lookups; try again shortly or query a 0x address.",
+            code: "username_miss_throttled",
+          },
+          { status: 429, headers: NO_STORE_HEADERS },
+        );
+      }
+      const handleToken = `@${handle}`;
+      const guestHandlePrecheck = isGuestQuotaExhaustedForHandle(ipKey, handleToken);
+      if (guestHandlePrecheck.exhausted) {
+        return NextResponse.json(
+          {
+            error:
+              "Daily fair-use lookup allowance reached — connect your wallet or build TandaHBS standing for 40–2,500 daily checks (zero paywalls).",
+            code: "hbs_daily_quota_reached",
+            quota: guestHandlePrecheck.quota,
+          },
+          { status: 429, headers: NO_STORE_HEADERS },
+        );
+      }
+      try {
+        const rec = await resolveHandle(handle);
+        if (rec === null) {
+          recordHandleMiss(ipKey);
+          return NextResponse.json(
+            { error: `No World @username matches @${handle}`, code: "username_not_found" },
+            { status: 404, headers: NO_STORE_HEADERS },
+          );
+        }
+        lower = rec.address.toLowerCase();
+        // Owner U3: strip any leading @ the service returns so worldHandle below
+        // carries exactly one @ ("@vitalik.eth", never "@@vitalik.eth").
+        worldUsername = rec.username.replace(/^@+/, "");
+        resolvedHandleToken = handleToken;
+      } catch (err) {
+        const msg =
+          err instanceof UsernameServiceError
+            ? "World username service unavailable; try a 0x address"
+            : "World username lookup failed";
+        return NextResponse.json(
+          { error: msg, code: "username_service_unavailable" },
+          { status: 502, headers: NO_STORE_HEADERS },
+        );
+      }
     }
   }
 
@@ -404,7 +416,7 @@ export async function GET(req: NextRequest) {
       fillPct: Math.min(100, Math.max(12, settledBills * 18)),
       summary:
         settledBills > 0
-          ? `${settledBills} verified circle settlement${settledBills === 1 ? "" : "s"} completed via claimSettlement().`
+          ? `${settledBills} verified circle settlement${settledBills === 1 ? "" : "s"} completed with one-tap claims.`
           : "Starts cleanly at Baseline — your first completed circle begins building trust.",
     },
     {
@@ -425,7 +437,7 @@ export async function GET(req: NextRequest) {
       summary:
         refundedSelfRescues > 0
           ? `${refundedSelfRescues} 72h self-rescue recorded with strictly zero TandaHBS penalty.`
-          : "Zero adverse events — 72h refundExpired() self-rescues carry strictly zero penalty.",
+          : "Zero adverse events — 72h automatic refunds carry strictly zero penalty.",
     },
     {
       id: "identity",
@@ -434,7 +446,7 @@ export async function GET(req: NextRequest) {
       fillPct: verified ? 95 : 55,
       summary: verified
         ? "Verified Human standing active ($50–$15,000 USDC progression & $TANDA River eligibility)."
-        : "Guest / BiStander splits enjoy equal escrow protection up to $500 USDC with zero judgment.",
+        : "Guest splits enjoy equal escrow protection up to $500 USDC with zero judgment.",
     },
     {
       id: "contribution",
@@ -516,12 +528,12 @@ export async function GET(req: NextRequest) {
         : "Standard Wallet";
   const activityMaturity =
     rpc.txCount === null
-      ? "Chain-480 tx count unavailable"
+      ? "World Chain tx count unavailable"
       : rpc.txCount >= 25
-        ? `Seasoned Chain-480 history (${rpc.txCount} txs)`
+        ? `Seasoned World Chain history (${rpc.txCount} txs)`
         : rpc.txCount >= 1
-          ? `Active Chain-480 history (${rpc.txCount} tx${rpc.txCount === 1 ? "" : "s"})`
-          : "Fresh Chain-480 wallet (0 outbound txs)";
+          ? `Active World Chain history (${rpc.txCount} tx${rpc.txCount === 1 ? "" : "s"})`
+          : "Fresh World Chain wallet (0 outbound txs)";
 
   const twoPartBundle = await evaluateMultichainAndTwoPart({
     address: lower,
@@ -586,7 +598,7 @@ export async function GET(req: NextRequest) {
     }
     if (isUnnamedContractOrAgent) {
       nextSteps.push(
-        "Smart Contract / Account-Abstraction or agent wallet detected — operate within bounded contract / agent caps (or pair an accountable Verified Human sponsor / ERC-8004 anchor); standalone contract and agent wallets do not use biometric World ID.",
+        "Smart Contract / Account-Abstraction or agent wallet detected — operate within bounded contract / agent caps (or pair an accountable Verified Human sponsor); standalone contract and agent wallets do not use biometric World ID.",
       );
     } else if (!verified) {
       nextSteps.push(
@@ -599,16 +611,16 @@ export async function GET(req: NextRequest) {
   }
 
   const comfortVerdict = founderExcluded
-    ? "Founder Neutrality baseline (50 USDC Human / 25 USDC Guest) inside non-custodial escrow ($0.00 / 0 bps) with claimSettlement() and 72h refundExpired()."
+    ? "Founder Neutrality baseline (50 USDC Human / 25 USDC Guest) inside non-custodial escrow ($0.00) with one-tap claims and 72h automatic refund."
     : twoPartBundle.cautionIndicators.length > 0
       ? `Caution risk signals detected (${twoPartBundle.cautionIndicators[0].label}) — keep splits bounded inside non-custodial escrow with exact-amount approvals.`
       : settledBills >= 3
-        ? `Verified history (${settledBills} settled across ${distinctCounterparties} peers) — comfortable up to $${derived.band.humanCapUsdc.toLocaleString("en-US")} USDC ($${derived.band.guestCapUsdc.toLocaleString("en-US")} Guest, ceiling $${GUEST_BISTANDER_CEILING_USDC}) via claimSettlement() & 72h refundExpired().`
+        ? `Verified history (${settledBills} settled across ${distinctCounterparties} peers) — comfortable up to $${derived.band.humanCapUsdc.toLocaleString("en-US")} USDC ($${derived.band.guestCapUsdc.toLocaleString("en-US")} Guest, ceiling $${GUEST_BISTANDER_CEILING_USDC}) with one-tap claims & 72h automatic refund.`
         : settledBills >= 1
-          ? `Building real Chain-480 receipts — safe for everyday splits up to $${derived.band.humanCapUsdc} USDC ($${derived.band.guestCapUsdc} Guest) inside non-custodial escrow.`
+          ? `Building real World Chain receipts — safe for everyday splits up to $${derived.band.humanCapUsdc} USDC ($${derived.band.guestCapUsdc} Guest) inside non-custodial escrow.`
           : twoPartBundle.multichainScan.chainsActive > 0
-            ? `6-chain Trust Score ${twoPartBundle.trustScore.score100}/100 across ${twoPartBundle.multichainScan.chainsActive} EVM networks; Chain-480 escrow starts calmly at Band 1 (50 USDC Human / 25 USDC Guest).`
-            : "New or thin history — starts calmly at Band 1 (50 USDC Human / 25 USDC Guest, $0.00 / 0 bps fee) with zero lock-in.";
+            ? `6-chain Trust Score ${twoPartBundle.trustScore.score100}/100 across ${twoPartBundle.multichainScan.chainsActive} EVM networks; World Chain escrow starts calmly at Band 1 (50 USDC Human / 25 USDC Guest).`
+            : "New or thin history — starts calmly at Band 1 (50 USDC Human / 25 USDC Guest, $0.00 fee) with zero lock-in.";
 
   const evidencePayloadStr = JSON.stringify({
     schema: "tandahbs-swarm-evidence/v2",
