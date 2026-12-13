@@ -45,7 +45,7 @@ vi.mock('@worldcoin/mini-apps-ui-kit-react', async () => {
         <button data-testid="tap-home" onClick={() => onValueChange('home')} />
         <button data-testid="tap-bills" onClick={() => onValueChange('bills')} />
         <button data-testid="tap-new" onClick={() => onValueChange('new')} />
-        <button data-testid="tap-explorer" onClick={() => onValueChange('explorer')} />
+        <button data-testid="tap-save" onClick={() => onValueChange('save')} />
         <button data-testid="tap-profile" onClick={() => onValueChange('profile')} />
       </div>
     </TabsCtx.Provider>
@@ -79,9 +79,9 @@ describe('Navigation shell (APP-1, ENGINE-93 re-pin)', () => {
   afterEach(cleanup);
   beforeEach(() => { H.path = '/bills'; H.query = ''; H.pushed = ''; });
 
-  it('renders five tabs: Home, Bills, New, Explorer, Profile (M5 one-to-one law)', () => {
+  it('renders five tabs: Home, Bills, New, Save, Profile (M5 one-to-one law — Wave U2)', () => {
     render(<Navigation />);
-    for (const label of ['Home', 'Bills', 'New', 'Explorer', 'Profile'])
+    for (const label of ['Home', 'Bills', 'New', 'Save', 'Profile'])
       expect(screen.getByText(label)).toBeInTheDocument();
   });
 
@@ -101,8 +101,8 @@ describe('Navigation shell (APP-1, ENGINE-93 re-pin)', () => {
     expect(H.pushed).toBe('/bills');
     cleanup();
     render(<Navigation />);
-    fireEvent.click(screen.getByTestId('tap-explorer'));
-    expect(H.pushed).toBe('/proofs');
+    fireEvent.click(screen.getByTestId('tap-save'));
+    expect(H.pushed).toBe('/save');
     cleanup();
     render(<Navigation />);
     fireEvent.click(screen.getByTestId('tap-profile'));
@@ -115,8 +115,8 @@ describe('Navigation shell (APP-1, ENGINE-93 re-pin)', () => {
       ['/home', 'home'],
       ['/bills', 'bills'],
       ['/create', 'new'],
-      ['/proofs', 'explorer'],
-      ['/explorer', 'explorer'],
+      ['/proofs', 'home'], // Wave U2: /proofs is a subpage, not a tab
+      ['/explorer', 'home'],
       ['/profile', 'profile'],
       ['/guide', 'profile'],
     ];
@@ -225,8 +225,8 @@ describe('Navigation shell (APP-1, ENGINE-93 re-pin)', () => {
       ['/', 'Home'],
       ['/bills', 'Bills'], // M5 one-to-one: /bills highlights BILLS, never Home
       ['/create', 'New'],
-      ['/proofs', 'Explorer'],
-      ['/explorer', 'Explorer'],
+      ['/proofs', 'Home'], // Wave U2: subpage — Home stays lit
+      ['/explorer', 'Home'],
       ['/profile', 'Profile'],
     ];
     for (const [path, activeLabel] of cases) {
@@ -293,7 +293,7 @@ describe('Navigation shell (APP-1, ENGINE-93 re-pin)', () => {
     const hits = Array.from(document.querySelectorAll(selector[0]));
     // Mock vendor root ships 4 real TabItem buttons + 4 synthetic tap drivers;
     // the contract that matters: EVERY real tab button is padding-killed bare.
-    for (const label of ['Home', 'New', 'Explorer', 'Profile'])
+    for (const label of ['Home', 'New', 'Save', 'Profile'])
       expect(hits).toContain(screen.getByText(label).closest('button'));
     for (const el of hits) expect(el.tagName).toBe('BUTTON');
   });
@@ -304,7 +304,7 @@ describe('Navigation shell (APP-1, ENGINE-93 re-pin)', () => {
     // ride in via each TabItem's className. min-h-12 = 48px. C-9 re-pin: the
     // mock now renders the vendor shape, so the floor lives on the BUTTON.
     render(<Navigation />);
-    for (const label of ['Home', 'New', 'Explorer', 'Profile']) {
+    for (const label of ['Home', 'New', 'Save', 'Profile']) {
       const btn = screen.getByText(label).closest('button');
       expect(btn).not.toBeNull();
       expect((btn as HTMLElement).className).toContain('min-h-12');

@@ -31,7 +31,7 @@ export const FooterTagline = () => {
       href="https://fluxnimbusai.com"
       target="_blank"
       rel="noreferrer"
-      className="underline-offset-2 hover:underline"
+      className="inline-flex min-h-[44px] items-center justify-center underline-offset-2 hover:underline"
       data-testid="fn-tagline-link"
     >
       FluxNimbusAi.com

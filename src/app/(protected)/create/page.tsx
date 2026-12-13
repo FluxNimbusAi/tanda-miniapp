@@ -4,6 +4,7 @@ import { Page } from '@/components/PageLayout';
 import { TopBar } from '@worldcoin/mini-apps-ui-kit-react';
 import { CreateBillForm } from '@/components/CreateBillForm';
 import { HbsTrustCard } from '@/components/HbsTrustCard';
+import { RecentVerifiedSplits } from '@/components/RecentVerifiedSplits';
 import type { Metadata } from "next";
 
 // KZ-002 (per-route metadata, Flux LOOK verdict): shared links to /create used
@@ -50,6 +51,7 @@ export default function CreatePage() {
             crisp line lives in CreateBillForm (create-explainer) so Amount +
             the USDC/WLD picker sit above the fold. */}
         <CreateBillForm />
+        <RecentVerifiedSplits />
         <HbsTrustCard variant="create" />
       </Page.Main>
     </Page>

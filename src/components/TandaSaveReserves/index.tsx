@@ -46,7 +46,7 @@ export function TandaSaveReserves() {
           aria-selected={segment === "splits"}
           data-testid="tandasave-tab-splits"
           onClick={() => setSegment("splits")}
-          className={`min-h-[36px] rounded-full px-3 text-xs font-semibold ${
+          className={`min-h-[44px] rounded-full px-3 text-xs font-semibold ${
             segment === "splits"
               ? "border border-sky-500/50 bg-sky-500/15 text-sky-300"
               : "border border-slate-600/60 bg-background text-slate-400"
@@ -60,7 +60,7 @@ export function TandaSaveReserves() {
           aria-selected={segment === "reserves"}
           data-testid="tandasave-tab-reserves"
           onClick={() => setSegment("reserves")}
-          className={`min-h-[36px] rounded-full px-3 text-xs font-semibold ${
+          className={`min-h-[44px] rounded-full px-3 text-xs font-semibold ${
             segment === "reserves"
               ? "border border-emerald-400/50 bg-emerald-400/15 text-emerald-300"
               : "border border-slate-600/60 bg-background text-slate-400"

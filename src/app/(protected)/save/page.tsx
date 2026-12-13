@@ -1,0 +1,50 @@
+import Image from "next/image";
+import { CHAIN } from "@/config/chainProfile";
+import { Page } from '@/components/PageLayout';
+import { TopBar } from '@worldcoin/mini-apps-ui-kit-react';
+import { TandaSaveReserves } from '@/components/TandaSaveReserves';
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "TandaSave Reserves · TandaBill",
+  description:
+    "TandaSave Reserves: non-custodial USDC & WLD pool. 0% fee on principal, Phase 1 live, Phase 2-3 planned — not live. No live yield, no APY, 0 boosts.",
+  openGraph: {
+    title: "TandaSave Reserves · TandaBill",
+    description:
+      "Non-custodial USDC & WLD reserves pool — 0% fee on principal. Phase 1 live; Phase 2-3 planned, not live.",
+    url: "https://app.tandabill.world/save",
+  },
+};
+
+// Tab 4 (Wave U2, owner dispatch 2026-12-13) — TandaSave Reserves gets its
+// own surface in the 5-tab bar. Same honest-mechanics component that lives
+// inside /bills: 0% fee on principal, Phase 2-3 labeled "Planned — not live",
+// zero live yield or APY, 0 paid boosts (World App policy).
+export default function SavePage() {
+  return (
+    <Page>
+      <Page.Header className="p-0">
+        <TopBar title="Save"
+          startAdornment={
+            <Image src="/brand/navbar-mark.png" alt="TandaBill brand mark" width={36} height={36} unoptimized className="object-contain" data-testid="navbar-brand-mark" />
+          }
+        />
+      </Page.Header>
+      <Page.Main className="flex flex-col gap-4 mb-20 px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] overscroll-none" data-testid="tab-save">
+        <div className="flex items-center gap-2">
+          <span
+            data-testid="save-chain-badge"
+            className="shrink-0 rounded-full border border-sky-500/50 px-2 py-0.5 text-[11px] font-medium text-sky-500"
+          >
+            {CHAIN.chipName}
+          </span>
+        </div>
+        <h1 className="text-lg font-bold tracking-tight text-foreground">
+          TandaSave Reserves
+        </h1>
+        <TandaSaveReserves />
+      </Page.Main>
+    </Page>
+  );
+}

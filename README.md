@@ -17,7 +17,8 @@ A real run of this repo's own e2e leg (`node e2e/lifecycle_leg.mts --mock`) driv
 ## Layout
 
 ```
-src/app/            pages: (protected) home · bills · create · explorer · profile · proofs,
+src/app/            pages: (protected) home · bills · create · proofs · profile · save
+                    (+ /explorer alias redirect),
                     bill/[address], settlements, privacy, terms
 src/app/api/        next-auth session, verify-proof (IdKit + cryptographic binding),
                     seat-grants, claims, settlements, initiate-payment, live-status,

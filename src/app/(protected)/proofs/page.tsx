@@ -20,7 +20,7 @@ export default async function ProofsPage() {
   return (
     <Page>
       <Page.Header className="p-0">
-        <TopBar title="Explorer"
+        <TopBar title="Proofs"
           startAdornment={
             <Image
               src="/brand/navbar-mark.png"

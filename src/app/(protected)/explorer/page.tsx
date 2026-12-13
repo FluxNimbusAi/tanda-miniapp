@@ -1,50 +1,9 @@
-import Image from "next/image";
-import { auth } from "@/auth";
-import { Page } from "@/components/PageLayout";
-import { TopBar } from "@worldcoin/mini-apps-ui-kit-react";
-import { LiveExplorer } from "@/components/Explorer";
-import { loadSnapshot } from "@/lib/snapshot";
+import { redirect } from "next/navigation";
 
-// t_ux2_audit defect 1 + VPG subpage containment: mirror /proofs shell so
-// /explorer preserves the contained Page + TopBar chrome and BottomStrip clearance.
-export default async function ExplorerPage() {
-  const [session, initialSnapshot] = await Promise.all([
-    auth().catch(() => null),
-    loadSnapshot().catch(() => null),
-  ]);
-  const viewerAddress = session?.user?.walletAddress ?? null;
-  const viewerUsername =
-    (session?.user as { username?: string } | undefined)?.username ?? null;
-
-  return (
-    <Page>
-      <Page.Header className="p-0">
-        <TopBar
-          title="Explorer"
-          startAdornment={
-            <Image
-              src="/brand/navbar-mark.png"
-              alt="TandaBill brand mark"
-              width={36}
-              height={36}
-              unoptimized
-              className="object-contain"
-              data-testid="navbar-brand-mark"
-            />
-          }
-        />
-      </Page.Header>
-      <Page.Main
-        className="flex flex-col gap-4 px-6 pt-3 overscroll-none"
-        data-testid="tab-explorer"
-      >
-        <LiveExplorer
-          viewerAddress={viewerAddress}
-          viewerUsername={viewerUsername}
-          initialSnapshot={initialSnapshot}
-        />
-        <div aria-hidden className="h-24 shrink-0" />
-      </Page.Main>
-    </Page>
-  );
+// Wave U2 (owner dispatch 2026-12-13): the Explorer tab is retired — the
+// 5-tab bar is Home | Bills | New | Save | Profile, and the live ledger
+// lives on /proofs. /explorer stays as a permanent alias so old links, QR
+// codes and the not-found lane land on /proofs instead of 404ing.
+export default function ExplorerPage() {
+  redirect("/proofs");
 }

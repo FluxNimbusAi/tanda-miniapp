@@ -72,8 +72,13 @@ const MARKDOWN_ROUTES: Record<string, string> = {
     '- **Open Proofs Explorer:** https://app.tandabill.world/proofs',
   ].join('\n'),
   '/explorer': [
-    '# TandaBill Chain-480 Explorer',
-    '- **Open Explorer:** https://app.tandabill.world/explorer',
+    '# TandaBill Chain-480 Proofs (the Explorer tab was retired — Wave U2, owner 2026-12-13)',
+    '- **Open Proofs:** https://app.tandabill.world/proofs',
+  ].join('\n'),
+  '/save': [
+    '# TandaBill Save — Reserves (0% fee on principal · World Chain 480)',
+    '- **Open Save:** https://app.tandabill.world/save',
+    '- **Phase 1 is live; Phase 2-3 are Planned — not live. No live yield, no APY, 0 boosts.**',
   ].join('\n'),
   '/profile': [
     '# TandaBill Personal Standing & Concierge Profile',

@@ -11,19 +11,19 @@ test("M5-1 five tabs, 1-to-1 routes, 2x-tap alias dead", () => {
   assert.match(nav, /home: "\/",/);
   assert.match(nav, /bills: "\/bills",/);
   assert.match(nav, /new: "\/create",/);
-  assert.match(nav, /explorer: "\/proofs",/);
+  assert.match(nav, /save: "\/save",/);
   assert.match(nav, /profile: "\/profile",/);
   assert.ok(!/home: "\/bills"/.test(nav), "the Home->Bills alias IS the 2x-tap bug");
   const items = (nav.match(/<TabItem /g) ?? []).length;
   assert.equal(items, 5, "exactly five TabItems");
   assert.match(nav, /label="Bills"/);
-  assert.match(nav, /label="Explorer"/);
+  assert.match(nav, /label="Save"/);
 });
 
 test("M5-2 shield logo: circular crop dead at every mount; regen pipeline = real art only", () => {
   // UX-TRUST fold: Home IS the root page now.
   const pages = ["","(protected)/create","(protected)/bills","(protected)/bills/[id]",
-    "(protected)/profile","(protected)/proofs","bill/[address]"];
+    "(protected)/profile","(protected)/proofs","(protected)/save", "bill/[address]"];
   for (const pg of pages) {
     const t = src(`app/${pg}/page.tsx`);
     const i = t.indexOf("navbar-brand-mark");
