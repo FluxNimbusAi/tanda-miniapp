@@ -599,7 +599,7 @@ export function HbsTrustCard({
         {effectiveClass === "guest_bistander" && (
           <>
             Guest friends split freely with zero judgment and equal escrow
-            safety. Unverified wallets scale across $25 / $100 / $300 / $500 / $500 up to a
+            safety. Unverified wallets scale across $25 / $100 / $300 / $500 up to a
             hard ${GUEST_BISTANDER_CEILING_USDC} USDC per-bill ceiling.
           </>
         )}
