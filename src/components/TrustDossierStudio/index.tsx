@@ -1315,9 +1315,7 @@ export function TrustDossierStudio({
                   />
                 </div>
                 <p className="mt-1 text-label text-slate-400">
-                  {vetoZero
-                    ? "Quarantined · Registry Veto ($0 Cap)"
-                    : (dossier.trustScore?.classificationLabel ?? "Baseline")}
+                  {dossier.trustScore?.classificationLabel ?? "Baseline"}
                   {assurancePct !== null ? ` · ${ui.assuranceWord} ${assurancePct}%` : ""}
                 </p>
               </div>
@@ -1332,7 +1330,7 @@ export function TrustDossierStudio({
                 <p className="text-label text-slate-400 money">
                   {vetoZero ? (
                     <span data-testid="trust-quarantine-cap">
-                      Quarantined · Registry Veto ($0 Cap)
+                      Blocked $0 Cap
                     </span>
                   ) : (
                     <>

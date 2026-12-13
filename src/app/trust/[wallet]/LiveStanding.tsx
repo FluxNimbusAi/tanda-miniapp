@@ -26,6 +26,7 @@ export function LiveStanding({ wallet }: { wallet: string }) {
   const [score, setScore] = useState<number | null>(null);
   const [bandId, setBandId] = useState<string | null>(null);
   const [bandLabel, setBandLabel] = useState<string | null>(null);
+  const [asOf, setAsOf] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -50,6 +51,7 @@ export function LiveStanding({ wallet }: { wallet: string }) {
         setScore(s);
         setBandId(data.bandId ?? data.band?.id ?? null);
         setBandLabel(data.bandLabel ?? data.band?.label ?? null);
+        setAsOf(new Date().toISOString());
         setState("ok");
       } catch {
         if (!cancelled) setState("error");
@@ -118,17 +120,20 @@ export function LiveStanding({ wallet }: { wallet: string }) {
           TandaHBS score not published for this subject yet.
         </p>
       )}
+      {asOf && state === "ok" ? (
+        <p className="text-[10px] text-slate-500" data-testid="trust-bureau-asof">
+          Live standing as of {asOf}
+        </p>
+      ) : null}
       {quarantined ? (
         <div
           className="rounded-xl border border-rose-500/50 bg-rose-500/15 p-3"
           data-testid="trust-bureau-quarantine"
         >
-          <p className="text-sm font-bold text-rose-300">
-            Quarantined · Registry Veto ($0 Cap)
-          </p>
+          <p className="text-sm font-bold text-rose-300">Blocked $0 Cap</p>
           <p className="mt-1 text-xs text-slate-300">
-            This subject&apos;s TandaHBS score is 0 — split CTAs are disabled
-            for quarantined subjects.
+            Registry veto — TandaHBS score is 0. Split CTAs are disabled for
+            this subject.
           </p>
         </div>
       ) : score !== null ? (
