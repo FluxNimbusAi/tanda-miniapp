@@ -1147,7 +1147,7 @@ export function CreateBillForm() {
             )}
           </div>
         )}
-        <div data-testid="create-quick-chips" className="flex flex-nowrap gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible">
+        <div data-testid="create-quick-chips" className="flex flex-wrap gap-1.5 pb-1">
           {['0.02', '1', '5'].map((val) => (
             <button
               key={val}
@@ -1165,7 +1165,7 @@ export function CreateBillForm() {
               {tokenInfo.symbol === 'USDC' ? `$${val}` : `${val} ${tokenInfo.label}`}
             </button>
           ))}
-          {[10, 25, 50, 100].map((q) => (
+          {[10, 25, 50, 100, 150, 200, 250].map((q) => (
             <button
               key={q}
               type="button"
