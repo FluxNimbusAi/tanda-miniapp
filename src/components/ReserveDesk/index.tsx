@@ -35,6 +35,7 @@ export function ReserveDesk({ address }: { address?: string | null }) {
   const router = useRouter();
   const [chip, setChip] = useState<number>(25);
   const [token, setToken] = useState<"USDC" | "WLD">("USDC");
+  const [monthly, setMonthly] = useState<string>("");
   const [usdc, setUsdc] = useState<bigint | null>(null);
   const [wld, setWld] = useState<bigint | null>(null);
 
@@ -136,6 +137,37 @@ export function ReserveDesk({ address }: { address?: string | null }) {
         No yield, no APY, no paid boosts.
       </p>
 
+      {/* Monthly Split-Buffer Calculator (logged-out friendly) */}
+      <div data-testid="desk-split-buffer-calc" className="mt-4 rounded-xl border border-slate-700/50 bg-background/60 p-3">
+        <p className="text-xs font-semibold text-slate-200">Monthly Split-Buffer Calculator</p>
+        <p className="mt-1 text-[11px] opacity-70">Enter a monthly amount — we suggest a reserve buffer to lock into protected escrow.</p>
+        <div className="mt-2 flex items-center gap-2">
+          <input
+            data-testid="desk-monthly-input"
+            inputMode="decimal"
+            value={monthly}
+            onChange={(e) => setMonthly(e.target.value.replace(/[^0-9.]/g, ""))}
+            placeholder="e.g. 300"
+            aria-label="Monthly amount"
+            className="min-h-[44px] w-28 rounded-lg border border-slate-600/60 bg-background px-3 text-sm text-foreground"
+          />
+          <span className="text-xs opacity-70">/ month</span>
+        </div>
+        {monthly && Number(monthly) > 0 && (
+          <p data-testid="desk-buffer-suggestion" className="mt-2 text-xs text-slate-200">
+            Suggested buffer: <strong>${Math.round(Number(monthly) * 0.5).toLocaleString("en-US")}</strong> in {token} — about half a month&apos;s spend held safely.
+          </p>
+        )}
+        <button
+          type="button"
+          data-testid="desk-lock-buffer"
+          disabled={!monthly || !(Number(monthly) > 0)}
+          onClick={() => router.push(`/create?amount=${monthly ? Math.round(Number(monthly) * 0.5) : chip}&token=${token}`)}
+          className={`mt-3 inline-flex min-h-[44px] w-full items-center justify-center rounded-full px-4 text-sm font-bold ${monthly && Number(monthly) > 0 ? "bg-sky-500 text-white hover:bg-sky-400" : "cursor-not-allowed bg-neutral-800 text-neutral-500"}`}
+        >
+          Lock Into Protected Escrow →
+        </button>
+      </div>
       {/* Roadmap folds away — one <details> */}
       <details data-testid="desk-roadmap-details" className="mt-3">
         <summary className="inline-flex min-h-[44px] cursor-pointer items-center text-xs font-semibold text-sky-400">
