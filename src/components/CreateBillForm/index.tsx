@@ -1148,7 +1148,7 @@ export function CreateBillForm() {
           </div>
         )}
         <div data-testid="create-quick-chips" className="flex flex-wrap gap-1.5 pb-1">
-          {['0.02', '1', '5'].map((val) => (
+          {['5'].map((val) => (
             <button
               key={val}
               type="button"
