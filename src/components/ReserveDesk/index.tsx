@@ -1,0 +1,153 @@
+"use client";
+
+// U5-P0 SAVE DESK (owner gm_20261213_nimbus_2252): turn /save into a working
+// Live Chain-480 Reserve & Escrow Desk. Real USDC+WLD balances (viem readContract
+// balanceOf — Direct-Truth posture, same RPC as WalletConnect), $10-$250 reserve
+// chips, "Lock Reserve Into Protected Escrow ->" opens /create prefilled. 0% fee
+// on principal. Roadmap (Phase 2-3) folds away. No yield/APY claims, 0 boosts.
+import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { createPublicClient, http, type Address } from "viem";
+import { CHAIN } from "@/config/chainProfile";
+
+const USDC = "0x79A02482A880bCE3F13e09Da970dC34db4CD24d1" as Address;
+const WLD = "0x2cFc85d8E48F8EAB294be644d9E25C3030863003" as Address;
+const client = createPublicClient({ transport: http(CHAIN.rpcUrl) });
+const ERC20_BALANCE = [
+  {
+    name: "balanceOf",
+    type: "function",
+    stateMutability: "view",
+    inputs: [{ name: "account", type: "address" }],
+    outputs: [{ name: "", type: "uint256" }],
+  },
+] as const;
+
+const CHIPS = [10, 25, 50, 100, 250];
+
+function fmt(raw: bigint | null, decimals: number): string {
+  if (raw === null) return "—";
+  const v = Number(raw) / 10 ** decimals;
+  return v >= 1000 ? v.toLocaleString(undefined, { maximumFractionDigits: 0 }) : v.toFixed(2);
+}
+
+export function ReserveDesk({ address }: { address?: string | null }) {
+  const router = useRouter();
+  const [chip, setChip] = useState<number>(25);
+  const [usdc, setUsdc] = useState<bigint | null>(null);
+  const [wld, setWld] = useState<bigint | null>(null);
+  const [roadmapOpen, setRoadmapOpen] = useState(false);
+
+  const loadBalances = useCallback(async (addr: string) => {
+    try {
+      const [u, w] = await Promise.all([
+        client.readContract({ address: USDC, abi: ERC20_BALANCE, functionName: "balanceOf", args: [addr as Address] }),
+        client.readContract({ address: WLD, abi: ERC20_BALANCE, functionName: "balanceOf", args: [addr as Address] }),
+      ]);
+      setUsdc(u);
+      setWld(w);
+    } catch {
+      // M5 posture: a failed read never blocks the desk — balances stay "—".
+      setUsdc(null);
+      setWld(null);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (address) void loadBalances(address);
+  }, [address, loadBalances]);
+
+  return (
+    <section
+      data-testid="reserve-desk-section"
+      className="mt-4 rounded-2xl border border-line bg-surface-2/60 p-4"
+      aria-label="Reserve & Escrow Desk"
+    >
+      <div className="flex items-center gap-2">
+        <span
+          data-testid="desk-chain-badge"
+          className="shrink-0 rounded-full border border-sky-500/50 px-2 py-0.5 text-[11px] font-medium text-sky-500"
+        >
+          {CHAIN.chipName}
+        </span>
+        <h2 className="text-sm font-bold text-foreground">Reserve &amp; Escrow Desk</h2>
+      </div>
+
+      {/* Live balances — real USDC + WLD, read-only */}
+      <div data-testid="desk-balances" className="mt-3 grid grid-cols-2 gap-2">
+        <div className="rounded-xl border border-slate-700/50 bg-background/60 p-3">
+          <p className="text-[10px] uppercase tracking-wide text-slate-400">USDC balance</p>
+          <p data-testid="desk-usdc-balance" className="mt-1 text-base font-bold text-slate-100">{fmt(usdc, 6)}</p>
+        </div>
+        <div className="rounded-xl border border-slate-700/50 bg-background/60 p-3">
+          <p className="text-[10px] uppercase tracking-wide text-slate-400">WLD balance</p>
+          <p data-testid="desk-wld-balance" className="mt-1 text-base font-bold text-slate-100">{fmt(wld, 18)}</p>
+        </div>
+      </div>
+      {!address && (
+        <p data-testid="desk-connect-hint" className="mt-2 text-[11px] opacity-70">
+          Open in World App to load live USDC &amp; WLD balances.
+        </p>
+      )}
+
+      {/* Reserve chips $10-$250 */}
+      <p className="mt-4 text-xs font-semibold text-slate-200">Choose a reserve amount</p>
+      <div className="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-label="Reserve amount">
+        {CHIPS.map((c) => (
+          <button
+            key={c}
+            type="button"
+            role="radio"
+            aria-checked={chip === c}
+            data-testid={`desk-chip-${c}`}
+            onClick={() => setChip(c)}
+            className={`min-h-[44px] rounded-full px-4 text-xs font-bold ${
+              chip === c
+                ? "border border-emerald-400/60 bg-emerald-400/15 text-emerald-300"
+                : "border border-slate-600/60 bg-background text-slate-400"
+            }`}
+          >
+            ${c}
+          </button>
+        ))}
+      </div>
+
+      {/* Lock Reserve Into Protected Escrow -> /create prefilled */}
+      <button
+        type="button"
+        data-testid="desk-lock-escrow"
+        onClick={() => router.push(`/create?reserve=${chip}`)}
+        className="mt-4 inline-flex min-h-[44px] w-full items-center justify-center rounded-full bg-sky-500 px-4 text-sm font-bold text-white hover:bg-sky-400"
+      >
+        Lock Reserve Into Protected Escrow →
+      </button>
+      <p className="mt-2 text-[11px] opacity-70">
+        0% fee on principal. Your reserve is held in protected escrow and settles in USDC or WLD.
+        No yield, no APY, no paid boosts.
+      </p>
+
+      {/* Roadmap folds away (collapsed by default) */}
+      <button
+        type="button"
+        data-testid="desk-roadmap-toggle"
+        aria-expanded={roadmapOpen}
+        onClick={() => setRoadmapOpen((v) => !v)}
+        className="mt-3 inline-flex min-h-[44px] items-center text-xs font-semibold text-sky-400 hover:underline"
+      >
+        {roadmapOpen ? "Hide roadmap ▲" : "View roadmap (Phase 2-3, planned) ▼"}
+      </button>
+      {roadmapOpen && (
+        <div data-testid="desk-roadmap-panel" className="mt-2 space-y-2">
+          <div className="rounded-xl border border-slate-700/50 bg-background/60 p-3">
+            <p className="text-xs font-bold text-slate-100">Phase 2 — MultiSig Yield Routing</p>
+            <p className="mt-1 text-[11px] opacity-70">Planned — not live. Zero paid yield boosts.</p>
+          </div>
+          <div className="rounded-xl border border-slate-700/50 bg-background/60 p-3">
+            <p className="text-xs font-bold text-slate-100">Phase 3 — Community Distribution</p>
+            <p className="mt-1 text-[11px] opacity-70">Planned — not live. $TANDA PoC credit, never a checkout fee.</p>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
