@@ -42,8 +42,7 @@ import { InvitePanel } from '@/components/InvitePanel';
 import { parseInviteParams } from '@/lib/inviteLink';
 import { fireHaptic } from '@/lib/haptics';
 
-import { MiniKit } from '@worldcoin/minikit-js';
-import { probeCapability } from '@/lib/capability';
+import { isWorldAppRuntime } from '@/lib/worldAppRuntime';
 import { signInAtIntent } from '@/lib/signInIntent';
 import { SEAT_JOIN_ACTION } from '@/lib/seatJoin';
 import Link from 'next/link';
@@ -77,15 +76,6 @@ import {
   type BillContextEntry,
 } from '@/lib/billContextMemory';
 
-function isWorldAppRuntime(): boolean {
-  if (typeof window === 'undefined') return false;
-  if (probeCapability() === 'worldapp') return true;
-  try {
-    return typeof MiniKit?.isInstalled === 'function' && MiniKit.isInstalled();
-  } catch {
-    return false;
-  }
-}
 
 function shortChecksumAddr(addr: string): string {
   const c = isAddress(addr) ? getAddress(addr) : addr;
@@ -982,9 +972,23 @@ export function BillScreen({ billId }: { billId: string }) {
             data-tap-tight
             data-testid="bill-refresh-btn"
             onClick={() => void fetchStatus()}
-            className="min-h-[44px] rounded-xl border border-neutral-800 bg-neutral-900/80 px-3 text-xs font-semibold text-neutral-300 hover:border-neutral-600"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-neutral-800 bg-neutral-900/80 px-3 text-xs font-semibold text-neutral-300 hover:border-neutral-600"
           >
-            ↻ Refresh
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              width="14"
+              height="14"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <polyline points="23 4 23 10 17 10" />
+              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+            </svg>
+            Refresh
           </button>
           <Link
             href="/create"
@@ -1851,13 +1855,13 @@ export function BillScreen({ billId }: { billId: string }) {
         ) : (
           <details data-testid="verify-optional-disclosure">
             <summary className="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 text-xs font-semibold text-neutral-200">
-              <span>Optional: Verified Human badge (boosts $TANDA standing)</span>
+              <span>Optional: Verified human badge (boosts $TANDA standing)</span>
               <span aria-hidden className="text-neutral-500">↓</span>
             </summary>
             <p className="mb-3 mt-1 text-xs leading-relaxed text-neutral-400">
-              Not required to fund, split, or settle {sym}. Verify once per circle if you want Verified Human $TANDA standing.
+              Not required to fund, split, or settle {sym}. Verify once per circle if you want Verified human $TANDA standing.
             </p>
-            {myWallet ? (
+            {myWallet && isWorldAppRuntime() ? (
               <Verify
                 compact
                 action={SEAT_JOIN_ACTION}

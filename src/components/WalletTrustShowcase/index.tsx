@@ -51,6 +51,8 @@ interface Props {
   signedIn?: boolean;
   walletAddress?: string | null;
   compactOnHome?: boolean;
+  // Wave U1 (#415, Card T2): /?scan=<wallet|@handle> deep-link target.
+  scanTarget?: string | null;
 }
 
 const DEFAULT_SHOWCASE_WALLET = "0x2cF606F6cA5a5159816AC3C55eed64c672e54a1b";
@@ -60,8 +62,8 @@ const FRESH_WALLET = "0x20661570f8dEE5D4fed46D4Bc75C28ecBfC50727";
 const FOUNDER_HANDLE = "@d3b0m3n";
 const QUERY_RE = /^(0x[a-fA-F0-9]{40}|@?[a-zA-Z0-9][a-zA-Z0-9_.\-]{0,31})$/;
 
-export function WalletTrustShowcase({ signedIn = false, walletAddress = null, compactOnHome = false }: Props) {
-  const initialTarget = signedIn && walletAddress ? walletAddress : DEFAULT_SHOWCASE_WALLET;
+export function WalletTrustShowcase({ signedIn = false, walletAddress = null, compactOnHome = false, scanTarget = null }: Props) {
+  const initialTarget = scanTarget ?? (signedIn && walletAddress ? walletAddress : DEFAULT_SHOWCASE_WALLET);
   const [queryInput, setQueryInput] = useState("");
   const [activeTarget, setActiveTarget] = useState(initialTarget);
   const [data, setData] = useState<ShowcaseStandingResponse | null>(null);

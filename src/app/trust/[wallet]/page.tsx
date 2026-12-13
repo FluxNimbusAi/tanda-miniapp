@@ -1,5 +1,10 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import Image from "next/image";
+import { Page } from "@/components/PageLayout";
+import { LiveStanding } from "./LiveStanding";
+import { TopBar } from "@worldcoin/mini-apps-ui-kit-react";
+import { BottomStrip } from "@/components/BottomStrip";
 
 // SHIP #402 (owner directive): public, shareable /trust/[wallet] Bureau Card —
 // the viral deep-link twin of the protected Trust Scanner. Indexable OG metadata
@@ -45,28 +50,43 @@ export default async function TrustBureauPage({
   const { wallet } = await params;
   const decoded = decodeURIComponent(wallet);
   return (
-    <main className="mx-auto flex min-h-[70vh] max-w-2xl flex-col gap-4 px-6 py-10">
-      <h1 className="text-xl font-bold text-foreground">TandaBureau Card</h1>
-      <p className="text-sm text-slate-300" data-testid="trust-bureau-subject">
-        Subject: <span className="font-mono break-all">{decoded}</span>
-      </p>
-      <p className="text-xs opacity-70">
-        Bureau Cards carry mechanics and share metadata — live scores render only from the
-        6-chain scan on the home Trust Scanner, never cached or invented.
-      </p>
-      <Link
-        href="/"
-        className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-line bg-surface-2 px-4 text-xs font-semibold text-foreground hover:border-sky-500"
-      >
-        Run the live 6-chain scan →
-      </Link>
-      <Link
-        href={`/create?to=${encodeURIComponent(decoded)}`}
-        className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-sky-500/50 bg-sky-500/15 px-4 text-xs font-semibold text-sky-300"
-        data-testid="trust-bureau-cta"
-      >
-        Start a Protected Split -&gt;
-      </Link>
-    </main>
+    <Page>
+      <Page.Header className="p-0">
+        <TopBar
+          title="TandaBureau"
+          className="max-phone:gap-4!"
+          startAdornment={
+            <Image
+              src="/brand/navbar-mark.png"
+              alt="TandaBill brand mark"
+              width={40}
+              height={40}
+              unoptimized
+              className="object-contain"
+              data-testid="navbar-brand-mark"
+            />
+          }
+          endAdornment={null}
+        />
+      </Page.Header>
+      <Page.Main className="flex w-full max-w-md flex-col items-start gap-4 mb-24 px-4 overscroll-none">
+        <h1 className="text-xl font-bold text-foreground">TandaBureau Card</h1>
+        <p className="text-sm text-slate-300" data-testid="trust-bureau-subject">
+          Subject: <span className="font-mono break-all">{decoded}</span>
+        </p>
+        <p className="text-xs opacity-70">
+          Bureau Cards carry mechanics and share metadata — the standing below
+          is fetched live per visit; it is never cached or invented.
+        </p>
+        <LiveStanding wallet={decoded} />
+        <Link
+          href="/"
+          className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-line bg-surface-2 px-4 text-xs font-semibold text-foreground hover:border-sky-500"
+        >
+          Run the live 6-chain scan →
+        </Link>
+      </Page.Main>
+      <BottomStrip />
+    </Page>
   );
 }

@@ -1,5 +1,9 @@
 import { CHAIN } from "@/config/chainProfile";
 import Link from "next/link";
+import Image from "next/image";
+import { Page } from "@/components/PageLayout";
+import { TopBar } from "@worldcoin/mini-apps-ui-kit-react";
+import { BottomStrip } from "@/components/BottomStrip";
 
 // COMPLIANCE (docs.world.org/mini-apps/guidelines/policy §Legal, fetched
 // 2026-11-27): "All apps that collect and store data from the user must
@@ -13,7 +17,26 @@ export const metadata = {
 
 export default function Privacy() {
   return (
-    <main className="mx-auto flex max-w-2xl flex-col gap-5 px-6 py-10 text-sm leading-relaxed">
+    <Page>
+      <Page.Header className="p-0">
+        <TopBar
+          title="Privacy"
+          className="max-phone:gap-4!"
+          startAdornment={
+            <Image
+              src="/brand/navbar-mark.png"
+              alt="TandaBill brand mark"
+              width={40}
+              height={40}
+              unoptimized
+              className="object-contain"
+              data-testid="navbar-brand-mark"
+            />
+          }
+          endAdornment={null}
+        />
+      </Page.Header>
+      <Page.Main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-6 py-10 text-sm leading-relaxed">
       <h1 className="text-xl font-semibold">Privacy</h1>
       <p className="text-xs font-bold uppercase tracking-[0.2em] text-sky-500">
         {CHAIN.privacyLine}
@@ -94,6 +117,8 @@ export default function Privacy() {
           Support Center ↗
         </a>
       </nav>
-    </main>
+      </Page.Main>
+      <BottomStrip />
+    </Page>
   );
 }

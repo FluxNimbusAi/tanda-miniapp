@@ -1,5 +1,9 @@
 import { CHAIN } from "@/config/chainProfile";
 import Link from "next/link";
+import Image from "next/image";
+import { Page } from "@/components/PageLayout";
+import { TopBar } from "@worldcoin/mini-apps-ui-kit-react";
+import { BottomStrip } from "@/components/BottomStrip";
 
 // COMPLIANCE surface #2 (World review §User Support + §Legal). Terms kept
 // short and true: what the contract does, what it does not promise. The
@@ -11,7 +15,26 @@ export const metadata = {
 
 export default function Terms() {
   return (
-    <main className="mx-auto flex max-w-2xl flex-col gap-5 px-6 py-10 text-sm leading-relaxed">
+    <Page>
+      <Page.Header className="p-0">
+        <TopBar
+          title="Terms"
+          className="max-phone:gap-4!"
+          startAdornment={
+            <Image
+              src="/brand/navbar-mark.png"
+              alt="TandaBill brand mark"
+              width={40}
+              height={40}
+              unoptimized
+              className="object-contain"
+              data-testid="navbar-brand-mark"
+            />
+          }
+          endAdornment={null}
+        />
+      </Page.Header>
+      <Page.Main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-6 py-10 text-sm leading-relaxed">
       <h1 className="text-xl font-semibold">Terms</h1>
       <p className="text-xs font-bold uppercase tracking-[0.2em] text-sky-500">
         {CHAIN.termsLine}
@@ -87,6 +110,8 @@ export default function Terms() {
           Support Center ↗
         </a>
       </nav>
-    </main>
+      </Page.Main>
+      <BottomStrip />
+    </Page>
   );
 }

@@ -12,10 +12,12 @@ export function LazyWalletTrustShowcase({
   signedIn = false,
   walletAddress = null,
   compactOnHome = false,
+  scanTarget = null,
 }: {
   signedIn?: boolean;
   walletAddress?: string | null;
   compactOnHome?: boolean;
+  scanTarget?: string | null;
 }) {
   const anchorRef = useRef<HTMLDivElement>(null);
   const [mounted, setMounted] = useState(false);
@@ -48,6 +50,7 @@ export function LazyWalletTrustShowcase({
         signedIn={signedIn}
         walletAddress={walletAddress}
         compactOnHome={compactOnHome}
+        scanTarget={scanTarget}
       />
     );
   }

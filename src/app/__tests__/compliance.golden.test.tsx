@@ -6,10 +6,20 @@
 //  - NEITHER page may contain forbidden register: demo/beta/trial words
 //    (R1 rejection risk) or unverifiable promises ("guaranteed", "risk-free")
 import { render, cleanup } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { CHAIN } from "@/config/chainProfile";
 import Privacy from "../privacy/page";
 import Terms from "../terms/page";
+
+// Wave U1 (#415, Card T2): /privacy + /terms now carry the app shell
+// (Page.Header + BottomStrip -> Navigation), whose usePathname/useRouter
+// need a router context under jsdom. Harness-only mock mirroring
+// navigation.golden.test.tsx — NO policy assertion below is touched.
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/privacy",
+  useSearchParams: () => new URLSearchParams(""),
+  useRouter: () => ({ push: () => {} }),
+}));
 
 afterEach(cleanup);
 

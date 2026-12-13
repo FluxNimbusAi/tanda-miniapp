@@ -21,6 +21,7 @@ import BillABI from "@/abi/TandaBillV2.json";
 import BillV1ABI from "@/abi/TandaBillV1.json";
 import { PostConfirmRotationFlag, SeatBadge } from "@/components/SeatBadge";
 import { Verify } from "@/components/Verify";
+import { isWorldAppRuntime } from "@/lib/worldAppRuntime";
 import {
   SEAT_JOIN_ACTION,
   pendingOnChainGrants,
@@ -1254,13 +1255,17 @@ export const TandaBill = ({
               bill:wallet; verify-proof enforces the keccak binding and writes
               seat_grants through the indexer. onVerified refreshes badges so
               the seat flips verified the moment the grant lands. */}
-          {myWallet && (
+          {myWallet && isWorldAppRuntime() ? (
             <Verify
               action={SEAT_JOIN_ACTION}
               seat={{ bill: billAddr, wallet: myWallet }}
               onVerified={() => void doRefreshBadges()}
             />
-          )}
+          ) : myWallet ? (
+            <p className="text-xs text-neutral-500" data-testid="verify-honest-label">
+              World ID verification opens inside World App with your wallet connected — here we show the roster status only.
+            </p>
+          ) : null}
 
           {/* BRIDGE-2 (t_a9f67ed4): owner-side on-chain nullifier burn.
               Portal-verified grants (real 66-hex nullifiers only; chain

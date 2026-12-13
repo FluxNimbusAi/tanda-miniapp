@@ -22,10 +22,20 @@ import { TopBar } from "@worldcoin/mini-apps-ui-kit-react";
 // final form); "/home" and "/guide" redirect here. The wallet capsule never
 // mounts anywhere (§1.1). Two tiers (§3): viewport 1 = header + hero + live
 // proof + scroll cue; viewport 2 = #how-it-works, ~1.5-2 viewports, tight.
-export default async function Home() {
+export default async function Home({
+  searchParams,
+}: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const session = await auth().catch(() => null);
   const user = session?.user as { username?: string; walletAddress?: string } | undefined;
   const greeting = user?.username ?? null;
+  // Wave U1 (#415, Card T2): /?scan=<wallet|@handle> deep link — external
+  // scanners and Bureau Cards hand a subject straight to the Trust Scanner.
+  // Missing/invalid tokens fall through to the default showcase wallet.
+  const sp = (await searchParams) ?? {};
+  const rawScan = typeof sp.scan === "string" ? sp.scan : "";
+  const scanTarget = rawScan.length > 0 ? rawScan : null;
   // P1 mainnet-integrity lane: every read below rides the CHAIN-GUARDED
   // snapshot (lib/snapshot.loadSnapshot returns null when the walker branch
   // data was built for a different chain), so a stale rehearsal snapshot can
@@ -101,6 +111,7 @@ export default async function Home() {
           signedIn={!!session}
           walletAddress={user?.walletAddress ?? null}
           compactOnHome
+          scanTarget={scanTarget}
         />
         <HowItWorks />
         <section className="w-full mt-6 pt-6 border-t border-white/10">
