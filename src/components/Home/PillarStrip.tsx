@@ -26,9 +26,9 @@ const PILLARS = [
     href: "/save",
   },
   {
-    name: "$TANDA PoC credit",
+    name: "$TANDA Proof-of-Contribution credit",
     line: "Found a bug or a UX pain? Ship the fix note and earn $TANDA Proof-of-Contribution credit — never a checkout fee.",
-    cta: "See the PoC ledger",
+    cta: "Contribution hub",
     href: "/profile",
   },
 ];
@@ -52,7 +52,7 @@ export function PillarStrip() {
           <p className="text-xs leading-relaxed text-slate-300">{p.line}</p>
           <Link
             href={p.href}
-            className="mt-auto inline-flex min-h-[36px] w-fit items-center justify-center rounded-full border border-sky-500/50 bg-sky-500/10 px-3 text-xs font-semibold text-sky-300"
+            className="whitespace-nowrap mt-auto inline-flex min-h-[36px] w-fit items-center justify-center rounded-full border border-sky-500/50 bg-sky-500/10 px-3 text-xs font-semibold text-sky-300"
           >
             {p.cta} →
           </Link>

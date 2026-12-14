@@ -307,7 +307,7 @@ describe("TandaHBS Wallet Trust Bureau & Pre-Split Integration", () => {
     expect(agentJson.governance?.chain_id).toBe(480);
   });
 
-  it("surfaces non-blocking AI Swarm counterparty check pill when entering a payee in CreateBillForm", async () => {
+  it("surfaces non-blocking TandaHBS counterparty check pill when entering a payee in CreateBillForm", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: unknown) => {
@@ -352,7 +352,7 @@ describe("TandaHBS Wallet Trust Bureau & Pre-Split Integration", () => {
     fireEvent.change(payeeInput, { target: { value: HARRY } });
 
     const trustPill = await screen.findByTestId("create-counterparty-trust");
-    expect(trustPill.textContent).toContain("AI Swarm Check:");
+    expect(trustPill.textContent).toContain("TandaHBS Check:");
     expect(trustPill.textContent).toContain("B1");
     expect(trustPill.textContent).toContain("Trust Report ↗");
   });

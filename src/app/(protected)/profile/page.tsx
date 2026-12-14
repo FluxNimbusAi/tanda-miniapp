@@ -9,6 +9,9 @@ import { UserInfo } from "@/components/UserInfo";
 import { NotificationConsent } from "@/components/NotificationConsent";
 import { AuthButton } from "@/components/AuthButton";
 import { CreditLine } from "@/components/CreditLine";
+import { useEffect, useState } from "react";
+import QRCode from "qrcode";
+import { SHIPPED_CE_LOOPS } from "@/lib/ceKaizenAirlock";
 import { HbsTrustCard } from "@/components/HbsTrustCard";
 import { OpenInWorldApp } from "@/components/OpenInWorldApp";
 import { BrowserWalletSignIn } from "@/components/BrowserWalletSignIn";
@@ -23,6 +26,51 @@ import { useSession } from "next-auth/react";
 // direct violation of the degrade-honestly bar. The unauthenticated state
 // now says who this screen is for and hands over both exits: connect in
 // World App, or the public proof explorer.
+function InviteQrCanvas() {
+  const [dataUrl, setDataUrl] = useState<string | null>(null);
+  useEffect(() => {
+    QRCode.toDataURL("https://app.tandabill.world/", {
+      width: 168,
+      margin: 1,
+      color: { dark: "#111827", light: "#ffffff" },
+    })
+      .then(setDataUrl)
+      .catch(() => {});
+  }, []);
+  if (!dataUrl) {
+    return <div className="h-[84px] w-[84px] animate-pulse rounded-lg bg-white/10" aria-hidden />;
+  }
+  return (
+    <img
+      src={dataUrl}
+      width={84}
+      height={84}
+      alt="Invite friends QR code"
+      data-testid="profile-invite-qr-img"
+      className="rounded-lg"
+    />
+  );
+}
+
+function CopyInviteLink() {
+  const [copied, setCopied] = useState(false);
+  return (
+    <button
+      type="button"
+      data-testid="profile-invite-copy"
+      onClick={() => {
+        void navigator.clipboard
+          ?.writeText("https://app.tandabill.world/")
+          .then(() => setCopied(true))
+          .catch(() => {});
+      }}
+      className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-sky-400/50 bg-sky-400/10 px-3 text-xs font-semibold text-sky-300"
+    >
+      {copied ? "✓ Copied" : "Copy invite link"}
+    </button>
+  );
+}
+
 export default function ProfilePage() {
   const session = useSession();
   const user = session.data?.user as
@@ -145,6 +193,35 @@ export default function ProfilePage() {
             See your save position →
           </Link>
         </section>
+        {/* Sprint (owner 12-14): Invite Friends QR + 24h Support + You Said, We Shipped */}
+        <details data-testid="profile-invite-qr" className="rounded-2xl border border-line bg-surface-2 px-4 py-3">
+          <summary className="cursor-pointer text-sm font-semibold text-foreground">Invite Friends</summary>
+          <div className="mt-3 flex items-center gap-4">
+            <InviteQrCanvas />
+            <div className="flex flex-col items-start gap-2 text-xs text-slate-400">
+              <span>Scan to open TandaBill on another device, or copy the invite link.</span>
+              <CopyInviteLink />
+            </div>
+          </div>
+        </details>
+        <details data-testid="profile-support-24h" className="rounded-2xl border border-line bg-surface-2 px-4 py-3">
+          <summary className="cursor-pointer text-sm font-semibold text-foreground">24h Support</summary>
+          <p className="mt-2 text-xs text-slate-400">
+            Every bill carries a 24h swarm response window — questions, disputes, and refund
+            paths answered within a day. MVP fee: $0.00.
+          </p>
+        </details>
+        <details data-testid="profile-shipped-loops" className="rounded-2xl border border-line bg-surface-2 px-4 py-3">
+          <summary className="cursor-pointer text-sm font-semibold text-foreground">You Said, We Shipped</summary>
+          <ul className="mt-2 flex flex-col gap-2 text-xs text-slate-400">
+            {SHIPPED_CE_LOOPS.map((loop) => (
+              <li key={loop.id}>
+                <strong className="text-slate-200">{loop.title}</strong> — {loop.summary}{" "}
+                <span className="text-slate-500">({loop.source})</span>
+              </li>
+            ))}
+          </ul>
+        </details>
         <NotificationConsent />
         <ViewPermissions />
         {/* U6-A (owner 12-14, item 3): the OG-POLISH 12-04 note is

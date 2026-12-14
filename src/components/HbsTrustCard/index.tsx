@@ -473,7 +473,7 @@ export function HbsTrustCard({
     variant === "create" ? "hbs-trust-card-create" : "hbs-trust-card-profile";
   const pillars = liveStanding?.pillars ?? DEFAULT_PILLARS;
   const nextSteps = liveStanding?.nextSteps ?? DEFAULT_NEXT_STEPS;
-  const bandProgressPct = liveStanding?.band?.progressPct ?? (profile.band.id === "B5" ? 100 : 18);
+  const bandProgressPct = liveStanding?.band?.progressPct ?? null;
   const nextBandSpec = HBS_BANDS[Math.min(HBS_BANDS.length - 1, profile.band.order)] ?? profile.band;
   const displayAddr =
     activeLookup && liveStanding?.address
@@ -747,12 +747,12 @@ export function HbsTrustCard({
               <span className="font-semibold text-neutral-200">
                 Standing Progression ({profile.band.id} → {profile.band.id === "B5" ? "Max Band" : nextBandSpec.id})
               </span>
-              <span className="font-mono text-sky-300 tabular-nums">{bandProgressPct}%</span>
+              <span className="font-mono text-sky-300 tabular-nums">{bandProgressPct === null ? "—" : `${bandProgressPct}%`}</span>
             </div>
             <progress
               className="hbs-meter"
               max={100}
-              value={bandProgressPct}
+              value={bandProgressPct ?? 0}
               aria-label="Standing progress toward next TandaHBS trust band"
             />
           </div>

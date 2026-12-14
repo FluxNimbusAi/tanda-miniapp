@@ -17,11 +17,18 @@ const STEPS = [
   { n: 4, title: "Settle", body: "Escrow releases to the payee. A stalled seat is auto-refunded when the 72h clock runs out." },
 ] as const;
 
+const SCENARIOS = [
+  { label: "$20 Lunch · 2", amount: 20, seats: 2 },
+  { label: "$85 Dinner · 4", amount: 85, seats: 4 },
+  { label: "$240 Trip · 6", amount: 240, seats: 6 },
+] as const;
+
 export function SingleCardSplitSimulator() {
   const [amount, setAmount] = useState(85);
   const [seats, setSeats] = useState(4);
   const [step, setStep] = useState(0); // 0 = idle, 1..4 = revealed
   const [running, setRunning] = useState(false);
+  const [rescue, setRescue] = useState(false); // Sprint (owner 12-14): 1-tap 72h Self-Rescue preview
 
   const perSeat = seats > 0 ? (amount / seats).toFixed(2) : "0.00";
 
@@ -79,6 +86,32 @@ export function SingleCardSplitSimulator() {
         </div>
       </div>
 
+      {/* Sprint (owner 12-14): quick scenario chips */}
+      <div data-testid="sim-scenarios" className="flex flex-wrap gap-1.5">
+        {SCENARIOS.map((s) => {
+          const on = amount === s.amount && seats === s.seats;
+          return (
+            <button
+              key={s.label}
+              type="button"
+              data-testid={`sim-scenario-${s.amount}`}
+              aria-pressed={on}
+              onClick={() => {
+                setAmount(s.amount);
+                setSeats(s.seats);
+              }}
+              className={`min-h-[44px] rounded-full border px-3 text-2xs font-semibold ${
+                on
+                  ? "border-[#FF3B9A]/60 bg-[#FF3B9A]/15 text-[#FF3B9A]"
+                  : "border-white/10 bg-white/5 text-slate-200"
+              }`}
+            >
+              {s.label}
+            </button>
+          );
+        })}
+      </div>
+
       {/* Run button */}
       <button
         type="button"
@@ -88,6 +121,21 @@ export function SingleCardSplitSimulator() {
         className="min-h-[44px] rounded-xl bg-rose-500 px-4 text-sm font-semibold text-white disabled:opacity-60"
       >
         {running ? "Running…" : "Run the 30s split"}
+      </button>
+
+      {/* Sprint (owner 12-14): 1-tap 72h Self-Rescue */}
+      <button
+        type="button"
+        data-testid="sim-self-rescue"
+        aria-pressed={rescue}
+        onClick={() => setRescue((v) => !v)}
+        className={`min-h-[44px] rounded-xl border px-4 text-sm font-semibold ${
+          rescue
+            ? "border-amber-500/60 bg-amber-500/15 text-amber-300"
+            : "border-white/10 bg-white/5 text-slate-200"
+        }`}
+      >
+        {rescue ? "✓ 72h Self-Rescue armed" : "Test 72h Self-Rescue"}
       </button>
 
       {/* The four escrow steps */}
@@ -119,6 +167,15 @@ export function SingleCardSplitSimulator() {
         })}
       </ol>
 
+      {rescue && (
+        <p
+          data-testid="sim-rescue-note"
+          className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-2xs text-amber-200"
+        >
+          Self-rescue armed: if a seat stalls, the 72h clock refunds it automatically — escrow never strands money.
+        </p>
+      )}
+
       {/* Explore links */}
       <div className="flex gap-2">
         <Link
@@ -135,11 +192,22 @@ export function SingleCardSplitSimulator() {
         </Link>
       </div>
 
-      {/* Collapsible 72h / security Q&A */}
-      <details className="rounded-xl border border-white/10 bg-white/5 p-3">
-        <summary className="cursor-pointer text-sm font-semibold text-foreground">
-          72h &amp; security questions
-        </summary>
+      {/* Sprint (owner 12-14): clean Trust Caps + Safety FAQ drawers */}
+      <details data-testid="sim-trust-caps-drawer" className="rounded-xl border border-white/10 bg-white/5 p-3">
+        <summary className="cursor-pointer text-sm font-semibold text-foreground">Trust Caps</summary>
+        <div className="mt-2 flex flex-col gap-2 text-2xs text-slate-400">
+          <p>
+            Every bill is checked against your TandaHBS band&apos;s USD-equivalent comfort cap
+            before escrow locks — a ceiling that keeps splits small, safe, and inside your trust band.
+          </p>
+          <p>
+            The cap shows live on /create before you fund. New wallets start calm (Band 1)
+            and grow with clean settlements.
+          </p>
+        </div>
+      </details>
+      <details data-testid="sim-safety-faq-drawer" className="rounded-xl border border-white/10 bg-white/5 p-3">
+        <summary className="cursor-pointer text-sm font-semibold text-foreground">Safety FAQ</summary>
         <div className="mt-2 flex flex-col gap-2 text-2xs text-slate-400">
           <p>
             <strong className="text-slate-200">What if a seat doesn&apos;t pay?</strong>{" "}
