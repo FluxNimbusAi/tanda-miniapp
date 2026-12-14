@@ -9,6 +9,8 @@ import { RecentVerifiedSplits } from '@/components/RecentVerifiedSplits';
 import { BillsDashboard } from '@/components/BillsDashboard';
 import { StewardshipCloseoutCard } from '@/components/StewardshipCloseoutCard';
 import { CreateSegmentedTabs } from '@/components/CreateSegmentedTabs';
+import { loadSnapshot } from "@/lib/snapshot";
+import { LiveExplorer } from "@/components/Explorer";
 import type { Metadata } from "next";
 
 // KZ-002 (per-route metadata, Flux LOOK verdict): shared links to /create used
@@ -29,7 +31,7 @@ export const metadata: Metadata = {
 // Tab 3 (U5-P0) — New: three views behind one segmented control:
 //   ?view=create (default) -> Create Split form + recent verified splits
 //   ?view=my-splits        -> the old /bills dashboard (BillsDashboard)
-//   ?view=paid-live        -> live/paid bill states (BillsDashboard, live=1)
+//   ?view=live-receipts    -> verified-receipt explorer (LiveExplorer, ex-/proofs)
 // The on-chain leg routes through the factory's callBill singleton (Flux's
 // hooks); this lane owns the form + invite + view surface.
 export default async function CreatePage({
@@ -40,12 +42,17 @@ export default async function CreatePage({
   const sp = (searchParams ? await searchParams : {}) ?? {};
   const rawView = typeof sp.view === "string" ? sp.view : "";
   const view =
-    rawView === "my-splits" || rawView === "paid-live" ? rawView : "create";
+    rawView === "my-splits" || rawView === "live-receipts" ? rawView : "create";
 
   // Session wallet address resolves server-side (no raw hex round-trip in
   // the browser) — same contract the old /bills page had.
   const session = await auth();
   const address = session?.user?.walletAddress ?? null;
+  const username = (session?.user as { username?: string } | undefined)?.username ?? null;
+  // Live Receipts view folds in the verified-receipt explorer (formerly the
+  // /proofs surface); the chain read is paid for only when that view is open.
+  const receiptsSnapshot =
+    view === "live-receipts" ? await loadSnapshot().catch(() => null) : null;
 
   return (
     <Page>
@@ -94,10 +101,14 @@ export default async function CreatePage({
           </>
         )}
 
-        {view === "paid-live" && (
+        {view === "live-receipts" && (
           <>
-            <h1 className="sr-only">Paid &amp; Live Bills</h1>
-            <BillsDashboard address={address} />
+            <h1 className="sr-only">Live Receipts</h1>
+            <LiveExplorer
+              viewerAddress={address}
+              viewerUsername={username}
+              initialSnapshot={receiptsSnapshot}
+            />
           </>
         )}
       </Page.Main>
