@@ -27,7 +27,7 @@ const PILLARS = [
   },
   {
     name: "$TANDA PoC credit",
-    line: "Found a bug or a UX pain? Ship the fix note and earn community credit — never a checkout fee.",
+    line: "Found a bug or a UX pain? Ship the fix note and earn $TANDA Proof-of-Contribution credit — never a checkout fee.",
     cta: "See the PoC ledger",
     href: "/profile",
   },

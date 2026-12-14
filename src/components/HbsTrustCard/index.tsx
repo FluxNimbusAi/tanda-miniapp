@@ -1130,7 +1130,7 @@ export function HbsTrustCard({
             <div className="flex flex-col gap-2.5 pb-2.5 pt-1 text-[11px] text-neutral-300">
               <div className="flex flex-wrap items-center justify-between gap-1 rounded border border-neutral-800 bg-neutral-950/70 px-2.5 py-2">
                 <span className="font-medium text-neutral-200">
-                  Checkout uses USDC only — 0 $TANDA required
+                  Checkout settles in USDC or WLD — 0 $TANDA required
                 </span>
                 <span className="font-mono text-[10px] text-emerald-300">
                   {riverPassport.founderExcluded

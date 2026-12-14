@@ -121,7 +121,7 @@ const BADGES: Array<{ title: string; line: string; icon: IconName; tint: string 
   },
   {
     title: "Real humans",
-    line: "Seats are transparent: PoH Human (World ID verified), Guest, or AI agent (bounded, optional) — every badge names what it is.",
+    line: "Seats are transparent: Human (World ID verified), Guest, or bounded AI agent — every badge names what it is.",
     icon: "users", tint: "text-sky-400",
   },
   {
@@ -142,9 +142,10 @@ const ACCORDIONS: { q: string; a: React.ReactNode }[] = [
     a: (
       <>
         Pick your people by @username, choose how to pay, set each share.
-        Every seat belongs to a verified World ID human, so nobody spoofs a
-        friend into the bill. Creating a bill moves no money. Funds only move
-        when each person funds their own seat.
+        Seats are Human (World ID verified), Guest, or bounded AI agent;
+        every badge names what it is, so a seat never hides its role.
+        Creating a bill moves no money. Funds only move when each person
+        funds their own seat.
       </>
     ),
   },
