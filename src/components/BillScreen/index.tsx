@@ -1204,6 +1204,45 @@ export function BillScreen({ billId }: { billId: string }) {
             <p className="text-xs font-bold uppercase tracking-wider text-neutral-400">
               Circle roster ({status.seat_wallets.length} {status.seat_wallets.length === 1 ? 'seat' : 'seats'})
             </p>
+            <div
+              data-testid="bill-consensus-heartbeat"
+              aria-label="Live seat consensus heartbeat"
+              className="inline-flex items-center gap-1.5 rounded-full border border-neutral-800 bg-neutral-950/80 px-2.5 py-1"
+            >
+              {status.seat_wallets.map((w, idx) => {
+                const claimed = status.claimed_mask != null && claimedMaskBits.includes(idx);
+                const confirmed = confirmedMaskBits.includes(idx);
+                const funded = Array.isArray(status.funded_wallets)
+                  ? status.funded_wallets.some((fw) => fw.toLowerCase() === w.toLowerCase())
+                  : false;
+                const dotState = status.refunded
+                  ? 'refunded'
+                  : claimed
+                    ? 'claimed'
+                    : confirmed
+                      ? 'confirmed'
+                      : funded
+                        ? 'funded'
+                        : 'pending';
+                const dotClass =
+                  dotState === 'claimed' || dotState === 'confirmed'
+                    ? 'bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.7)]'
+                    : dotState === 'funded'
+                      ? 'bg-[#38BDF8]'
+                      : dotState === 'refunded'
+                        ? 'bg-amber-400'
+                        : 'bg-neutral-600 animate-pulse';
+                return (
+                  <span
+                    key={`${w}-hb-${idx}`}
+                    data-testid={`consensus-dot-${idx}`}
+                    data-state={dotState}
+                    title={`Seat ${idx + 1}: ${dotState}`}
+                    className={`h-2 w-2 rounded-full ${dotClass}`}
+                  />
+                );
+              })}
+            </div>
             <span className="text-[0.68rem] text-neutral-400">
               $0 platform fee · {status.refunded ? 'Returned via self-rescue refund' : 'Settles via per-seat claim'}
             </span>
@@ -1265,6 +1304,33 @@ export function BillScreen({ billId }: { billId: string }) {
                   className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-neutral-800 bg-neutral-950/60 px-3 py-2 text-xs"
                 >
                   <div className="flex items-center gap-2 min-w-0">
+                    {(() => {
+                      const rowState = status.refunded
+                        ? 'refunded'
+                        : isClaimed
+                          ? 'claimed'
+                          : isConfirmed
+                            ? 'confirmed'
+                            : isFunded
+                              ? 'funded'
+                              : 'pending';
+                      const rowDotClass =
+                        rowState === 'claimed' || rowState === 'confirmed'
+                          ? 'bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.7)]'
+                          : rowState === 'funded'
+                            ? 'bg-[#38BDF8]'
+                            : rowState === 'refunded'
+                              ? 'bg-amber-400'
+                              : 'bg-neutral-600 animate-pulse';
+                      return (
+                        <span
+                          data-testid={`roster-seat-dot-${idx}`}
+                          data-state={rowState}
+                          aria-hidden="true"
+                          className={`h-2 w-2 shrink-0 rounded-full ${rowDotClass}`}
+                        />
+                      );
+                    })()}
                     {seatHandle && (
                       <span className="truncate font-semibold text-sky-200">
                         @{seatHandle.replace(/^@+/, '')}

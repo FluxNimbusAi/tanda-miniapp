@@ -48,6 +48,9 @@ export type IntentSummary = {
   token?: string;
 };
 
+import { HoldToConfirmButton } from "@/components/HoldToConfirmButton";
+import { assessPositiveFrictionCeremony } from "@/lib/scientificSplitEngine";
+
 export const ConfirmPreview = ({
   summary,
   onConfirm,
@@ -57,6 +60,11 @@ export const ConfirmPreview = ({
   onConfirm: () => void;
   onCancel: () => void;
 }) => {
+  const friction = assessPositiveFrictionCeremony({
+    fn: summary.fn,
+    amount: summary.amount,
+    token: summary.token ?? "USDC",
+  });
   const verb = (VERBS[summary.fn] ?? `Run ${summary.fn} on the bill`).replace(
     / USDC /g,
     summary.token ?? "USDC",
@@ -99,16 +107,24 @@ export const ConfirmPreview = ({
       <p className="break-all text-xs opacity-70">
         {`contract ${summary.target.slice(0, 10)}…${summary.target.slice(-6)}`}
       </p>
-      <div className="flex gap-3 pt-1">
-        <button
-          type="button"
+      {friction.requiresHold && (
+        <p data-testid="confirm-friction-note" className="text-xs font-semibold text-amber-200">
+          {friction.ceremonySummary}
+        </p>
+      )}
+      <div className="flex flex-wrap items-start gap-3 pt-1">
+        <HoldToConfirmButton
           data-testid="confirm-sign"
           data-cta
-          onClick={onConfirm}
+          label="Confirm & sign"
+          holdLabel="Hold 1.2s · Confirm & sign ($0.00 fee)"
+          requiresHold={friction.requiresHold}
+          holdDurationMs={friction.holdDurationMs}
+          protocolFeeDisplay={friction.protocolFeeDisplay}
+          idempotencyKey={`confirm:${summary.fn}:${summary.amount ?? "0"}:${summary.token ?? "USDC"}:${summary.target}`}
+          onConfirm={onConfirm}
           className="rounded-[14px] bg-rose-500 px-5 py-2.5 text-sm font-bold text-[#0a0b10]"
-        >
-          Confirm &amp; sign
-        </button>
+        />
         <button
           type="button"
           data-testid="cancel-sign"

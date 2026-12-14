@@ -34,8 +34,9 @@ export function TandaRiverShowcase() {
 
   return (
     <section
+      id="tandariver"
       data-testid="tandariver-showcase"
-      className="mt-4 rounded-2xl border border-line p-4"
+      className="mt-4 scroll-mt-4 rounded-2xl border border-line p-4"
       style={{ background: "#0B0B0F" }}
       aria-label="$TANDA TandaRiver Showcase"
     >

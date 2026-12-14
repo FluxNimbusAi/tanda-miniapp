@@ -61,6 +61,14 @@ import {
   saveBillContext,
   type ContactPrefillProfile,
 } from '@/lib/billContextMemory';
+import {
+  assessPositiveFrictionCeremony,
+  parseNonNegativeUnits,
+} from '@/lib/scientificSplitEngine';
+import {
+  PositiveFrictionCard,
+  ScientificSplitDrawer,
+} from '@/components/ScientificSplitDrawer';
 
 const ADDR_RE = /^0x[0-9a-fA-F]{40}$/;
 type Resolved = { kind: 'address' | 'username'; address: string; username?: string } | null;
@@ -836,8 +844,21 @@ const WLD_USD_REFERENCE = 0.4;
     }
   }
 
+  const [armedMacroKey, setArmedMacroKey] = useState<string | null>(null);
+  const macroKey = `${tokenInfo.symbol}:${amount.trim()}:${seatAddrs.join(',')}`;
+  const frictionAssessment = assessPositiveFrictionCeremony({
+    fn: 'createBill',
+    amount,
+    token: tokenInfo.symbol,
+  });
+  const requiresMacroHold = signedIn && frictionAssessment.requiresHold;
+  const macroArmed = !requiresMacroHold || armedMacroKey === macroKey;
+  const resolvedProfile = resolved?.address
+    ? contactProfiles.find((c) => c.address.toLowerCase() === resolved.address.toLowerCase())
+    : undefined;
+
   async function submit() {
-    if (!ready || browserPolling) return; // circle-only submits ride seatAddrs, never the cleared payee input
+    if (!ready || !macroArmed || browserPolling) return; // circle-only submits ride seatAddrs, never the cleared payee input
     setWalletUnreachable(false);
     reset();
     const seats = seatAddrs;
@@ -987,6 +1008,16 @@ const WLD_USD_REFERENCE = 0.4;
                 ? `@${resolved.username} → ${resolved.address.slice(0, 8)}…${resolved.address.slice(-4)}`
                 : `Wallet address ✓ · ${shortAddress(resolved.address)}`}
             </button>
+            {resolvedProfile && resolvedProfile.settledCount > 0 && (
+              <span
+                data-testid="create-shared-history-chip"
+                className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-300"
+              >
+                {resolvedProfile.settledCount === 1
+                  ? 'Settled 1 split together ✓'
+                  : `Settled ${resolvedProfile.settledCount} splits together ✓`}
+              </span>
+            )}
             {resolved.kind === 'address' && addrFormat && addrFormat !== 'hex' && (
               <span
                 data-testid="create-address-format"
@@ -1053,11 +1084,23 @@ const WLD_USD_REFERENCE = 0.4;
           <div data-testid="create-circle-roster" className="flex flex-wrap gap-2" role="list" aria-label="Split circle">
             {circle.map((c, i) => {
               const labelName = c.username ?? handles.get(c.address.toLowerCase());
+              const seatProfile = contactProfiles.find(
+                (p) => p.address.toLowerCase() === c.address.toLowerCase(),
+              );
               return (
                 <button key={c.address} type="button" role="listitem" data-testid={`create-seat-${i}`}
                   onClick={() => removeFromCircle(i)} aria-label={`Remove ${c.username ?? labelName ?? c.address}`}
                   className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-sky-500/15 px-4 text-sm font-semibold text-sky-200">
-                  @{labelName ?? `${c.address.slice(0, 6)}…`}<span aria-hidden className="text-neutral-400">×</span>
+                  <span>@{labelName ?? `${c.address.slice(0, 6)}…`}</span>
+                  {seatProfile && seatProfile.settledCount > 0 && (
+                    <span
+                      data-testid={`create-seat-history-${i}`}
+                      className="rounded-full bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300"
+                    >
+                      · {seatProfile.settledCount}✓
+                    </span>
+                  )}
+                  <span aria-hidden className="text-neutral-400">×</span>
                 </button>
               );
             })}
@@ -1370,6 +1413,16 @@ const WLD_USD_REFERENCE = 0.4;
           )}
       </label>
 
+      <ScientificSplitDrawer
+        participantLabels={
+          circle.length > 0
+            ? ['You', ...circle.map((c) => `@${c.username ?? c.address.slice(0, 6)}`)]
+            : ['You', resolved?.username ? `@${resolved.username}` : 'Friend']
+        }
+        tokenSymbol={tokenInfo.symbol}
+        onApplyAmount={(val) => setAmount(val)}
+      />
+
       <label className="flex flex-col gap-1 text-sm text-neutral-300">
         What is this for?
         <textarea
@@ -1485,6 +1538,20 @@ const WLD_USD_REFERENCE = 0.4;
                   : `The contract settles in whole ${tokenInfo.label} base units: ${shareLine}.`)
               : 'Connect your World App wallet — your creator seat locks in when it lands.'}
           </p>
+          {preview !== null && chainDenom >= 2 && (() => {
+            let remUnits = BigInt(0);
+            try {
+              remUnits = parseNonNegativeUnits(amount, tDec) % BigInt(chainDenom);
+            } catch {
+              remUnits = BigInt(0);
+            }
+            if (remUnits <= BigInt(0)) return null;
+            return (
+              <p data-testid="create-remainder-note" className="mt-1 text-[11px] text-amber-200">
+                Deterministic remainder: {remUnits.toString()} indivisible {tokenInfo.symbol} base unit{remUnits === BigInt(1) ? '' : 's'} assigned transparently to seat 1 so total payout stays exact.
+              </p>
+            );
+          })()}
           <p data-testid="create-receipt-roster" className="mt-1 text-neutral-500">
             {circle.length > 0
               ? `Circle: you, ${circle.map((c) => `@${c.username ?? handles.get(c.address.toLowerCase()) ?? `${c.address.slice(0, 6)}…`}`).join(', ')} · ${chainDenom} seats on-chain · you fund the escrow next`
@@ -1500,11 +1567,19 @@ const WLD_USD_REFERENCE = 0.4;
       {signedIn && myWallet && !created && (
         <WalletRailStatus sessionWallet={myWallet} testId="create-wallet-rail" />
       )}
+      {!created && ready && requiresMacroHold && (
+        <PositiveFrictionCard
+          assessment={frictionAssessment}
+          armed={macroArmed}
+          onArmChange={(nextArmed) => setArmedMacroKey(nextArmed ? macroKey : null)}
+          idempotencyKey={macroKey}
+        />
+      )}
       <button
         type="button"
         data-testid="create-submit"
-        data-cta={ready && signedIn ? true : undefined}
-        disabled={signedIn ? !ready : inflight}
+        data-cta={ready && macroArmed && signedIn ? true : undefined}
+        disabled={signedIn ? !ready || !macroArmed : inflight}
         onClick={() => {
           // §3/§A: a signed-out tap is an INTENT, not a dead button — same
           // clean sign-in prompt the Home hero uses, returning here on success.

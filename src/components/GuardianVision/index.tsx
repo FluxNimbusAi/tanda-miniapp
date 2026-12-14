@@ -6,6 +6,9 @@
 import { useEffect, useState } from "react";
 import { formatTtlHuman, type WitnessCard } from "@/lib/guardianCard";
 
+import { HoldToConfirmButton } from "@/components/HoldToConfirmButton";
+import { assessPositiveFrictionCeremony } from "@/lib/scientificSplitEngine";
+
 export function GuardianVisionCard({
   card,
   onSign,
@@ -99,17 +102,27 @@ export function GuardianVisionCard({
           )}
         </>
       )}
-      <div className="mt-1 flex flex-wrap gap-2">
-        {!blocked && onSign && (
-          <button
-            type="button"
-            data-cta
-            onClick={onSign}
-            className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-rose-500 px-4 text-sm font-bold text-[#0a0b10] hover:bg-rose-600"
-          >
-            Looks right — sign
-          </button>
-        )}
+      <div className="mt-1 flex flex-wrap items-center gap-2">
+        {!blocked && onSign && (() => {
+          const friction = assessPositiveFrictionCeremony({
+            fn: "fundEscrow",
+            amount: card.eip712?.amountCeiling,
+            token: card.eip712?.symbol ?? "USDC",
+          });
+          return (
+            <HoldToConfirmButton
+              testId="guardian-sign"
+              label="Looks right — sign"
+              holdLabel="Hold 1.2s · Looks right — sign ($0.00 fee)"
+              requiresHold={friction.requiresHold}
+              holdDurationMs={friction.holdDurationMs}
+              protocolFeeDisplay={friction.protocolFeeDisplay}
+              idempotencyKey={`guardian:${card.what}:${card.eip712?.amountCeiling ?? "0"}:${card.eip712?.symbol ?? "USDC"}`}
+              onConfirm={onSign}
+              className="min-h-[48px] rounded-xl bg-rose-500 px-4 text-sm font-bold text-[#0a0b10] hover:bg-rose-600"
+            />
+          );
+        })()}
         <button
           type="button"
           onClick={onDismiss}

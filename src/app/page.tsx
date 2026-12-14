@@ -12,6 +12,7 @@ import { PillarStrip } from "@/components/Home/PillarStrip";
 import { WalletTrustShowcase } from "@/components/WalletTrustShowcase";
 import { HowItWorks } from "@/components/Home/HowItWorks";
 import { BottomStrip } from "@/components/BottomStrip";
+import { HeaderAccountPill } from "@/components/HeaderAccountPill";
 import { TopBar } from "@worldcoin/mini-apps-ui-kit-react";
 
 // UX-TRUST P0 (owner brief 2026-12-03) — ONE canonical Home. History: root
@@ -92,9 +93,14 @@ export default async function Home({
           endAdornment={null /* M5.5 safe zone (owner 12-02): World App native corner controls own the upper-right; identity surfaces in-page */}
         />
       </Page.Header>
-      <Page.Main className="flex w-full max-w-md flex-col items-center justify-start gap-3 mb-24 px-4 overscroll-none">
-        {greeting && (
-          <p data-testid="home-greeting" className="w-full text-sm font-medium text-slate-300">@{greeting} ✓</p>
+      <Page.Main className="flex w-full max-w-md flex-col items-center justify-start gap-2.5 mb-24 px-4 overscroll-none">
+        {session && (
+          <div className="flex w-full flex-wrap items-center justify-between gap-2">
+            {greeting && (
+              <p data-testid="home-greeting" className="text-sm font-medium text-slate-300">@{greeting} ✓</p>
+            )}
+            <HeaderAccountPill hideUsername={Boolean(greeting)} />
+          </div>
         )}
         {/* U6-A (owner 2026-12-14): hero first, then the scan visible on
             first load — no STEP pills. (HomeLive's status lane above the

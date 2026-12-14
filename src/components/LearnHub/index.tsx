@@ -72,7 +72,7 @@ const PILLARS = [
       "Withdraw anytime — the bill never waits on the vault.",
     ],
     proof: "Morpho vault live on World Chain · reserves stay liquid while priority holds",
-    deepDive: "https://fluxnimbusai.com/tandabill/save",
+    deepDive: "https://fluxnimbusai.com/tandabill/#save",
   },
   {
     id: "tanda",
@@ -85,7 +85,7 @@ const PILLARS = [
       "River rewards weight real participation, not noise.",
     ],
     proof: "Proof-of-contribution compiles into HBS standing",
-    deepDive: "https://fluxnimbusai.com/tandabill/tanda",
+    deepDive: "https://fluxnimbusai.com/tandabill/rewards/",
   },
 ] as const;
 
@@ -419,17 +419,17 @@ export function LearnHub({
 
       {/* Compact FAQ + multilingual circle guides (drawers, closed by default) */}
       <div data-testid="learn-drawers" className="flex flex-col gap-2">
-        <details data-testid="learn-drawer-rescue" className="rounded-xl border border-neutral-700 bg-neutral-900 px-4 py-3">
-          <summary className="cursor-pointer text-sm font-semibold text-neutral-100">72h Self-Rescue & Security FAQ</summary>
-          <div className="mt-2 flex flex-col gap-2 text-xs leading-relaxed text-neutral-400">
+        <details data-testid="learn-drawer-rescue" className="rounded-xl border border-neutral-700 bg-neutral-900 px-4 py-1.5">
+          <summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-semibold text-neutral-100">72h Self-Rescue & Security FAQ</summary>
+          <div className="mt-2 flex flex-col gap-2 pb-2 text-xs leading-relaxed text-neutral-400">
             <p><strong className="text-neutral-200">What if a seat never responds?</strong> At 72h the seat self-rescues: its share returns automatically. No chase, no drama.</p>
             <p><strong className="text-neutral-200">Who holds the funds?</strong> Automated shared escrow — never a person, never an agent. Claims are one-tap with a verifiable receipt.</p>
             <p><strong className="text-neutral-200">Can a big bill bypass my cap?</strong> No. The unified USD-equivalent comfort cap runs on every bill — oversized splits get an Auto-Fit suggestion instead.</p>
             <p><strong className="text-neutral-200">Keys & secrets?</strong> TandaBill never asks for secret recovery words or private keys. Anything that does is a scam — report it.</p>
           </div>
         </details>
-        <details data-testid="learn-drawer-guides" className="rounded-xl border border-neutral-700 bg-neutral-900 px-4 py-3">
-          <summary className="cursor-pointer text-sm font-semibold text-neutral-100">Circle Guides · EN / ES / PT / ID</summary>
+        <details data-testid="learn-drawer-guides" className="rounded-xl border border-neutral-700 bg-neutral-900 px-4 py-1.5">
+          <summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-semibold text-neutral-100">Circle Guides · EN / ES / PT / ID</summary>
           <ul className="mt-2 flex flex-col gap-1.5">
             {GUIDES.map((g) => {
               const isActive = g.code === activeGuideCode;

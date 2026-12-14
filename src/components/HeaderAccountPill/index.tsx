@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { useSession } from "next-auth/react";
+import { signOut, useSession } from "next-auth/react";
 
 // U7A (owner 12-14) + VPGPS v5: the global signed-in HBS pill — brand pink
 // #FF3B9A, mounted in every protected TopBar corner via endAdornment. Links
 // directly to the Personal TandaHBS Standing Statement (/profile#standing-statement)
 // with Fitts >=44px tap height, while degrading to a quiet "HBS" chip on any error.
-export function HeaderAccountPill() {
+// VPGVD (owner 12-14): optional @username display + Sign Out control.
+export function HeaderAccountPill({ hideUsername = false }: { hideUsername?: boolean } = {}) {
   const { data: session, status } = useSession();
   const wallet = (session?.user as { walletAddress?: string } | undefined)?.walletAddress;
   const [score, setScore] = useState<number | null>(null);
@@ -22,7 +23,13 @@ export function HeaderAccountPill() {
       .then((d) => {
         if (!alive || !d) return;
         if (typeof d?.trustScore?.score100 === "number") setScore(d.trustScore.score100);
-        if (typeof d?.band?.label === "string") setBand(d.band.label);
+        const nextBand =
+          typeof d?.band?.id === "string" && d.band.id.trim()
+            ? d.band.id.trim()
+            : typeof d?.band?.label === "string" && d.band.label.trim()
+              ? d.band.label.trim()
+              : null;
+        if (nextBand) setBand(nextBand);
       })
       .catch(() => {});
     return () => {
@@ -36,17 +43,43 @@ export function HeaderAccountPill() {
     score !== null
       ? `Open Personal TandaHBS Passport (${score} out of 100${band ? `, ${band}` : ""})`
       : "Open Personal TandaHBS Passport standing statement";
+  const username = (session.user as { username?: string | null } | undefined)?.username;
+  const cleanHandle = username ? `@${username.replace(/^@/, "")}` : null;
 
   return (
-    <Link
-      href="/profile#standing-statement"
-      data-testid="hbs-header-pill"
-      aria-label={ariaLabel}
-      className="inline-flex min-h-[44px] items-center gap-1 rounded-full bg-[#FF3B9A]/15 px-3 text-xs font-bold text-[#FF3B9A] ring-1 ring-inset ring-[#FF3B9A]/50 transition-colors hover:bg-[#FF3B9A]/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+    <div
+      data-testid="header-account-controls"
+      className="inline-flex flex-nowrap items-center gap-1.5"
     >
-      HBS
-      {score !== null ? ` ${score}/100` : ""}
-      {band ? ` · ${band}` : ""}
-    </Link>
+      {!hideUsername && cleanHandle && (
+        <span
+          data-testid="header-account-username"
+          className="max-w-[76px] truncate text-xs font-semibold text-slate-200"
+        >
+          {cleanHandle}
+        </span>
+      )}
+      <Link
+        href="/profile#standing-statement"
+        data-testid="hbs-header-pill"
+        aria-label={ariaLabel}
+        className="inline-flex min-h-[44px] items-center gap-1 whitespace-nowrap rounded-full bg-[#FF3B9A]/15 px-2.5 text-[11px] font-bold text-[#FF3B9A] ring-1 ring-inset ring-[#FF3B9A]/50 transition-colors hover:bg-[#FF3B9A]/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+      >
+        HBS
+        {score !== null ? ` ${score}/100` : ""}
+        {band ? ` (${band})` : ""}
+      </Link>
+      <button
+        type="button"
+        data-tap-tight="true"
+        data-testid="header-sign-out"
+        onClick={() => {
+          void signOut({ callbackUrl: "/" });
+        }}
+        className="inline-flex min-h-[44px] items-center whitespace-nowrap rounded-full border border-[#38BDF8]/50 bg-[#38BDF8]/10 px-2.5 text-[11px] font-bold text-[#38BDF8] transition hover:bg-[#38BDF8]/20"
+      >
+        Sign Out
+      </button>
+    </div>
   );
 }
