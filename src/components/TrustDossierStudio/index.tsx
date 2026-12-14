@@ -156,7 +156,7 @@ const TRUST_UI: Record<TrustLocale, TrustUiStrings> = {
     overviewRegionLabel: "TandaHBS Trust Studio overview",
     kicker: "TandaHBS Wallet Trust Scan · Digital Receipt Standard",
     heading: "Historic Dossier & Circle Pre-Check",
-    zeroFeeBadge: "$0.00 MVP Fee · Non-Punitive",
+    zeroFeeBadge: "$0.00 Protocol Fee · Non-Punitive",
     lead: "Check any World @username or 0x wallet across 6 blockchains before you split or pay — see activity history, caution flags, circle comfort, and verified receipts.",
     tablistLabel: "TandaHBS Trust Studio sections",
     tabs: {
@@ -263,7 +263,7 @@ const TRUST_UI: Record<TrustLocale, TrustUiStrings> = {
     overviewRegionLabel: "Resumen del Estudio TandaHBS Trust",
     kicker: "Escaneo TandaHBS · Estándar de Recibo Digital",
     heading: "Expediente Histórico y Pre-Chequeo de Círculo",
-    zeroFeeBadge: "Tarifa MVP $0.00 · No Punitivo",
+    zeroFeeBadge: "Tarifa $0.00 · No Punitivo",
     lead: "Revisa cualquier @usuario de World o cartera 0x en 6 blockchains antes de dividir o pagar — historial real, señales de precaución, límites del círculo y recibos verificados.",
     tablistLabel: "Secciones del Estudio TandaHBS Trust",
     tabs: {
@@ -370,7 +370,7 @@ const TRUST_UI: Record<TrustLocale, TrustUiStrings> = {
     overviewRegionLabel: "Visão geral do Estúdio TandaHBS Trust",
     kicker: "Análise TandaHBS · Padrão de Recibo Digital",
     heading: "Dossiê Histórico e Pré-Checagem de Círculo",
-    zeroFeeBadge: "Taxa MVP $0.00 · Não Punitivo",
+    zeroFeeBadge: "Taxa $0.00 · Não Punitivo",
     lead: "Verifique qualquer @usuário World ou carteira 0x em 6 blockchains antes de dividir ou pagar — histórico real, sinais de cautela, limites do círculo e recibos verificados.",
     tablistLabel: "Seções do Estúdio TandaHBS Trust",
     tabs: {
@@ -477,7 +477,7 @@ const TRUST_UI: Record<TrustLocale, TrustUiStrings> = {
     overviewRegionLabel: "Ringkasan Studio TandaHBS Trust",
     kicker: "Pindai Dompet TandaHBS · Standar Tanda Terima Digital",
     heading: "Dosir Historis & Pra-Periksa Lingkaran",
-    zeroFeeBadge: "Biaya MVP $0.00 · Non-Punitif",
+    zeroFeeBadge: "Biaya $0.00 · Non-Punitif",
     lead: "Periksa @username World atau dompet 0x mana pun di 6 blockchain sebelum patungan atau membayar — riwayat asli, tanda kewaspadaan, batas lingkaran, dan resi terverifikasi.",
     tablistLabel: "Bagian Studio TandaHBS Trust",
     tabs: {

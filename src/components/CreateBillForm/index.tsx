@@ -1173,24 +1173,10 @@ const WLD_USD_REFERENCE = 0.4;
             )}
           </div>
         )}
-        <div data-testid="create-quick-chips" className="flex flex-wrap gap-1.5 pb-1">
-          {['5'].map((val) => (
-            <button
-              key={val}
-              type="button"
-              data-tap-tight
-              data-testid={`create-quick-${val.replace('.', '_')}`}
-              aria-pressed={amount === val}
-              className="min-h-[44px] min-w-[44px] shrink-0 rounded-full px-3 text-xs font-semibold"
-              onClick={() => {
-                userEditedAmount.current = true;
-                setPrefillSource(null);
-                setAmount(val);
-              }}
-            >
-              {tokenInfo.symbol === 'USDC' ? `$${val}` : `${val} ${tokenInfo.label}`}
-            </button>
-          ))}
+        {/* Owner directive 12-14: the exact 6 symmetric chips $5/$25/$50/
+            $100/$200/$250 in a deterministic 3x2 grid — zero orphan wraps.
+            (Stray 7th $5 chip draft removed: duplicate testid + [7,1] wrap.) */}
+        <div data-testid="create-quick-chips" className="grid grid-cols-3 gap-1.5 pb-1">
           {[5, 25, 50, 100, 200, 250].map((q) => (
             <button
               key={q}
@@ -1303,6 +1289,18 @@ const WLD_USD_REFERENCE = 0.4;
                   Auto-Fit suggestion: keep this bill at or under $
                   {hbsComfort.capUsdc.toLocaleString("en-US")} — or verify to raise your band.
                 </span>
+              )}
+              {/* Owner directive 12-14 (World ID V4, 1c-ii): when an
+                  unverified or signed-out user crosses $25, pair the
+                  Auto-Fit Seats suggestion with the 1-tap verify CTA. */}
+              {hbsComfort && liveUsdcTotal !== null && liveUsdcTotal > 25 && (!signedIn || !hbsComfort.withinCap) && (
+                <a
+                  href="/profile#worldid-verify"
+                  data-testid="create-verify-cta"
+                  className="mt-1 block text-[11px] font-semibold text-sky-300 underline decoration-sky-400/60"
+                >
+                  Verify Human with World ID → unlocks $50–$15,000 split caps & loyalty rewards
+                </a>
               )}
             </p>
           )}

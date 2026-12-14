@@ -17,6 +17,7 @@ import { OpenInWorldApp } from "@/components/OpenInWorldApp";
 import { BrowserWalletSignIn } from "@/components/BrowserWalletSignIn";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
+import { WorldIdVerifyCard } from "@/components/WorldIdVerifyCard";
 
 // t_ux2_audit defect 1: Profile tab now resolves to a real screen -
 // wallet identity, World verification state, and the notification
@@ -90,6 +91,9 @@ export default function ProfilePage() {
         <h1 className="sr-only" data-testid="profile-heading">Personal TandaHBS Passport</h1>
         {session.status === "authenticated" ? (
           <>
+            {/* Owner directive 12-14 (World ID V4, 1c-i): top upgrade card —
+                the one-tap Human verification that unlocks band caps. */}
+            <WorldIdVerifyCard />
             <UserInfo />
             {/* U6-A (owner 12-14, item 3): signed-in-outside-WA visitors get
                 the same owner-ordered deep link; OpenInWorldApp self-hides
@@ -208,7 +212,7 @@ export default function ProfilePage() {
           <summary className="cursor-pointer text-sm font-semibold text-foreground">24h Support</summary>
           <p className="mt-2 text-xs text-slate-400">
             Every bill carries a 24h swarm response window — questions, disputes, and refund
-            paths answered within a day. MVP fee: $0.00.
+            paths answered within a day. Protocol fee: $0.00.
           </p>
         </details>
         <details data-testid="profile-shipped-loops" className="rounded-2xl border border-line bg-surface-2 px-4 py-3">

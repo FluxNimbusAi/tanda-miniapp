@@ -47,7 +47,7 @@ export default function TryOpenGraphImage() {
               fontWeight: 700,
             }}
           >
-            No Wallet Needed · $0.00 MVP Fee
+            No Wallet Needed · $0.00 Protocol Fee
           </div>
         </div>
 

@@ -4,7 +4,7 @@ const MARKDOWN_ROUTES: Record<string, string> = {
   '/': [
     '# TandaBill — Split Group Bills in Escrow on World Chain (480)',
     '',
-    '> Zero-custody per-bill escrow on World Chain Mainnet (`chainId: 480`). Live MVP protocol fee: `$0.00`, settling in `USDC` and `WLD` only. Payouts execute via explicit one-tap claims; unexecuted escrows auto-unlock full permissionless refunds after 72 hours via the 72h automatic refund.',
+    '> Zero-custody per-bill escrow on World Chain Mainnet (`chainId: 480`). Live protocol fee: `$0.00`, settling in `USDC` and `WLD` only. Payouts execute via explicit one-tap claims; unexecuted escrows auto-unlock full permissionless refunds after 72 hours via the 72h automatic refund.',
     '',
     '## Zero-Wallet Interactive Doors (`EN · ES · PT · ID`)',
     '- **4-Locale 30s Interactive Demo & Split Rehearsal:** https://app.tandabill.world/try',
@@ -38,7 +38,7 @@ const MARKDOWN_ROUTES: Record<string, string> = {
     '- **CE Feedback Intake JSON:** `POST https://app.tandabill.world/api/ce-kaizen`',
   ].join('\n'),
   '/create': [
-    '# Create Escrow Bill (`$0.00` MVP Fee · World Chain 480)',
+    '# Create Escrow Bill (`$0.00` Fee · World Chain 480)',
     '',
     'Deploy an isolated per-bill escrow in `USDC` or `WLD` with zero custody, exact-bound Permit2 approval, explicit one-tap claims payout, and permissionless `72h` the 72h automatic refund safety.',
     '- **Open Create Flow:** https://app.tandabill.world/create',

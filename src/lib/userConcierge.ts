@@ -489,7 +489,7 @@ export const WELCOME_UI_COPY: Record<CeLocale, WelcomeUiCopy> = {
 
 export const CONCIERGE_UI_COPY: Record<CeLocale, ConciergeUiCopy> = {
   en: {
-    slaBadge: "24h Swarm reply · $0.00 MVP fee",
+    slaBadge: "24h Swarm reply · $0.00 protocol fee",
     titleDefault: "Personal TandaBill Concierge",
     titleWithHandle: "Personal Concierge",
     titleInvitedBy: "Personal Concierge · Invited by",
@@ -992,7 +992,7 @@ export function buildDualDoorInviteLinks(opts: {
   const bodies: Record<CeLocale, Record<WelcomeDoor, string>> = {
     en: {
       tandabill:
-        `${whoPrefix ?? "A friend"} invited you to split bills in isolated World Chain escrow: $0.00 MVP protocol fee, direct one-tap payouts, and 72h automatic refund.`,
+        `${whoPrefix ?? "A friend"} invited you to split bills in isolated World Chain escrow: $0.00 protocol fee, direct one-tap payouts, and 72h automatic refund.`,
       trust:
         `${whoPrefix ?? "A friend"} shared TandaHBS Trust: inspect calm 6-chain behavioral standing for any @username or wallet without connecting yours first.`,
       both:
@@ -1055,7 +1055,7 @@ const STAGE_COPY: Record<
       shortLabel: "Practice",
       headline: "Rehearse a 0.02 USDC split or check your circle",
       summary:
-        "Live MVP bills carry a $0.00 protocol fee, exact 5-minute approvals, and 72h automatic refund recovery.",
+        "Live bills carry a $0.00 protocol fee, exact 5-minute approvals, and 72h automatic refund recovery.",
       primary: "Start 0.02 USDC Micro-Split",
       secondary: "Open Welcome Door",
     },
@@ -1111,7 +1111,7 @@ const STAGE_COPY: Record<
       shortLabel: "Prueba",
       headline: "Prueba una division de 0.02 USDC",
       summary:
-        "Las cuentas MVP tienen tarifa $0.00, aprobacion exacta por 5 minutos y rescate a las 72h via the 72h automatic refund.",
+        "Las cuentas tienen tarifa $0.00, aprobacion exacta por 5 minutos y rescate a las 72h via the 72h automatic refund.",
       primary: "Crear prueba de 0.02 USDC",
       secondary: "Abrir puerta de bienvenida",
     },
@@ -1167,7 +1167,7 @@ const STAGE_COPY: Record<
       shortLabel: "Teste",
       headline: "Teste uma divisao de 0.02 USDC",
       summary:
-        "Vaquinhas MVP tem taxa $0.00, aprovacao exata de 5 minutos e resgate de 72h via the 72h automatic refund.",
+        "Vaquinhas tem taxa $0.00, aprovacao exata de 5 minutos e resgate de 72h via the 72h automatic refund.",
       primary: "Criar teste de 0.02 USDC",
       secondary: "Abrir pagina de boas-vindas",
     },
@@ -1223,7 +1223,7 @@ const STAGE_COPY: Record<
       shortLabel: "Latih",
       headline: "Latih patungan mikro 0.02 USDC",
       summary:
-        "Patungan MVP bebas biaya protokol $0.00, izin tepat 5 menit, dan pemulihan 72 jam via the 72h automatic refund.",
+        "Patungan bebas biaya protokol $0.00, izin tepat 5 menit, dan pemulihan 72 jam via the 72h automatic refund.",
       primary: "Buat uji 0.02 USDC",
       secondary: "Buka pintu sambutan",
     },

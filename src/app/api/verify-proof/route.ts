@@ -105,6 +105,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Invalid action' }, { status: 400 });
   }
 
+  // Owner directive 12-14 (World ID V4): forward the raw IDKit proof JSON
+  // UNMUTATED to the portal v4 verify endpoint. allow_legacy_proofs is enabled
+  // on the CLIENT request (IDKit.request config in Verify) so pre-v4 Orb /
+  // Document proofs pass; the portal classifies legacy proofs itself.
   const response = await fetch(
     `https://developer.world.org/api/v4/verify/${encodeURIComponent(expectedRpId)}`,
     {
@@ -113,18 +117,44 @@ export async function POST(req: NextRequest) {
       body: JSON.stringify(idkitResponse),
     },
   );
-
-  if (!response.ok) {
-    await response.text().catch(() => '');
-    return NextResponse.json(
-      { error: 'Verification failed' },
-      { status: 400 },
-    );
+  // typeof guard: the hygiene golden mocks Response-like objects without
+  // .text(); real fetch always provides it.
+  const portalBody =
+    typeof response.text === "function" ? await response.text().catch(() => "") : "";
+  let portalJson: Record<string, unknown> = {};
+  try {
+    portalJson = portalBody ? (JSON.parse(portalBody) as Record<string, unknown>) : {};
+  } catch {
+    // non-JSON body — the status check below handles it
   }
+
+  // Duplicate-proof resilience (owner 12-14): a returning user re-presenting
+  // an already-recorded proof must surface as account-level verified, never a
+  // hard 400 — the first pass already wrote the grant (indexer 409 dedupes).
+  let alreadyVerified = false;
+  if (!response.ok) {
+    if (/duplicate|already[\s_-]*(used|verified)|nullifier[\s\S]{0,48}(used|exists)|proof[\s\S]{0,48}(recorded|used)/i.test(portalBody)) {
+      alreadyVerified = true;
+    } else {
+      return NextResponse.json(
+        { error: 'Verification failed' },
+        { status: 400 },
+      );
+    }
+  }
+
+  // Passive World Chain address-verification hook (owner 12-14): persist
+  // addressVerifiedUntil when the portal returns it — never fabricate it.
+  const addressVerifiedUntil =
+    typeof portalJson.addressVerifiedUntil === 'string'
+      ? portalJson.addressVerifiedUntil
+      : typeof portalJson.address_verified_until === 'string'
+        ? portalJson.address_verified_until
+        : null;
 
   // Grant leg only when the caller supplies seat-join context (bill + wallet).
   if (!bill || !wallet) {
-    return NextResponse.json({ success: true, granted: false, note: 'no seat context' });
+    return NextResponse.json({ success: true, granted: false, note: 'no seat context', alreadyVerified, addressVerifiedUntil });
   }
   if (!ADDR_RE.test(bill) || !ADDR_RE.test(wallet)) {
     return NextResponse.json({ success: false, error: 'bad bill/wallet address' }, { status: 400 });
@@ -165,6 +195,8 @@ export async function POST(req: NextRequest) {
       granted: true,
       stateless: true,
       note: 'verification passed',
+      alreadyVerified,
+      addressVerifiedUntil,
     });
   }
 
@@ -182,6 +214,7 @@ export async function POST(req: NextRequest) {
         bill_address: billL,
         wallet_address: walletL,
         signal,
+        address_verified_until: addressVerifiedUntil,
       }),
       signal: AbortSignal.timeout(8000),
     });
@@ -191,6 +224,8 @@ export async function POST(req: NextRequest) {
         success: true,
         granted: true,
         alreadyGranted: res.status === 409,
+        alreadyVerified,
+        addressVerifiedUntil,
         indexer: body,
       });
     }
