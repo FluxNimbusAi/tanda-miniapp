@@ -1,9 +1,10 @@
 import Image from "next/image";
 import { auth } from "@/auth";
 import { loadSnapshot } from "@/lib/snapshot";
-import { settlementRows } from "@/lib/snapshot-view";
+import { billsForPayee, settlementRows } from "@/lib/snapshot-view";
 import { newestFirst } from "@/lib/feedSelector";
 import { Page } from "@/components/PageLayout";
+import { HomeLive } from "@/components/HomeLive";
 import { HomeProofBar } from "@/components/HomeLive/proofBar";
 import { HomeHero } from "@/components/Home/Hero";
 import { PillarStrip } from "@/components/Home/PillarStrip";
@@ -23,8 +24,9 @@ import { TopBar } from "@worldcoin/mini-apps-ui-kit-react";
 // U6-A (owner 2026-12-14) — HOME exact order: (1) compact hero, (2) the
 // TandaHBS scan visible on first load, (3) 4-pillar bento + Latest settled,
 // (4) the How-It-Works scroll. STEP-pill guided doors and Explore All Tools
-// removed (owner override); HomeLive's status lane left the home viewport —
-// the New tab owns open-bill state now.
+// removed (owner override). HomeLive's M5.5 status lane STAYS mounted: it
+// renders null signed-out and owns the proof-bar slot when open bills exist
+// (M55-7 law — restored after the U6-A rewrite briefly dropped it).
 export default async function Home({
   searchParams,
 }: {
@@ -44,6 +46,10 @@ export default async function Home({
   // data was built for a different chain), so a stale rehearsal snapshot can
   // never paint a dollar or a bill link on this profile.
   const snap = await loadSnapshot().catch(() => null);
+  const openBills =
+    greeting && snap
+      ? billsForPayee(snap, (user?.walletAddress ?? "").toLowerCase()).length
+      : 0;
   // Hero secondary CTA: Strictly Mainnet-profile proof. Newest settled bill on
   // THIS chain when real data exists, else the honest guarded /proofs ledger.
   const settledTop = snap
@@ -78,7 +84,11 @@ export default async function Home({
           <p data-testid="home-greeting" className="w-full text-sm font-medium text-slate-300">@{greeting} ✓</p>
         )}
         {/* U6-A (owner 2026-12-14): hero first, then the scan visible on
-            first load — no STEP pills, no status lane above the hero. */}
+            first load — no STEP pills. (HomeLive's status lane above the
+            hero is the M5.5/M55-4 law: it renders null unless open bills.) */}
+        {/* M5.5 status lane (M55-4): self-hides signed-out / no open bills;
+            when it renders, it owns the open-bill state above the hero. */}
+        <HomeLive />
         <HomeHero signedIn={!!session} liveBillHref={liveBillHref} />
         <WalletTrustShowcase
           signedIn={!!session}
@@ -89,7 +99,16 @@ export default async function Home({
         {/* U6-A block 3: the 4-pillar bento (TandaSave -> /save) plus
             Latest settled. */}
         <PillarStrip />
-        <HomeProofBar />
+        {openBills === 0 && <HomeProofBar />}
+        {/* §3 scroll cue (M55-7): single anchor to the walkthrough — the
+            STEP-pill guided-doors grid is dead (owner override 12-14). */}
+        <a
+          href="#how-it-works"
+          data-testid="home-scroll-cue"
+          className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-line bg-surface px-4 py-2 text-sm font-semibold text-slate-200 hover:border-sky-400/50"
+        >
+          How It Works{"\u00A0"}↓
+        </a>
         {/* U6-A block 4: Built for real life -> How escrow protects everyone
             -> Why your wallet stays safe -> The details, answered. */}
         <HowItWorks />

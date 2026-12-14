@@ -14,11 +14,20 @@ const src = (rel: string) =>
 // alias, not a surface.
 test("M45-1 naming: Save tab + PROOFS surface name; route stays /proofs (deep-link law)", () => {
   const nav = src("components/Navigation/index.tsx");
-  const page = src("app/(protected)/proofs/page.tsx");
   assert.match(nav, /label="Save"/);
-  assert.match(page, /<TopBar title="Proofs"/);
+  // U6-A (owner 2026-12-14, gm_20261214_flux_0256 item 2): the PROOFS surface
+  // consolidated into /create#live-proofs. The deep-link law holds — the route
+  // STAYS /proofs as a config-level permanent 308 + a route-level
+  // permanentRedirect backstop for client-side nav; the surface name now lives
+  // on the #live-proofs anchor. (Same fold treatment as U5-P0's /bills.)
+  const cfg = readFileSync(path.resolve(process.cwd(), "next.config.ts"), "utf8");
+  assert.match(cfg, /source: '\/proofs', destination: '\/create#live-proofs', permanent: true/);
+  const page = src("app/(protected)/proofs/page.tsx");
+  assert.match(page, /permanentRedirect\("\/create#live-proofs"\)/);
   assert.ok(!page.includes('title="Receipts"'), "the third name is dead");
   assert.ok(!page.includes('title="Explorer"'), "the retired tab name is dead on the surface");
+  const create = src("app/(protected)/create/page.tsx");
+  assert.match(create, /id="live-proofs"/, "the surface-name anchor lives on /create");
 });
 
 test("M45-2 [A2 allowlist] profile socials are pills with glyphs, 44px, sky family; Telegram anchor dead", () => {
@@ -67,8 +76,12 @@ test("M45-6 Call 3/5 vision catches folded: testnet truth, census scope, shell i
   assert.match(ex, /showing \{recentBills\.length\} of \{billsTotal \?\? recentBills\.length\} bills/); // header counts == rendered window (no 'indexed' jargon)
   assert.ok(!ex.includes("min-h-dvh w-full max-w-2xl"), "explorer must live INSIDE the max-w-md shell");
   const prof = src("app/(protected)/profile/page.tsx");
-  // OG-POLISH (owner phone ruling 2026-12-04): the quiet outlined WA CTA is
-  // RETIRED on /profile — it duplicated UserInfo's pink CTA. Absence law now
-  // supersedes the quiet-affordance pin (fix4Cta + baton6Glass re-pinned).
-  assert.ok(!/OpenInWorldApp|worldapp-cta/.test(prof), "no page-level WA CTA survives on /profile");
+  // U6-A (owner 2026-12-14, gm_20261214_flux_0256 item 3): the 12-04
+  // OG-POLISH retirement ruling is SUPERSEDED — /profile mounts the
+  // owner-ordered World App deep link (mobile; self-hides inside WA) +
+  // BrowserWalletSignIn (desktop EIP-6963). Inverted to a mount law, same
+  // wave as fix4Cta + baton6Glass. The bare retired `worldapp-cta` literal
+  // stays forbidden.
+  assert.match(prof, /<OpenInWorldApp[\s\S]{0,300}?testId="profile-open-in-wa"/, "owner-ordered WA deep link mounted on /profile");
+  assert.ok(!prof.includes("worldapp-cta"), "the bare retired literal stays forbidden");
 });
