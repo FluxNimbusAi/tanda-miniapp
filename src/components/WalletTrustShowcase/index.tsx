@@ -751,13 +751,13 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
               </p>
               <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] text-slate-300">
                 <span className="rounded-full border border-amber-500/30 bg-background/60 px-2 py-0.5">
-                  {ir.participantMultipliers.verifiedHuman}× Verified Human
+                  Verified Human
                 </span>
                 <span className="rounded-full border border-amber-500/30 bg-background/60 px-2 py-0.5">
-                  {ir.participantMultipliers.guestBistander}× Guest
+                  Guest
                 </span>
                 <span className="rounded-full border border-amber-500/30 bg-background/60 px-2 py-0.5">
-                  {ir.participantMultipliers.hbaSponsored}× Sponsored Agent
+                  Sponsored Agent
                 </span>
                 <span className="rounded-full border border-amber-500/30 bg-background/60 px-2 py-0.5">
                   {ir.participantMultipliers.standaloneBot}× Standalone Bot
@@ -847,7 +847,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
               </Link>
             )}
             <Link
-              href="/try"
+              href="/learn"
               className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-line bg-surface-2 px-4 text-xs font-semibold text-foreground hover:border-sky-500"
             >
               See the 60-Second Demo
