@@ -858,7 +858,7 @@ const WLD_USD_REFERENCE = 0.4;
           data-testid="create-practice-banner"
           className="rounded-xl border border-emerald-600/40 bg-emerald-950/30 px-3 py-2 text-xs leading-relaxed text-emerald-200"
         >
-          Practice Micro-Bill pre-filled (0.02 USDC · $0.00 protocol fee). Add a
+          Practice Micro-Bill pre-filled. Add a
           trusted friend by @username or 0x address. Every seat pulls 100% of
           its confirmed share directly, or refunds in full {refundAfter} with
           zero TandaHBS penalty.{" "}
@@ -1191,7 +1191,7 @@ const WLD_USD_REFERENCE = 0.4;
               {tokenInfo.symbol === 'USDC' ? `$${val}` : `${val} ${tokenInfo.label}`}
             </button>
           ))}
-          {[10, 20, 25, 50, 100, 250].map((q) => (
+          {[5, 25, 50, 100, 200, 250].map((q) => (
             <button
               key={q}
               type="button"
@@ -1248,7 +1248,7 @@ const WLD_USD_REFERENCE = 0.4;
           }}
           placeholder={
             activeContact?.lastAmount ??
-            (tokenInfo.symbol === 'USDC' ? '20.00 or 85.00' : '0.20')
+            'e.g. 50'
           }
           className="resize-none rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-3 text-sm text-neutral-100"
         />
@@ -1293,6 +1293,15 @@ const WLD_USD_REFERENCE = 0.4;
                   }`}
                 >
                   {hbsComfort.summary}
+                </span>
+              )}
+              {hbsComfort && !hbsComfort.withinCap && (
+                <span
+                  data-testid="create-hbs-autofit"
+                  className="mt-1 block text-[11px] font-semibold text-sky-300"
+                >
+                  Auto-Fit suggestion: keep this bill at or under $
+                  {hbsComfort.capUsdc.toLocaleString("en-US")} — or verify to raise your band.
                 </span>
               )}
             </p>
