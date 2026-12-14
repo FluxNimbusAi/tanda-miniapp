@@ -97,8 +97,6 @@ export function ReserveDesk({ address }: { address?: string | null }) {
       {/* ===== Portfolio Header ===== */}
       <div data-testid="save-portfolio-header" className="space-y-3">
         <div className="flex items-center gap-2">
-          <span data-testid="save-chain-badge" className="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium"
-            style={{ border: `1px solid ${PINK}80`, color: PINK }}>{CHAIN.chipName}</span>
           <h2 className="text-sm font-bold" style={{ color: "#F5F5F7" }}>TandaSave · Earn</h2>
         </div>
 
