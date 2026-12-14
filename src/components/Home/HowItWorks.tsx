@@ -287,7 +287,7 @@ export const HowItWorks = () => (
         href="/create"
         data-cta
         data-testid="hiw-cta-create"
-        className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-rose-500 px-4 text-sm font-bold text-background hover:bg-rose-600"
+        className="inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-rose-500 px-4 text-sm font-bold text-background hover:bg-rose-600"
       >
         Create your first bill
       </a>
