@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@worldcoin/idkit": "4.6.0",
+    "@worldcoin/idkit-core": "4.6.0",
     "@worldcoin/mini-apps-ui-kit-react": "1.6.0",
     "@worldcoin/minikit-js": "2.0.3",
     "@worldcoin/minikit-react": "2.0.3",

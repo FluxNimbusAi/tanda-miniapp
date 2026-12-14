@@ -574,7 +574,7 @@ export function evaluateCircleStandingRoster(
   }
   if (recommendations.length === 0) {
     recommendations.push(
-      `All ${nSeats} distinct seats fit comfortably inside the escrow cap ($${weakestLinkCapUsdc.toLocaleString("en-US")} USDC weakest link, $0.00 MVP fee, 72-hour automatic refund active).`,
+      `All ${nSeats} distinct seats fit comfortably inside the escrow cap ($${weakestLinkCapUsdc.toLocaleString("en-US")} USDC weakest link, $0.00 protocol fee, 72-hour automatic refund active).`,
     );
   }
 

@@ -86,7 +86,7 @@ const PERSONA_META: Record<
       {
         label: "4. Pulled with one-tap claims",
         actorNote: "Each seat claims 100% of its payout cleanly ($0.00 protocol fee).",
-        contractState: "Settled ✓ · Zero Fee MVP",
+        contractState: "Settled ✓ · Zero Fee",
         protectionNote: "Honest closes strengthen your TandaHBS standing across diverse circles.",
       },
     ],
@@ -126,7 +126,7 @@ const PERSONA_META: Record<
       },
       {
         label: "4. Per-Seat Pull with one-tap claims",
-        actorNote: "Each beneficiary pulls funds straight to their treasury ($0.00 MVP protocol fee).",
+        actorNote: "Each beneficiary pulls funds straight to their treasury ($0.00 protocol fee).",
         contractState: "Settled ✓ · Permanent Proof",
         protectionNote: "Distinct-counterparty closes compound TandaHBS Band progression toward the $15,000 cap.",
       },

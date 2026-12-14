@@ -1,7 +1,10 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 
 import { auth } from '@/auth';
-import { signRequest } from '@worldcoin/idkit/signing';
+// Owner directive 12-14 (World ID V4): the RP-context signer comes from
+// @worldcoin/idkit-core/signing (signRequest re-export; SignRequestParams
+// { signingKeyHex, action, ttl } is identical — idkit-server re-exports it).
+import { signRequest } from '@worldcoin/idkit-core/signing';
 import { NextResponse } from 'next/server';
 
 import { PORTAL_RP_ID } from '@/lib/portalAnchors';

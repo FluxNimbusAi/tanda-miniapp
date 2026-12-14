@@ -1,6 +1,5 @@
 import Image from "next/image";
 import { auth } from "@/auth";
-import { CHAIN } from "@/config/chainProfile";
 import { Page } from '@/components/PageLayout';
 import { TopBar } from '@worldcoin/mini-apps-ui-kit-react';
 import { CreateBillForm } from '@/components/CreateBillForm';
@@ -72,7 +71,10 @@ export default async function CreatePage({
             data-testid="create-chain-badge"
             className="shrink-0 rounded-full border border-sky-500/50 px-2 py-0.5 text-[11px] font-medium text-sky-500"
           >
-            {CHAIN.chipName}
+            {/* Owner directive 12-14 (TFH brand rule): the /create header pill reads
+                'World Chain · 480'; CHAIN.chipName stays 'World' for /save +
+                bill pages (golden w3LaunchPrep pins the constant). */}
+              World Chain · 480
           </span>
         </div>
 
