@@ -147,7 +147,7 @@ export function narrateTxError(raw: string | undefined | null): string {
     case 'not_claimable':
       return 'No unclaimed payout is waiting for this seat right now — nothing was sent.';
     case 'simulation_failed':
-      return 'World App pre-check stopped this action before any funds or gas moved — refresh the bill to see the active step.';
+      return 'World App pre-check stopped this action before any funds moved — refresh the bill to see the active step.';
     case 'user_rejected':
       return 'You dismissed the sign sheet — nothing was sent.';
     case 'stuck_relayer':

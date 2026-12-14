@@ -49,11 +49,13 @@ import Link from 'next/link';
 // PHASE 2A §3.5: single canonical formatter (formatUnits at bill.decimals) +
 // the write-lane facade (router bundles vs the merged factory encoders).
 import {
-  billDecimals,
-  billTokenLabel,
   fixedAmount,
   parseTokenAmount,
 } from '@/lib/tokenFormat';
+import {
+  hydrateBillTokenAddress,
+  resolveBillTokenPresentation,
+} from '@/lib/billTokenHydration';
 import { deadEndLine } from '@/lib/deadEnds';
 import { laneAction, laneCreateBill, laneDeposit, laneRefundExpired, cloneUsesRouter } from '@/lib/routerWrite';
 import { maskBits } from '@/lib/chainBill';
@@ -246,10 +248,16 @@ export function BillScreen({ billId }: { billId: string }) {
   const [fundAmt, setFundAmt] = useState('');
   const userEditedExpense = useRef(false);
   const userEditedFund = useRef(false);
-  const [urlContext, setUrlContext] = useState<{ amount: string | null; who: string | null }>({
+  const [urlContext, setUrlContext] = useState<{
+    amount: string | null;
+    who: string | null;
+    token: string | null;
+  }>({
     amount: null,
     who: null,
+    token: null,
   });
+  const [hydratedToken, setHydratedToken] = useState<Address | null>(null);
   const [savedCtx, setSavedCtx] = useState<BillContextEntry | null>(null);
   const [seatHandles, setSeatHandles] = useState<Map<string, string>>(() => new Map());
   const [historyBills, setHistoryBills] = useState<
@@ -288,6 +296,7 @@ export function BillScreen({ billId }: { billId: string }) {
 
   useEffect(() => {
     setSavedCtx(readBillContext(billId));
+    setHydratedToken(null);
     if (typeof window === 'undefined') return;
     try {
       const sp = new URLSearchParams(window.location.search);
@@ -296,24 +305,42 @@ export function BillScreen({ billId }: { billId: string }) {
         who: sp.get('who') ?? undefined,
         redirect: sp.get('redirect') ?? undefined,
       });
-      setUrlContext({ amount: parsed.amount, who: parsed.who });
+      setUrlContext({
+        amount: parsed.amount,
+        who: parsed.who,
+        token: sp.get('token'),
+      });
     } catch {
       /* ignore malformed search */
     }
   }, [billId]);
+
+  useEffect(() => {
+    if (!isAddress(billId) || (status?.token && isAddress(status.token))) return;
+    let cancelled = false;
+    void hydrateBillTokenAddress(billId).then((tok) => {
+      if (!cancelled && tok) setHydratedToken(tok);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [billId, status?.token]);
+
   // W3-T9: only an EXPLICIT unauthenticated session locks money buttons —
   // loading/unknown stays optimistic (same law as `available`: unknown = enabled).
   const signedOut = session.status === 'unauthenticated' && !myWallet;
 
-  // PHASE 2A §3.5: one decimals truth per bill (bill.decimals -> token pin ->
-  // USDC default), feeding every money line and the input gate below.
-  const dec = billDecimals(status);
-  const sym = billTokenLabel(status);
-  const billTokenAddr: Address =
-    status?.token && isAddress(status.token)
-      ? (getAddress(status.token) as Address)
-      : ((tokensForChain(CHAIN.chainId).find((t) => t.symbol === sym)?.address ??
-          DEPLOY_STATE.usdc) as Address);
+  // PHASE 2A §3.5 + Category 3 hydration fix: on-chain token() truth (oracle or
+  // direct client read) prevents WLD clones from ever rendering "USDC bill receipt".
+  const tokenPresentation = resolveBillTokenPresentation({
+    status,
+    hydratedToken,
+    savedTokenSym: savedCtx?.tokenSym ?? null,
+    urlTokenHint: urlContext.token,
+  });
+  const dec = tokenPresentation.dec;
+  const sym = tokenPresentation.sym;
+  const billTokenAddr: Address = tokenPresentation.tokenAddr;
 
   const fetchStatus = useCallback(() => {
     let cancelled = false;
@@ -861,11 +888,12 @@ export function BillScreen({ billId }: { billId: string }) {
                 : status && !degraded && !dead
                   ? nowSec + holdConstantsFor(CHAIN.chainId).MAX_HOLD_SEC
                   : undefined;
+          const activeTok = status?.token ?? hydratedToken;
           const symbolFor = (addr: string) =>
             tokensForChain(CHAIN.chainId).find(
               (t) => t.address.toLowerCase() === addr.toLowerCase(),
             )?.symbol ??
-            (status?.token && addr.toLowerCase() === status.token.toLowerCase()
+            (activeTok && addr.toLowerCase() === activeTok.toLowerCase()
               ? sym
               : undefined);
           const inWorldApp = isWorldAppRuntime();

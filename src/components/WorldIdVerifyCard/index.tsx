@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Verify } from "@/components/Verify";
+import { probeCapability } from "@/lib/capability";
 
 /**
  * Owner directive 12-14 (World ID V4, item 1c-i): the one-tap
@@ -19,8 +20,10 @@ const LS_KEY = "tanda:worldid-verified";
 
 export function WorldIdVerifyCard() {
   const [verified, setVerified] = useState(false);
+  const [desktopQrMode, setDesktopQrMode] = useState(false);
 
   useEffect(() => {
+    setDesktopQrMode(probeCapability() !== "worldapp");
     try {
       if (localStorage.getItem(LS_KEY) === "1") setVerified(true);
     } catch {
@@ -42,6 +45,14 @@ export function WorldIdVerifyCard() {
           ? "Account-level proof on record — your band caps and $TANDA credit are live."
           : "Unlocks $50–$15,000 split caps & $TANDA credit. One-tap, private, never a seed phrase."}
       </p>
+      {!verified && desktopQrMode && (
+        <p
+          data-testid="profile-worldid-desktop-hint"
+          className="mt-1.5 text-[11px] leading-relaxed text-sky-300/90"
+        >
+          Desktop browser detected: tap Verify below to open a QR code and scan with World App on your phone.
+        </p>
+      )}
       {!verified && (
         <div className="mt-3">
           <Verify
