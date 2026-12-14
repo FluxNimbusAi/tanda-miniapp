@@ -202,7 +202,7 @@ const DEFAULT_PILLARS: LiveStandingResponse["pillars"] = [
   },
   {
     id: "stewardship",
-    label: "Escrow Integrity & A4 Protection",
+    label: "Escrow Integrity & Protection",
     tier: "Established",
     fillPct: 92,
     summary: "The 72h self-rescue refund carries strictly zero TandaHBS penalty.",
@@ -471,7 +471,17 @@ export function HbsTrustCard({
 
   const rootTestId =
     variant === "create" ? "hbs-trust-card-create" : "hbs-trust-card-profile";
-  const pillars = liveStanding?.pillars ?? DEFAULT_PILLARS;
+  // Owner directive 12-14 (TFH brand law): theorem shorthand ("[A4]"/"A4") is
+  // purged from user-facing pillar labels. The card owns presentation, so
+  // server-supplied labels are normalized here too (the hbs-standing source
+  // literal is owned by another lane and reported separately).
+  const pillars = (liveStanding?.pillars ?? DEFAULT_PILLARS).map((p) => ({
+    ...p,
+    label: p.label
+      .replace(/\[?A4\]?\s*/g, "")
+      .replace(/\s{2,}/g, " ")
+      .trim(),
+  }));
   const nextSteps = liveStanding?.nextSteps ?? DEFAULT_NEXT_STEPS;
   const bandProgressPct = liveStanding?.band?.progressPct ?? null;
   const nextBandSpec = HBS_BANDS[Math.min(HBS_BANDS.length - 1, profile.band.order)] ?? profile.band;
