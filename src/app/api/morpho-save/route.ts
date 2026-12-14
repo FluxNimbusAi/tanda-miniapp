@@ -1,18 +1,18 @@
 import { NextResponse } from "next/server";
+import { CHAIN } from "@/config/chainProfile";
+import type { UpstreamDegradationId } from "@/lib/multichainTrustEngine";
+import { buildFreshnessWatermark } from "@/lib/server/trustAttestationSigner";
 
 // api/morpho-save — server-side proxy to LIVE chain-480 (World Chain) Re7 USDC/WLD
-// ERC-4626 vault rates + Merkl rewards. Fixed the morpho_upstream_400 (wrong
-// endpoint api.morpho.org -> blue-api.morpho.org + invalid query shape).
+// ERC-4626 vault rates + Merkl rewards, enriched with CSO freshnessWatermark
+// (`maxReorgDepthBlocks: 64`) and explicit `degradedUpstream` tracking.
 //
-// Sources (both curl-verified HTTP 200 on 2026-12-14):
+// Sources:
 //   PRIMARY  Merkl v4 REST  GET https://api.merkl.xyz/v4/opportunities?chainId=480
-//            -> real Re7 USDC (0xb1E8..045B) + Re7 WLD (0x3488..9ab9f) vaults with
-//               apy / totalApy / tvl / daily WLD rewards.
-//   FALLBACK Morpho GraphQL POST https://blue-api.morpho.org/graphql (owner schema).
+//   FALLBACK Morpho GraphQL POST https://blue-api.morpho.org/graphql
 //
-// Laws: server-side proxy (key/rate never hits the client bundle); CSP unchanged;
-// FAIL CLOSED on total upstream failure -> rate="Live rate syncing" (never a
-// hardcoded 15%/18%). Parallel fetch (<2s). Vault addresses resolved live.
+// Laws: server-side proxy; CSP unchanged; FAIL CLOSED on total upstream failure ->
+// rate="Live rate syncing" (never hardcoded rates, never false-quarantining user funds).
 
 export const dynamic = "force-dynamic";
 
@@ -21,8 +21,6 @@ const MORPHO_GRAPHQL = "https://blue-api.morpho.org/graphql";
 const CHAIN_ID = 480; // World Chain
 const UPSTREAM_TIMEOUT_MS = 8_000;
 
-// Owner-verified valid Morpho GraphQL schema (blue-api). Morpho has flagged this
-// GraphQL surface DEPRECATED (removal 2027-01-31) -> Merkl v4 is primary.
 const MORPHO_QUERY = `
   query TandaSaveVaults {
     vaults(first: 20, where: { chainId_in: [${CHAIN_ID}] }) {
@@ -55,9 +53,9 @@ interface SaveVault {
   source: "merkl" | "morpho";
 }
 
-async function fetchJson(url: string, init: RequestInit): Promise<Response> {
+async function fetchJson(url: string, init: RequestInit, timeoutMs = UPSTREAM_TIMEOUT_MS): Promise<Response> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     return await fetch(url, { ...init, signal: controller.signal, cache: "no-store" });
   } finally {
@@ -65,7 +63,27 @@ async function fetchJson(url: string, init: RequestInit): Promise<Response> {
   }
 }
 
-// Merkl v4: keep LIVE Morpho vault opportunities whose asset is USDC or WLD.
+async function fetchWorldChainHeadBlock(): Promise<number | null> {
+  try {
+    const res = await fetchJson(
+      CHAIN.rpcUrl,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_blockNumber", params: [] }),
+      },
+      2500,
+    );
+    if (!res.ok) return null;
+    const json = (await res.json()) as { result?: unknown };
+    return typeof json?.result === "string" && /^0x[0-9a-fA-F]+$/.test(json.result)
+      ? parseInt(json.result, 16)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 function merklToVaults(list: MerklOpp[]): SaveVault[] {
   return list
     .filter((o) => o.type === "MORPHOVAULT" && o.status === "LIVE" && o.identifier)
@@ -88,25 +106,42 @@ function merklToVaults(list: MerklOpp[]): SaveVault[] {
 }
 
 export async function GET() {
-  const [merklRes, morphoRes] = await Promise.allSettled([
+  const [merklRes, morphoRes, headRes] = await Promise.allSettled([
     fetchJson(MERKL_V4, { method: "GET", headers: { accept: "application/json" } }),
     fetchJson(MORPHO_GRAPHQL, {
       method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ query: MORPHO_QUERY }),
     }),
+    fetchWorldChainHeadBlock(),
   ]);
 
   let vaults: SaveVault[] = [];
   let primarySource: "merkl" | "morpho" | null = null;
+  const degradedUpstream: UpstreamDegradationId[] = [];
 
+  const worldChainHeadBlock = headRes.status === "fulfilled" ? headRes.value : null;
+  if (worldChainHeadBlock === null) {
+    degradedUpstream.push("world_chain_rpc");
+  }
+
+  let merklOk = false;
   if (merklRes.status === "fulfilled" && merklRes.value.ok) {
     try {
       const list = (await merklRes.value.json()) as MerklOpp[];
       const mv = merklToVaults(Array.isArray(list) ? list : []);
-      if (mv.length) { vaults = mv; primarySource = "merkl"; }
+      if (mv.length) {
+        vaults = mv;
+        primarySource = "merkl";
+        merklOk = true;
+      }
     } catch { /* fall through to morpho */ }
   }
-  if (!vaults.length && morphoRes.status === "fulfilled" && morphoRes.value.ok) {
+  if (!merklOk) {
+    degradedUpstream.push("merkl_v4");
+  }
+
+  let morphoOk = false;
+  if (morphoRes.status === "fulfilled" && morphoRes.value.ok) {
     try {
       const json = (await morphoRes.value.json()) as { data?: { vaults?: { items?: MorphoVault[] } } };
       const items = json.data?.vaults?.items ?? [];
@@ -121,19 +156,48 @@ export async function GET() {
           netApy: typeof v.state?.netApy === "number" ? v.state.netApy : null,
           dailyRewardsUsd: null, rewardsSymbol: null, source: "morpho" as const,
         }));
-      if (mv.length) { vaults = mv; primarySource = "morpho"; }
+      if (mv.length) {
+        morphoOk = true;
+        if (!vaults.length) {
+          vaults = mv;
+          primarySource = "morpho";
+        }
+      }
     } catch { /* fail closed below */ }
   }
+  if (!morphoOk) {
+    degradedUpstream.push("morpho_graphql");
+  }
+
+  const freshnessWatermark = buildFreshnessWatermark({
+    worldChainHeadBlock,
+    degradedUpstream,
+  });
 
   if (!vaults.length) {
     return NextResponse.json(
-      { ok: false, rate: "Live rate syncing", reason: "upstream_unavailable" },
+      {
+        ok: false,
+        degraded: true,
+        rate: "Live rate syncing",
+        reason: "upstream_unavailable",
+        freshnessWatermark,
+      },
       { status: 200, headers: { "Cache-Control": "no-store" } },
     );
   }
 
   return NextResponse.json(
-    { ok: true, chainId: CHAIN_ID, rate: "live", vaults, source: primarySource, verified: "2026-12-14" },
+    {
+      ok: true,
+      degraded: !merklOk,
+      chainId: CHAIN_ID,
+      rate: "live",
+      vaults,
+      source: primarySource,
+      verified: "2026-12-14",
+      freshnessWatermark,
+    },
     { status: 200, headers: { "Cache-Control": "no-store" } },
   );
 }

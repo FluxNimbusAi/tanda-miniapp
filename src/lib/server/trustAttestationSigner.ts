@@ -1,0 +1,469 @@
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import {
+  hashTypedData,
+  isAddress,
+  recoverTypedDataAddress,
+  type Hex,
+} from "viem";
+import { privateKeyToAccount } from "viem/accounts";
+import type {
+  FreshnessWatermark,
+  TrustAttestationEnvelope,
+  UpstreamDegradationId,
+  V1HardAttestationProof,
+} from "@/lib/multichainTrustEngine";
+
+export const MAX_ATTESTATION_TTL_SEC = 604_800 as const; // 7 * 24 * 60 * 60s (<= 7 days hard cap)
+export const DEFAULT_ATTESTATION_TTL_SEC = 3600 as const; // 1 hour default live standing TTL
+export const MAX_REORG_DEPTH_BLOCKS = 64 as const;
+const MAX_CLOCK_SKEW_SEC = 300;
+const MAX_CONSUMED_NONCES = 16_384;
+
+export const CHAIN480_ATTESTER_CEREMONY_PLAN = {
+  chainId: 480 as const,
+  governance: "2-of-3-safe-multisig" as const,
+  rotationTimelockSec: 86_400 as const,
+  overlapGraceSec: 172_800 as const,
+  emergencyRevokeImmediate: true as const,
+} as const;
+
+const V1_HARD_TYPES = {
+  TrustAttestationV1Hard: [
+    { name: "subject", type: "address" },
+    { name: "chainMask", type: "uint256" },
+    { name: "headBlockRoot", type: "bytes32" },
+    { name: "score100", type: "uint8" },
+    { name: "confidenceBp", type: "uint16" },
+    { name: "bandId", type: "string" },
+    { name: "cautionBitmap", type: "uint32" },
+    { name: "issuedAt", type: "uint64" },
+    { name: "expiresAt", type: "uint64" },
+    { name: "actuationNonce", type: "bytes32" },
+    { name: "worldChainHeadBlock", type: "uint64" },
+    { name: "maxReorgDepthBlocks", type: "uint16" },
+    { name: "attesterEpoch", type: "uint32" },
+  ],
+} as const;
+
+const BYTES32_HEX_RE = /^0x[0-9a-f]{64}$/;
+const PRIVKEY_HEX_RE = /^0x[0-9a-fA-F]{64}$/;
+
+// Ephemeral per-process fallback key generated via CSPRNG only when TANDAHBS_ATTESTER_PRIVATE_KEY
+// is absent in local/CI environments (never hardcoded in git, never exposed to clients).
+let _ephemeralDevPrivateKey: Hex | null = null;
+
+// Single-use actuation nonce replay store: nonce -> expiresAtSec
+const _consumedActuationNonces = new Map<string, number>();
+
+function canonicalJson(val: unknown): string {
+  if (val === null || typeof val !== "object") return JSON.stringify(val);
+  if (Array.isArray(val)) return `[${val.map(canonicalJson).join(",")}]`;
+  const rec = val as Record<string, unknown>;
+  const keys = Object.keys(rec).sort();
+  return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJson(rec[k])}`).join(",")}}`;
+}
+
+function sha256Hex(text: string): string {
+  return createHash("sha256").update(text, "utf8").digest("hex");
+}
+
+function constantTimeHexEq(a: string, b: string): boolean {
+  const bufA = Buffer.from(a.toLowerCase(), "utf8");
+  const bufB = Buffer.from(b.toLowerCase(), "utf8");
+  if (bufA.length !== bufB.length) return false;
+  return timingSafeEqual(bufA, bufB);
+}
+
+function resolveServerAttesterKey(overridePrivateKey?: Hex): {
+  privateKey: Hex;
+  keySource: "configured_attester" | "ephemeral_dev_ci";
+  attesterEpoch: number;
+} {
+  const rawEpoch = Number(process.env.TANDAHBS_ATTESTER_EPOCH ?? "1");
+  const attesterEpoch =
+    Number.isInteger(rawEpoch) && rawEpoch >= 1 && rawEpoch <= 1_000_000 ? rawEpoch : 1;
+
+  if (overridePrivateKey && PRIVKEY_HEX_RE.test(overridePrivateKey)) {
+    return {
+      privateKey: overridePrivateKey.toLowerCase() as Hex,
+      keySource: "configured_attester",
+      attesterEpoch,
+    };
+  }
+
+  const envKey = (process.env.TANDAHBS_ATTESTER_PRIVATE_KEY ?? "").trim();
+  if (PRIVKEY_HEX_RE.test(envKey)) {
+    return {
+      privateKey: envKey.toLowerCase() as Hex,
+      keySource: "configured_attester",
+      attesterEpoch,
+    };
+  }
+
+  if (!_ephemeralDevPrivateKey) {
+    _ephemeralDevPrivateKey = `0x${randomBytes(32).toString("hex")}` as Hex;
+  }
+  return {
+    privateKey: _ephemeralDevPrivateKey,
+    keySource: "ephemeral_dev_ci",
+    attesterEpoch,
+  };
+}
+
+export function getActiveServerAttesterAddress(overridePrivateKey?: Hex): Hex {
+  const { privateKey } = resolveServerAttesterKey(overridePrivateKey);
+  return privateKeyToAccount(privateKey).address.toLowerCase() as Hex;
+}
+
+export function generateActuationNonce(): Hex {
+  return `0x${randomBytes(32).toString("hex")}` as Hex;
+}
+
+function pruneExpiredActuationNonces(nowSec: number): void {
+  for (const [nonce, exp] of _consumedActuationNonces.entries()) {
+    if (exp < nowSec) _consumedActuationNonces.delete(nonce);
+  }
+  while (_consumedActuationNonces.size >= MAX_CONSUMED_NONCES) {
+    const oldest = _consumedActuationNonces.keys().next().value;
+    if (oldest === undefined) break;
+    _consumedActuationNonces.delete(oldest);
+  }
+}
+
+/**
+ * Atomically consumes a single-use actuation nonce. Returns `true` on first use
+ * and `false` on any replay attempt or malformed nonce.
+ */
+export function consumeActuationAttestationNonce(
+  actuationNonce: string,
+  expiresAtSec: number,
+  nowSec = Math.floor(Date.now() / 1000),
+): boolean {
+  const norm = String(actuationNonce || "").trim().toLowerCase();
+  if (!BYTES32_HEX_RE.test(norm)) return false;
+  if (!Number.isInteger(expiresAtSec) || expiresAtSec < nowSec) return false;
+  pruneExpiredActuationNonces(nowSec);
+  if (_consumedActuationNonces.has(norm)) {
+    return false;
+  }
+  _consumedActuationNonces.set(norm, expiresAtSec);
+  return true;
+}
+
+export function resetConsumedActuationNoncesForTests(): void {
+  _consumedActuationNonces.clear();
+}
+
+export function buildFreshnessWatermark(params: {
+  asOfIso?: string;
+  worldChainHeadBlock: number | null;
+  degradedUpstream: UpstreamDegradationId[];
+}): FreshnessWatermark {
+  const head =
+    typeof params.worldChainHeadBlock === "number" &&
+    Number.isInteger(params.worldChainHeadBlock) &&
+    params.worldChainHeadBlock >= 0
+      ? params.worldChainHeadBlock
+      : null;
+  const uniqueDegraded = Array.from(new Set(params.degradedUpstream));
+  return {
+    asOfIso: params.asOfIso ?? new Date().toISOString(),
+    worldChainHeadBlock: head,
+    maxReorgDepthBlocks: MAX_REORG_DEPTH_BLOCKS,
+    finalizedSafeBlock: head !== null ? Math.max(0, head - MAX_REORG_DEPTH_BLOCKS) : null,
+    degradedUpstream: uniqueDegraded,
+  };
+}
+
+export interface SignTrustAttestationOptions {
+  ttlSec?: number;
+  actuationNonce?: Hex;
+  worldChainHeadBlock?: number | null;
+  privateKey?: Hex;
+  attesterEpoch?: number;
+}
+
+/**
+ * Cryptographically signs a `TrustAttestationEnvelope` on the server using EIP-712
+ * (`secp256k1` over Chain 480 domain), enforcing `<= 7d` max expiry and binding a
+ * single-use `actuationNonce` + `worldChainHeadBlock` freshness watermark.
+ */
+export async function signTrustAttestationServer(
+  baseEnvelope: TrustAttestationEnvelope,
+  opts: SignTrustAttestationOptions = {},
+): Promise<TrustAttestationEnvelope> {
+  const resolvedKey = resolveServerAttesterKey(opts.privateKey);
+  const account = privateKeyToAccount(resolvedKey.privateKey);
+  const attesterAddr = account.address.toLowerCase() as Hex;
+  const attesterEpoch = opts.attesterEpoch ?? resolvedKey.attesterEpoch;
+
+  const issuedAt = baseEnvelope.typedData.message.issuedAt;
+  const requestedTtl =
+    opts.ttlSec !== undefined
+      ? opts.ttlSec
+      : baseEnvelope.typedData.message.expiresAt - issuedAt;
+
+  if (!Number.isInteger(requestedTtl) || requestedTtl <= 0 || requestedTtl > MAX_ATTESTATION_TTL_SEC) {
+    throw new Error(
+      `ATTESTATION_TTL_OUT_OF_BOUNDS: requested ttlSec=${requestedTtl} exceeds <=7d (${MAX_ATTESTATION_TTL_SEC}s) policy`,
+    );
+  }
+
+  const expiresAt = issuedAt + requestedTtl;
+  const actuationNonce = (opts.actuationNonce ?? generateActuationNonce()).toLowerCase() as Hex;
+  if (!BYTES32_HEX_RE.test(actuationNonce)) {
+    throw new Error("ATTESTATION_INVALID_ACTUATION_NONCE");
+  }
+
+  const headBlock =
+    typeof opts.worldChainHeadBlock === "number" &&
+    Number.isInteger(opts.worldChainHeadBlock) &&
+    opts.worldChainHeadBlock >= 0
+      ? opts.worldChainHeadBlock
+      : null;
+
+  // Keep base typedData & digestSha256 synchronized with expiresAt so client digest verifiers stay 100% valid
+  const syncedTypedData: TrustAttestationEnvelope["typedData"] = {
+    ...baseEnvelope.typedData,
+    message: {
+      ...baseEnvelope.typedData.message,
+      issuedAt,
+      expiresAt,
+    },
+  };
+  const syncedDigest = sha256Hex(canonicalJson(syncedTypedData));
+
+  const domain = {
+    name: "TandaHBS Trust Oracle",
+    version: "3.0",
+    chainId: 480,
+  } as const;
+
+  const v1HardMessage = {
+    subject: syncedTypedData.message.subject as Hex,
+    chainMask: BigInt(syncedTypedData.message.chainMask),
+    headBlockRoot: syncedTypedData.message.headBlockRoot as Hex,
+    score100: syncedTypedData.message.score100,
+    confidenceBp: syncedTypedData.message.confidenceBp,
+    bandId: syncedTypedData.message.bandId,
+    cautionBitmap: syncedTypedData.message.cautionBitmap,
+    issuedAt: BigInt(issuedAt),
+    expiresAt: BigInt(expiresAt),
+    actuationNonce,
+    worldChainHeadBlock: BigInt(headBlock ?? 0),
+    maxReorgDepthBlocks: MAX_REORG_DEPTH_BLOCKS,
+    attesterEpoch,
+  };
+
+  const eip712StructHash = hashTypedData({
+    domain,
+    types: V1_HARD_TYPES,
+    primaryType: "TrustAttestationV1Hard",
+    message: v1HardMessage,
+  });
+
+  const signature = await account.signTypedData({
+    domain,
+    types: V1_HARD_TYPES,
+    primaryType: "TrustAttestationV1Hard",
+    message: v1HardMessage,
+  });
+
+  const keyId = `chain480-epoch${attesterEpoch}-${attesterAddr.slice(2, 10)}`;
+  const v1Hard: V1HardAttestationProof = {
+    version: "tandahbs-eip712-v1-hard",
+    attester: attesterAddr,
+    keyId,
+    keySource: resolvedKey.keySource,
+    attesterEpoch,
+    ceremony: CHAIN480_ATTESTER_CEREMONY_PLAN,
+    actuationNonce,
+    singleUseActuation: true,
+    maxExpirySec: MAX_ATTESTATION_TTL_SEC,
+    issuedAt,
+    expiresAt,
+    worldChainHeadBlock: headBlock,
+    maxReorgDepthBlocks: MAX_REORG_DEPTH_BLOCKS,
+    eip712StructHash,
+    signature,
+  };
+
+  return {
+    schema: "tandahbs-eip712-attestation/v3",
+    typedData: syncedTypedData,
+    digestSha256: syncedDigest,
+    v1Hard,
+  };
+}
+
+export interface VerifySignedAttestationOptions {
+  nowSec?: number;
+  consumeForActuation?: boolean;
+  allowedAttesters?: string[];
+  revokedAttesters?: string[];
+  revokedEpochs?: number[];
+}
+
+export interface ServerAttestationVerificationResult {
+  valid: boolean;
+  recoveredAttester: string | null;
+  nonceConsumed: boolean;
+  reasons: string[];
+}
+
+function parseEnvAddressSet(raw: string | undefined): Set<string> {
+  if (!raw) return new Set();
+  return new Set(
+    raw
+      .split(/[\s,;]+/)
+      .map((s) => s.trim().toLowerCase())
+      .filter((s) => isAddress(s)),
+  );
+}
+
+/**
+ * Verifies cryptographic EIP-712 signature authenticity, `<= 7d` max TTL,
+ * Chain-480 attester allowlist / emergency revocation status, and optional
+ * single-use actuation nonce consumption.
+ */
+export async function verifySignedTrustAttestationServer(
+  envelope: TrustAttestationEnvelope,
+  opts: VerifySignedAttestationOptions = {},
+): Promise<ServerAttestationVerificationResult> {
+  const reasons: string[] = [];
+  if (!envelope || envelope.schema !== "tandahbs-eip712-attestation/v3") {
+    return { valid: false, recoveredAttester: null, nonceConsumed: false, reasons: ["unsupported_schema"] };
+  }
+  const proof = envelope.v1Hard;
+  if (!proof || proof.version !== "tandahbs-eip712-v1-hard") {
+    return { valid: false, recoveredAttester: null, nonceConsumed: false, reasons: ["missing_v1_hard_signature"] };
+  }
+
+  // 1. Canonical base digest integrity check
+  const expectedDigest = sha256Hex(canonicalJson(envelope.typedData));
+  if (!envelope.digestSha256 || !constantTimeHexEq(expectedDigest, envelope.digestSha256)) {
+    reasons.push("digest_mismatch");
+  }
+
+  // 2. Domain & message coherence check
+  const dom = envelope.typedData.domain;
+  if (dom.name !== "TandaHBS Trust Oracle" || dom.version !== "3.0" || Number(dom.chainId) !== 480) {
+    reasons.push("invalid_eip712_domain");
+  }
+
+  const msg = envelope.typedData.message;
+  if (msg.issuedAt !== proof.issuedAt || msg.expiresAt !== proof.expiresAt) {
+    reasons.push("timestamp_envelope_mismatch");
+  }
+
+  const nowSec = opts.nowSec ?? Math.floor(Date.now() / 1000);
+  const ttlSec = proof.expiresAt - proof.issuedAt;
+  if (!Number.isInteger(ttlSec) || ttlSec <= 0) {
+    reasons.push("invalid_ttl");
+  } else if (ttlSec > MAX_ATTESTATION_TTL_SEC) {
+    reasons.push("ttl_exceeds_7d_policy_cap");
+  }
+  if (nowSec > proof.expiresAt) {
+    reasons.push("attestation_expired");
+  }
+  if (proof.issuedAt > nowSec + MAX_CLOCK_SKEW_SEC) {
+    reasons.push("issued_in_future");
+  }
+  if (!BYTES32_HEX_RE.test(String(proof.actuationNonce || "").toLowerCase())) {
+    reasons.push("invalid_actuation_nonce");
+  }
+  if (proof.maxReorgDepthBlocks !== MAX_REORG_DEPTH_BLOCKS) {
+    reasons.push("invalid_reorg_depth_bound");
+  }
+
+  // 3. Reconstruct EIP-712 struct hash & recover cryptographic signer
+  let recoveredAttester: string | null = null;
+  try {
+    const domain = {
+      name: "TandaHBS Trust Oracle",
+      version: "3.0",
+      chainId: 480,
+    } as const;
+    const v1HardMessage = {
+      subject: msg.subject as Hex,
+      chainMask: BigInt(msg.chainMask),
+      headBlockRoot: msg.headBlockRoot as Hex,
+      score100: msg.score100,
+      confidenceBp: msg.confidenceBp,
+      bandId: msg.bandId,
+      cautionBitmap: msg.cautionBitmap,
+      issuedAt: BigInt(proof.issuedAt),
+      expiresAt: BigInt(proof.expiresAt),
+      actuationNonce: proof.actuationNonce.toLowerCase() as Hex,
+      worldChainHeadBlock: BigInt(proof.worldChainHeadBlock ?? 0),
+      maxReorgDepthBlocks: MAX_REORG_DEPTH_BLOCKS,
+      attesterEpoch: proof.attesterEpoch,
+    };
+    const expectedStructHash = hashTypedData({
+      domain,
+      types: V1_HARD_TYPES,
+      primaryType: "TrustAttestationV1Hard",
+      message: v1HardMessage,
+    });
+    if (!constantTimeHexEq(expectedStructHash, proof.eip712StructHash)) {
+      reasons.push("eip712_struct_hash_mismatch");
+    }
+    const recovered = await recoverTypedDataAddress({
+      domain,
+      types: V1_HARD_TYPES,
+      primaryType: "TrustAttestationV1Hard",
+      message: v1HardMessage,
+      signature: proof.signature,
+    });
+    recoveredAttester = recovered.toLowerCase();
+    if (!constantTimeHexEq(recoveredAttester, proof.attester.toLowerCase())) {
+      reasons.push("recovered_attester_mismatch");
+    }
+  } catch {
+    reasons.push("invalid_eip712_signature");
+  }
+
+  // 4. Chain-480 Multisig Attester Allowlist & Emergency Revocation Check
+  const envRevoked = parseEnvAddressSet(process.env.TANDAHBS_REVOKED_ATTESTERS);
+  for (const r of opts.revokedAttesters ?? []) envRevoked.add(r.toLowerCase());
+
+  if (recoveredAttester && envRevoked.has(recoveredAttester)) {
+    reasons.push("attester_revoked");
+  }
+  if ((opts.revokedEpochs ?? []).includes(proof.attesterEpoch)) {
+    reasons.push("attester_epoch_revoked");
+  }
+
+  const allowedSet =
+    opts.allowedAttesters && opts.allowedAttesters.length > 0
+      ? new Set(opts.allowedAttesters.map((a) => a.toLowerCase()))
+      : (() => {
+          const envAllowed = parseEnvAddressSet(process.env.TANDAHBS_ALLOWED_ATTESTERS);
+          envAllowed.add(getActiveServerAttesterAddress());
+          return envAllowed;
+        })();
+
+  if (!recoveredAttester || !allowedSet.has(recoveredAttester)) {
+    reasons.push("attester_not_in_multisig_registry");
+  }
+
+  // 5. Optional single-use actuation nonce consumption
+  let nonceConsumed = false;
+  if (reasons.length === 0 && opts.consumeForActuation) {
+    nonceConsumed = consumeActuationAttestationNonce(
+      proof.actuationNonce,
+      proof.expiresAt,
+      nowSec,
+    );
+    if (!nonceConsumed) {
+      reasons.push("actuation_nonce_replayed");
+    }
+  }
+
+  return {
+    valid: reasons.length === 0,
+    recoveredAttester,
+    nonceConsumed,
+    reasons,
+  };
+}

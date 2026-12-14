@@ -5,6 +5,7 @@ import Link from "next/link";
 import { CONFIG } from "@/lib/config";
 import type {
   FairnessAuditResult,
+  FreshnessWatermark,
   HistoricInsightsResult,
   TrustAttestationEnvelope,
 } from "@/lib/multichainTrustEngine";
@@ -39,6 +40,9 @@ type LiveStandingResponse = {
   address: string;
   worldUsername?: string | null;
   worldHandle?: string | null;
+  quarantined?: boolean;
+  degraded?: boolean;
+  freshnessWatermark?: FreshnessWatermark;
   txCount480: number | null;
   verified: boolean;
   founderExcluded: boolean;
@@ -770,6 +774,25 @@ export function HbsTrustCard({
 
           {liveStanding && (
             <>
+              {!liveStanding.quarantined &&
+                (liveStanding.degraded === true ||
+                  (liveStanding.freshnessWatermark?.degradedUpstream?.length ?? 0) > 0) && (
+                  <div
+                    role="status"
+                    data-testid="hbs-degraded-upstream-banner"
+                    className="rounded-lg border border-amber-400/40 bg-amber-500/10 p-2.5 text-xs text-amber-200"
+                  >
+                    <p className="font-semibold">
+                      Upstream verification syncing — starter B1 standing preserved
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-amber-100/85">
+                      {liveStanding.freshnessWatermark?.degradedUpstream?.includes("world_usernames") ||
+                      liveStanding.freshnessWatermark?.degradedUpstream?.includes("world_id_service")
+                        ? "World ID directory feed is experiencing temporary lag. Your non-custodial Band 1 escrow protection and 72h self-rescue stay active with zero penalty."
+                        : "Live network history feeds are syncing. Your non-custodial Band 1 escrow protection and 72h self-rescue stay active with zero false quarantine."}
+                    </p>
+                  </div>
+                )}
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 <div className="rounded-lg border border-neutral-800 bg-neutral-900/70 px-2.5 py-2">
                   <span className="block text-[10px] uppercase tracking-wider text-neutral-400">Settled</span>

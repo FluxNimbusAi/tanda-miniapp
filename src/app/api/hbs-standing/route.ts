@@ -55,6 +55,11 @@ import {
   type StandingQuotaTier,
 } from "@/lib/standingQuota";
 import { buildRiverUtilityPassport } from "@/lib/tandaRiverUtility";
+import type { UpstreamDegradationId } from "@/lib/multichainTrustEngine";
+import {
+  buildFreshnessWatermark,
+  signTrustAttestationServer,
+} from "@/lib/server/trustAttestationSigner";
 
 registerStandingQuotaResetHook(resetCsoHbsShield);
 
@@ -91,19 +96,29 @@ async function resolveVerifiedSessionWallet(req: NextRequest): Promise<string | 
   return null;
 }
 
-async function reverseLookupUsername(lower: string): Promise<string | null> {
+async function reverseLookupUsername(lower: string): Promise<{
+  username: string | null;
+  degraded: boolean;
+}> {
+  const TIMEOUT_SENTINEL = Symbol("username_timeout");
   try {
     const checksummed = getAddress(lower);
-    const map = await Promise.race([
+    const outcome = await Promise.race([
       lookupUsernamesForWallets([checksummed]),
-      new Promise<Map<string, { username: string }>>((resolve) =>
-        setTimeout(() => resolve(new Map()), 1800),
+      new Promise<typeof TIMEOUT_SENTINEL>((resolve) =>
+        setTimeout(() => resolve(TIMEOUT_SENTINEL), 1800),
       ),
     ]);
-    const rec = map.get(lower);
-    return rec ? rec.username.replace(/^@+/, "") || null : null;
+    if (outcome === TIMEOUT_SENTINEL) {
+      return { username: null, degraded: true };
+    }
+    const rec = outcome.get(lower);
+    return {
+      username: rec ? rec.username.replace(/^@+/, "") || null : null,
+      degraded: false,
+    };
   } catch {
-    return null;
+    return { username: null, degraded: true };
   }
 }
 
@@ -340,11 +355,13 @@ export async function GET(req: NextRequest) {
     /* non-fatal */
   }
 
-  const [rpc, reverseName] = await Promise.all([
+  const [rpc, reverseLookup] = await Promise.all([
     fetchChainMetrics(lower),
-    worldUsername === null ? reverseLookupUsername(lower) : Promise.resolve(worldUsername),
+    worldUsername === null
+      ? reverseLookupUsername(lower)
+      : Promise.resolve({ username: worldUsername, degraded: false }),
   ]);
-  if (!worldUsername && reverseName) worldUsername = reverseName;
+  if (!worldUsername && reverseLookup.username) worldUsername = reverseLookup.username;
 
   let settledBills = 0;
   let refundedSelfRescues = 0;
@@ -659,6 +676,24 @@ export async function GET(req: NextRequest) {
   const queryToken = worldUsername ? `@${worldUsername}` : lower;
   const trustBureauUrl = `https://fluxnimbusai.com/tandabill/trust/?q=${encodeURIComponent(queryToken)}`;
 
+  const degradedUpstream: UpstreamDegradationId[] = [];
+  if (!rpc.ok) degradedUpstream.push("world_chain_rpc");
+  if (Boolean(INDEX_URL) && !sourceOk) degradedUpstream.push("bill_indexer");
+  if (reverseLookup.degraded) degradedUpstream.push("world_usernames");
+  if (
+    twoPartBundle.multichainScan.chainsReachable <
+    twoPartBundle.multichainScan.chainsScanned
+  ) {
+    degradedUpstream.push("multichain_rpc");
+  }
+  const worldChainHeadBlock =
+    twoPartBundle.multichainScan.networks.find((n) => n.chainId === CHAIN.chainId)
+      ?.headBlockNumber ?? null;
+  const freshnessWatermark = buildFreshnessWatermark({
+    worldChainHeadBlock,
+    degradedUpstream,
+  });
+
   const rawPayload = {
     schema: "tanda-hbs-standing/v1",
     address: lower,
@@ -669,7 +704,9 @@ export async function GET(req: NextRequest) {
     isContract: rpc.isContract,
     verified,
     founderExcluded,
+    quarantined: quarantinedTarget,
     degraded: !sourceOk && !rpc.ok,
+    freshnessWatermark,
     metrics: {
       settledBills,
       refundedSelfRescues,
@@ -763,9 +800,34 @@ export async function GET(req: NextRequest) {
     }).wire,
   };
 
-  const finalPayload = selfLookupExempt
+  const maskedPayload = selfLookupExempt
     ? rawPayload
     : applyStandingGradientMasking(rawPayload, activeShield);
+
+  // Align attestation score100 with any gradient-masked wire score so fine-grained
+  // unmasked scores never leak through trustAttestation, then sign EIP-712 v1-HARD on server.
+  const attestationToSign =
+    maskedPayload.trustScore.score100 !== maskedPayload.trustAttestation.typedData.message.score100
+      ? {
+          ...maskedPayload.trustAttestation,
+          typedData: {
+            ...maskedPayload.trustAttestation.typedData,
+            message: {
+              ...maskedPayload.trustAttestation.typedData.message,
+              score100: maskedPayload.trustScore.score100,
+            },
+          },
+        }
+      : maskedPayload.trustAttestation;
+
+  const signedTrustAttestation = await signTrustAttestationServer(attestationToSign, {
+    worldChainHeadBlock,
+  });
+
+  const finalPayload = {
+    ...maskedPayload,
+    trustAttestation: signedTrustAttestation,
+  };
 
   return NextResponse.json(finalPayload, { headers: NO_STORE_HEADERS });
 }

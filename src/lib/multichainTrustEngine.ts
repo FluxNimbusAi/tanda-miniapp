@@ -110,6 +110,7 @@ export interface ScannedNetworkRow {
   nonce90d: number | null;
   nonce30d: number | null;
   permit2Status: Permit2Status;
+  headBlockNumber?: number | null;
 }
 
 export interface SubscoreCategory {
@@ -185,6 +186,47 @@ export interface FairnessAuditResult {
   };
 }
 
+export type UpstreamDegradationId =
+  | "world_chain_rpc"
+  | "bill_indexer"
+  | "world_usernames"
+  | "world_id_service"
+  | "multichain_rpc"
+  | "merkl_v4"
+  | "morpho_graphql";
+
+export interface FreshnessWatermark {
+  asOfIso: string;
+  worldChainHeadBlock: number | null;
+  maxReorgDepthBlocks: 64;
+  finalizedSafeBlock: number | null;
+  degradedUpstream: UpstreamDegradationId[];
+}
+
+export interface V1HardAttestationProof {
+  version: "tandahbs-eip712-v1-hard";
+  attester: `0x${string}`;
+  keyId: string;
+  keySource: "configured_attester" | "ephemeral_dev_ci";
+  attesterEpoch: number;
+  ceremony: {
+    chainId: 480;
+    governance: "2-of-3-safe-multisig";
+    rotationTimelockSec: 86400;
+    overlapGraceSec: 172800;
+    emergencyRevokeImmediate: true;
+  };
+  actuationNonce: `0x${string}`;
+  singleUseActuation: true;
+  maxExpirySec: 604800;
+  issuedAt: number;
+  expiresAt: number;
+  worldChainHeadBlock: number | null;
+  maxReorgDepthBlocks: 64;
+  eip712StructHash: `0x${string}`;
+  signature: `0x${string}`;
+}
+
 export interface TrustAttestationEnvelope {
   schema: "tandahbs-eip712-attestation/v3";
   typedData: {
@@ -211,6 +253,7 @@ export interface TrustAttestationEnvelope {
     };
   };
   digestSha256: string;
+  v1Hard?: V1HardAttestationProof;
 }
 
 export interface TwoPartTrustResult {
@@ -1254,14 +1297,19 @@ async function scanSingleChain(
         ? codeHex !== "0x" && codeHex !== "0x0" && !eip7702Delegated
         : null;
 
+    const headBlockBig = parseHexBigInt(byId.get(10)?.result);
+    const headBlockNumber =
+      headBlockBig !== null && headBlockBig >= BigInt(0) && headBlockBig <= BigInt(Number.MAX_SAFE_INTEGER)
+        ? Number(headBlockBig)
+        : null;
+
     if (chain.archiveBlocks) {
-      const headBlock = parseHexBigInt(byId.get(10)?.result);
-      if (headBlock !== null && headBlock > BigInt(20_000_000)) {
+      if (headBlockBig !== null && headBlockBig > BigInt(20_000_000)) {
         _dynamicArchiveCache.set(chain.chainId, {
           exp: Date.now() + 60_000,
-          y1: `0x${(headBlock - BigInt(15_768_000)).toString(16)}`,
-          d90: `0x${(headBlock - BigInt(3_888_000)).toString(16)}`,
-          d30: `0x${(headBlock - BigInt(1_296_000)).toString(16)}`,
+          y1: `0x${(headBlockBig - BigInt(15_768_000)).toString(16)}`,
+          d90: `0x${(headBlockBig - BigInt(3_888_000)).toString(16)}`,
+          d30: `0x${(headBlockBig - BigInt(1_296_000)).toString(16)}`,
         });
       }
     }
@@ -1340,6 +1388,7 @@ async function scanSingleChain(
       nonce90d: tx90d !== null ? Number(tx90d) : null,
       nonce30d: tx30d !== null ? Number(tx30d) : null,
       permit2Status,
+      headBlockNumber,
     };
   } catch {
     return fallbackRow;
