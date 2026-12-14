@@ -61,6 +61,11 @@ import {
   saveBillContext,
   type ContactPrefillProfile,
 } from '@/lib/billContextMemory';
+import { assessPositiveFrictionCeremony } from '@/lib/scientificSplitEngine';
+import {
+  PositiveFrictionCard,
+  ScientificSplitDrawer,
+} from '@/components/ScientificSplitDrawer';
 
 const ADDR_RE = /^0x[0-9a-fA-F]{40}$/;
 type Resolved = { kind: 'address' | 'username'; address: string; username?: string } | null;
@@ -836,8 +841,39 @@ const WLD_USD_REFERENCE = 0.4;
     }
   }
 
+  const seatKey = useMemo(() => seatAddrs.join(','), [seatAddrs]);
+  const [macroArmed, setMacroArmed] = useState(false);
+  useEffect(() => {
+    setMacroArmed(false);
+  }, [amount, tokenSym, seatKey]);
+
+  const frictionAssessment = useMemo(
+    () =>
+      assessPositiveFrictionCeremony({
+        amountRaw: amountOk ? amount : null,
+        tokenSymbol: tokenSym,
+        seatsCount: chainDenom > 0 ? chainDenom : Math.max(1, seatsView),
+      }),
+    [amountOk, amount, tokenSym, chainDenom, seatsView],
+  );
+  const requiresMacroHold = frictionAssessment?.mode === 'hold_to_confirm';
+  const canSubmit = ready && (!requiresMacroHold || macroArmed);
+
+  const circleLabelsForDrawer = useMemo(
+    () =>
+      circle.length > 0
+        ? circle.map(
+            (c) =>
+              `@${c.username ?? handles.get(c.address.toLowerCase()) ?? `${c.address.slice(0, 6)}…`}`,
+          )
+        : resolved?.address && !isSelfPayee
+          ? [payeeLabel]
+          : [],
+    [circle, handles, resolved?.address, isSelfPayee, payeeLabel],
+  );
+
   async function submit() {
-    if (!ready || browserPolling) return; // circle-only submits ride seatAddrs, never the cleared payee input
+    if (!canSubmit || browserPolling) return; // circle-only submits ride seatAddrs, never the cleared payee input
     setWalletUnreachable(false);
     reset();
     const seats = seatAddrs;
@@ -1370,6 +1406,20 @@ const WLD_USD_REFERENCE = 0.4;
           )}
       </label>
 
+      {!created && (
+        <ScientificSplitDrawer
+          tokenLabel={tokenInfo.symbol === 'WLD' ? 'WLD' : 'USDC'}
+          circleLabels={circleLabelsForDrawer}
+          onApplySplit={({ amount: nextAmt, note: nextNote }) => {
+            userEditedAmount.current = true;
+            setPrefillSource(null);
+            setAmount(nextAmt);
+            setNote(nextNote);
+            setResolvedChips({});
+          }}
+        />
+      )}
+
       <label className="flex flex-col gap-1 text-sm text-neutral-300">
         What is this for?
         <textarea
@@ -1500,11 +1550,18 @@ const WLD_USD_REFERENCE = 0.4;
       {signedIn && myWallet && !created && (
         <WalletRailStatus sessionWallet={myWallet} testId="create-wallet-rail" />
       )}
+      {ready && signedIn && !created && requiresMacroHold && frictionAssessment && (
+        <PositiveFrictionCard
+          assessment={frictionAssessment}
+          armed={macroArmed}
+          onArmedChange={setMacroArmed}
+        />
+      )}
       <button
         type="button"
         data-testid="create-submit"
-        data-cta={ready && signedIn ? true : undefined}
-        disabled={signedIn ? !ready : inflight}
+        data-cta={canSubmit && signedIn ? true : undefined}
+        disabled={signedIn ? !canSubmit : inflight}
         onClick={() => {
           // §3/§A: a signed-out tap is an INTENT, not a dead button — same
           // clean sign-in prompt the Home hero uses, returning here on success.
@@ -1517,7 +1574,7 @@ const WLD_USD_REFERENCE = 0.4;
         className={`rounded-xl px-4 py-3 text-sm font-bold disabled:opacity-40 ${
           !signedIn
             ? "bg-surface-2 text-slate-400"
-            : ready
+            : canSubmit
               ? "bg-rose-500 hover:bg-rose-600 text-[#0a0b10]"
               : "bg-surface-2 text-slate-500"
         }`}
