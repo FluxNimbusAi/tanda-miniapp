@@ -1,21 +1,27 @@
 "use client";
 
-// Wave U1 (#415, Card T2/D1): live Bureau Card standing island.
-// The SHIP #402 card was static — subject + ungated CTA. CTA law (owner
-// 2026-12-13): a quarantined subject (TandaHBS score 0) must NEVER be
-// offered "Start a Protected Split". The CTA renders ONLY after a live
-// standing lookup resolves a score > 0; loading/error/unknown stay
-// CTA-less (honest, safe). Nothing is cached — same endpoint the
-// Welcome Concierge and Trust Dossier Studio already use.
+// Wave U1 (#415, Card T2/D1) + CSO Category-4 Anti-False-Quarantine Upgrade:
+// Live Bureau Card standing island.
+// Laws:
+//   1) A truly quarantined subject (`standing.quarantined === true`, or explicit
+//      non-degraded `score === 0`) must NEVER be offered "Start a Protected Split".
+//   2) Upstream World ID / Chain-480 RPC / indexer lag (`degraded === true` or
+//      `freshnessWatermark.degradedUpstream.length > 0`) must NEVER falsely brand
+//      an honest wallet "Quarantined ($0 Cap)" — render an honest degraded-sync
+//      notice instead while preserving B1 starter standing.
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import type { FreshnessWatermark } from "@/lib/multichainTrustEngine";
 
 type Standing = {
   address?: string;
   worldHandle?: string | null;
+  quarantined?: boolean;
+  degraded?: boolean;
+  freshnessWatermark?: FreshnessWatermark | null;
   bandId?: string | null;
   bandLabel?: string | null;
-  band?: { id?: string; label?: string } | null;
+  band?: { id?: string; label?: string; humanCapUsdc?: number; guestCapUsdc?: number } | null;
   trustScore100?: number | null;
   trustScore?: { score100?: number | null } | null;
 };
@@ -51,7 +57,7 @@ export function LiveStanding({ wallet }: { wallet: string }) {
         setScore(s);
         setBandId(data.bandId ?? data.band?.id ?? null);
         setBandLabel(data.bandLabel ?? data.band?.label ?? null);
-        setAsOf(new Date().toISOString());
+        setAsOf(data.freshnessWatermark?.asOfIso ?? new Date().toISOString());
         setState("ok");
       } catch {
         if (!cancelled) setState("error");
@@ -83,9 +89,30 @@ export function LiveStanding({ wallet }: { wallet: string }) {
       </div>
     );
   }
-  const quarantined = score !== null && score === 0;
+
+  const degradedFeeds = standing?.freshnessWatermark?.degradedUpstream ?? [];
+  const isDegraded = standing?.degraded === true || degradedFeeds.length > 0;
+  // Anti-False-Quarantine Law: never treat upstream sync lag as a $0 quarantine veto.
+  const quarantined =
+    standing?.quarantined === true ||
+    (standing?.quarantined === undefined && !isDegraded && score !== null && score === 0);
+
   return (
     <div className="mt-1 flex w-full flex-col items-start gap-2">
+      {isDegraded && !quarantined ? (
+        <div
+          role="status"
+          data-testid="trust-bureau-degraded-banner"
+          className="w-full rounded-xl border border-amber-400/40 bg-amber-500/10 p-2.5 text-xs text-amber-200"
+        >
+          <p className="font-semibold">Upstream telemetry syncing (starter standing preserved)</p>
+          <p className="mt-0.5 text-[11px] text-amber-100/85">
+            {degradedFeeds.includes("world_usernames") || degradedFeeds.includes("world_id_service")
+              ? "World ID / directory lookup is experiencing temporary lag — your starter B1 escrow standing ($50 Human / $25 Guest) remains active."
+              : "Network history feeds are syncing — your starter B1 escrow standing ($50 Human / $25 Guest) remains active with zero false quarantine."}
+          </p>
+        </div>
+      ) : null}
       {standing?.worldHandle ? (
         <p className="text-xs text-slate-400">
           World ID:{" "}
@@ -94,7 +121,7 @@ export function LiveStanding({ wallet }: { wallet: string }) {
           </span>
         </p>
       ) : null}
-      {score !== null ? (
+      {score !== null && (!isDegraded || score > 0 || quarantined) ? (
         <p
           className="text-sm text-slate-300"
           data-testid="trust-bureau-score"
@@ -122,12 +149,17 @@ export function LiveStanding({ wallet }: { wallet: string }) {
         </p>
       ) : (
         <p className="text-xs text-slate-400">
-          TandaHBS score not published for this subject yet.
+          {isDegraded
+            ? "Starter B1 first trust standing active while live feeds finish syncing."
+            : "TandaHBS score not published for this subject yet."}
         </p>
       )}
       {asOf && state === "ok" ? (
         <p className="text-[10px] text-slate-500" data-testid="trust-bureau-asof">
           Live standing as of {asOf}
+          {typeof standing?.freshnessWatermark?.worldChainHeadBlock === "number"
+            ? ` · World Chain #${standing.freshnessWatermark.worldChainHeadBlock} (reorg guard ${standing.freshnessWatermark.maxReorgDepthBlocks} blocks)`
+            : ""}
         </p>
       ) : null}
       {quarantined ? (
@@ -141,7 +173,7 @@ export function LiveStanding({ wallet }: { wallet: string }) {
             this subject.
           </p>
         </div>
-      ) : score !== null ? (
+      ) : score !== null && score > 0 ? (
         <Link
           href={`/create?to=${encodeURIComponent(wallet)}`}
           data-testid="trust-bureau-cta"

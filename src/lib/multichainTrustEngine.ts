@@ -185,6 +185,47 @@ export interface FairnessAuditResult {
   };
 }
 
+export type UpstreamDegradationId =
+  | "world_chain_rpc"
+  | "bill_indexer"
+  | "world_usernames"
+  | "world_id_service"
+  | "multichain_rpc"
+  | "merkl_v4"
+  | "morpho_graphql";
+
+export interface FreshnessWatermark {
+  asOfIso: string;
+  worldChainHeadBlock: number | null;
+  maxReorgDepthBlocks: 64;
+  finalizedSafeBlock: number | null;
+  degradedUpstream: UpstreamDegradationId[];
+}
+
+export interface V1HardAttestationProof {
+  version: "tandahbs-eip712-v1-hard";
+  attester: `0x${string}`;
+  keyId: string;
+  keySource: "configured_attester" | "ephemeral_dev_ci";
+  attesterEpoch: number;
+  ceremony: {
+    chainId: 480;
+    governance: "2-of-3-safe-multisig";
+    rotationTimelockSec: 86400;
+    overlapGraceSec: 172800;
+    emergencyRevokeImmediate: true;
+  };
+  actuationNonce: `0x${string}`;
+  singleUseActuation: true;
+  maxExpirySec: 604800;
+  issuedAt: number;
+  expiresAt: number;
+  worldChainHeadBlock: number | null;
+  maxReorgDepthBlocks: 64;
+  eip712StructHash: `0x${string}`;
+  signature: `0x${string}`;
+}
+
 export interface TrustAttestationEnvelope {
   schema: "tandahbs-eip712-attestation/v3";
   typedData: {
@@ -211,6 +252,7 @@ export interface TrustAttestationEnvelope {
     };
   };
   digestSha256: string;
+  v1Hard?: V1HardAttestationProof;
 }
 
 export interface TwoPartTrustResult {

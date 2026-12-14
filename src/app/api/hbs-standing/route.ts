@@ -55,6 +55,11 @@ import {
   type StandingQuotaTier,
 } from "@/lib/standingQuota";
 import { buildRiverUtilityPassport } from "@/lib/tandaRiverUtility";
+import type { UpstreamDegradationId } from "@/lib/multichainTrustEngine";
+import {
+  buildFreshnessWatermark,
+  signTrustAttestationServer,
+} from "@/lib/server/trustAttestationSigner";
 
 registerStandingQuotaResetHook(resetCsoHbsShield);
 
@@ -91,19 +96,29 @@ async function resolveVerifiedSessionWallet(req: NextRequest): Promise<string | 
   return null;
 }
 
-async function reverseLookupUsername(lower: string): Promise<string | null> {
+async function reverseLookupUsername(lower: string): Promise<{
+  username: string | null;
+  degraded: boolean;
+}> {
+  const TIMEOUT_SENTINEL = Symbol("username_timeout");
   try {
     const checksummed = getAddress(lower);
-    const map = await Promise.race([
+    const outcome = await Promise.race([
       lookupUsernamesForWallets([checksummed]),
-      new Promise<Map<string, { username: string }>>((resolve) =>
-        setTimeout(() => resolve(new Map()), 1800),
+      new Promise<typeof TIMEOUT_SENTINEL>((resolve) =>
+        setTimeout(() => resolve(TIMEOUT_SENTINEL), 1800),
       ),
     ]);
-    const rec = map.get(lower);
-    return rec ? rec.username.replace(/^@+/, "") || null : null;
+    if (outcome === TIMEOUT_SENTINEL) {
+      return { username: null, degraded: true };
+    }
+    const rec = outcome.get(lower);
+    return {
+      username: rec ? rec.username.replace(/^@+/, "") || null : null,
+      degraded: false,
+    };
   } catch {
-    return null;
+    return { username: null, degraded: true };
   }
 }
 
@@ -111,6 +126,7 @@ async function fetchChainMetrics(lower: string): Promise<{
   ok: boolean;
   txCount: number | null;
   isContract: boolean | null;
+  headBlock: number | null;
 }> {
   const getNonceData = `0x35567e1a${lower.slice(2).padStart(64, "0")}${"0".repeat(64)}`;
   try {
@@ -123,21 +139,27 @@ async function fetchChainMetrics(lower: string): Promise<{
         { jsonrpc: "2.0", id: 3, method: "eth_call", params: [{ to: lower, data: SAFE_NONCE_DATA }, "latest"] },
         { jsonrpc: "2.0", id: 4, method: "eth_call", params: [{ to: ENTRYPOINT_V07, data: getNonceData }, "latest"] },
         { jsonrpc: "2.0", id: 5, method: "eth_call", params: [{ to: ENTRYPOINT_V06, data: getNonceData }, "latest"] },
+        { jsonrpc: "2.0", id: 6, method: "eth_blockNumber", params: [] },
       ]),
       signal: AbortSignal.timeout(3000),
       cache: "no-store",
     });
-    if (!r.ok) return { ok: false, txCount: null, isContract: null };
+    if (!r.ok) return { ok: false, txCount: null, isContract: null, headBlock: null };
     const rows = (await r.json()) as Array<{ id?: number; result?: unknown }>;
-    if (!Array.isArray(rows)) return { ok: false, txCount: null, isContract: null };
+    if (!Array.isArray(rows)) return { ok: false, txCount: null, isContract: null, headBlock: null };
     const byId = new Map(rows.map((x) => [x?.id, x?.result]));
     const txHex = byId.get(1);
     const codeHex = byId.get(2);
+    const headHex = byId.get(6);
     const eoaTxCount =
       typeof txHex === "string" && /^0x[0-9a-fA-F]+$/.test(txHex) ? parseInt(txHex, 16) : null;
     const isContract =
       typeof codeHex === "string" && codeHex.startsWith("0x")
         ? codeHex !== "0x" && codeHex !== "0x0"
+        : null;
+    const headBlock =
+      typeof headHex === "string" && /^0x[0-9a-fA-F]+$/.test(headHex)
+        ? parseInt(headHex, 16)
         : null;
     // RT-WEB-10: only trust self-reported Safe nonce() when bytecode matches a bounded proxy without self-implemented 0xaffed0e0
     const verifiedSafeProxy = isContract === true && isVerifiedSafeProxy(codeHex);
@@ -157,9 +179,9 @@ async function fetchChainMetrics(lower: string): Promise<{
         : verifiedAa && (safeNonce !== null || epV06Nonce !== null || epV07Nonce !== null)
           ? smartAccountTxs
           : null;
-    return { ok: txCount !== null || isContract !== null, txCount, isContract };
+    return { ok: txCount !== null || isContract !== null, txCount, isContract, headBlock };
   } catch {
-    return { ok: false, txCount: null, isContract: null };
+    return { ok: false, txCount: null, isContract: null, headBlock: null };
   }
 }
 
@@ -340,11 +362,13 @@ export async function GET(req: NextRequest) {
     /* non-fatal */
   }
 
-  const [rpc, reverseName] = await Promise.all([
+  const [rpc, reverseLookup] = await Promise.all([
     fetchChainMetrics(lower),
-    worldUsername === null ? reverseLookupUsername(lower) : Promise.resolve(worldUsername),
+    worldUsername === null
+      ? reverseLookupUsername(lower)
+      : Promise.resolve({ username: worldUsername, degraded: false }),
   ]);
-  if (!worldUsername && reverseName) worldUsername = reverseName;
+  if (!worldUsername && reverseLookup.username) worldUsername = reverseLookup.username;
 
   let settledBills = 0;
   let refundedSelfRescues = 0;
@@ -659,6 +683,21 @@ export async function GET(req: NextRequest) {
   const queryToken = worldUsername ? `@${worldUsername}` : lower;
   const trustBureauUrl = `https://fluxnimbusai.com/tandabill/trust/?q=${encodeURIComponent(queryToken)}`;
 
+  const degradedUpstream: UpstreamDegradationId[] = [];
+  if (!rpc.ok) degradedUpstream.push("world_chain_rpc");
+  if (Boolean(INDEX_URL) && !sourceOk) degradedUpstream.push("bill_indexer");
+  if (reverseLookup.degraded) degradedUpstream.push("world_usernames");
+  if (
+    twoPartBundle.multichainScan.chainsReachable <
+    twoPartBundle.multichainScan.chainsScanned
+  ) {
+    degradedUpstream.push("multichain_rpc");
+  }
+  const freshnessWatermark = buildFreshnessWatermark({
+    worldChainHeadBlock: rpc.headBlock,
+    degradedUpstream,
+  });
+
   const rawPayload = {
     schema: "tanda-hbs-standing/v1",
     address: lower,
@@ -669,7 +708,9 @@ export async function GET(req: NextRequest) {
     isContract: rpc.isContract,
     verified,
     founderExcluded,
+    quarantined: quarantinedTarget,
     degraded: !sourceOk && !rpc.ok,
+    freshnessWatermark,
     metrics: {
       settledBills,
       refundedSelfRescues,
@@ -763,9 +804,34 @@ export async function GET(req: NextRequest) {
     }).wire,
   };
 
-  const finalPayload = selfLookupExempt
+  const maskedPayload = selfLookupExempt
     ? rawPayload
     : applyStandingGradientMasking(rawPayload, activeShield);
+
+  // Align attestation score100 with any gradient-masked wire score so fine-grained
+  // unmasked scores never leak through trustAttestation, then sign EIP-712 v1-HARD on server.
+  const attestationToSign =
+    maskedPayload.trustScore.score100 !== maskedPayload.trustAttestation.typedData.message.score100
+      ? {
+          ...maskedPayload.trustAttestation,
+          typedData: {
+            ...maskedPayload.trustAttestation.typedData,
+            message: {
+              ...maskedPayload.trustAttestation.typedData.message,
+              score100: maskedPayload.trustScore.score100,
+            },
+          },
+        }
+      : maskedPayload.trustAttestation;
+
+  const signedTrustAttestation = await signTrustAttestationServer(attestationToSign, {
+    worldChainHeadBlock: rpc.headBlock,
+  });
+
+  const finalPayload = {
+    ...maskedPayload,
+    trustAttestation: signedTrustAttestation,
+  };
 
   return NextResponse.json(finalPayload, { headers: NO_STORE_HEADERS });
 }

@@ -64,9 +64,17 @@ type MorphoVault = {
 };
 type MorphoResp = {
   ok: boolean;
+  degraded?: boolean;
   rate?: string;
   vaults?: MorphoVault[];
   reason?: string;
+  freshnessWatermark?: {
+    asOfIso: string;
+    worldChainHeadBlock: number | null;
+    maxReorgDepthBlocks: 64;
+    finalizedSafeBlock: number | null;
+    degradedUpstream: string[];
+  };
 };
 
 function fmt(raw: bigint | null, decimals: number): string {
@@ -192,7 +200,7 @@ export function ReserveDesk({ address }: { address?: string | null }) {
         if (!cancelled) setMorpho(j);
       } catch {
         if (!cancelled) {
-          setMorpho({ ok: false, rate: "Live rate syncing", reason: "fetch_error" });
+          setMorpho({ ok: false, degraded: true, rate: "Live rate syncing", reason: "fetch_error" });
         }
       }
     })();
@@ -230,6 +238,9 @@ export function ReserveDesk({ address }: { address?: string | null }) {
   const selectedApy = selectedToken === "USDC" ? usdcApy : wldApy;
   const rateLabel = (apy: number | null) =>
     apy === null ? "Live rate syncing" : `${apy.toFixed(2)}%`;
+
+  // Anti-False-Quarantine: upstream degradation flag for the degraded banner (#451 sync with #450).
+  const isUpstreamDegraded = morpho !== null && (!morpho.ok || morpho.degraded === true);
 
   const usdcWalletBal = positions?.usdc.walletBalance ?? null;
   const wldWalletBal = positions?.wld.walletBalance ?? null;
@@ -514,6 +525,24 @@ export function ReserveDesk({ address }: { address?: string | null }) {
             </button>
           )}
         </div>
+
+        {isUpstreamDegraded && (
+          <div
+            role="status"
+            data-testid="save-degraded-upstream-banner"
+            className="rounded-xl p-2.5 text-xs"
+            style={{ border: `1px solid ${ORANGE}66`, background: "#1b1610", color: "#f6d8ae" }}
+          >
+            <p className="font-semibold">
+              {!morpho?.ok
+                ? "Morpho rate feed temporarily syncing — vault principal remains 100% non-custodial"
+                : "Using fallback Morpho vault feed while primary rate oracle syncs"}
+            </p>
+            <p className="mt-0.5 text-[11px]" style={{ color: "#d5bfa0" }}>
+              Rates display &ldquo;Live rate syncing&rdquo; rather than estimates during upstream lag. Your World Chain vault shares and withdrawals stay unaffected.
+            </p>
+          </div>
+        )}
 
         <div className="grid grid-cols-2 gap-2">
           <div
