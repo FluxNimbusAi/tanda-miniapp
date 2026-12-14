@@ -6,23 +6,26 @@ import path from "node:path";
 const src = (rel: string) =>
   readFileSync(path.resolve(process.cwd(), "src", rel), "utf8").replace(/\r\n/g, "\n");
 
-test("M5-1 five tabs, 1-to-1 routes, 2x-tap alias dead", () => {
+test("M5-1 five tabs, 1-to-1 routes, 2x-tap alias dead (U5-P0 re-pin: Home|Save|New|Learn|Profile)", () => {
   const nav = src("components/Navigation/index.tsx");
-  assert.match(nav, /home: "\/",/);
-  assert.match(nav, /bills: "\/bills",/);
-  assert.match(nav, /new: "\/create",/);
+  assert.match(nav, /home: "\/"/);
   assert.match(nav, /save: "\/save",/);
+  assert.match(nav, /new: "\/create",/);
+  assert.match(nav, /learn: "\/learn",/);
   assert.match(nav, /profile: "\/profile",/);
   assert.ok(!/home: "\/bills"/.test(nav), "the Home->Bills alias IS the 2x-tap bug");
+  assert.ok(!/bills: "\/bills"/.test(nav), "U5-P0: /bills folded into New's My Splits view");
   const items = (nav.match(/<TabItem /g) ?? []).length;
   assert.equal(items, 5, "exactly five TabItems");
-  assert.match(nav, /label="Bills"/);
+  assert.match(nav, /label="Learn"/);
   assert.match(nav, /label="Save"/);
 });
 
 test("M5-2 shield logo: circular crop dead at every mount; regen pipeline = real art only", () => {
   // UX-TRUST fold: Home IS the root page now.
-  const pages = ["","(protected)/create","(protected)/bills","(protected)/bills/[id]",
+  // U5-P0: /bills is a redirect into /create?view=my-splits — no longer a shell
+  // page, so it drops out of the brand-mark mount census.
+  const pages = ["","(protected)/create","(protected)/bills/[id]",
     "(protected)/profile","(protected)/proofs","(protected)/save", "bill/[address]"];
   for (const pg of pages) {
     const t = src(`app/${pg}/page.tsx`);

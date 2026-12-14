@@ -4,7 +4,10 @@
 // vendor DOM (Radix ToggleGroup: role="group" root, data-state="on"/"off"
 // buttons, aria-pressed) and the lane adds a CSS<->DOM contract test — the
 // run755/756 sweep caught globals.css keying on a tablist that never ships.
-// The bottom tab bar IS the application shell — four routes. This golden was
+// U5-P0 RE-PIN (owner directive 2026-12-13, gm_20261213_flux_2251): the shell
+// is now Home | Save | New | Learn | Profile — Save rides tab 2, /bills folds
+// into New's My Splits view, /learn is the Single-Card Split Simulator.
+// The bottom tab bar IS the application shell — five routes. This golden was
 // describe.skip'd by PR #96 (lock suspension during the 72h sprint) because its
 // assertions pre-dated the shell: New pushed '/home?intent=create' while the
 // post-shell TAB_ROUTES (#97) route new -> /create. Screens landed via
@@ -43,9 +46,9 @@ vi.mock('@worldcoin/mini-apps-ui-kit-react', async () => {
       <div role="group" data-testid="tabs" data-value={value} className={className}>
         {children}
         <button data-testid="tap-home" onClick={() => onValueChange('home')} />
-        <button data-testid="tap-bills" onClick={() => onValueChange('bills')} />
-        <button data-testid="tap-new" onClick={() => onValueChange('new')} />
         <button data-testid="tap-save" onClick={() => onValueChange('save')} />
+        <button data-testid="tap-new" onClick={() => onValueChange('new')} />
+        <button data-testid="tap-learn" onClick={() => onValueChange('learn')} />
         <button data-testid="tap-profile" onClick={() => onValueChange('profile')} />
       </div>
     </TabsCtx.Provider>
@@ -79,9 +82,9 @@ describe('Navigation shell (APP-1, ENGINE-93 re-pin)', () => {
   afterEach(cleanup);
   beforeEach(() => { H.path = '/bills'; H.query = ''; H.pushed = ''; });
 
-  it('renders five tabs: Home, Bills, New, Save, Profile (M5 one-to-one law — Wave U2)', () => {
+  it('renders five tabs: Home, Save, New, Learn, Profile (U5-P0 one-to-one law)', () => {
     render(<Navigation />);
-    for (const label of ['Home', 'Bills', 'New', 'Save', 'Profile'])
+    for (const label of ['Home', 'Save', 'New', 'Learn', 'Profile'])
       expect(screen.getByText(label)).toBeInTheDocument();
   });
 
@@ -97,24 +100,26 @@ describe('Navigation shell (APP-1, ENGINE-93 re-pin)', () => {
     expect(H.pushed).toBe('/'); // M5: Home is ROOT — the /bills alias WAS the 2x-tap bug
     cleanup();
     render(<Navigation />);
-    fireEvent.click(screen.getByTestId('tap-bills'));
-    expect(H.pushed).toBe('/bills');
+    fireEvent.click(screen.getByTestId('tap-save'));
+    expect(H.pushed).toBe('/save'); // U5-P0: Save rides tab 2
     cleanup();
     render(<Navigation />);
-    fireEvent.click(screen.getByTestId('tap-save'));
-    expect(H.pushed).toBe('/save');
+    fireEvent.click(screen.getByTestId('tap-learn'));
+    expect(H.pushed).toBe('/learn'); // U5-P0: Single-Card Split Simulator
     cleanup();
     render(<Navigation />);
     fireEvent.click(screen.getByTestId('tap-profile'));
     expect(H.pushed).toBe('/profile');
   });
 
-  it('active tab derives from pathname across all four routes', () => {
+  it('active tab derives from pathname across all five routes', () => {
     const cases: [string, string][] = [
       ['/', 'home'],
       ['/home', 'home'],
-      ['/bills', 'bills'],
+      ['/save', 'save'],
       ['/create', 'new'],
+      ['/bills', 'new'], // U5-P0: /bills folds into New's My Splits view
+      ['/learn', 'learn'], // U5-P0: Single-Card Split Simulator
       ['/proofs', 'home'], // Wave U2: /proofs is a subpage, not a tab
       ['/explorer', 'home'],
       ['/profile', 'profile'],
@@ -128,17 +133,17 @@ describe('Navigation shell (APP-1, ENGINE-93 re-pin)', () => {
     }
   });
 
-  it('deep link /bill/0x… highlights BILLS (M5: bill detail is Bills-world)', () => {
+  it('deep link /bill/0x… highlights NEW (U5-P0: bill detail is New-world/My Splits)', () => {
     H.path = '/bill/0x1234567890abcdef1234567890abcdef12345678';
     render(<Navigation />);
-    expect(screen.getByTestId('tabs').getAttribute('data-value')).toBe('bills');
+    expect(screen.getByTestId('tabs').getAttribute('data-value')).toBe('new');
   });
 
   it('intent query can never hijack active state (M5: searchParams unused)', () => {
     H.path = '/bills';
     H.query = 'intent=create';
     render(<Navigation />);
-    expect(screen.getByTestId('tabs').getAttribute('data-value')).toBe('bills');
+    expect(screen.getByTestId('tabs').getAttribute('data-value')).toBe('new'); // U5-P0: /bills -> new
   });
 
   // ─── C-9 [t_cbc01a11]: live-CSS <-> shipped-DOM contract ─────────────────
@@ -153,7 +158,7 @@ describe('Navigation shell (APP-1, ENGINE-93 re-pin)', () => {
     render(<Navigation />);
     expect(screen.queryByRole('tablist')).toBeNull();
     expect(screen.getByTestId('tabs').getAttribute('role')).toBe('group');
-    const active = screen.getByText('Bills').closest('button'); // H.path='/bills'
+    const active = screen.getByText('New').closest('button'); // H.path='/bills' -> NEW (U5-P0)
     const inactive = screen.getByText('Home').closest('button');
     expect(active?.getAttribute('data-state')).toBe('on');
     expect(active?.getAttribute('aria-pressed')).toBe('true');
@@ -223,8 +228,10 @@ describe('Navigation shell (APP-1, ENGINE-93 re-pin)', () => {
     expect(selector).toHaveLength(1);
     const cases: [string, string][] = [
       ['/', 'Home'],
-      ['/bills', 'Bills'], // M5 one-to-one: /bills highlights BILLS, never Home
+      ['/bills', 'New'], // U5-P0: /bills highlights NEW (My Splits world)
       ['/create', 'New'],
+      ['/save', 'Save'],
+      ['/learn', 'Learn'],
       ['/proofs', 'Home'], // Wave U2: subpage — Home stays lit
       ['/explorer', 'Home'],
       ['/profile', 'Profile'],
@@ -293,7 +300,7 @@ describe('Navigation shell (APP-1, ENGINE-93 re-pin)', () => {
     const hits = Array.from(document.querySelectorAll(selector[0]));
     // Mock vendor root ships 4 real TabItem buttons + 4 synthetic tap drivers;
     // the contract that matters: EVERY real tab button is padding-killed bare.
-    for (const label of ['Home', 'New', 'Save', 'Profile'])
+    for (const label of ['Home', 'Save', 'New', 'Learn', 'Profile'])
       expect(hits).toContain(screen.getByText(label).closest('button'));
     for (const el of hits) expect(el.tagName).toBe('BUTTON');
   });
@@ -304,7 +311,7 @@ describe('Navigation shell (APP-1, ENGINE-93 re-pin)', () => {
     // ride in via each TabItem's className. min-h-12 = 48px. C-9 re-pin: the
     // mock now renders the vendor shape, so the floor lives on the BUTTON.
     render(<Navigation />);
-    for (const label of ['Home', 'New', 'Save', 'Profile']) {
+    for (const label of ['Home', 'Save', 'New', 'Learn', 'Profile']) {
       const btn = screen.getByText(label).closest('button');
       expect(btn).not.toBeNull();
       expect((btn as HTMLElement).className).toContain('min-h-12');
