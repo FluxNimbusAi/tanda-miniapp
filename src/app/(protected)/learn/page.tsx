@@ -34,11 +34,36 @@ export default async function LearnPage({
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const sp = (searchParams ? await searchParams : {}) ?? {};
-  // 308 continuity: /try & /welcome land here with door/who/persona; the
-  // hub is role-agnostic, so the params are validated and dropped.
-  void parseWelcomeParams(sp);
+  // 308 continuity: /try & /welcome land here with door/who/lang/persona;
+  // map persona -> initialRole and door/pillar -> initialPillar while
+  // keeping LearnHub compact and clean.
+  const welcome = parseWelcomeParams(sp);
   const rawLang = Array.isArray(sp.lang) ? undefined : sp.lang;
   const lang = normalizeConciergeLocale(rawLang);
+  const rawPersona = (Array.isArray(sp.persona) ? undefined : sp.persona)
+    ?.trim()
+    .toLowerCase();
+  const initialRole =
+    rawPersona === "venture" || rawPersona === "freelance"
+      ? "freelance"
+      : rawPersona === "agent"
+        ? "agent"
+        : "friends";
+  const rawPillar = (
+    Array.isArray(sp.pillar)
+      ? undefined
+      : sp.pillar ?? (Array.isArray(sp.door) ? undefined : sp.door) ?? welcome.door
+  )
+    ?.trim()
+    .toLowerCase();
+  const initialPillar =
+    rawPillar === "trust" || rawPillar === "hbs"
+      ? 1
+      : rawPillar === "save"
+        ? 2
+        : rawPillar === "tanda" || rawPillar === "rewards"
+          ? 3
+          : 0;
 
   return (
     <Page>
@@ -51,7 +76,12 @@ export default async function LearnPage({
         />
       </Page.Header>
       <Page.Main className="flex flex-col gap-4 mb-20 px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] overscroll-none" data-testid="tab-learn">
-        <LearnHub lang={lang} initialLocale={lang} />
+        <LearnHub
+          lang={lang}
+          initialLocale={lang}
+          initialRole={initialRole}
+          initialPillar={initialPillar}
+        />
       </Page.Main>
     </Page>
   );

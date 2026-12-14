@@ -11,6 +11,8 @@ import {
   type CeFrictionTopic,
   type CeLocale,
 } from "@/lib/ceKaizenAirlock";
+import { formatUnits6 } from "@/lib/settlementVector";
+import { splitEvenly } from "@/lib/splitMath";
 import { HbsContributionLab } from "./HbsContributionLab";
 
 export type AdventureTrack = "quick" | "epic";
@@ -397,6 +399,29 @@ const PEER_PREFILL_RE = /^(@[a-zA-Z0-9_.-]{1,32}|0x[a-fA-F0-9]{40})$/;
 
 type SandboxPresetId = "micro" | "dinner" | "cabin" | "milestone";
 
+function formatSandboxUnits6(units: bigint): string {
+  const raw = formatUnits6(units);
+  const [whole, frac = "000000"] = raw.split(".");
+  const trimmed = frac.replace(/0+$/, "");
+  const padded = trimmed.length >= 2 ? trimmed : trimmed.padEnd(2, "0");
+  return `${whole}.${padded}`;
+}
+
+function formatSandboxPerSeat(total: number, seats: number): string {
+  const preview = splitEvenly(total.toFixed(2), seats);
+  if (!preview) return `${total.toFixed(2)} USDC/seat`;
+  if (preview.exact) {
+    return `${formatSandboxUnits6(preview.base)} USDC/seat`;
+  }
+  const r = Number(preview.remainder);
+  const hi = formatSandboxUnits6(preview.payouts[0]);
+  const lo = formatSandboxUnits6(preview.payouts[preview.payouts.length - 1]);
+  const firstSeats = r === 1 ? "Seat 1" : `Seats 1–${r}`;
+  const restCount = seats - r;
+  const restSeats = restCount === 1 ? `Seat ${seats}` : `Seats ${r + 1}–${seats}`;
+  return `${firstSeats}: ${hi} · ${restSeats}: ${lo} USDC`;
+}
+
 const SANDBOX_PRESETS: ReadonlyArray<{
   id: SandboxPresetId;
   label: string;
@@ -589,7 +614,7 @@ export function AdventureJourney({
   const personaStepsExplored = visitedSteps.filter((s) => s.startsWith(`${persona}:`)).length;
   const activeLocale = LOCALE_META[locale];
   const activePreset = SANDBOX_PRESETS.find((p) => p.id === sandboxPreset) ?? SANDBOX_PRESETS[0];
-  const perSeatUsdc = (activePreset.total / sandboxSeats).toFixed(2);
+  const perSeatSummary = formatSandboxPerSeat(activePreset.total, sandboxSeats);
   const tierFitLine =
     activePreset.total <= 25
       ? "Tier Fit: Guest ($25-$500), Human ($50-$15,000), & Solo Bot ($250) ✓"
@@ -1516,7 +1541,7 @@ export function AdventureJourney({
                 className="mt-2 rounded-lg border border-neutral-800 bg-neutral-900/75 px-2.5 py-2 text-[11px] text-neutral-200"
               >
                 <p className="font-mono font-bold text-emerald-200">
-                  {perSeatUsdc} USDC/seat · {activePreset.total.toFixed(2)} USDC total ({sandboxSeats} seats)
+                  {perSeatSummary} · {activePreset.total.toFixed(2)} USDC total ({sandboxSeats} seats)
                 </p>
                 <p className="mt-0.5 text-neutral-300">
                   5m Exact Permit2 Lock · $0.00 fee
@@ -1840,7 +1865,7 @@ export function AdventureJourney({
               data-testid="demo-draft-scenario"
               className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-sky-400/50 bg-sky-500/15 px-4 text-xs font-semibold text-sky-200 transition-colors hover:border-sky-300"
             >
-              Draft {activePreset.label} Split ({perSeatUsdc} USDC/seat · {sandboxSeats} seats) →
+              Draft {activePreset.label} Split ({perSeatSummary} · {sandboxSeats} seats) →
             </Link>
           )}
           <div className="grid grid-cols-2 gap-2">
