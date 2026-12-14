@@ -341,7 +341,7 @@ describe("AdventureJourney 3-Level Graphical Arcade & 10min QCFix API", () => {
     });
 
     const { unmount } = render(<AdventureJourney signedIn compactOnHome />);
-    expect(screen.getByTestId("home-launch-try")).toHaveAttribute("href", "/try");
+    expect(screen.getByTestId("home-launch-try")).toHaveAttribute("href", "/learn"); // U6-C: demo relocated /try -> /learn
     expect(screen.queryByTestId("demo-screen-stepper")).toBeNull();
     unmount();
 
