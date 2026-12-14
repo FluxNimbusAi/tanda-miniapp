@@ -19,6 +19,7 @@ import {
   parseStrictAbiUint64,
 } from "@/lib/multichainTrustEngine";
 import { computeReasonCode, isCanaryHba, LCB90_Q } from "@/lib/u6Prb";
+import { evaluateTandahbsV2 } from "@/lib/server/tandahbsV2Engine";
 import {
   applyStandingGradientMasking,
   evaluateExtractionShield,
@@ -744,6 +745,22 @@ export async function GET(req: NextRequest) {
       }).reason,
       canaryZeroTanda: isCanaryHba(lower),
     },
+    // U6-e: server-private TandaHBS v2 engine — wire emits ONLY calibrated score,
+    // +/- uncertainty, USD-equivalent cap + 3 plain-English bullets (0 formulas).
+    trustEngineV2: evaluateTandahbsV2(lower, {
+      maxUintApprovalCount: 0,
+      permit2ShortTtlRatio: 0,
+      sanctionsHit: isQuarantinedAddress(lower),
+      exploitHit: false,
+      taintHops: [],
+      firstFunderConcentration: 0,
+      peerDiversitySamples: [distinctCounterparties],
+      washRingNetFlowUsdc: 0,
+      selfRescueWithin72h: false,
+      score100: twoPartBundle.trustScore.score100,
+      velocity7d: 0,
+      velocity180d: 0,
+    }).wire,
   };
 
   const finalPayload = selfLookupExempt
