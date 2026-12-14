@@ -1111,6 +1111,15 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                   </li>
                 ))}
               </ul>
+              <a
+                href={`/create?to=${encodeURIComponent(
+                  groupResult.seats.map((s) => s.address).slice(0, 8).join(","),
+                )}&amount=50`}
+                data-testid="group-split-cta"
+                className="mt-2 inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#FF3B9A] px-4 text-xs font-bold text-white"
+              >
+                Split with Vetted Group →
+              </a>
             </div>
           )}
         </section>

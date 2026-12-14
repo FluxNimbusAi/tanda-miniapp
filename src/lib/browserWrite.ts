@@ -640,7 +640,7 @@ export async function sendBrowserOps(
     if (!primaryHash) {
       return { ok: false, reason: "not_ready", detail: "no transaction hash returned" };
     }
-    return { ok: true, hash: primaryHash };
+    return { ok: true, hash: primaryHash, lane: "eip1193" as const };
   } catch (err) {
     const c = classifySendOpsError(err);
     return { ok: false, reason: c.reason, detail: c.detail || c.code };

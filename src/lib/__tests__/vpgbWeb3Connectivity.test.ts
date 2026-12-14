@@ -117,7 +117,7 @@ describe("VPGB multi-rail Web3 connectivity & security guards", () => {
     });
     (window as { ethereum?: unknown }).ethereum = { request: browserReq };
     const res = await sendOps(op);
-    expect(res).toEqual({ ok: true, hash: TX1 });
+    expect(res).toEqual({ ok: true, hash: TX1, lane: "eip1193" });
     expect(miniKitSendMock).toHaveBeenCalledTimes(2);
   });
 
@@ -303,7 +303,7 @@ describe("VPGB multi-rail Web3 connectivity & security guards", () => {
       pollIntervalMs: 1,
       maxReceiptPolls: 3,
     });
-    expect(res).toEqual({ ok: true, hash: TX3 });
+    expect(res).toEqual({ ok: true, hash: TX3, lane: "eip1193" });
     expect(txTargets).toEqual([USDC, PERMIT2, ROUTER]);
   });
 
@@ -794,7 +794,7 @@ describe("VPGB Wave-4: Live wallet rail health, account-drift shield & multi-ste
       maxReceiptPolls: 2,
       pollIntervalMs: 1,
     });
-    expect(matchedRes).toEqual({ ok: true, hash: TX1 });
+    expect(matchedRes).toEqual({ ok: true, hash: TX1, lane: "eip1193" });
 
     // Simulate active extension account drift (session OWNER absent from eth_accounts)
     const driftSendSpy = vi.fn();

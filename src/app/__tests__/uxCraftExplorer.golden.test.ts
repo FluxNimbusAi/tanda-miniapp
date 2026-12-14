@@ -15,8 +15,9 @@ describe("UX-CRAFT explorer receipts [t_7exp0001]", () => {
     expect(explorer).toContain("setSeedRows(billRows(snap))"); // full arrays in state; window at render (census honesty)
     expect(explorer).toContain("setSeedSettlements(settlementRows(snap))");
   });
-  it("CTA anchors cleanly (sticky bottom), never floats across rows", () => {
-    expect(explorer).toMatch(/className="sticky bottom-0/);
+  it("CTA flows in layout (de-stickied, owner 12-14 U7A), never floats across rows", () => {
+    expect(explorer).not.toMatch(/className="sticky bottom-0/);
+    expect(explorer).toMatch(/flex flex-col gap-2 bg-\[#090B10\] py-2/);
   });
   it("every tx row is a worldscan anchor through CONFIG.chains.explorerTxBase; no raw hex print", () => {
     expect(explorer).not.toMatch(/Execute tx: \{String\(r\.tx_hash\)\}/);

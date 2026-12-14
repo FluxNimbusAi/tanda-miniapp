@@ -1,5 +1,5 @@
 'use client';
-import { CircularIcon, Marble } from '@worldcoin/mini-apps-ui-kit-react';
+import { CircularIcon } from '@worldcoin/mini-apps-ui-kit-react';
 import { CheckCircleSolid } from 'iconoir-react';
 import { signOut, useSession } from 'next-auth/react';
 
@@ -41,7 +41,13 @@ export const UserInfo = () => {
 
   return (
     <div className="flex flex-row items-center justify-start gap-4 rounded-xl w-full border border-line bg-surface p-4">
-      <Marble src={session?.data?.user?.profilePictureUrl ?? "/brand/navbar-mark.png"} className="w-14 object-cover" />
+      <span
+        data-testid="user-avatar"
+        aria-hidden
+        className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-sky-500/30 to-fuchsia-500/30 text-lg font-bold uppercase text-foreground ring-1 ring-white/15"
+      >
+        {(username || shortAddress(walletAddress) || "?").replace(/^@/, "").slice(0, 1).toUpperCase()}
+      </span>
       <div className="flex flex-row items-center justify-center gap-3">
         <span className="text-lg font-semibold text-foreground">
           {displayName}
@@ -55,7 +61,7 @@ export const UserInfo = () => {
           type="button"
           data-testid="sign-out"
           onClick={onSignOut}
-          className="inline-flex min-h-[44px] items-center whitespace-nowrap text-sm font-medium text-sky-400 underline underline-offset-2 hover:text-sky-300"
+          className="inline-flex min-h-[44px] items-center whitespace-nowrap rounded-full bg-[#38BDF8]/15 px-3 text-sm font-semibold text-[#38BDF8] ring-1 ring-inset ring-[#38BDF8]/50 hover:bg-[#38BDF8]/25"
         >
           Sign out
         </button>

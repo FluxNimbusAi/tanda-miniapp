@@ -2,6 +2,7 @@ import Image from "next/image";
 import { auth } from "@/auth";
 import { Page } from '@/components/PageLayout';
 import { TopBar } from '@worldcoin/mini-apps-ui-kit-react';
+import { HeaderAccountPill } from "@/components/HeaderAccountPill";
 import { CreateBillForm } from '@/components/CreateBillForm';
 import { HbsTrustCard } from '@/components/HbsTrustCard';
 import { LiveExplorer } from '@/components/Explorer';
@@ -63,6 +64,7 @@ export default async function CreatePage({
           startAdornment={
             <Image src="/brand/navbar-mark.png" alt="TandaBill brand mark" width={36} height={36} unoptimized className="object-contain" data-testid="navbar-brand-mark" />
           }
+          endAdornment={<HeaderAccountPill />}
         />
       </Page.Header>
       <Page.Main className="flex flex-col gap-4 mb-20 px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]">

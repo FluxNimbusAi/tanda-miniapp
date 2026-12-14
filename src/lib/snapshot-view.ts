@@ -83,6 +83,35 @@ export function billsForPayee(snapshot: Snapshot, wallet: string): Array<ViewRow
     });
 }
 
+// U7A (owner 12-14): My Splits must ALSO see the CREATOR's own bills —
+// snapshot seed rows whose legs[] omit a `created` leg left the creator
+// invisible on the snapshot lane. Same decode, wider membership: legs[]
+// match OR creator match. billsForPayee's documented contract (and its
+// golden pin) stays untouched.
+export function billsForUser(
+  snapshot: Snapshot,
+  wallet: string,
+): Array<ReturnType<typeof billsForPayee>[number]> {
+  const direct = billsForPayee(snapshot, wallet);
+  const want = wallet.toLowerCase();
+  const seen = new Set(direct.map((r) => r.bill_id));
+  const extra: Array<ReturnType<typeof billsForPayee>[number]> = [];
+  for (const b of snapshot.bills) {
+    if (b.creator.toLowerCase() !== want) continue;
+    const billId = b.bill_address.toLowerCase();
+    if (seen.has(billId)) continue;
+    seen.add(billId);
+    const other = b.legs.map((l) => l.who.toLowerCase()).find((w) => w !== want);
+    extra.push({
+      bill_id: billId,
+      status: normalizeStatus(b.status) === "refunded" ? "refunded" : "created",
+      block: dateKey(b.created_at),
+      counterparty: other,
+    });
+  }
+  return [...direct, ...extra];
+}
+
 // Fix-2 (t_f2c0b2e6): settlement rows for the /proofs chain rung — real seed
 // rows only, no fabricated timestamps or statuses. Latest settlement wins per
 // house precedence; amounts stay in units until the UI formats them.

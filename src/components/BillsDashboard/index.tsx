@@ -18,6 +18,7 @@ import { groupOf, humanStatusLabel, short, type BillRow } from "./model";
 // PHASE 2A §3.5: canonical formatter at bill.decimals — no /1e6 left on the lane.
 import { billDecimals, billTokenLabel, fixedAmount } from "@/lib/tokenFormat";
 import { lookupUsernamesForWallets } from "@/lib/worldUsernames";
+import { mergeRecentBills } from "@/lib/recentBills";
 import {
   deriveContactProfiles,
   readBillContext,
@@ -55,7 +56,7 @@ export function BillsDashboard({ address }: { address: string | null }) {
         r.ok ? r.json() : Promise.reject(new Error(String(r.status))),
       )
       .then((d) => {
-        if (!cancelled) setBills(Array.isArray(d?.bills) ? d.bills : []);
+        if (!cancelled) setBills(mergeRecentBills(Array.isArray(d?.bills) ? d.bills : [], address));
       })
       .catch(() => {
         if (!cancelled) {

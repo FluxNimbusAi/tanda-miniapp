@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { TopBar } from "@worldcoin/mini-apps-ui-kit-react";
+import { HeaderAccountPill } from "@/components/HeaderAccountPill";
 import { ViewPermissions } from "@/components/ViewPermissions";
 import { CommunityCard } from "@/components/CommunityCard";
 import { Page } from "@/components/PageLayout";
@@ -85,6 +86,7 @@ export default function ProfilePage() {
           startAdornment={
             <Image src="/brand/navbar-mark.png" alt="TandaBill brand mark" width={36} height={36} unoptimized className="object-contain" data-testid="navbar-brand-mark" />
           }
+          endAdornment={<HeaderAccountPill />}
         />
       </Page.Header>
       <Page.Main className="flex flex-col gap-4 px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">

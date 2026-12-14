@@ -229,7 +229,7 @@ export function HbsContributionLab({
             Interactive TandaHBS Pathfinder
           </p>
           <p className="mt-1 text-[11px] leading-relaxed text-neutral-300">
-            Test how honest settlements with unique friends grow per-bill comfort caps under Positive-Sum Trust Inequality and [A4] 72h rescue immunity.
+            Test how honest settlements with unique friends grow per-bill comfort caps under Positive-Sum Trust Inequality and the 72-hour rescue-immunity rule.
           </p>
 
           <div
@@ -302,7 +302,7 @@ export function HbsContributionLab({
               onClick={simulateA4SelfRescue}
               className="min-h-[44px] rounded-xl border border-amber-400/50 bg-amber-500/10 px-3 text-xs font-semibold text-amber-200 transition-colors hover:border-amber-300"
             >
-              +1 72h Self-Rescue ([A4] Test)
+              +1 72h Self-Rescue (Test)
             </button>
           </div>
 
@@ -330,7 +330,7 @@ export function HbsContributionLab({
                 data-testid="demo-hbs-a4-proof"
                 className="mt-1.5 rounded-lg border border-emerald-500/35 bg-emerald-950/35 px-2 py-1 text-emerald-200"
               >
-                [A4] Zero-Penalty Exit Verified: {profile.a4.victimRefundCount} self-rescue refund(s) · ${profile.a4.standingPenaltyUsdc} standing penalty · {profile.a4.epochPenalty} epoch penalty
+                Zero-Penalty Exit Verified: {profile.a4.victimRefundCount} self-rescue refund(s) · ${profile.a4.standingPenaltyUsdc} standing penalty · {profile.a4.epochPenalty} epoch penalty
               </p>
             )}
             <p data-testid="demo-hbs-next-band" className="mt-1.5 text-sky-200">

@@ -32,6 +32,9 @@ import { tokensForChain, type TokenSymbol } from '@/config/router2a';
 import { amountPattern } from '@/lib/tokenFormat';
 import { normalizeHandle, resolveHandle, lookupUsernamesForWallets } from '@/lib/worldUsernames';
 import { useUserOpStatus } from '@/lib/useUserOpStatus';
+import { billCreatedFromReceipt, fetchTransactionReceipt } from "@/lib/chainBillCreated";
+import { writeRecentBill } from "@/lib/recentBills";
+import { DEPLOY_STATE } from "@/config/deployState";
 import { TxFlightStrip } from '@/components/TxFlightStrip';
 import { WalletRailStatus } from '@/components/WalletRailStatus';
 import { fireHaptic } from '@/lib/haptics';
@@ -146,6 +149,12 @@ export function CreateBillForm() {
   // S29B-4 (t_64696f38): the failure line is per-reason (cancel / chain /
   // limit / unreachable), never the old single generic collapse.
   const [deadEnd, setDeadEnd] = useState<string | null>(null);
+  // U7A P0 (owner 12-14): browser-wallet create lane state. sendBrowserOps
+  // returns a REAL EVM txHash — the MiniKit relayer lifecycle never knows it,
+  // so the browser path decodes the chain receipt itself and promotes the
+  // bill address into the same created channel the result UI reads.
+  const [browserCreated, setBrowserCreated] = useState<Address | null>(null);
+  const [browserPolling, setBrowserPolling] = useState(false);
 
   // ONE golden lifecycle for the create op: pending -> mined -> indexed, and
   // the indexed snapshot CARRIES the bill address (by-userop / chain rung).
@@ -153,9 +162,10 @@ export function CreateBillForm() {
   const { snapshot, retry, reset } = lifecycle;
   const inflight = !snapshot.terminal && (snapshot.stage === 'pending' || snapshot.stage === 'mined');
   const created =
-    snapshot.stage === 'indexed' && snapshot.billAddress && isAddress(snapshot.billAddress)
+    browserCreated ??
+    (snapshot.stage === 'indexed' && snapshot.billAddress && isAddress(snapshot.billAddress)
       ? (snapshot.billAddress as Address)
-      : null;
+      : null);
   const stuck = snapshot.stage === 'failed' && snapshot.terminal;
 
   // t_fb046b3a (Wave-2): a resolved handle is a LIVE CHIP — tap-to-select.
@@ -694,7 +704,7 @@ const WLD_USD_REFERENCE = 0.4;
           trustBureauUrl:
             typeof d.trustBureauUrl === 'string' && d.trustBureauUrl
               ? d.trustBureauUrl
-              : `https://fluxnimbusai.com/tandabill/trust/?q=${encodeURIComponent(queryHandle)}`,
+              : `/trust/${encodeURIComponent(queryHandle)}`,
           trustScore100:
             typeof d.trustScore?.score100 === 'number' ? d.trustScore.score100 : null,
           classification:
@@ -778,8 +788,56 @@ const WLD_USD_REFERENCE = 0.4;
   }, [created, amount, amountOk]);
 
 
+  // U7A P0 (owner 12-14): the browser wallet lane returns a real EVM
+  // txHash — feeding it to lifecycle.track() made useUserOpStatus poll the
+  // MiniKit relayer for a hash it never saw, pinning "2. On World" forever
+  // (the 5 WLD / 1 WLD test bills). Poll the chain receipt instead: decode
+  // BillCreated, promote the address into the created channel, and drop the
+  // bill into the recent-bills lane so My Splits sees it immediately.
+  async function trackBrowserCreate(hash: string, seats: Address[], amt: string) {
+    setBrowserPolling(true);
+    try {
+      for (let i = 0; i < 30; i++) {
+        const receipt = await fetchTransactionReceipt(CHAIN.rpcUrl, hash, 6000).catch(() => null);
+        const decoded = billCreatedFromReceipt(receipt, DEPLOY_STATE.factory);
+        if (decoded.status === "success") {
+          setBrowserCreated(decoded.bill_address as Address);
+          writeRecentBill({
+            bill_id: decoded.bill_address,
+            creator: myWallet ?? "",
+            seats: [...seats],
+            token: tokenInfo.symbol,
+            amount: amt,
+            decimals: tokenInfo.decimals,
+            created_at: new Date().toISOString(),
+          });
+          void fetch("/api/index-bill", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              billAddress: decoded.bill_address,
+              creator: myWallet,
+              seats,
+              token: tokenInfo.symbol,
+              totalAmount: amt,
+            }),
+          }).catch(() => {});
+          return;
+        }
+        if (decoded.status === "no_event") {
+          setDeadEnd("The wallet confirmed, but no bill was minted on-chain. Nothing was charged — try again.");
+          return;
+        }
+        await new Promise((res) => setTimeout(res, 2000));
+      }
+      setDeadEnd("Still confirming on-chain. Your bill will appear here in a moment.");
+    } finally {
+      setBrowserPolling(false);
+    }
+  }
+
   async function submit() {
-    if (!ready) return; // circle-only submits ride seatAddrs, never the cleared payee input
+    if (!ready || browserPolling) return; // circle-only submits ride seatAddrs, never the cleared payee input
     setWalletUnreachable(false);
     reset();
     const seats = seatAddrs;
@@ -793,6 +851,11 @@ const WLD_USD_REFERENCE = 0.4;
     }
     const r = await sendOps(built.ops);
     if (r.ok && r.hash) {
+      if (r.lane === "eip1193") {
+        // U7A P0: real EVM txHash — never feed it to the MiniKit relayer poll.
+        void trackBrowserCreate(r.hash, seatAddrs, amount);
+        return;
+      }
       lifecycle.track(r.hash); // S29B-3 census: create sign rides the golden lifecycle
       return;
     }
@@ -970,8 +1033,6 @@ const WLD_USD_REFERENCE = 0.4;
                 </span>
                 <a
                   href={peerTrust.trustBureauUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
                   className="inline-flex min-h-[44px] items-center font-semibold text-sky-300 underline-offset-4 hover:underline"
                 >
                   Trust Report ↗
@@ -1211,7 +1272,10 @@ const WLD_USD_REFERENCE = 0.4;
                 : 'border-neutral-700 bg-neutral-900 text-neutral-300'
             }`}
           >
-            $85 · 4 seats <span className="text-neutral-400">($21.25/seat)</span>
+            {tokenInfo.symbol === "USDC" ? "$85" : "85 WLD"} · 4 seats{" "}
+            <span className="text-neutral-400">
+              ({tokenInfo.symbol === "USDC" ? "$21.25" : "21.25 WLD"}/seat)
+            </span>
           </button>
           <button
             type="button"
