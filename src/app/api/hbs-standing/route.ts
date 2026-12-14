@@ -126,7 +126,6 @@ async function fetchChainMetrics(lower: string): Promise<{
   ok: boolean;
   txCount: number | null;
   isContract: boolean | null;
-  headBlock: number | null;
 }> {
   const getNonceData = `0x35567e1a${lower.slice(2).padStart(64, "0")}${"0".repeat(64)}`;
   try {
@@ -139,27 +138,21 @@ async function fetchChainMetrics(lower: string): Promise<{
         { jsonrpc: "2.0", id: 3, method: "eth_call", params: [{ to: lower, data: SAFE_NONCE_DATA }, "latest"] },
         { jsonrpc: "2.0", id: 4, method: "eth_call", params: [{ to: ENTRYPOINT_V07, data: getNonceData }, "latest"] },
         { jsonrpc: "2.0", id: 5, method: "eth_call", params: [{ to: ENTRYPOINT_V06, data: getNonceData }, "latest"] },
-        { jsonrpc: "2.0", id: 6, method: "eth_blockNumber", params: [] },
       ]),
       signal: AbortSignal.timeout(3000),
       cache: "no-store",
     });
-    if (!r.ok) return { ok: false, txCount: null, isContract: null, headBlock: null };
+    if (!r.ok) return { ok: false, txCount: null, isContract: null };
     const rows = (await r.json()) as Array<{ id?: number; result?: unknown }>;
-    if (!Array.isArray(rows)) return { ok: false, txCount: null, isContract: null, headBlock: null };
+    if (!Array.isArray(rows)) return { ok: false, txCount: null, isContract: null };
     const byId = new Map(rows.map((x) => [x?.id, x?.result]));
     const txHex = byId.get(1);
     const codeHex = byId.get(2);
-    const headHex = byId.get(6);
     const eoaTxCount =
       typeof txHex === "string" && /^0x[0-9a-fA-F]+$/.test(txHex) ? parseInt(txHex, 16) : null;
     const isContract =
       typeof codeHex === "string" && codeHex.startsWith("0x")
         ? codeHex !== "0x" && codeHex !== "0x0"
-        : null;
-    const headBlock =
-      typeof headHex === "string" && /^0x[0-9a-fA-F]+$/.test(headHex)
-        ? parseInt(headHex, 16)
         : null;
     // RT-WEB-10: only trust self-reported Safe nonce() when bytecode matches a bounded proxy without self-implemented 0xaffed0e0
     const verifiedSafeProxy = isContract === true && isVerifiedSafeProxy(codeHex);
@@ -179,9 +172,9 @@ async function fetchChainMetrics(lower: string): Promise<{
         : verifiedAa && (safeNonce !== null || epV06Nonce !== null || epV07Nonce !== null)
           ? smartAccountTxs
           : null;
-    return { ok: txCount !== null || isContract !== null, txCount, isContract, headBlock };
+    return { ok: txCount !== null || isContract !== null, txCount, isContract };
   } catch {
-    return { ok: false, txCount: null, isContract: null, headBlock: null };
+    return { ok: false, txCount: null, isContract: null };
   }
 }
 
@@ -693,8 +686,11 @@ export async function GET(req: NextRequest) {
   ) {
     degradedUpstream.push("multichain_rpc");
   }
+  const worldChainHeadBlock =
+    twoPartBundle.multichainScan.networks.find((n) => n.chainId === CHAIN.chainId)
+      ?.headBlockNumber ?? null;
   const freshnessWatermark = buildFreshnessWatermark({
-    worldChainHeadBlock: rpc.headBlock,
+    worldChainHeadBlock,
     degradedUpstream,
   });
 
@@ -825,7 +821,7 @@ export async function GET(req: NextRequest) {
       : maskedPayload.trustAttestation;
 
   const signedTrustAttestation = await signTrustAttestationServer(attestationToSign, {
-    worldChainHeadBlock: rpc.headBlock,
+    worldChainHeadBlock,
   });
 
   const finalPayload = {

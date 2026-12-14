@@ -110,6 +110,7 @@ export interface ScannedNetworkRow {
   nonce90d: number | null;
   nonce30d: number | null;
   permit2Status: Permit2Status;
+  headBlockNumber?: number | null;
 }
 
 export interface SubscoreCategory {
@@ -1296,14 +1297,19 @@ async function scanSingleChain(
         ? codeHex !== "0x" && codeHex !== "0x0" && !eip7702Delegated
         : null;
 
+    const headBlockBig = parseHexBigInt(byId.get(10)?.result);
+    const headBlockNumber =
+      headBlockBig !== null && headBlockBig >= BigInt(0) && headBlockBig <= BigInt(Number.MAX_SAFE_INTEGER)
+        ? Number(headBlockBig)
+        : null;
+
     if (chain.archiveBlocks) {
-      const headBlock = parseHexBigInt(byId.get(10)?.result);
-      if (headBlock !== null && headBlock > BigInt(20_000_000)) {
+      if (headBlockBig !== null && headBlockBig > BigInt(20_000_000)) {
         _dynamicArchiveCache.set(chain.chainId, {
           exp: Date.now() + 60_000,
-          y1: `0x${(headBlock - BigInt(15_768_000)).toString(16)}`,
-          d90: `0x${(headBlock - BigInt(3_888_000)).toString(16)}`,
-          d30: `0x${(headBlock - BigInt(1_296_000)).toString(16)}`,
+          y1: `0x${(headBlockBig - BigInt(15_768_000)).toString(16)}`,
+          d90: `0x${(headBlockBig - BigInt(3_888_000)).toString(16)}`,
+          d30: `0x${(headBlockBig - BigInt(1_296_000)).toString(16)}`,
         });
       }
     }
@@ -1382,6 +1388,7 @@ async function scanSingleChain(
       nonce90d: tx90d !== null ? Number(tx90d) : null,
       nonce30d: tx30d !== null ? Number(tx30d) : null,
       permit2Status,
+      headBlockNumber,
     };
   } catch {
     return fallbackRow;
