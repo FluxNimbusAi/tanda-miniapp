@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { auth } from "@/auth";
 import { loadSnapshot } from "@/lib/snapshot";
 import { billsForPayee, settlementRows } from "@/lib/snapshot-view";
@@ -41,6 +42,18 @@ export default async function Home({
   const sp = (await searchParams) ?? {};
   const rawScan = typeof sp.scan === "string" ? sp.scan : "";
   const scanTarget = rawScan.length > 0 ? rawScan : null;
+  // U6-C (owner 12-14, card t_9d121030): ?to=w1,w2,w3 prefills the Group
+  // Check (2-8 Seats) seats of the Home Trust Scan — every seat lands in
+  // the circle pre-check (/api/trust-circle) roster evaluation.
+  const rawTo = typeof sp.to === "string" ? sp.to : "";
+  const groupSeeds = Array.from(
+    new Set(
+      rawTo
+        .split(/[,;\n]+/)
+        .map((s) => s.trim())
+        .filter(Boolean),
+    ),
+  ).slice(0, 8);
   // P1 mainnet-integrity lane: every read below rides the CHAIN-GUARDED
   // snapshot (lib/snapshot.loadSnapshot returns null when the walker branch
   // data was built for a different chain), so a stale rehearsal snapshot can
@@ -95,6 +108,7 @@ export default async function Home({
           walletAddress={user?.walletAddress ?? null}
           compactOnHome
           scanTarget={scanTarget}
+          groupSeeds={groupSeeds}
         />
         {/* U6-A block 3: the 4-pillar bento (TandaSave -> /save) plus
             Latest settled. */}
@@ -109,6 +123,30 @@ export default async function Home({
         >
           How It Works{"\u00A0"}↓
         </a>
+        {/* U6-C (owner 12-14, card t_9d121030): the bottom 2-card door row —
+            Circles + Proofs ONLY. Trust Bureau and Tutorials & Quests stay
+            eliminated. /circles is in-app (200, zero cross-origin);
+            /create#live-proofs lands on the LiveExplorer proofs surface. */}
+        <nav
+          data-testid="home-door-row"
+          aria-label="Explore"
+          className="grid w-full grid-cols-2 gap-2"
+        >
+          <Link
+            href="/circles"
+            data-testid="home-door-circles"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-line bg-surface px-3 py-3 text-center text-sm font-bold text-sky-300 hover:border-sky-400/50"
+          >
+            Circles →
+          </Link>
+          <Link
+            href="/create#live-proofs"
+            data-testid="home-door-proofs"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-line bg-surface px-3 py-3 text-center text-sm font-bold text-emerald-300 hover:border-emerald-400/50"
+          >
+            Proofs →
+          </Link>
+        </nav>
         {/* U6-A block 4: Built for real life -> How escrow protects everyone
             -> Why your wallet stays safe -> The details, answered. */}
         <HowItWorks />

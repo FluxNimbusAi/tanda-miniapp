@@ -34,13 +34,18 @@ describe("/try?lang= chrome copy (t_de9af756)", () => {
     expect(normalizeConciergeLocale(["es"])).toBe("en");
   });
 
-  it("/try page wires searchParams.lang -> initialLocale + localized chrome", () => {
+  // U6-C (owner 12-14, card t_9d121030): the /try demo relocated into
+  // /learn (/try + /welcome 308 there carrying door/who/lang/persona).
+  // Localized chrome now flows through the lang prop (WelcomeConciergeView
+  // owns TRY_UI_COPY chrome); the page wires searchParams.lang -> lang.
+  it("/learn page wires searchParams.lang -> demo chrome (U6-C relocation of t_de9af756)", () => {
     const src = readFileSync(
-      path.join(process.cwd(), "src/app/(protected)/try/page.tsx"),
+      path.join(process.cwd(), "src/app/(protected)/learn/page.tsx"),
       "utf8",
     );
     expect(src).toContain("normalizeConciergeLocale");
-    expect(src).toContain("TRY_UI_COPY[lang]");
+    expect(src).toContain("parseWelcomeParams");
+    expect(src).toContain("lang={lang}");
     expect(src).toContain("initialLocale={lang}");
   });
 });

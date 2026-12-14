@@ -53,6 +53,29 @@ interface Props {
   compactOnHome?: boolean;
   // Wave U1 (#415, Card T2): /?scan=<wallet|@handle> deep-link target.
   scanTarget?: string | null;
+  // U6-C (owner 12-14, card t_9d121030): ?to=w1,w2,w3 — Home parses the
+  // query and hands the seats over; Group Check (2-8 Seats) mode starts
+  // prefilled with every seat.
+  groupSeeds?: string[];
+}
+
+// U6-C Group Check view — the slice of the /api/trust-circle (Circle
+// Pre-Check roster evaluator) response this component renders.
+interface GroupSeatView {
+  slot: number;
+  address: string;
+  score100: number;
+  humanCapUsdc: number;
+}
+
+interface GroupCheckView {
+  readinessScore100: number;
+  readinessVerdict: string;
+  weakestLinkCapUsdc: number;
+  cautionSeatCount: number;
+  effectiveIndependentSeats: number;
+  seats: GroupSeatView[];
+  error?: string;
 }
 
 const DEFAULT_SHOWCASE_WALLET = "0x2cF606F6cA5a5159816AC3C55eed64c672e54a1b";
@@ -62,7 +85,7 @@ const FRESH_WALLET = "0x20661570f8dEE5D4fed46D4Bc75C28ecBfC50727";
 const FOUNDER_HANDLE = "@d3b0m3n";
 const QUERY_RE = /^(0x[a-fA-F0-9]{40}|@?[a-zA-Z0-9][a-zA-Z0-9_.\-]{0,31})$/;
 
-export function WalletTrustShowcase({ signedIn = false, walletAddress = null, compactOnHome = false, scanTarget = null }: Props) {
+export function WalletTrustShowcase({ signedIn = false, walletAddress = null, compactOnHome = false, scanTarget = null, groupSeeds = [] }: Props) {
   const initialTarget = scanTarget ?? (signedIn && walletAddress ? walletAddress : DEFAULT_SHOWCASE_WALLET);
   const [queryInput, setQueryInput] = useState("");
   const [activeTarget, setActiveTarget] = useState(initialTarget);
@@ -80,6 +103,76 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
   const addrCopyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastAnnouncedRef = useRef<string>("");
+
+  // U6-C (owner 12-14, card t_9d121030): Single Wallet | Group Check
+  // (2-8 Seats) toggle. Group mode reuses the Circle Pre-Check roster
+  // evaluator behind /api/trust-circle — seats prefill from ?to=w1,w2,w3.
+  const [scanMode, setScanMode] = useState<"single" | "group">("single");
+  const [groupSeats, setGroupSeats] = useState<string[]>([]);
+  const [groupAmount, setGroupAmount] = useState<string>("");
+  const [groupBusy, setGroupBusy] = useState(false);
+  const [groupError, setGroupError] = useState<string | null>(null);
+  const [groupResult, setGroupResult] = useState<GroupCheckView | null>(null);
+  const groupAutoRanRef = useRef(false);
+
+  useEffect(() => {
+    if (groupSeeds.length === 0) return;
+    groupAutoRanRef.current = false;
+    setScanMode("group");
+    setGroupSeats(groupSeeds.slice(0, 8));
+  }, [groupSeeds]);
+
+  const runGroupCheck = useCallback(
+    async (seats: string[], amount: string) => {
+      const clean = Array.from(
+        new Set(seats.map((s) => s.trim()).filter(Boolean)),
+      ).slice(0, 8);
+      if (clean.length < 2) {
+        setGroupResult(null);
+        setGroupError("Group Check needs at least 2 seats.");
+        return;
+      }
+      const billTotalUsdc = Number(amount);
+      if (!Number.isFinite(billTotalUsdc) || billTotalUsdc <= 0) {
+        setGroupResult(null);
+        setGroupError("Enter a bill total greater than 0 USDC.");
+        return;
+      }
+      setGroupBusy(true);
+      setGroupError(null);
+      try {
+        const res = await fetch("/api/trust-circle", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ wallets: clean, billTotalUsdc }),
+        });
+        const body = (await res.json().catch(() => ({}))) as GroupCheckView;
+        if (!res.ok || !Array.isArray(body?.seats)) {
+          setGroupResult(null);
+          setGroupError(
+            typeof body?.error === "string" && body.error.length > 0
+              ? body.error
+              : "Circle pre-check failed. Try again.",
+          );
+          return;
+        }
+        setGroupResult(body);
+      } catch {
+        setGroupResult(null);
+        setGroupError("Network error running the circle pre-check.");
+      } finally {
+        setGroupBusy(false);
+      }
+    },
+    [],
+  );
+
+  useEffect(() => {
+    if (scanMode !== "group" || groupAutoRanRef.current) return;
+    if (groupSeats.length < 2 || !groupAmount) return;
+    groupAutoRanRef.current = true;
+    void runGroupCheck(groupSeats, groupAmount);
+  }, [scanMode, groupSeats, groupAmount, runGroupCheck]);
 
   useEffect(() => {
     return () => {
@@ -205,6 +298,10 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (scanMode === "group") {
+      void runGroupCheck(groupSeats, groupAmount);
+      return;
+    }
     const q = queryInput.trim();
     if (!q) {
       setErrorMsg("Enter a valid World @username or 42-character 0x address.");
@@ -306,6 +403,39 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
       <p className="mt-1 text-sm text-slate-400">
         Check any World @username or wallet address across 6 networks before splitting with funds held safely.
       </p>
+      {/* U6-C (owner 12-14, card t_9d121030): Single Wallet | Group Check
+          (2-8 Seats) toggle — group mode reuses the Circle Pre-Check roster
+          evaluator (/api/trust-circle); seats prefill from ?to=w1,w2,w3. */}
+      <div
+        role="group"
+        aria-label="Scan mode"
+        data-testid="scan-mode-toggle"
+        className="mb-1 inline-flex w-full rounded-xl border border-line bg-surface p-1"
+      >
+        {(
+          [
+            { key: "single" as const, label: "Single Wallet" },
+            { key: "group" as const, label: "Group Check (2-8 Seats)" },
+          ]
+        ).map((opt) => (
+          <button
+            key={opt.key}
+            type="button"
+            data-testid={`scan-mode-${opt.key}`}
+            aria-pressed={scanMode === opt.key}
+            onClick={() => setScanMode(opt.key)}
+            className={`min-h-[44px] flex-1 rounded-lg px-2 text-xs font-bold transition ${
+              scanMode === opt.key
+                ? "bg-sky-500 text-background"
+                : "text-slate-400 hover:text-foreground"
+            }`}
+          >
+            {opt.label}
+          </button>
+        ))}
+      </div>
+      {scanMode === "single" && (
+        <>
 
       <p
         className="mt-3 text-[11px] font-bold uppercase tracking-wider text-amber-300"
@@ -847,7 +977,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
               </Link>
             )}
             <Link
-              href="/try"
+              href="/learn"
               className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-line bg-surface-2 px-4 text-xs font-semibold text-foreground hover:border-sky-500"
             >
               See the 60-Second Demo
@@ -882,6 +1012,108 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
             )}
           </div>
         </div>
+      )}
+        </>
+      )}
+
+      {scanMode === "group" && (
+        <section
+          data-testid="group-check-panel"
+          aria-label="Group Check — circle pre-check"
+          className="mt-3 flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4"
+        >
+          <p className="text-xs text-slate-400">
+            Check 2-8 seats before you split — the circle roster evaluator
+            scores every seat, the weakest-link cap and a readiness verdict
+            for the whole group. Seats prefill from ?to=w1,w2,w3.
+          </p>
+          <label
+            htmlFor="group-seats"
+            className="text-[11px] font-bold uppercase tracking-wider text-slate-400"
+          >
+            Seats (2-8, comma-separated)
+          </label>
+          <input
+            id="group-seats"
+            data-testid="group-seats-input"
+            value={groupSeats.join(", ")}
+            onChange={(event) =>
+              setGroupSeats(event.target.value.split(",").map((s) => s.trim()))
+            }
+            placeholder="0xabc…, @friend, 0xdef…"
+            autoComplete="off"
+            spellCheck={false}
+            className="min-h-[44px] w-full rounded-xl border border-line bg-surface-2 px-3 text-sm text-foreground placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+          />
+          <label
+            htmlFor="group-amount"
+            className="text-[11px] font-bold uppercase tracking-wider text-slate-400"
+          >
+            Bill total (USDC)
+          </label>
+          <input
+            id="group-amount"
+            data-testid="group-amount-input"
+            value={groupAmount}
+            onChange={(event) => setGroupAmount(event.target.value)}
+            inputMode="decimal"
+            placeholder="12.50"
+            className="min-h-[44px] w-full rounded-xl border border-line bg-surface-2 px-3 text-sm text-foreground placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+          />
+          <button
+            type="button"
+            data-testid="group-check-run"
+            disabled={groupBusy}
+            onClick={() => void runGroupCheck(groupSeats, groupAmount)}
+            className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-sky-500 px-4 text-xs font-bold text-background transition hover:bg-sky-400 disabled:opacity-60"
+          >
+            {groupBusy ? "Checking roster…" : "Run circle pre-check"}
+          </button>
+          {groupError && (
+            <p
+              data-testid="group-check-error"
+              role="status"
+              className="text-xs font-semibold text-rose-300"
+            >
+              {groupError}
+            </p>
+          )}
+          {groupResult && (
+            <div
+              data-testid="group-check-result"
+              className="flex flex-col gap-2 rounded-xl border border-line bg-surface-2 p-3"
+            >
+              <p className="text-xs font-semibold text-sky-300">
+                Readiness {groupResult.readinessScore100}/100 —{" "}
+                {groupResult.readinessVerdict === "ready_within_comfort"
+                  ? "ready within comfort"
+                  : groupResult.readinessVerdict === "milestone_split_recommended"
+                    ? "milestone split recommended"
+                    : "caution — review before you split"}
+              </p>
+              <p className="text-[11px] text-slate-400">
+                Weakest-link cap {groupResult.weakestLinkCapUsdc} USDC ·{" "}
+                {groupResult.cautionSeatCount} caution seat(s) ·{" "}
+                {groupResult.effectiveIndependentSeats} effective independent
+                seat(s)
+              </p>
+              <ul className="flex flex-col gap-1">
+                {groupResult.seats.map((seat) => (
+                  <li
+                    key={seat.address}
+                    data-testid={`group-seat-${seat.slot}`}
+                    className="flex items-center justify-between gap-2 text-[11px] text-slate-200"
+                  >
+                    <span className="truncate">{seat.address}</span>
+                    <span className="shrink-0 font-semibold">
+                      {seat.score100}/100 · cap {seat.humanCapUsdc} USDC
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
       )}
     </section>
   );

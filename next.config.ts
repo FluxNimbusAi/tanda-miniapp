@@ -98,6 +98,12 @@ const nextConfig: NextConfig = {
       { source: '/guide', destination: '/#how-it-works', permanent: true },
       // U6-A (owner 2026-12-14): receipts surface moved into /create#live-proofs.
       { source: '/proofs', destination: '/create#live-proofs', permanent: true },
+      // U6-C (owner 12-14, card t_9d121030): Trust Studio eliminated — the
+      // Trust Scan lives on Home at #wallet-trust-showcase. Config-level 308
+      // fires at the edge before middleware/render; the trust page backstop
+      // stays query-aware for client nav. /try has NO config entry on
+      // purpose: its route.ts preserves door/who/lang/persona query params.
+      { source: '/trust', destination: '/#wallet-trust-showcase', permanent: true },
       { source: '/rewards', destination: 'https://fluxnimbusai.com/tandabill/rewards/', permanent: false },
     ];
   },

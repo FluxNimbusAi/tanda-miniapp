@@ -122,7 +122,7 @@ export function SingleCardSplitSimulator() {
       {/* Explore links */}
       <div className="flex gap-2">
         <Link
-          href="/trust"
+          href="/#wallet-trust-showcase"
           className="min-h-[44px] flex-1 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-center text-2xs font-semibold text-slate-200"
         >
           How trust works

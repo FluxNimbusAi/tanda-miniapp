@@ -872,7 +872,7 @@ export function AdventureJourney({
             return (
               <Link
                 key={key}
-                href={`/try?persona=${key}`}
+                href={`/learn?persona=${key}`}
                 data-testid={`home-demo-chip-${key}`}
                 className="inline-flex min-h-[44px] items-center justify-center gap-1 rounded-xl border border-line bg-surface-2/80 px-1.5 py-1.5 text-center text-[11px] font-semibold text-sky-200 hover:border-sky-400"
               >
@@ -884,7 +884,7 @@ export function AdventureJourney({
         </div>
         <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
           <Link
-            href="/try"
+            href="/learn"
             data-btn-tone="sky"
             data-testid="home-launch-try"
             className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-sky-500 px-3 text-xs font-bold text-background hover:bg-sky-400"
