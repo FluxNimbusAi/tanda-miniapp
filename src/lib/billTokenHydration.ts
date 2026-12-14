@@ -153,6 +153,13 @@ export async function hydrateBillTokenAddress(
     const client =
       opts?.client ??
       (() => {
+        // WAVE V1-B (slice 3-1): browser reads shielded behind the same-origin
+        // read-only proxy; server keeps the direct RPC set with fallbacks.
+        if (typeof window !== "undefined") {
+          return createPublicClient({
+            transport: http("/api/chain-read", { timeout: 2500, retryCount: 0 }),
+          });
+        }
         const urls =
           opts?.rpcUrls ??
           (CHAIN.isMainnet

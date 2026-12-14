@@ -118,7 +118,12 @@ const publicClient = createPublicClient({
   // viem's inactive chain record — its rpc URL, id and flag set — shipped in
   // every env=480 chunk. Same profile values, foldable selection.
   chain: VIEM_CHAIN,
-  transport: http(TANDA.rpcUrl),
+  // WAVE V1-B (slice 3-1): browser reads shielded behind the same-origin
+  // read-only proxy; server keeps the direct lane RPC.
+  transport:
+    typeof window !== "undefined"
+      ? http("/api/chain-read")
+      : http(TANDA.rpcUrl),
 });
 
 type BillSnapshot = {

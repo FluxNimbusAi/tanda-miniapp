@@ -252,6 +252,13 @@ export type ReadClientLike = {
 };
 
 export function createWorldChain480Client(rpcUrl?: string): ReadClientLike {
+  // WAVE V1-B (slice 3-1): browser reads shielded behind the same-origin
+  // read-only proxy; server keeps the direct 480 RPC + fallbacks.
+  if (typeof window !== "undefined") {
+    return createPublicClient({
+      transport: http("/api/chain-read", { timeout: 5000, retryCount: 0 }),
+    }) as unknown as ReadClientLike;
+  }
   const primary =
     rpcUrl ??
     (CHAIN.isMainnet

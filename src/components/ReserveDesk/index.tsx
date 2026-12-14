@@ -45,6 +45,7 @@ import {
 import { narrateTxError } from "@/lib/txErrorNarrator";
 import { fixedAmount, parseTokenAmount, trimmedAmount } from "@/lib/tokenFormat";
 import { sendOps } from "@/lib/world/hooks";
+import { resolveBenchmarkHandle } from "@/lib/benchmarkHandles";
 
 const WRITES_LIVE = isSaveWritesLive();
 
@@ -251,16 +252,44 @@ export function ReserveDesk({ address }: { address?: string | null }) {
   const withdrawDec = pinnedWithdrawVault.decimals;
   const depositDec = pinnedDepositVault.decimals;
 
-  const handleLookupGo = () => {
+  const handleLookupGo = async () => {
     const cleaned = lookup.trim();
-    if (!isAddress(cleaned)) {
-      setLookupErr("Enter a full 0x wallet address to inspect on-chain positions.");
+    if (!cleaned) return;
+    if (isAddress(cleaned)) {
+      setLookupErr(null);
+      setLookupAddr(cleaned);
+      void loadBalancesAndPositions(cleaned);
+      void loadMerkl(cleaned);
       return;
     }
-    setLookupErr(null);
-    setLookupAddr(cleaned);
-    void loadBalancesAndPositions(cleaned);
-    void loadMerkl(cleaned);
+    // WAVE V1-B (slice 3-2): signed-out handle lookup. Benchmark handles
+    // (vitalik.eth) resolve from the U4 map; @username / name.eth resolve
+    // through the read-only hbs-standing service. Invalid queries get crisp
+    // inline help — never a silent dead end.
+    const bench = resolveBenchmarkHandle(cleaned);
+    if (bench && isAddress(bench.lower)) {
+      setLookupErr(null);
+      setLookupAddr(bench.lower);
+      void loadBalancesAndPositions(bench.lower);
+      void loadMerkl(bench.lower);
+      return;
+    }
+    try {
+      const res = await fetch(`/api/hbs-standing?q=${encodeURIComponent(cleaned)}`, { cache: "no-store" });
+      if (res.ok) {
+        const payload = (await res.json()) as { address?: unknown };
+        if (typeof payload.address === "string" && isAddress(payload.address)) {
+          setLookupErr(null);
+          setLookupAddr(payload.address);
+          void loadBalancesAndPositions(payload.address);
+          void loadMerkl(payload.address);
+          return;
+        }
+      }
+    } catch {
+      // fall through to inline help
+    }
+    setLookupErr("Unrecognized — try a full 0x address, a World @username (e.g. @samaltman), or name.eth (e.g. vitalik.eth).");
   };
 
   const handleDepositAction = async () => {
@@ -582,8 +611,8 @@ export function ReserveDesk({ address }: { address?: string | null }) {
                     inputMode="text"
                     value={lookup}
                     onChange={(e) => setLookup(e.target.value)}
-                    placeholder="0x wallet address"
-                    aria-label="Balance lookup"
+                    placeholder="0x address · @username · name.eth"
+                    aria-label="Balance lookup (0x address, @username or name.eth)"
                     className="min-h-[36px] w-full rounded-lg px-2 text-xs"
                     style={{
                       border: "1px solid #26262e",

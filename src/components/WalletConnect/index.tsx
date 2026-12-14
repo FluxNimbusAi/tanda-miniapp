@@ -22,7 +22,14 @@ import {
 
 type Phase = "idle" | "connecting" | "connected" | "error";
 
-const client = createPublicClient({ transport: http(TARGET_CHAIN.rpcUrl) });
+// WAVE V1-B (slice 3-1): browser reads shielded behind the same-origin
+// read-only proxy; server keeps the direct lane RPC.
+const client = createPublicClient({
+  transport:
+    typeof window !== "undefined"
+      ? http("/api/chain-read")
+      : http(TARGET_CHAIN.rpcUrl),
+});
 
 export function WalletConnect(props: { connected?: boolean }) {
   const [phase, setPhase] = useState<Phase>("idle");
