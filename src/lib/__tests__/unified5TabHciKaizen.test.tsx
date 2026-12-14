@@ -379,10 +379,11 @@ describe("Deliverables A, B, C, D unified 5-tab UX contracts", () => {
     const pill = screen.getByTestId("hbs-header-pill");
     expect(pill.getAttribute("href")).toBe("/profile#standing-statement");
     expect(pill.className).toContain("#FF3B9A");
-    expect(pill.textContent).toContain("(B3)");
+    expect(pill.textContent).toContain("· B3");
 
     const signOutBtn = screen.getByTestId("header-sign-out");
-    expect(signOutBtn.className).toContain("#38BDF8");
+    expect(signOutBtn.className).toContain("border-slate-700");
+    expect(signOutBtn.className).toContain("bg-slate-900/80");
     fireEvent.click(signOutBtn);
     expect(nextAuthMock.signOut).toHaveBeenCalledTimes(1);
 

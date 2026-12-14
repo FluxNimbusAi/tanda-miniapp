@@ -9,6 +9,9 @@ import { signOut, useSession } from "next-auth/react";
 // directly to the Personal TandaHBS Standing Statement (/profile#standing-statement)
 // with Fitts >=44px tap height, while degrading to a quiet "HBS" chip on any error.
 // VPGVD (owner 12-14): optional @username display + Sign Out control.
+// WAVE V1-C (owner 12-14, t_9d121051): 28px single-row identity lock —
+// Pink-rimmed HBS pill + Neutral Slate Sign out chip, both data-tap-tight
+// so the 44px base floor never inflates them into ovals.
 export function HeaderAccountPill({ hideUsername = false }: { hideUsername?: boolean } = {}) {
   const { data: session, status } = useSession();
   const wallet = (session?.user as { walletAddress?: string } | undefined)?.walletAddress;
@@ -62,12 +65,13 @@ export function HeaderAccountPill({ hideUsername = false }: { hideUsername?: boo
       <Link
         href="/profile#standing-statement"
         data-testid="hbs-header-pill"
+        data-tap-tight="true"
         aria-label={ariaLabel}
-        className="inline-flex min-h-[44px] items-center gap-1 whitespace-nowrap rounded-full bg-[#FF3B9A]/15 px-2.5 text-[11px] font-bold text-[#FF3B9A] ring-1 ring-inset ring-[#FF3B9A]/50 transition-colors hover:bg-[#FF3B9A]/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+        className="inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-full bg-[#FF3B9A]/15 px-2.5 text-[11px] font-bold text-[#FF3B9A] ring-1 ring-inset ring-[#FF3B9A]/60 transition-colors hover:bg-[#FF3B9A]/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
       >
         HBS
         {score !== null ? ` ${score}/100` : ""}
-        {band ? ` (${band})` : ""}
+        {band ? ` · ${band}` : ""}
       </Link>
       <button
         type="button"
@@ -76,7 +80,7 @@ export function HeaderAccountPill({ hideUsername = false }: { hideUsername?: boo
         onClick={() => {
           void signOut({ callbackUrl: "/" });
         }}
-        className="inline-flex min-h-[44px] items-center whitespace-nowrap rounded-full border border-[#38BDF8]/50 bg-[#38BDF8]/10 px-2.5 text-[11px] font-bold text-[#38BDF8] transition hover:bg-[#38BDF8]/20"
+        className="inline-flex h-7 items-center whitespace-nowrap rounded-full border border-slate-700 bg-slate-900/80 px-2.5 text-[11px] font-semibold text-slate-300 transition hover:bg-slate-800"
       >
         Sign Out
       </button>

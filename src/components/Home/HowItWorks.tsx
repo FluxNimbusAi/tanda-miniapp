@@ -296,14 +296,14 @@ export const HowItWorks = () => (
         target="_blank"
         rel="noreferrer"
         data-testid="hiw-cta-faq"
-        className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-sky-500/30 bg-sky-500/5 px-4 text-sm font-medium text-sky-400 active:bg-sky-500/10"
+        className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-[#60A5FA]/50 bg-[#172554]/40 px-4 text-sm font-medium text-[#93C5FD] active:bg-[#172554]"
       >
         Security &amp; Technical FAQ ↗
       </a>
       <Link
         href="/learn"
         data-testid="hiw-cta-support"
-        className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-sky-500/20 bg-neutral-900/60 px-4 text-sm font-medium text-sky-300 active:bg-sky-500/10"
+        className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-[#38BDF8]/30 bg-neutral-900/60 px-4 text-sm font-medium text-[#38BDF8] active:bg-[#38BDF8]/10"
       >
         72h Self-Rescue &amp; Interactive Guide →
       </Link>
@@ -312,7 +312,7 @@ export const HowItWorks = () => (
         target="_blank"
         rel="noreferrer"
         data-testid="hiw-cta-hub"
-        className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-sky-500/20 bg-neutral-900/60 px-4 text-sm font-medium text-sky-300 active:bg-sky-500/10 hover:border-sky-400/50"
+        className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-[#60A5FA]/40 bg-[#172554]/40 px-4 text-sm font-medium text-[#93C5FD] active:bg-[#172554] hover:border-[#60A5FA]"
       >
         TandaBill Hub &amp; Trust Guides ↗
       </a>
@@ -324,7 +324,7 @@ export const HowItWorks = () => (
           href="https://tandabill.world"
           target="_blank"
           rel="noreferrer"
-          className="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-xl border border-line bg-surface px-1.5 text-[11px] font-medium text-sky-300 hover:border-sky-400/50"
+          className="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-xl border border-[#60A5FA]/40 bg-[#172554]/30 px-1.5 text-[11px] font-medium text-[#93C5FD] hover:border-[#60A5FA]"
         >
           tandabill.world ↗
         </a>

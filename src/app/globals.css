@@ -26,6 +26,24 @@
   --nl-mint: #34D399;
   --nl-amber: #F59E0B;
   --nl-cta-ink: #090B10;
+  /* WAVE V1-C (owner decree 2026-12-14, card t_9d121051): the 80/20
+     strategic palette. 80% = Obsidian/Midnight canvas + Crisp White ink +
+     Neutral Slate hairlines; 20% = semantic accents, one job per accent:
+     Pink commits, Zima in-app jumps, Orange money-live, Emerald settled,
+     Amber comfort, Dark Blue outbound website links. */
+  --v1c-obsidian: #0B0D12;
+  --v1c-midnight: #0F172A;
+  --v1c-crisp: #F8FAFC;
+  --v1c-slate: #94A3B8;
+  --v1c-hairline: #1E293B;
+  --v1c-pink: #FF3B9A;
+  --v1c-zima: #38BDF8;
+  --v1c-orange: #F7931A;
+  --v1c-emerald: #10B981;
+  --v1c-amber: #F59E0B;
+  --v1c-outbound-fill: #172554;
+  --v1c-outbound-border: #60A5FA;
+  --v1c-outbound-text: #93C5FD;
 }
 
 /* DESIGN dp2 (#89): named type scale (APP-4 "type scale" leg). Replaces magic
