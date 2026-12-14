@@ -18,6 +18,7 @@ import {
   isVerifiedSafeProxy,
   parseStrictAbiUint64,
 } from "@/lib/multichainTrustEngine";
+import { computeReasonCode, isCanaryHba, LCB90_Q } from "@/lib/u6Prb";
 import {
   applyStandingGradientMasking,
   evaluateExtractionShield,
@@ -733,6 +734,16 @@ export async function GET(req: NextRequest) {
     nextSteps,
     governanceNote:
       "Internal scoring weights are 100% AI-adjudicated and proprietary under FluxNimbusAi stewardship to prevent gaming and unwarranted disputes. Surgical Kaizen updates honor earned band standing with zero bait-and-switch.",
+    // U6-D: server-private U6 PR-B reason code + Canary 0 $TANDA on the wire (0 raw math).
+    trustEngine: {
+      reason: computeReasonCode({
+        score100: twoPartBundle.trustScore.score100,
+        lcb90: LCB90_Q,
+        velocity: [],
+        standingStale: false,
+      }).reason,
+      canaryZeroTanda: isCanaryHba(lower),
+    },
   };
 
   const finalPayload = selfLookupExempt
