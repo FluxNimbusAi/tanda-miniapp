@@ -6,6 +6,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { HoldToConfirmButton } from "@/components/HoldToConfirmButton";
 import {
+  narrateCsoSafeTxError,
   sanitizeInvisibleChainLeak,
   scanInvisibleChainViolations,
 } from "@/lib/invisibleChainAudit";
@@ -25,8 +26,7 @@ import {
   allocateProportionalItemizedSplit,
   simplifyDebtGraphMinCashFlow,
   type DebtObligation,
-} from "@/lib/scientificSplitEngine";
-import { narrateTxError } from "@/lib/txErrorNarrator";
+} from "@/lib/csoScientificSplitGraph";
 
 /** Deterministic LCG PRNG for reproducible property tests. */
 function makePrng(seed: number): () => number {
@@ -300,14 +300,17 @@ describe("Scientific HCI, Behavioral Economics & Web3 Architecture Suite", () =>
     const leakedProviderError =
       "JSON-RPC error at https://worldchain-mainnet.g.alchemy.com/v2/secretApiKey999: execution reverted 0x08c379a0000000000000000000000020 max fee per gas 42 gwei nonce too low on smart contract 0x71C7656EC7ab88b098defB751B7401B5f6d8976F";
 
-    const narrated = narrateTxError(leakedProviderError);
+    const narrated = narrateCsoSafeTxError(leakedProviderError);
     expect(narrated).not.toContain("alchemy.com");
     expect(narrated).not.toContain("secretApiKey999");
     expect(narrated).not.toMatch(/0x[0-9a-fA-F]{6,}/);
     expect(scanInvisibleChainViolations(narrated)).toEqual([]);
 
-    // Golden pin preserved: plain non-chain diagnostic strings remain visible
-    expect(narrateTxError("panic 42")).toContain("panic 42");
+    // Golden pin preserved: plain non-chain diagnostic strings & known stages pass cleanly
+    expect(narrateCsoSafeTxError("panic 42")).toContain("panic 42");
+    expect(
+      narrateCsoSafeTxError("Stuck at relayer: eternal pending"),
+    ).toBe("Stuck at relayer: eternal pending");
     expect(sanitizeInvisibleChainLeak("0xdeadbeefcafebabe")).toMatch(
       /nothing was sent/i,
     );

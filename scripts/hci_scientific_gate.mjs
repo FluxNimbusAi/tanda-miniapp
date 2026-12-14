@@ -4,7 +4,7 @@
  *
  * Deterministically verifies (§4.1–§4.4 of SCIENTIFIC_HCI_BEHAVIORAL_WEB3_SPEC.md):
  *   Step 1 — Novice vs. Power & Psychophysics (Sweller <=4, Hick <=3, Fitts >=48px, Doherty <400ms)
- *   Step 2 — Cognitive, Secret & Invisible-Chain Leak Scan (txErrorNarrator fallback sanitized,
+ *   Step 2 — Cognitive, Secret & Invisible-Chain Leak Scan (narrateCsoSafeTxError sanitizer,
  *            0 banned ssot.json terms, 0 banned credit-bureau trademarks, 0 $TANDA in settlement)
  *   Step 3 — Edge-Case Financial Determinism (100% BigInt currency math, 0 float ops, <= N-1 graph)
  *   Step 4 — Security, $0.00 Fee Honesty & Idempotency Check (1.2s Hold-to-Confirm, exact-once key)
@@ -17,7 +17,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
 
 const TARGET_MODULES = [
-  "src/lib/scientificSplitEngine.ts",
+  "src/lib/csoScientificSplitGraph.ts",
   "src/lib/positiveFrictionPolicy.ts",
   "src/lib/invisibleChainAudit.ts",
   "src/components/HoldToConfirmButton/index.tsx",
@@ -92,24 +92,27 @@ export function runScientificHciGate(repoRoot = ROOT) {
     }
   }
 
-  // Step 2d: Invisible-Chain scrubber wired into txErrorNarrator unknown fallback
-  const narratorPath = path.join(repoRoot, "src/lib/txErrorNarrator.ts");
-  if (fs.existsSync(narratorPath)) {
-    const narratorSrc = fs.readFileSync(narratorPath, "utf8");
-    if (!narratorSrc.includes("sanitizeInvisibleChainLeak")) {
-      failures.push("src/lib/txErrorNarrator.ts: unknown fallback must scrub leaks via sanitizeInvisibleChainLeak");
+  // Step 2d: Invisible-Chain scrubber exposed via narrateCsoSafeTxError + sanitizeInvisibleChainLeak
+  const auditPath = path.join(repoRoot, "src/lib/invisibleChainAudit.ts");
+  if (fs.existsSync(auditPath)) {
+    const auditSrc = fs.readFileSync(auditPath, "utf8");
+    if (
+      !auditSrc.includes("sanitizeInvisibleChainLeak") ||
+      !auditSrc.includes("narrateCsoSafeTxError")
+    ) {
+      failures.push("src/lib/invisibleChainAudit.ts: missing sanitizeInvisibleChainLeak or narrateCsoSafeTxError");
     }
   }
 
-  // Step 3: Integer-Only Monetary Rule in scientificSplitEngine.ts (zero float currency ops)
-  const splitEnginePath = path.join(repoRoot, "src/lib/scientificSplitEngine.ts");
+  // Step 3: Integer-Only Monetary Rule in csoScientificSplitGraph.ts (zero float currency ops)
+  const splitEnginePath = path.join(repoRoot, "src/lib/csoScientificSplitGraph.ts");
   if (fs.existsSync(splitEnginePath)) {
     const splitSrc = fs.readFileSync(splitEnginePath, "utf8");
     if (/\bparseFloat\b|\.toFixed\s*\(|\bMath\.(?:round|floor|ceil)\b/.test(splitSrc)) {
-      failures.push("scientificSplitEngine.ts: floating-point math helper detected (BigInt-only law)");
+      failures.push("csoScientificSplitGraph.ts: floating-point math helper detected (BigInt-only law)");
     }
     if (!splitSrc.includes("allocateProportionalItemizedSplit") || !splitSrc.includes("simplifyDebtGraphMinCashFlow")) {
-      failures.push("scientificSplitEngine.ts: missing proportional split or Min-Cash-Flow graph engine");
+      failures.push("csoScientificSplitGraph.ts: missing proportional split or Min-Cash-Flow graph engine");
     }
   }
 

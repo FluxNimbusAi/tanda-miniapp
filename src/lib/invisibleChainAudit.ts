@@ -7,6 +7,8 @@
  * `RPC`, `Smart Contract`, `Revert`, `UserOperation`, `Bundler`).
  */
 
+import { classifyTxError, narrateTxError } from "@/lib/txErrorNarrator";
+
 const URL_LEAK_RE = /\b(?:https?|wss?):\/\/\S+/gi;
 const RAW_HEX_BLOB_RE = /\b0x[0-9a-fA-F]{6,}\b/g;
 
@@ -62,6 +64,19 @@ export function sanitizeInvisibleChainLeak(raw: string): string {
   }
 
   return cleaned.slice(0, 140);
+}
+
+/**
+ * Invisible-Chain wrapper around `narrateTxError` that delegates known error
+ * categories untouched while sanitizing unhandled `'unknown'` error payloads
+ * against RPC URL / API key / raw `0x` hex / EVM jargon leaks.
+ */
+export function narrateCsoSafeTxError(raw: string | undefined | null): string {
+  const s = typeof raw === "string" ? raw : "";
+  if (classifyTxError(s) === "unknown") {
+    return `The network rejected the transaction: ${sanitizeInvisibleChainLeak(s)}`;
+  }
+  return narrateTxError(raw);
 }
 
 /**
