@@ -129,11 +129,15 @@ export function ReserveDesk({ address }: { address?: string | null }) {
               Your Total APY
               <button type="button" data-testid="save-apy-info" aria-expanded={apyOpen}
                 onClick={() => setApyOpen((v) => !v)}
-                className="inline-flex h-4 w-4 items-center justify-center rounded-full text-[9px]"
+                className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px]"
                 style={{ border: `1px solid ${BABY_BLUE}80`, color: BABY_BLUE }}>i</button>
             </p>
             <p className="mt-1 text-base font-bold" style={{ color: BABY_BLUE }}>
-              {usdcApy === null && wldApy === null ? "Live rate syncing" : `${usdcApy ?? wldApy ?? 0}${usdcApy !== null && wldApy !== null ? " / " : ""}%`}
+              {usdcApy === null && wldApy === null
+                ? "Live rate syncing"
+                : usdcApy !== null && wldApy !== null
+                  ? `USDC ${usdcApy.toFixed(2)}% · WLD ${wldApy.toFixed(2)}%`
+                  : `${(usdcApy ?? wldApy ?? 0).toFixed(2)}%`}
             </p>
             {apyOpen && (
               <p data-testid="save-apy-tooltip" className="mt-1 text-[10px]" style={{ color: "#8a8a93" }}>
