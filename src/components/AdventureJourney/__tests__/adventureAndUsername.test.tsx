@@ -239,8 +239,10 @@ describe("Choose Your Own Adventure onboarding & 0.01 USDC practice flow", () =>
     window.history.replaceState({}, "", "/create?preset=micro&persona=everyday");
     render(<CreateBillForm />);
 
+    // U6-E (owner 12-14): $0.02 practice copy removed from the banner; the
+    // 0.02 prefill behavior itself is unchanged.
     expect(await screen.findByTestId("create-practice-banner")).toHaveTextContent(
-      "0.02 USDC",
+      "Practice Micro-Bill pre-filled",
     );
     expect(screen.getByTestId("create-practice-back-try")).toHaveAttribute("href", "/learn"); // U6-C: demo relocated /try -> /learn
     expect(screen.getByTestId("create-amount")).toHaveValue("0.02");

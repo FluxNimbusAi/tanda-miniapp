@@ -279,8 +279,8 @@ describe("Personal TandaHBS Standing API & HbsTrustCard integration", () => {
     const createPage = rd("src/app/(protected)/create/page.tsx");
     expect(createPage).toMatch(/<h1[^>]*>[\s\S]*Create a protected bill[\s\S]*<\/h1>/);
 
-    const tryPage = rd("src/app/(protected)/learn/page.tsx"); // U6-C: demo relocated /try -> /learn
-    expect(tryPage).toContain('headingAs="h1"');
+    const tryPage = rd("src/app/(protected)/learn/page.tsx"); // U6-E: clean Learn hub (owner 12-14)
+    expect(tryPage).toContain("<LearnHub");
 
     const protectedLayout = rd("src/app/(protected)/layout.tsx");
     expect(protectedLayout).toContain('href="#main-content"');
