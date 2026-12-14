@@ -41,6 +41,9 @@ jobs:
       - name: SSOT parity check (fail-closed)
         run: python3 scripts/ssot_check.py
 
+      - name: Scientific HCI & Invisible-Chain 4-Step Gate
+        run: node scripts/hci_scientific_gate.mjs
+
       - name: Typecheck
         run: npx tsc --noEmit
 

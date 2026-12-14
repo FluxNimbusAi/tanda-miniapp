@@ -12,6 +12,7 @@
 // allowance — which is exactly what fundEscrowBatch now re-grants per send.
 
 import { CHAIN } from '@/config/chainProfile';
+import { sanitizeInvisibleChainLeak } from '@/lib/invisibleChainAudit';
 
 export type TxErrorKind =
   | 'transfer_failed'
@@ -160,6 +161,6 @@ export function narrateTxError(raw: string | undefined | null): string {
       return 'The wallet returned no error and no receipt — nothing was confirmed on-chain. Try again, then check the bill status.';
     case 'unknown':
     default:
-      return `The network rejected the transaction: ${s.trim().slice(0, 140)}`;
+      return `The network rejected the transaction: ${sanitizeInvisibleChainLeak(s)}`;
   }
 }
