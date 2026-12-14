@@ -3,15 +3,15 @@
 import { usePathname, useRouter } from "next/navigation";
 
 /**
- * U5-P0 (owner directive 2026-12-13): the New tab's segmented control —
- * "+ Create Split | My Splits | Paid & Live Bills". One route (/create) with
- * a ?view= discriminator; each segment is min-h-[44px] (WCAG touch floor).
+ * U5-P0b (owner directive 2026-12-13): the New tab's segmented control —
+ * "Create | My Splits | Live Receipts". One route (/create) with a ?view=
+ * discriminator; each segment is min-h-[44px] (WCAG touch floor).
  * Reviewer-safe: pure client-side routing, zero fetch on mount.
  */
 const VIEWS = [
-  { key: "create", label: "+ Create Split" },
+  { key: "create", label: "Create" },
   { key: "my-splits", label: "My Splits" },
-  { key: "paid-live", label: "Paid & Live Bills" },
+  { key: "live-receipts", label: "Live Receipts" },
 ] as const;
 
 export function CreateSegmentedTabs({ active }: { active: string }) {
