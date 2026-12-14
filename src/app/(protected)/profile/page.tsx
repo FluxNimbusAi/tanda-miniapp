@@ -10,6 +10,8 @@ import { NotificationConsent } from "@/components/NotificationConsent";
 import { AuthButton } from "@/components/AuthButton";
 import { CreditLine } from "@/components/CreditLine";
 import { HbsTrustCard } from "@/components/HbsTrustCard";
+import { OpenInWorldApp } from "@/components/OpenInWorldApp";
+import { BrowserWalletSignIn } from "@/components/BrowserWalletSignIn";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 
@@ -39,7 +41,18 @@ export default function ProfilePage() {
       <Page.Main className="flex flex-col gap-4 px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         <h1 className="sr-only" data-testid="profile-heading">Personal TandaHBS Passport</h1>
         {session.status === "authenticated" ? (
-          <UserInfo />
+          <>
+            <UserInfo />
+            {/* U6-A (owner 12-14, item 3): signed-in-outside-WA visitors get
+                the same owner-ordered deep link; OpenInWorldApp self-hides
+                inside World App (they are already there). */}
+            <OpenInWorldApp
+              path="/profile"
+              testId="profile-open-in-wa"
+              label="Open TandaBill in World App →"
+              className="mt-3 w-full rounded-xl px-4 py-2 text-sm font-semibold"
+            />
+          </>
         ) : (
           <div
             className="grid gap-3 rounded-2xl border border-neutral-800 bg-neutral-900/60 p-5"
@@ -60,6 +73,26 @@ export default function ProfilePage() {
                 <div className="w-full [&_button]:w-full">
                   <AuthButton />
                 </div>
+                {/* U6-A (owner 12-14, item 3): the owner's primary World App
+                    deep link. buildWorldAppLaunch resolves app_id from config
+                    (NEXT_PUBLIC_APP_ID when well-formed, else the live
+                    app_d3f03e8bce15b7c4580069bf4ea882c2; the app_e691f6…
+                    literal is RETIRED per portalAnchors) — never hardcoded
+                    here. The universal href IS the install fallback: World
+                    App opens when installed, the app-store page when not. */}
+                <OpenInWorldApp
+                  path="/profile"
+                  testId="profile-open-in-wa"
+                  label="Open TandaBill in World App →"
+                  className="mt-3 w-full rounded-xl px-4 py-2 text-sm font-semibold"
+                />
+                {/* U6-A (owner 12-14, item 4): desktop EIP-6963 multi-wallet
+                    sign-in (chain 0x1e0 switch/add, SIWE host+nonce on the
+                    unchanged server lane, inline status + role=alert errors).
+                    Renders only when a browser wallet is announced; the
+                    no-wallet state is a text hint — the WA deep link above
+                    is the single fallback, no duplicate affordance (OG-POLISH). */}
+                <BrowserWalletSignIn redirectTo="/profile" />
                 <Link
                   href="/proofs"
                   className="inline-flex min-h-[44px] items-center text-sm text-sky-500 underline-offset-4 hover:underline"
@@ -114,13 +147,11 @@ export default function ProfilePage() {
         </section>
         <NotificationConsent />
         <ViewPermissions />
-        {/* OG-POLISH (owner phone check 2026-12-04): the outlined FIX-4
-            fallback mount is REMOVED — under UserInfo's pink "Open in World
-            App" CTA it was a redundant duplicate. The browser-only launch
-            affordance now lives solely in AuthButton's plain capability mode
-            (signed-out) and UserInfo's primary CTA (signed-in). The FIX-4
-            absence law for /proofs stands; fix4Cta.golden.test.ts updated to
-            pin profile as a no-mount route. */}
+        {/* U6-A (owner 12-14, item 3): the OG-POLISH 12-04 note is
+            SUPERSEDED — the owner now orders the profile World App deep link
+            (both branches above). AuthButton's plain-mode world.org anchor
+            was removed by A2 (owner 12-13), so the profile-open-in-wa mounts
+            ARE the page-level launch bridge now. */}
         <div
           data-testid="profile-circles-link"
           className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-surface-2 px-4 py-3 text-xs"

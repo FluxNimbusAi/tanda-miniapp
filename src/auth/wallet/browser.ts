@@ -17,16 +17,28 @@ type EthWindow = Window & { ethereum?: Eip1193Provider };
 
 const isoDays = (d: number) => new Date(Date.now() + d * 86_400_000).toISOString();
 
-export const browserWalletAuth = async (opts?: { redirectTo?: string }): Promise<void> => {
+export const browserWalletAuth = async (opts?: {
+  redirectTo?: string;
+  /** U6-A (owner 12-14, item 4): an EXPLICIT EIP-6963 choice from the
+   *  Profile picker. When present it WINS over the preferred-wallet
+   *  resolver — a user holding several extensions picks which one signs. */
+  provider?: Eip1193Provider;
+  rdns?: string;
+  name?: string;
+}): Promise<void> => {
   const w: EthWindow | undefined = typeof window === "undefined" ? undefined : window;
-  const chosen = w ? await resolveBrowserProvider(w) : null;
+  const chosen = opts?.provider
+    ? { provider: opts.provider, rdns: opts.rdns, name: opts.name }
+    : w
+      ? await resolveBrowserProvider(w)
+      : null;
   const eth = chosen?.provider ?? w?.ethereum;
   if (!w || !eth || typeof eth.request !== "function") {
     throw new Error("No browser wallet detected here. Open TandaBill inside World App instead.");
   }
   const accounts = (await eth.request({ method: "eth_requestAccounts" })) as string[];
   if (!accounts?.length) throw new Error("Wallet permission was declined.");
-  if (chosen?.rdns) rememberPreferredRdns(chosen.rdns, chosen.name);
+  if (chosen?.rdns) rememberPreferredRdns(chosen.rdns, chosen.name ?? "Browser wallet");
   const address = getAddress(accounts[0]);
 
   // Same chain law as the connect-preview lane when supported; skip safely for

@@ -36,7 +36,8 @@ describe("/guide fold into the Home scroll [UX-TRUST B]", () => {
       expect(hiw).toContain(step);
     }
     expect(home).toMatch(/<HowItWorks \/>/);
-    expect(home).toMatch(/data-testid="home-scroll-cue"/);
+    // U6-A (owner 2026-12-14): STEP-pill guided doors removed from Home —
+    // #how-it-works still receives the /guide 308; no scroll-cue element ships.
   });
   it("four trust badges exactly per the brief", () => {
     for (const b of ["Zero custody", "Exact-amount approvals", "Real humans", "72h automatic exit"]) {

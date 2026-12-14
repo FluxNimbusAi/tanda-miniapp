@@ -23,7 +23,7 @@ const PILLARS = [
     name: "TandaSave reserves",
     line: "Set aside USDC or WLD reserves that stay in your control — plain savings, held by multi-sig, never a game.",
     cta: "See reserves",
-    href: "/bills",
+    href: "/save",
   },
   {
     name: "$TANDA PoC credit",

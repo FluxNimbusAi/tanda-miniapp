@@ -1,10 +1,9 @@
 import Image from "next/image";
 import { auth } from "@/auth";
 import { loadSnapshot } from "@/lib/snapshot";
-import { billsForPayee, settlementRows } from "@/lib/snapshot-view";
+import { settlementRows } from "@/lib/snapshot-view";
 import { newestFirst } from "@/lib/feedSelector";
 import { Page } from "@/components/PageLayout";
-import { HomeLive } from "@/components/HomeLive";
 import { HomeProofBar } from "@/components/HomeLive/proofBar";
 import { HomeHero } from "@/components/Home/Hero";
 import { PillarStrip } from "@/components/Home/PillarStrip";
@@ -20,8 +19,12 @@ import { TopBar } from "@worldcoin/mini-apps-ui-kit-react";
 // saw two different homepages on different load paths. Both are gone. "/" IS
 // the Home for every visitor and every auth state (M2 unified-home law,
 // final form); "/home" and "/guide" redirect here. The wallet capsule never
-// mounts anywhere (§1.1). Two tiers (§3): viewport 1 = header + hero + live
-// proof + scroll cue; viewport 2 = #how-it-works, ~1.5-2 viewports, tight.
+// mounts anywhere (§1.1).
+// U6-A (owner 2026-12-14) — HOME exact order: (1) compact hero, (2) the
+// TandaHBS scan visible on first load, (3) 4-pillar bento + Latest settled,
+// (4) the How-It-Works scroll. STEP-pill guided doors and Explore All Tools
+// removed (owner override); HomeLive's status lane left the home viewport —
+// the New tab owns open-bill state now.
 export default async function Home({
   searchParams,
 }: {
@@ -41,11 +44,7 @@ export default async function Home({
   // data was built for a different chain), so a stale rehearsal snapshot can
   // never paint a dollar or a bill link on this profile.
   const snap = await loadSnapshot().catch(() => null);
-  const openBills =
-    greeting && snap
-      ? billsForPayee(snap, (user?.walletAddress ?? "").toLowerCase()).length
-      : 0;
-  // Hero secondary CTA: strictly Mainnet-profile proof. Newest settled bill on
+  // Hero secondary CTA: Strictly Mainnet-profile proof. Newest settled bill on
   // THIS chain when real data exists, else the honest guarded /proofs ledger.
   const settledTop = snap
     ? (newestFirst(settlementRows(snap))[0] as { bill_id?: string } | undefined)
@@ -57,7 +56,7 @@ export default async function Home({
       <Page.Header className="p-0">
         <TopBar
           title="Home"
-          // BATON-C-12 relief law (unchanged): <420px swaps the vendor row
+          // BATON-C-12 relief law (owner brief): <420px swaps the vendor row
           // geometry; the capsule it once paired with is dead (§1.1).
           className="max-phone:gap-4!"
           startAdornment={
@@ -78,43 +77,21 @@ export default async function Home({
         {greeting && (
           <p data-testid="home-greeting" className="w-full text-sm font-medium text-slate-300">@{greeting} ✓</p>
         )}
-        <HomeLive />
+        {/* U6-A (owner 2026-12-14): hero first, then the scan visible on
+            first load — no STEP pills, no status lane above the hero. */}
         <HomeHero signedIn={!!session} liveBillHref={liveBillHref} />
-        {/* Founding-CTO leap: all four pillars visible signed-out above the fold. */}
-        <PillarStrip />
-        {openBills === 0 && <HomeProofBar />}
-        {/* §3 guided section doors: anchors viewport 1 to the three guided
-            sections WITHOUT being a hero button, clear of BottomStrip. */}
-        <nav
-          aria-label="Guided home sections"
-          data-testid="home-guided-doors"
-          className="grid w-full grid-cols-2 gap-2"
-        >
-          <a
-            href="#wallet-trust-showcase"
-            data-testid="home-trust-cue"
-            className="inline-flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-xl border border-sky-500/25 bg-surface px-1.5 py-1.5 text-center hover:border-sky-400"
-          >
-            <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-sky-300/80">Step 2</span>
-            <span className="text-[11px] font-semibold leading-tight text-sky-300">Trust Scan{"\u00A0"}↓</span>
-          </a>
-          <a
-            href="#how-it-works"
-            data-testid="home-scroll-cue"
-            className="inline-flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-xl border border-line bg-surface px-1.5 py-1.5 text-center hover:border-sky-400/50"
-          >
-            <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-400">Step 3</span>
-            <span className="text-[11px] font-semibold leading-tight text-slate-200">How It Works{"\u00A0"}↓</span>
-          </a>
-        </nav>
-        {/* U3 (owner CIC GURU 2026-12-13): eager mount — no LazyMount 240px
-            placeholder void. The component itself carries id + testid. */}
         <WalletTrustShowcase
           signedIn={!!session}
           walletAddress={user?.walletAddress ?? null}
           compactOnHome
           scanTarget={scanTarget}
         />
+        {/* U6-A block 3: the 4-pillar bento (TandaSave -> /save) plus
+            Latest settled. */}
+        <PillarStrip />
+        <HomeProofBar />
+        {/* U6-A block 4: Built for real life -> How escrow protects everyone
+            -> Why your wallet stays safe -> The details, answered. */}
         <HowItWorks />
       </Page.Main>
       <BottomStrip />

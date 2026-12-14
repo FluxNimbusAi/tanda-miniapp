@@ -96,6 +96,8 @@ const nextConfig: NextConfig = {
     return [
       { source: '/home', destination: '/', permanent: true },
       { source: '/guide', destination: '/#how-it-works', permanent: true },
+      // U6-A (owner 2026-12-14): receipts surface moved into /create#live-proofs.
+      { source: '/proofs', destination: '/create#live-proofs', permanent: true },
       { source: '/rewards', destination: 'https://fluxnimbusai.com/tandabill/rewards/', permanent: false },
     ];
   },

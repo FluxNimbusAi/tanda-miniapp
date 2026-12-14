@@ -88,11 +88,33 @@ describe("/proofs CTA absence law [t_e5c00001]", () => {
   });
 });
 
-// OG-POLISH (owner phone ruling 2026-12-04): profile carries NO page-level
-// OpenInWorldApp mount either — the duplicate outlined CTA is retired.
-describe("/profile CTA absence law [OG-POLISH 2026-12-04]", () => {
-  it("no OpenInWorldApp mount or import survives on the profile route", () => {
-    const src = read("app/(protected)/profile/page.tsx");
-    expect(src).not.toMatch(/OpenInWorldApp|worldapp-cta/);
+// U6-A (owner directive 2026-12-14, gm_20261214_flux_0256 item 3) SUPERSEDES
+// the OG-POLISH 2026-12-04 absence ruling for /profile: the owner now ORDERS
+// a primary "Open TandaBill in World App →" deep link on Profile (mobile,
+// with install fallback). The absence law is inverted into a mount law —
+// the SSOT component with the config-resolved app_id (never a re-rolled
+// literal), mounted inside Page.Main, universal href only (C-13).
+describe("/profile World App mount law [U6-A gm_20261214_flux_0256 item 3]", () => {
+  const src = read("app/(protected)/profile/page.tsx");
+  it("imports the shared OpenInWorldApp component (SSOT, no re-cooked literals)", () => {
+    expect(src).toMatch(
+      /import\s*\{\s*OpenInWorldApp\s*\}\s*from\s*["']@\/components\/OpenInWorldApp["'];/,
+    );
+  });
+  it('mounts <OpenInWorldApp path="/profile" testId="profile-open-in-wa"> inside Page.Main', () => {
+    const mount = src.match(
+      /<OpenInWorldApp\b[^>]*path=["']\/profile["'][^>]*testId=["']profile-open-in-wa["']/,
+    );
+    expect(mount, "profile must mount OpenInWorldApp with path=/profile + profile-open-in-wa").not.toBeNull();
+    const mainAt = src.indexOf("<Page.Main");
+    const mountAt = src.indexOf("<OpenInWorldApp");
+    expect(mainAt).toBeGreaterThan(-1);
+    expect(mountAt).toBeGreaterThan(mainAt);
+  });
+  it("does NOT ship a bare worldapp:// href literal (universal-link law, C-13)", () => {
+    const code = src
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/(^|\n)\s*\/\/.*$/g, "");
+    expect(code).not.toMatch(/href=["']worldapp:\/\//);
   });
 });

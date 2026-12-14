@@ -1,54 +1,11 @@
-import Image from "next/image";
-import { auth } from "@/auth";
-import { Page } from "@/components/PageLayout";
-import { TopBar } from "@worldcoin/mini-apps-ui-kit-react";
-import { LiveExplorer } from "@/components/Explorer";
-import { loadSnapshot } from "@/lib/snapshot";
+import { permanentRedirect } from "next/navigation";
 
-// Tab 4 — verified receipt history and read-only identity dossier explorer.
-// Each row carries a Worldscan link so any claim is one tap from the public
-// chain record.
-export default async function ProofsPage() {
-  const [session, initialSnapshot] = await Promise.all([
-    auth().catch(() => null),
-    loadSnapshot().catch(() => null),
-  ]);
-  const viewerAddress = session?.user?.walletAddress ?? null;
-  const viewerUsername =
-    (session?.user as { username?: string } | undefined)?.username ?? null;
-
-  return (
-    <Page>
-      <Page.Header className="p-0">
-        <TopBar title="Proofs"
-          startAdornment={
-            <Image
-              src="/brand/navbar-mark.png"
-              alt="TandaBill brand mark"
-              width={36}
-              height={36}
-              unoptimized
-              className="object-contain"
-              data-testid="navbar-brand-mark"
-            />
-          }
-        />
-      </Page.Header>
-      <Page.Main
-        className="flex flex-col gap-4 px-6 pt-3 overscroll-none"
-        data-testid="tab-proofs"
-      >
-        <LiveExplorer
-          viewerAddress={viewerAddress}
-          viewerUsername={viewerUsername}
-          initialSnapshot={initialSnapshot}
-        />
-        {/* clearance band: rows must scroll fully past the fixed BottomStrip */}
-        <div aria-hidden className="h-24 shrink-0" />
-      </Page.Main>
-    </Page>
-  );
+// U6-A (owner 2026-12-14): the receipts surface moved into /create —
+// LiveExplorer (live + settled history) is mounted at #live-proofs there.
+// /proofs 308s to /create#live-proofs: the config-level redirect in
+// next.config.ts fires at the edge (edge law: config-level 308s fire before
+// middleware), and this page is the in-app (client-nav) backstop. Renders
+// nothing — no Page.Header, no CTA (fix4Cta/explorerCards absence laws hold).
+export default function ProofRedirect() {
+  permanentRedirect("/create#live-proofs");
 }
-
-
-
