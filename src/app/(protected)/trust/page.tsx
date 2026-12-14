@@ -20,6 +20,10 @@ export default async function TrustRedirect({
   searchParams?: Promise<RawSearchParams>;
 }) {
   const sp = (await searchParams) ?? {};
+  const circleWallets = first(sp.wallets) ?? first(sp.seats) ?? first(sp.to);
+  if (circleWallets) {
+    permanentRedirect(`/?to=${encodeURIComponent(circleWallets)}#wallet-trust-showcase`);
+  }
   const subject =
     first(sp.q) ??
     first(sp.handle) ??

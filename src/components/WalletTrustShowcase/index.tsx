@@ -64,9 +64,18 @@ interface Props {
 interface GroupSeatView {
   slot: number;
   address: string;
+  worldHandle?: string | null;
   score100: number;
   humanCapUsdc: number;
+  vetoZero?: boolean;
+  seatShareExactUsdc?: string;
+  absorbsRoundingRemainder?: boolean;
 }
+
+type GroupCeremonyTier =
+  | "express_1tap_under_100"
+  | "guided_hold_confirm_100_to_499"
+  | "macro_milestone_escrow_500_plus";
 
 interface GroupCheckView {
   readinessScore100: number;
@@ -74,10 +83,33 @@ interface GroupCheckView {
   weakestLinkCapUsdc: number;
   cautionSeatCount: number;
   effectiveIndependentSeats: number;
+  billTotalUsdc?: number;
+  billTotalExactUsdc?: string;
+  suggestedMilestoneCount?: number;
+  suggestedMilestoneUsdc?: number;
+  milestoneTranchesUsdc?: string[];
+  remainderAllocatedSeats?: number;
+  exactAtomicSumVerified?: boolean;
+  ceremonyTier?: GroupCeremonyTier;
+  privacyShield?: {
+    peerBalancesExposed: boolean;
+    defaultVisibility: string;
+  };
   seats: GroupSeatView[];
   error?: string;
 }
 
+function formatGroupCeremonyBadge(tier?: GroupCeremonyTier): string {
+  if (tier === "express_1tap_under_100") {
+    return "1-Tap Express Comfort (< $100 · $0.00 fee)";
+  }
+  if (tier === "macro_milestone_escrow_500_plus") {
+    return "Staged Milestone Protection ($500+ · $0.00 fee)";
+  }
+  return "Guided Hold-to-Confirm ($100-$499 · $0.00 fee)";
+}
+
+const SCAN_CACHE_TTL_MS = 60_000;
 const DEFAULT_SHOWCASE_WALLET = "0x2cF606F6cA5a5159816AC3C55eed64c672e54a1b";
 const SAM_HANDLE = "@samaltman";
 export const VITALIK_BENCHMARK_WALLET = "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045";
@@ -91,6 +123,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
   const [activeTarget, setActiveTarget] = useState(initialTarget);
   const [data, setData] = useState<ShowcaseStandingResponse | null>(null);
   const [loading, setLoading] = useState(false);
+  const [loadingAnnouncement, setLoadingAnnouncement] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   // KZ-001 (Gate A, d3b0m3n directive): "Updated HH:MM" stamp on every
   // successful scan so repeat scans carry perceptible feedback.
@@ -103,6 +136,11 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
   const addrCopyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastAnnouncedRef = useRef<string>("");
+  const lastLoadingAnnouncedRef = useRef<string>("");
+  const scanCacheRef = useRef<Map<string, { body: ShowcaseStandingResponse; atMs: number }>>(
+    new Map(),
+  );
+  const groupCacheRef = useRef<Map<string, { body: GroupCheckView; atMs: number }>>(new Map());
 
   // U6-C (owner 12-14, card t_9d121030): Single Wallet | Group Check
   // (2-8 Seats) toggle. Group mode reuses the Circle Pre-Check roster
@@ -115,6 +153,17 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
   const [groupResult, setGroupResult] = useState<GroupCheckView | null>(null);
   const groupAutoRanRef = useRef(false);
 
+  const announceBusyState = useCallback((baseMessage: string) => {
+    if (!baseMessage) {
+      setLoadingAnnouncement("");
+      return;
+    }
+    let nextMsg = baseMessage;
+    if (nextMsg === lastLoadingAnnouncedRef.current) nextMsg += "\u00A0";
+    lastLoadingAnnouncedRef.current = nextMsg;
+    setLoadingAnnouncement(nextMsg);
+  }, []);
+
   useEffect(() => {
     if (groupSeeds.length === 0) return;
     groupAutoRanRef.current = false;
@@ -123,7 +172,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
   }, [groupSeeds]);
 
   const runGroupCheck = useCallback(
-    async (seats: string[], amount: string) => {
+    async (seats: string[], amount: string, opts?: { preferCache?: boolean }) => {
       const clean = Array.from(
         new Set(seats.map((s) => s.trim()).filter(Boolean)),
       ).slice(0, 8);
@@ -132,19 +181,35 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
         setGroupError("Group Check needs at least 2 seats.");
         return;
       }
-      const billTotalUsdc = Number(amount);
-      if (!Number.isFinite(billTotalUsdc) || billTotalUsdc <= 0) {
+      const trimmedAmount = amount.trim().replace(/^\$/, "").replace(/,/g, "");
+      const billTotalNumeric = Number(trimmedAmount);
+      if (
+        !/^\d+(?:\.\d+)?$/.test(trimmedAmount) ||
+        !Number.isFinite(billTotalNumeric) ||
+        billTotalNumeric <= 0 ||
+        billTotalNumeric > 1_000_000
+      ) {
         setGroupResult(null);
         setGroupError("Enter a bill total greater than 0 USDC.");
         return;
       }
+      const groupKey = `${clean.map((s) => s.toLowerCase()).join(",")}|${trimmedAmount}`;
+      if (opts?.preferCache) {
+        const cached = groupCacheRef.current.get(groupKey);
+        if (cached && Date.now() - cached.atMs < SCAN_CACHE_TTL_MS) {
+          setGroupError(null);
+          setGroupResult(cached.body);
+          return;
+        }
+      }
       setGroupBusy(true);
       setGroupError(null);
+      announceBusyState("Checking circle roster");
       try {
         const res = await fetch("/api/trust-circle", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ wallets: clean, billTotalUsdc }),
+          body: JSON.stringify({ wallets: clean, billTotalUsdc: trimmedAmount }),
         });
         const body = (await res.json().catch(() => ({}))) as GroupCheckView;
         if (!res.ok || !Array.isArray(body?.seats)) {
@@ -156,15 +221,17 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
           );
           return;
         }
+        groupCacheRef.current.set(groupKey, { body, atMs: Date.now() });
         setGroupResult(body);
       } catch {
         setGroupResult(null);
         setGroupError("Network error running the circle pre-check.");
       } finally {
         setGroupBusy(false);
+        announceBusyState("");
       }
     },
-    [],
+    [announceBusyState],
   );
 
   useEffect(() => {
@@ -236,8 +303,18 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
     addrCopyTimerRef.current = setTimeout(() => setAddrCopyMsg(""), 2000);
   }, [data?.address]);
 
+  const stampUpdatedTime = useCallback(() => {
+    setUpdatedLabel(
+      new Date().toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+      }),
+    );
+  }, []);
+
   const runScan = useCallback(
-    async (rawTarget: string) => {
+    async (rawTarget: string, opts?: { preferCache?: boolean }) => {
       const q = rawTarget.trim();
       // KZ-001: tap feedback on ALL paths — loading flips before the
       // validation branch so the button reacts instantly even on invalid
@@ -250,6 +327,19 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
       }
       setErrorMsg(null);
       setCopiedAttestation("");
+
+      const cacheKey = `${(walletAddress ?? "").toLowerCase()}|${q.toLowerCase()}`;
+      if (opts?.preferCache) {
+        const cached = scanCacheRef.current.get(cacheKey);
+        if (cached && Date.now() - cached.atMs < SCAN_CACHE_TTL_MS) {
+          setData(cached.body);
+          stampUpdatedTime();
+          setLoading(false);
+          return;
+        }
+      }
+
+      announceBusyState("Scanning wallet standing across 6 networks");
       // OUT_B (Harley 4x catch, owner Law 1 auto-promotion): 4s cap on the
       // standing lookup — a slow @handle resolve never hangs the scan silently.
       const ac = new AbortController();
@@ -267,14 +357,9 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
         if (!res.ok || body.error) {
           throw new Error(body.error || "Unable to evaluate wallet right now.");
         }
+        scanCacheRef.current.set(cacheKey, { body, atMs: Date.now() });
         setData(body);
-        setUpdatedLabel(
-          new Date().toLocaleTimeString([], {
-            hour: "2-digit",
-            minute: "2-digit",
-            hour12: false,
-          }),
-        );
+        stampUpdatedTime();
       } catch (err) {
         setErrorMsg(
           err instanceof DOMException && err.name === "AbortError"
@@ -286,9 +371,10 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
       } finally {
         clearTimeout(timer);
         setLoading(false);
+        announceBusyState("");
       }
     },
-    [walletAddress],
+    [announceBusyState, stampUpdatedTime, walletAddress],
   );
 
   useEffect(() => {
@@ -392,7 +478,20 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
         <span className="inline-flex items-center gap-2 rounded-full border border-sky-500/35 bg-sky-500/10 px-3 py-1 text-[11px] font-semibold tracking-wide text-sky-300">
           6-Chain Read-Only Check · $0 Fee
         </span>
+        <span
+          data-testid="showcase-privacy-shield"
+          className="inline-flex items-center rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-300"
+        >
+          Balances Private · Comfort Verified
+        </span>
       </div>
+      <p
+        aria-live="polite"
+        data-testid="showcase-loading-status"
+        className="sr-only"
+      >
+        {loadingAnnouncement}
+      </p>
 
       <h2
         id="showcase-heading"
@@ -454,7 +553,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
               setQueryInput(p.target);
               setActiveTarget(p.target);
               setScanSource(p.source);
-              void runScan(p.target);
+              void runScan(p.target, { preferCache: true });
             }}
             className="min-h-[44px] rounded-full px-3 text-xs font-semibold transition"
           >
@@ -505,7 +604,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
               data-testid="showcase-scan-btn"
               data-btn-tone="sky"
               disabled={loading}
-              className="min-h-[44px] flex-1 shrink-0 rounded-xl px-5 text-sm font-bold transition disabled:opacity-60 sm:flex-none"
+              className="min-h-[48px] flex-1 shrink-0 rounded-xl px-5 text-sm font-bold transition disabled:opacity-60 sm:flex-none"
             >
               {loading ? "Scanning 6 Chains..." : "Scan 6 Chains"}
             </button>
@@ -524,7 +623,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
       )}
 
       {data && (
-        <div className="mt-4 space-y-4">
+        <div className="mt-4 space-y-4" aria-busy={loading ? "true" : undefined}>
           {updatedLabel && (
             <p
               data-testid="showcase-updated-stamp"
@@ -919,7 +1018,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
           {/* Collapsible 6-Chain Live Breakdown */}
           {mc && mc.networks.length > 0 && (
             <details className="rounded-xl border border-line bg-surface-2/50 px-3.5 py-2">
-              <summary className="flex min-h-[40px] cursor-pointer list-none items-center justify-between text-xs font-bold text-sky-400">
+              <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between text-xs font-bold text-sky-400">
                 <span>
                   6-Chain Zero-API Telemetry ({mc.chainsActive}/{mc.chainsScanned} active ·{" "}
                   {mc.totalVerifiedTxs.toLocaleString("en-US")} verified outbound txs)
@@ -967,11 +1066,11 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
 
           {/* Action Bar */}
           <div className="flex flex-wrap gap-2 pt-1">
-            {data.band && (cls !== "risky_caution" || isPublicWhale) && (
+            {data.band && (cls !== "risky_caution" || isPublicWhale) && !vetoZero && (
               <Link
                 href={prefilledCreateHref}
                 data-btn-tone="sky"
-                className="inline-flex min-h-[44px] items-center justify-center rounded-xl px-4 text-xs font-bold transition"
+                className="inline-flex min-h-[48px] items-center justify-center rounded-xl px-4 text-xs font-bold transition"
               >
                 Split in Escrow →
               </Link>
@@ -1042,6 +1141,8 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
             }
             placeholder="0xabc…, @friend, 0xdef…"
             autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="none"
             spellCheck={false}
             className="min-h-[44px] w-full rounded-xl border border-line bg-surface-2 px-3 text-sm text-foreground placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
           />
@@ -1057,6 +1158,8 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
             value={groupAmount}
             onChange={(event) => setGroupAmount(event.target.value)}
             inputMode="decimal"
+            autoComplete="off"
+            enterKeyHint="done"
             placeholder="12.50"
             className="min-h-[44px] w-full rounded-xl border border-line bg-surface-2 px-3 text-sm text-foreground placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
           />
@@ -1065,7 +1168,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
             data-testid="group-check-run"
             disabled={groupBusy}
             onClick={() => void runGroupCheck(groupSeats, groupAmount)}
-            className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-sky-500 px-4 text-xs font-bold text-background transition hover:bg-sky-400 disabled:opacity-60"
+            className="inline-flex min-h-[48px] items-center justify-center rounded-xl bg-sky-500 px-4 text-xs font-bold text-background transition hover:bg-sky-400 disabled:opacity-60"
           >
             {groupBusy ? "Checking roster…" : "Run circle pre-check"}
           </button>
@@ -1078,50 +1181,109 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
               {groupError}
             </p>
           )}
-          {groupResult && (
-            <div
-              data-testid="group-check-result"
-              className="flex flex-col gap-2 rounded-xl border border-line bg-surface-2 p-3"
-            >
-              <p className="text-xs font-semibold text-sky-300">
-                Readiness {groupResult.readinessScore100}/100 —{" "}
-                {groupResult.readinessVerdict === "ready_within_comfort"
-                  ? "ready within comfort"
-                  : groupResult.readinessVerdict === "milestone_split_recommended"
-                    ? "milestone split recommended"
-                    : "caution — review before you split"}
-              </p>
-              <p className="text-[11px] text-slate-400">
-                Weakest-link cap {groupResult.weakestLinkCapUsdc} USDC ·{" "}
-                {groupResult.cautionSeatCount} caution seat(s) ·{" "}
-                {groupResult.effectiveIndependentSeats} effective independent
-                seat(s)
-              </p>
-              <ul className="flex flex-col gap-1">
-                {groupResult.seats.map((seat) => (
-                  <li
-                    key={seat.address}
-                    data-testid={`group-seat-${seat.slot}`}
-                    className="flex items-center justify-between gap-2 text-[11px] text-slate-200"
-                  >
-                    <span className="truncate">{seat.address}</span>
-                    <span className="shrink-0 font-semibold">
-                      {seat.score100}/100 · cap {seat.humanCapUsdc} USDC
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              <a
-                href={`/create?to=${encodeURIComponent(
-                  groupResult.seats.map((s) => s.address).slice(0, 8).join(","),
-                )}&amount=50`}
-                data-testid="group-split-cta"
-                className="mt-2 inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#FF3B9A] px-4 text-xs font-bold text-white"
+          {groupResult && (() => {
+            const groupVetoed = groupResult.seats.some(
+              (s) => s.vetoZero === true || s.score100 <= 0,
+            );
+            const rawTranche =
+              groupResult.milestoneTranchesUsdc?.[0] ??
+              (typeof groupResult.suggestedMilestoneUsdc === "number"
+                ? groupResult.suggestedMilestoneUsdc.toFixed(2)
+                : groupResult.billTotalExactUsdc ??
+                  (groupAmount.trim() || "50"));
+            const prefillAmount = rawTranche.replace(/\.00$/, "");
+            const exactSharesReady = groupResult.seats.every(
+              (s) => typeof s.seatShareExactUsdc === "string" && s.seatShareExactUsdc.length > 0,
+            );
+            const sharesJoin = exactSharesReady
+              ? groupResult.seats.map((s) => `$${s.seatShareExactUsdc}`).join(" + ")
+              : null;
+
+            return (
+              <div
+                data-testid="group-check-result"
+                aria-busy={groupBusy ? "true" : undefined}
+                className="flex flex-col gap-2 rounded-xl border border-line bg-surface-2 p-3"
               >
-                Split with Vetted Group →
-              </a>
-            </div>
-          )}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span
+                    data-testid="group-ceremony-badge"
+                    className="rounded-full border border-sky-500/35 bg-sky-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-sky-300"
+                  >
+                    {formatGroupCeremonyBadge(groupResult.ceremonyTier)}
+                  </span>
+                  <span
+                    data-testid="group-privacy-badge"
+                    className="rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300"
+                  >
+                    Balances Private · Comfort Verified
+                  </span>
+                </div>
+                <p className="text-xs font-semibold text-sky-300">
+                  Readiness {groupResult.readinessScore100}/100 —{" "}
+                  {groupResult.readinessVerdict === "ready_within_comfort"
+                    ? "ready within comfort"
+                    : groupResult.readinessVerdict === "milestone_split_recommended"
+                      ? "milestone split recommended"
+                      : "caution — review before you split"}
+                </p>
+                <p className="text-[11px] text-slate-400">
+                  Weakest-link cap {groupResult.weakestLinkCapUsdc} USDC ·{" "}
+                  {groupResult.cautionSeatCount} caution seat(s) ·{" "}
+                  {groupResult.effectiveIndependentSeats} effective independent
+                  seat(s)
+                </p>
+                {sharesJoin && (
+                  <p
+                    data-testid="group-penny-determinism"
+                    className="rounded-lg border border-line bg-background/60 px-2.5 py-1.5 font-mono text-[11px] text-slate-200 tabular-nums"
+                  >
+                    Exact USDC shares: {sharesJoin} = $
+                    {groupResult.billTotalExactUsdc ?? groupAmount.trim()} (0¢ drift)
+                  </p>
+                )}
+                <ul className="flex flex-col gap-1">
+                  {groupResult.seats.map((seat) => (
+                    <li
+                      key={`${seat.slot}-${seat.address}`}
+                      data-testid={`group-seat-${seat.slot}`}
+                      className="flex items-center justify-between gap-2 text-[11px] text-slate-200"
+                    >
+                      <span className="truncate">{seat.worldHandle ?? seat.address}</span>
+                      <span className="shrink-0 font-semibold">
+                        {seat.vetoZero || seat.score100 <= 0
+                          ? "0/100 · Quarantined ($0 cap)"
+                          : `${seat.score100}/100 · cap ${seat.humanCapUsdc} USDC${
+                              seat.seatShareExactUsdc ? ` · share $${seat.seatShareExactUsdc}` : ""
+                            }`}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                {groupVetoed ? (
+                  <p
+                    data-testid="group-veto-blocked"
+                    className="mt-1 text-xs font-semibold text-rose-300"
+                  >
+                    Split is disabled while a quarantined wallet is in the group — remove it to continue.
+                  </p>
+                ) : (
+                  <a
+                    href={`/create?to=${encodeURIComponent(
+                      groupResult.seats
+                        .map((s) => s.worldHandle || s.address)
+                        .slice(0, 8)
+                        .join(","),
+                    )}&amount=${encodeURIComponent(prefillAmount)}`}
+                    data-testid="group-split-cta"
+                    className="mt-2 inline-flex min-h-[48px] items-center justify-center rounded-full bg-[#FF3B9A] px-4 text-xs font-bold text-white"
+                  >
+                    Split with Vetted Group →
+                  </a>
+                )}
+              </div>
+            );
+          })()}
         </section>
       )}
     </section>

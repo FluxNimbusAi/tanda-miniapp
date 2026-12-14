@@ -148,6 +148,18 @@ interface TrustUiStrings {
   cautionsDecodedLabel: string;
   noneWord: string;
   reasonsLabel: string;
+  privacyShieldBadge: string;
+  modeSimpleBtn: string;
+  modeTechnicalBtn: string;
+  technicalSummaryLabel: string;
+  ceremonyExpress: string;
+  ceremonyGuided: string;
+  ceremonyMacro: string;
+  exactSharesPrefix: string;
+  zeroDriftSuffix: string;
+  accountFallbackPrefix: string;
+  scanningStatusMsg: string;
+  evaluatingCircleStatusMsg: string;
 }
 
 const TRUST_UI: Record<TrustLocale, TrustUiStrings> = {
@@ -183,8 +195,8 @@ const TRUST_UI: Record<TrustLocale, TrustUiStrings> = {
     humanLabel: "Human",
     guestLabel: "Guest",
     agentLabel: "Agent",
-    permit2CardTitle: "Permit2 & Cadence",
-    permit2CheckedFallback: "Permit2 Checked",
+    permit2CardTitle: "Account Hygiene & Steadiness",
+    permit2CheckedFallback: "Approvals Checked",
     cleanSlateFallback: "Clean Slate",
     hillChainsWord: "Chain breadth",
     twoPartHeading: "Two-Part Score Separation",
@@ -257,6 +269,18 @@ const TRUST_UI: Record<TrustLocale, TrustUiStrings> = {
     cautionsDecodedLabel: "Cautions decoded",
     noneWord: "None",
     reasonsLabel: "Reasons",
+    privacyShieldBadge: "Balances Private · Comfort Verified",
+    modeSimpleBtn: "Simple View",
+    modeTechnicalBtn: "Proof & Technical Details",
+    technicalSummaryLabel: "Two-Part Breakdown, 6-Network Telemetry & Technical Proof",
+    ceremonyExpress: "1-Tap Express Comfort (< $100 · $0.00 fee)",
+    ceremonyGuided: "Guided Hold-to-Confirm ($100-$499 · $0.00 fee)",
+    ceremonyMacro: "Staged Milestone Protection ($500+ · $0.00 fee)",
+    exactSharesPrefix: "Exact USDC shares",
+    zeroDriftSuffix: "0¢ drift",
+    accountFallbackPrefix: "Account",
+    scanningStatusMsg: "Scanning wallet standing",
+    evaluatingCircleStatusMsg: "Evaluating circle standing",
   },
   es: {
     langSwitcherLabel: "Idioma de pantalla",
@@ -364,6 +388,18 @@ const TRUST_UI: Record<TrustLocale, TrustUiStrings> = {
     cautionsDecodedLabel: "Alertas decodificadas",
     noneWord: "Ninguna",
     reasonsLabel: "Motivos",
+    privacyShieldBadge: "Saldos Privados · Confort Verificado",
+    modeSimpleBtn: "Vista Simple",
+    modeTechnicalBtn: "Pruebas y Detalles Técnicos",
+    technicalSummaryLabel: "Desglose en Dos Partes, Telemetría de 6 Redes y Prueba Técnica",
+    ceremonyExpress: "Confort Exprés en 1 Toque (< $100 · tarifa $0.00)",
+    ceremonyGuided: "Confirmación Guiada ($100-$499 · tarifa $0.00)",
+    ceremonyMacro: "Protección por Hitos ($500+ · tarifa $0.00)",
+    exactSharesPrefix: "Partes exactas en USDC",
+    zeroDriftSuffix: "0¢ de desfase",
+    accountFallbackPrefix: "Cuenta",
+    scanningStatusMsg: "Escaneando reputación de billetera",
+    evaluatingCircleStatusMsg: "Evaluando preparación del círculo",
   },
   pt: {
     langSwitcherLabel: "Idioma de exibição",
@@ -397,8 +433,8 @@ const TRUST_UI: Record<TrustLocale, TrustUiStrings> = {
     humanLabel: "Humano",
     guestLabel: "Convidado",
     agentLabel: "Agente",
-    permit2CardTitle: "Permit2 e Cadência",
-    permit2CheckedFallback: "Permit2 Verificado",
+    permit2CardTitle: "Higiene da Conta e Constância",
+    permit2CheckedFallback: "Aprovações Verificadas",
     cleanSlateFallback: "Base Inicial",
     hillChainsWord: "Amplitude de redes",
     twoPartHeading: "Separação de Pontuação em Duas Partes",
@@ -471,6 +507,18 @@ const TRUST_UI: Record<TrustLocale, TrustUiStrings> = {
     cautionsDecodedLabel: "Alertas decodificados",
     noneWord: "Nenhum",
     reasonsLabel: "Motivos",
+    privacyShieldBadge: "Saldos Privados · Conforto Verificado",
+    modeSimpleBtn: "Visão Simples",
+    modeTechnicalBtn: "Prova e Detalhes Técnicos",
+    technicalSummaryLabel: "Divisão em Duas Partes, Telemetria de 6 Redes e Prova Técnica",
+    ceremonyExpress: "Conforto Expresso em 1 Toque (< $100 · taxa $0.00)",
+    ceremonyGuided: "Confirmação Guiada ($100-$499 · taxa $0.00)",
+    ceremonyMacro: "Proteção por Marcos ($500+ · taxa $0.00)",
+    exactSharesPrefix: "Cotas exatas em USDC",
+    zeroDriftSuffix: "0¢ de desvio",
+    accountFallbackPrefix: "Conta",
+    scanningStatusMsg: "Analisando reputação da carteira",
+    evaluatingCircleStatusMsg: "Avaliando prontidão do círculo",
   },
   id: {
     langSwitcherLabel: "Bahasa tampilan",
@@ -504,8 +552,8 @@ const TRUST_UI: Record<TrustLocale, TrustUiStrings> = {
     humanLabel: "Manusia",
     guestLabel: "Tamu",
     agentLabel: "Agen",
-    permit2CardTitle: "Permit2 & Irama",
-    permit2CheckedFallback: "Permit2 Diperiksa",
+    permit2CardTitle: "Kebersihan Akun & Kestabilan",
+    permit2CheckedFallback: "Izin Diperiksa",
     cleanSlateFallback: "Awal Bersih",
     hillChainsWord: "Lebar rantai",
     twoPartHeading: "Pemisahan Skor Dua Bagian",
@@ -578,6 +626,18 @@ const TRUST_UI: Record<TrustLocale, TrustUiStrings> = {
     cautionsDecodedLabel: "Catatan terdekode",
     noneWord: "Tidak ada",
     reasonsLabel: "Alasan",
+    privacyShieldBadge: "Saldo Privat · Batas Aman Terverifikasi",
+    modeSimpleBtn: "Tampilan Ringkas",
+    modeTechnicalBtn: "Bukti & Detail Teknis",
+    technicalSummaryLabel: "Rincian Dua Bagian, Telemetri 6 Jaringan & Bukti Teknis",
+    ceremonyExpress: "Ekspres 1 Ketukan (< $100 · biaya $0.00)",
+    ceremonyGuided: "Konfirmasi Terpandu ($100-$499 · biaya $0.00)",
+    ceremonyMacro: "Perlindungan Bertahap ($500+ · biaya $0.00)",
+    exactSharesPrefix: "Bagian USDC presisi",
+    zeroDriftSuffix: "selisih 0¢",
+    accountFallbackPrefix: "Akun",
+    scanningStatusMsg: "Memindai reputasi dompet",
+    evaluatingCircleStatusMsg: "Mengevaluasi kesiapan lingkaran",
   },
 };
 
@@ -639,6 +699,17 @@ const EXAMPLE_WALLETS = [
   "0x1111111111111111111111111111111111111111",
   "0x2222222222222222222222222222222222222222",
 ].join("\n");
+
+const STUDIO_CACHE_TTL_MS = 60_000;
+
+function formatCeremonyLabel(
+  tier: CircleReadinessEvaluation["ceremonyTier"] | undefined,
+  ui: TrustUiStrings,
+): string {
+  if (tier === "express_1tap_under_100") return ui.ceremonyExpress;
+  if (tier === "macro_milestone_escrow_500_plus") return ui.ceremonyMacro;
+  return ui.ceremonyGuided;
+}
 
 function formatVerdictLabel(
   verdict: CircleReadinessEvaluation["readinessVerdict"],
@@ -716,6 +787,7 @@ export function TrustDossierStudio({
   const ui = TRUST_UI[activeLang];
 
   const [activeTab, setActiveTab] = useState<StudioTabId>(initialTab);
+  const [technicalMode, setTechnicalMode] = useState<boolean>(false);
   const tabRefs = useRef<Partial<Record<StudioTabId, HTMLButtonElement | null>>>({});
 
   // Tab 1: Historic Dossier state
@@ -724,10 +796,11 @@ export function TrustDossierStudio({
   const [dossierLoading, setDossierLoading] = useState<boolean>(false);
   const [dossierError, setDossierError] = useState<string | null>(null);
 
-  // Live region statuses kept outside buttons (Modern Web Guidance copy-button)
+  // Live region statuses kept outside buttons (Modern Web Guidance copy-button & skeleton)
   const [copyStatus, setCopyStatus] = useState<string>("");
   const [shareDossierStatus, setShareDossierStatus] = useState<string>("");
   const [shareCircleStatus, setShareCircleStatus] = useState<string>("");
+  const [busyStatusMsg, setBusyStatusMsg] = useState<string>("");
   const timersRef = useRef<
     Record<"copy" | "shareDossier" | "shareCircle", ReturnType<typeof setTimeout> | null>
   >({
@@ -736,6 +809,13 @@ export function TrustDossierStudio({
     shareCircle: null,
   });
   const lastAnnouncedMsgRef = useRef<string>("");
+  const lastBusyMsgRef = useRef<string>("");
+  const dossierCacheRef = useRef<Map<string, { body: DossierStandingResponse; atMs: number }>>(
+    new Map(),
+  );
+  const circleCacheRef = useRef<Map<string, { body: CircleReadinessEvaluation; atMs: number }>>(
+    new Map(),
+  );
 
   // Tab 2: Circle Pre-Check state
   const [circleWalletsText, setCircleWalletsText] = useState<string>(() => {
@@ -764,6 +844,17 @@ export function TrustDossierStudio({
       if (timers.shareDossier) clearTimeout(timers.shareDossier);
       if (timers.shareCircle) clearTimeout(timers.shareCircle);
     };
+  }, []);
+
+  const announceBusy = useCallback((baseText: string) => {
+    if (!baseText) {
+      setBusyStatusMsg("");
+      return;
+    }
+    let nextMsg = baseText;
+    if (nextMsg === lastBusyMsgRef.current) nextMsg += "\u00A0";
+    lastBusyMsgRef.current = nextMsg;
+    setBusyStatusMsg(nextMsg);
   }, []);
 
   const syncRelativeUrl = useCallback(
@@ -810,8 +901,16 @@ export function TrustDossierStudio({
         setDossierError(localUi.errEmptyQuery);
         return;
       }
+      const cacheKey = trimmed.toLowerCase();
+      const cached = dossierCacheRef.current.get(cacheKey);
+      if (cached && Date.now() - cached.atMs < STUDIO_CACHE_TTL_MS) {
+        setDossierError(null);
+        setDossier(cached.body);
+        return;
+      }
       setDossierLoading(true);
       setDossierError(null);
+      announceBusy(localUi.scanningStatusMsg);
       try {
         const res = await fetch(`/api/hbs-standing?q=${encodeURIComponent(trimmed)}`, {
           cache: "no-store",
@@ -821,14 +920,16 @@ export function TrustDossierStudio({
           setDossierError(json.error ?? localUi.errScanUnavailable);
           return;
         }
+        dossierCacheRef.current.set(cacheKey, { body: json, atMs: Date.now() });
         setDossier(json);
       } catch {
         setDossierError(localUi.errScanNetwork);
       } finally {
         setDossierLoading(false);
+        announceBusy("");
       }
     },
-    [],
+    [announceBusy],
   );
 
   const evaluateCircleRoster = useCallback(
@@ -838,36 +939,47 @@ export function TrustDossierStudio({
         .split(/[\n,;]+/)
         .map((s) => s.trim())
         .filter(Boolean);
-      const total = Number(amountText.trim());
+      const cleanAmount = amountText.trim().replace(/^\$/, "").replace(/,/g, "");
+      const total = Number(cleanAmount);
       if (seats.length < 2 || seats.length > 8) {
         setCircleError(localUi.errCircleSeatCount);
         return;
       }
-      if (!Number.isFinite(total) || total <= 0 || total > 1_000_000) {
+      if (!/^\d+(?:\.\d+)?$/.test(cleanAmount) || !Number.isFinite(total) || total <= 0 || total > 1_000_000) {
         setCircleError(localUi.errCircleAmount);
+        return;
+      }
+      const cacheKey = `${seats.map((s) => s.toLowerCase()).join(",")}|${cleanAmount}`;
+      const cached = circleCacheRef.current.get(cacheKey);
+      if (cached && Date.now() - cached.atMs < STUDIO_CACHE_TTL_MS) {
+        setCircleError(null);
+        setCircleResult(cached.body);
         return;
       }
       setCircleLoading(true);
       setCircleError(null);
+      announceBusy(localUi.evaluatingCircleStatusMsg);
       try {
         const res = await fetch("/api/trust-circle", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ wallets: seats, billTotalUsdc: total }),
+          body: JSON.stringify({ wallets: seats, billTotalUsdc: cleanAmount }),
         });
         const json = (await res.json()) as CircleReadinessEvaluation & { error?: string };
         if (!res.ok) {
           setCircleError(json.error ?? localUi.errCircleFailed);
           return;
         }
+        circleCacheRef.current.set(cacheKey, { body: json, atMs: Date.now() });
         setCircleResult(json);
       } catch {
         setCircleError(localUi.errCircleNetwork);
       } finally {
         setCircleLoading(false);
+        announceBusy("");
       }
     },
-    [],
+    [announceBusy],
   );
 
   useEffect(() => {
@@ -1056,10 +1168,12 @@ export function TrustDossierStudio({
       counterpartySeat.worldHandle && /^@[a-z0-9_.-]{1,32}$/i.test(counterpartySeat.worldHandle)
         ? counterpartySeat.worldHandle
         : counterpartySeat.address;
-    const milestoneNum = Number(circleResult.suggestedMilestoneUsdc.toFixed(2));
+    const exactFirstTranche =
+      circleResult.milestoneTranchesUsdc?.[0] ?? circleResult.suggestedMilestoneUsdc.toFixed(2);
+    const cleanAmountStr = exactFirstTranche.replace(/\.00$/, "");
     const params = new URLSearchParams();
-    if (Number.isFinite(milestoneNum) && milestoneNum > 0) {
-      params.set("amount", String(milestoneNum));
+    if (Number(cleanAmountStr) > 0) {
+      params.set("amount", cleanAmountStr);
     }
     if (toToken) {
       params.set("to", toToken);
@@ -1109,6 +1223,15 @@ export function TrustDossierStudio({
       className="flex w-full max-w-2xl flex-col gap-4"
       data-testid="trust-dossier-studio"
     >
+      <p
+        role="status"
+        aria-live="polite"
+        data-testid="trust-loading-status"
+        className="sr-only"
+      >
+        {busyStatusMsg}
+      </p>
+
       <section className="shield-rim rounded-2xl p-4" aria-label={ui.overviewRegionLabel}>
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
@@ -1117,37 +1240,61 @@ export function TrustDossierStudio({
             </p>
             <h1 className="text-title font-bold text-foreground">{ui.heading}</h1>
           </div>
-          <span className="rounded-full border border-card-edge bg-surface-2 px-3 py-1 text-micro font-semibold text-sky-500">
-            {ui.zeroFeeBadge}
-          </span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="rounded-full border border-card-edge bg-surface-2 px-3 py-1 text-micro font-semibold text-sky-500">
+              {ui.zeroFeeBadge}
+            </span>
+            <span
+              data-testid="trust-privacy-shield-badge"
+              className="rounded-full border border-emerald-500/40 bg-emerald-500/10 px-3 py-1 text-micro font-semibold text-emerald-400"
+            >
+              {ui.privacyShieldBadge}
+            </span>
+          </div>
         </div>
         <p className="mt-1.5 text-body text-slate-400">{ui.lead}</p>
 
-        <div
-          role="group"
-          aria-label={ui.langSwitcherLabel}
-          data-testid="trust-lang-switcher"
-          className="mt-3 flex flex-wrap items-center gap-1.5"
-        >
-          {VALID_LOCALES.map((loc) => {
-            const active = activeLang === loc;
-            return (
-              <button
-                key={loc}
-                type="button"
-                data-testid={`trust-lang-${loc}`}
-                aria-pressed={active}
-                onClick={() => handleSelectLanguage(loc)}
-                className={`min-h-[44px] min-w-[44px] rounded-xl border px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
-                  active
-                    ? "border-sky-500 bg-sky-500/15 text-sky-500"
-                    : "border-line bg-surface-2 text-slate-400 hover:text-foreground"
-                }`}
-              >
-                {loc.toUpperCase()}
-              </button>
-            );
-          })}
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+          <div
+            role="group"
+            aria-label={ui.langSwitcherLabel}
+            data-testid="trust-lang-switcher"
+            className="flex flex-wrap items-center gap-1.5"
+          >
+            {VALID_LOCALES.map((loc) => {
+              const active = activeLang === loc;
+              return (
+                <button
+                  key={loc}
+                  type="button"
+                  data-testid={`trust-lang-${loc}`}
+                  aria-pressed={active}
+                  onClick={() => handleSelectLanguage(loc)}
+                  className={`min-h-[44px] min-w-[44px] rounded-xl border px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
+                    active
+                      ? "border-sky-500 bg-sky-500/15 text-sky-500"
+                      : "border-line bg-surface-2 text-slate-400 hover:text-foreground"
+                  }`}
+                >
+                  {loc.toUpperCase()}
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            data-testid="trust-mode-toggle"
+            aria-pressed={technicalMode}
+            onClick={() => setTechnicalMode((prev) => !prev)}
+            className={`min-h-[48px] rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
+              technicalMode
+                ? "border-sky-500 bg-sky-500/15 text-sky-500"
+                : "border-line bg-surface-2 text-foreground hover:border-sky-500/40"
+            }`}
+          >
+            {technicalMode ? ui.modeTechnicalBtn : ui.modeSimpleBtn}
+          </button>
         </div>
       </section>
 
@@ -1242,7 +1389,7 @@ export function TrustDossierStudio({
               type="submit"
               data-testid="trust-dossier-submit"
               disabled={dossierLoading}
-              className="min-h-[44px] rounded-xl border border-card-edge bg-surface-2 px-4 py-2 text-body font-semibold text-sky-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 disabled:opacity-60"
+              className="min-h-[48px] rounded-xl border border-card-edge bg-surface-2 px-4 py-2 text-body font-semibold text-sky-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 disabled:opacity-60"
             >
               {dossierLoading ? ui.scanBtnBusy : ui.scanBtnIdle}
             </button>
@@ -1299,7 +1446,11 @@ export function TrustDossierStudio({
         ) : null}
 
         {dossier ? (
-          <div className="flex flex-col gap-3" data-testid="trust-dossier-results">
+          <div
+            className="flex flex-col gap-3"
+            data-testid="trust-dossier-results"
+            aria-busy={dossierLoading ? "true" : undefined}
+          >
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div className="rounded-xl border border-line bg-surface-2 p-3">
                 <p className="text-micro uppercase tracking-wider text-slate-400">
@@ -1364,155 +1515,19 @@ export function TrustDossierStudio({
               </div>
             </div>
 
-            {dossier.twoPartScore ? (
-              <div
-                className="rounded-xl border border-line bg-surface-2 p-3"
-                data-testid="trust-two-part-breakdown"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-body font-bold text-foreground">{ui.twoPartHeading}</h2>
-                  <span className="text-micro font-semibold text-sky-500">{ui.twoPartBadge}</span>
-                </div>
-                <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  <div className="rounded-lg border border-line bg-surface p-2.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-label font-semibold text-foreground">
-                        {ui.part1Label}
+            {dossier.cautionIndicators && dossier.cautionIndicators.length > 0 ? (
+              <div className="rounded-xl border border-amber-500/40 bg-surface-2 p-3">
+                <h2 className="text-body font-bold text-amber-400">{ui.cautionHeading}</h2>
+                <ul className="mt-1.5 flex flex-col gap-1.5">
+                  {dossier.cautionIndicators.map((c) => (
+                    <li key={c.id} className="text-label text-slate-400">
+                      <span className="font-semibold text-amber-400">
+                        {c.label} ({c.severity}):{" "}
                       </span>
-                      <span className="text-body font-bold text-sky-500 money">
-                        {dossier.twoPartScore.part1WalletUsage.score100}/100
-                      </span>
-                    </div>
-                    <div
-                      aria-hidden="true"
-                      className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-surface-2"
-                    >
-                      <div
-                        className="h-full rounded-full bg-sky-500"
-                        style={{
-                          width: `${Math.max(
-                            0,
-                            Math.min(100, dossier.twoPartScore.part1WalletUsage.score100),
-                          )}%`,
-                        }}
-                      />
-                    </div>
-                  </div>
-                  <div className="rounded-lg border border-line bg-surface p-2.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-label font-semibold text-foreground">
-                        {ui.part2Label}
-                      </span>
-                      <span className="text-body font-bold text-emerald-400 money">
-                        {dossier.twoPartScore.part2TandaBillUsage.score100}/100
-                      </span>
-                    </div>
-                    <div
-                      aria-hidden="true"
-                      className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-surface-2"
-                    >
-                      <div
-                        className="h-full rounded-full bg-emerald-400"
-                        style={{
-                          width: `${Math.max(
-                            0,
-                            Math.min(100, dossier.twoPartScore.part2TandaBillUsage.score100),
-                          )}%`,
-                        }}
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ) : null}
-
-            {dossier.multichainScan || dossier.historicInsights?.cadence480?.available ? (
-              <div
-                className="rounded-xl border border-line bg-surface-2 p-3"
-                data-testid="trust-multichain-telemetry"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-body font-bold text-foreground">{ui.multichainHeading}</h2>
-                  {dossier.multichainScan ? (
-                    <span className="text-micro text-slate-400 money">
-                      {dossier.multichainScan.chainsActive}/{dossier.multichainScan.chainsScanned}{" "}
-                      {ui.activeChainsWord} · {dossier.multichainScan.totalVerifiedTxs}{" "}
-                      {ui.verifiedTxsWord}
-                    </span>
-                  ) : null}
-                </div>
-
-                {dossier.multichainScan?.networks && dossier.multichainScan.networks.length > 0 ? (
-                  <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-3">
-                    {dossier.multichainScan.networks.map((net) => (
-                      <div
-                        key={net.key}
-                        className={`rounded-lg border px-2.5 py-1.5 text-micro ${
-                          net.active
-                            ? "border-sky-500/40 bg-surface text-foreground"
-                            : "border-line bg-surface/60 text-slate-400"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-1">
-                          <span className="font-semibold truncate">{net.name}</span>
-                          <span className="font-mono text-sky-500">
-                            {net.txCount !== null ? `${net.txCount} tx` : "--"}
-                          </span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : null}
-
-                {dossier.historicInsights?.cadence480?.available ? (
-                  <div className="mt-2.5 border-t border-line pt-2" data-testid="trust-cadence480-strip">
-                    <p className="text-micro font-semibold uppercase tracking-wider text-slate-400">
-                      {ui.cadence480Label}
-                    </p>
-                    <div className="mt-1.5 grid grid-cols-2 gap-1.5 sm:grid-cols-4 text-micro">
-                      <div className="rounded-lg border border-line bg-surface px-2.5 py-1.5">
-                        <span className="block text-slate-400">{ui.horizon1y}</span>
-                        <span className="font-bold text-foreground money">
-                          {dossier.historicInsights.cadence480.prior1y} tx
-                        </span>
-                      </div>
-                      <div className="rounded-lg border border-line bg-surface px-2.5 py-1.5">
-                        <span className="block text-slate-400">{ui.horizon90_365}</span>
-                        <span className="font-bold text-foreground money">
-                          {dossier.historicInsights.cadence480.window90_365d} tx
-                        </span>
-                      </div>
-                      <div className="rounded-lg border border-line bg-surface px-2.5 py-1.5">
-                        <span className="block text-slate-400">{ui.horizon30_90}</span>
-                        <span className="font-bold text-foreground money">
-                          {dossier.historicInsights.cadence480.window30_90d} tx
-                        </span>
-                      </div>
-                      <div className="rounded-lg border border-line bg-surface px-2.5 py-1.5">
-                        <span className="block text-slate-400">{ui.horizon0_30}</span>
-                        <span className="font-bold text-sky-500 money">
-                          {dossier.historicInsights.cadence480.window0_30d} tx
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                ) : null}
-              </div>
-            ) : null}
-
-            {dossier.historicInsights ? (
-              <div className="rounded-xl border border-line bg-surface-2 p-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-body font-bold text-foreground">{ui.narrativeHeading}</h2>
-                  <span className="text-micro text-slate-400">
-                    {dossier.historicInsights.accountArchitecture} ·{" "}
-                    {dossier.historicInsights.steadinessLabel}
-                  </span>
-                </div>
-                <p className="mt-1 text-body text-slate-400">{dossier.historicInsights.narrative}</p>
-                <p className="mt-1 text-label text-slate-400">
-                  {dossier.historicInsights.permit2Hygiene.detail}
-                </p>
+                      {c.detail}
+                    </li>
+                  ))}
+                </ul>
               </div>
             ) : null}
 
@@ -1535,34 +1550,200 @@ export function TrustDossierStudio({
                   {ui.nextUnlockPrefix} ({dossier.fairnessAudit.nextBandUnlock.nextBandId}):{" "}
                   {dossier.fairnessAudit.nextBandUnlock.summary}
                 </p>
-                <ul className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  {dossier.fairnessAudit.activeProtections.map((prot) => (
-                    <li
-                      key={prot.id}
-                      className="rounded-lg border border-line bg-surface p-2 text-label text-slate-400"
-                    >
-                      <span className="font-semibold text-foreground">{prot.label}: </span>
-                      {prot.detail}
-                    </li>
-                  ))}
-                </ul>
+                {technicalMode ? (
+                  <ul className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {dossier.fairnessAudit.activeProtections.map((prot) => (
+                      <li
+                        key={prot.id}
+                        className="rounded-lg border border-line bg-surface p-2 text-label text-slate-400"
+                      >
+                        <span className="font-semibold text-foreground">{prot.label}: </span>
+                        {prot.detail}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
               </div>
             ) : null}
 
-            {dossier.cautionIndicators && dossier.cautionIndicators.length > 0 ? (
-              <div className="rounded-xl border border-amber-500/40 bg-surface-2 p-3">
-                <h2 className="text-body font-bold text-amber-400">{ui.cautionHeading}</h2>
-                <ul className="mt-1.5 flex flex-col gap-1.5">
-                  {dossier.cautionIndicators.map((c) => (
-                    <li key={c.id} className="text-label text-slate-400">
-                      <span className="font-semibold text-amber-400">
-                        {c.label} ({c.severity}):{" "}
-                      </span>
-                      {c.detail}
-                    </li>
-                  ))}
-                </ul>
-              </div>
+            {(dossier.twoPartScore ||
+              dossier.multichainScan ||
+              dossier.historicInsights) ? (
+              <details
+                open={technicalMode}
+                data-testid="trust-technical-disclosure"
+                onToggle={(e) => setTechnicalMode((e.currentTarget as HTMLDetailsElement).open)}
+                className="rounded-xl border border-line bg-surface-2 px-3.5 py-2"
+              >
+                <summary className="flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-2 text-label font-semibold text-sky-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500">
+                  <span>{ui.technicalSummaryLabel}</span>
+                  <span aria-hidden="true">{technicalMode ? "−" : "+"}</span>
+                </summary>
+
+                <div className="mt-3 flex flex-col gap-3 pb-1">
+                  {dossier.twoPartScore ? (
+                    <div
+                      className="rounded-xl border border-line bg-surface p-3"
+                      data-testid="trust-two-part-breakdown"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-body font-bold text-foreground">{ui.twoPartHeading}</p>
+                        <span className="text-micro font-semibold text-sky-500">
+                          {ui.twoPartBadge}
+                        </span>
+                      </div>
+                      <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        <div className="rounded-lg border border-line bg-surface-2 p-2.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-label font-semibold text-foreground">
+                              {ui.part1Label}
+                            </span>
+                            <span className="text-body font-bold text-sky-500 money">
+                              {dossier.twoPartScore.part1WalletUsage.score100}/100
+                            </span>
+                          </div>
+                          <div
+                            aria-hidden="true"
+                            className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-surface"
+                          >
+                            <div
+                              className="h-full rounded-full bg-sky-500"
+                              style={{
+                                width: `${Math.max(
+                                  0,
+                                  Math.min(100, dossier.twoPartScore.part1WalletUsage.score100),
+                                )}%`,
+                              }}
+                            />
+                          </div>
+                        </div>
+                        <div className="rounded-lg border border-line bg-surface-2 p-2.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-label font-semibold text-foreground">
+                              {ui.part2Label}
+                            </span>
+                            <span className="text-body font-bold text-emerald-400 money">
+                              {dossier.twoPartScore.part2TandaBillUsage.score100}/100
+                            </span>
+                          </div>
+                          <div
+                            aria-hidden="true"
+                            className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-surface"
+                          >
+                            <div
+                              className="h-full rounded-full bg-emerald-400"
+                              style={{
+                                width: `${Math.max(
+                                  0,
+                                  Math.min(100, dossier.twoPartScore.part2TandaBillUsage.score100),
+                                )}%`,
+                              }}
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ) : null}
+
+                  {dossier.multichainScan || dossier.historicInsights?.cadence480?.available ? (
+                    <div
+                      className="rounded-xl border border-line bg-surface p-3"
+                      data-testid="trust-multichain-telemetry"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-body font-bold text-foreground">
+                          {ui.multichainHeading}
+                        </p>
+                        {dossier.multichainScan ? (
+                          <span className="text-micro text-slate-400 money">
+                            {dossier.multichainScan.chainsActive}/
+                            {dossier.multichainScan.chainsScanned} {ui.activeChainsWord} ·{" "}
+                            {dossier.multichainScan.totalVerifiedTxs} {ui.verifiedTxsWord}
+                          </span>
+                        ) : null}
+                      </div>
+
+                      {dossier.multichainScan?.networks &&
+                      dossier.multichainScan.networks.length > 0 ? (
+                        <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                          {dossier.multichainScan.networks.map((net) => (
+                            <div
+                              key={net.key}
+                              className={`rounded-lg border px-2.5 py-1.5 text-micro ${
+                                net.active
+                                  ? "border-sky-500/40 bg-surface-2 text-foreground"
+                                  : "border-line bg-surface-2/60 text-slate-400"
+                              }`}
+                            >
+                              <div className="flex items-center justify-between gap-1">
+                                <span className="font-semibold truncate">{net.name}</span>
+                                <span className="font-mono text-sky-500">
+                                  {net.txCount !== null ? `${net.txCount} tx` : "--"}
+                                </span>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      ) : null}
+
+                      {dossier.historicInsights?.cadence480?.available ? (
+                        <div
+                          className="mt-2.5 border-t border-line pt-2"
+                          data-testid="trust-cadence480-strip"
+                        >
+                          <p className="text-micro font-semibold uppercase tracking-wider text-slate-400">
+                            {ui.cadence480Label}
+                          </p>
+                          <div className="mt-1.5 grid grid-cols-2 gap-1.5 sm:grid-cols-4 text-micro">
+                            <div className="rounded-lg border border-line bg-surface-2 px-2.5 py-1.5">
+                              <span className="block text-slate-400">{ui.horizon1y}</span>
+                              <span className="font-bold text-foreground money">
+                                {dossier.historicInsights.cadence480.prior1y} tx
+                              </span>
+                            </div>
+                            <div className="rounded-lg border border-line bg-surface-2 px-2.5 py-1.5">
+                              <span className="block text-slate-400">{ui.horizon90_365}</span>
+                              <span className="font-bold text-foreground money">
+                                {dossier.historicInsights.cadence480.window90_365d} tx
+                              </span>
+                            </div>
+                            <div className="rounded-lg border border-line bg-surface-2 px-2.5 py-1.5">
+                              <span className="block text-slate-400">{ui.horizon30_90}</span>
+                              <span className="font-bold text-foreground money">
+                                {dossier.historicInsights.cadence480.window30_90d} tx
+                              </span>
+                            </div>
+                            <div className="rounded-lg border border-line bg-surface-2 px-2.5 py-1.5">
+                              <span className="block text-slate-400">{ui.horizon0_30}</span>
+                              <span className="font-bold text-sky-500 money">
+                                {dossier.historicInsights.cadence480.window0_30d} tx
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      ) : null}
+                    </div>
+                  ) : null}
+
+                  {dossier.historicInsights ? (
+                    <div className="rounded-xl border border-line bg-surface p-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-body font-bold text-foreground">{ui.narrativeHeading}</p>
+                        <span className="text-micro text-slate-400">
+                          {dossier.historicInsights.accountArchitecture} ·{" "}
+                          {dossier.historicInsights.steadinessLabel}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-body text-slate-400">
+                        {dossier.historicInsights.narrative}
+                      </p>
+                      <p className="mt-1 text-label text-slate-400">
+                        {dossier.historicInsights.permit2Hygiene.detail}
+                      </p>
+                    </div>
+                  ) : null}
+                </div>
+              </details>
             ) : null}
 
             {dossier.trustAttestation ? (
@@ -1605,9 +1786,11 @@ export function TrustDossierStudio({
                   </span>
                 </span>
 
-                <span className="ml-auto text-micro text-slate-400 font-mono">
-                  digest {dossier.trustAttestation.digestSha256.slice(0, 14)}…
-                </span>
+                {technicalMode ? (
+                  <span className="ml-auto text-micro text-slate-400 font-mono">
+                    digest {dossier.trustAttestation.digestSha256.slice(0, 14)}…
+                  </span>
+                ) : null}
               </div>
             ) : null}
           </div>
@@ -1715,7 +1898,7 @@ export function TrustDossierStudio({
               type="submit"
               data-testid="circle-evaluate-button"
               disabled={circleLoading}
-              className="min-h-[44px] rounded-xl border border-card-edge bg-surface-2 px-4 py-2 text-body font-semibold text-sky-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 disabled:opacity-60"
+              className="min-h-[48px] rounded-xl border border-card-edge bg-surface-2 px-4 py-2 text-body font-semibold text-sky-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 disabled:opacity-60"
             >
               {circleLoading ? ui.evalCircleBusy : ui.evalCircleIdle}
             </button>
@@ -1725,14 +1908,14 @@ export function TrustDossierStudio({
                 Wave U4.5b item 1: a quarantined seat in the CIRCLE ROSTER also
                 disables the prefilled split until the wallet is removed. */}
             {!vetoZero && !circleVetoed && (
-            <Link
-              href={createSplitHref}
-              data-cta
-              data-testid="circle-create-cta"
-              className="inline-flex min-h-[44px] items-center justify-center rounded-xl px-4 py-2 text-body font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-            >
-              {circleResult ? ui.startPrefilledSplitCta : ui.startSplitCta}
-            </Link>
+              <Link
+                href={createSplitHref}
+                data-cta
+                data-testid="circle-create-cta"
+                className="inline-flex min-h-[48px] items-center justify-center rounded-xl px-4 py-2 text-body font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+              >
+                {circleResult ? ui.startPrefilledSplitCta : ui.startSplitCta}
+              </Link>
             )}
 
             {circleVetoed && (
@@ -1774,7 +1957,11 @@ export function TrustDossierStudio({
         ) : null}
 
         {circleResult ? (
-          <div className="flex flex-col gap-3" data-testid="circle-results">
+          <div
+            className="flex flex-col gap-3"
+            data-testid="circle-results"
+            aria-busy={circleLoading ? "true" : undefined}
+          >
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface-2 p-3">
               <div>
                 <p className="text-micro uppercase tracking-wider text-slate-400">
@@ -1784,12 +1971,20 @@ export function TrustDossierStudio({
                   {circleResult.readinessScore100}/100
                 </p>
               </div>
-              <span
-                data-testid="circle-verdict-badge"
-                className={`rounded-full border px-3 py-1 text-label font-semibold ${verdictBadgeClasses(circleResult.readinessVerdict)}`}
-              >
-                {formatVerdictLabel(circleResult.readinessVerdict, ui)}
-              </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span
+                  data-testid="circle-ceremony-badge"
+                  className="rounded-full border border-sky-500/40 bg-sky-500/10 px-3 py-1 text-micro font-semibold text-sky-400"
+                >
+                  {formatCeremonyLabel(circleResult.ceremonyTier, ui)}
+                </span>
+                <span
+                  data-testid="circle-verdict-badge"
+                  className={`rounded-full border px-3 py-1 text-label font-semibold ${verdictBadgeClasses(circleResult.readinessVerdict)}`}
+                >
+                  {formatVerdictLabel(circleResult.readinessVerdict, ui)}
+                </span>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -1809,10 +2004,24 @@ export function TrustDossierStudio({
                 <p className="text-micro uppercase text-slate-400">{ui.milestonePlanTitle}</p>
                 <p className="mt-1 text-body font-bold text-foreground money">
                   {circleResult.suggestedMilestoneCount} x $
-                  {circleResult.suggestedMilestoneUsdc.toFixed(2)} USDC
+                  {circleResult.milestoneTranchesUsdc?.[0] ??
+                    circleResult.suggestedMilestoneUsdc.toFixed(2)}{" "}
+                  USDC
                 </p>
               </div>
             </div>
+
+            {circleResult.seats.every((s) => Boolean(s.seatShareExactUsdc)) ? (
+              <div
+                data-testid="circle-penny-determinism"
+                className="rounded-xl border border-line bg-surface-2 px-3 py-2 text-label font-mono text-slate-300 money"
+              >
+                {ui.exactSharesPrefix}:{" "}
+                {circleResult.seats.map((s) => `$${s.seatShareExactUsdc}`).join(" + ")} = $
+                {circleResult.billTotalExactUsdc ?? circleResult.billTotalUsdc.toFixed(2)} (
+                {ui.zeroDriftSuffix})
+              </div>
+            ) : null}
 
             <ul className="flex flex-col gap-1.5 rounded-xl border border-line bg-surface-2 p-3">
               {circleResult.recommendations.map((rec, i) => (
@@ -1831,12 +2040,21 @@ export function TrustDossierStudio({
                   <div>
                     <p className="font-semibold text-foreground">
                       {ui.seatWord} {seat.slot}:{" "}
-                      {seat.worldHandle ?? <span className="break-all font-mono">{seat.address}</span>}
+                      {seat.worldHandle ??
+                        (technicalMode ? (
+                          <span className="break-all font-mono">{seat.address}</span>
+                        ) : (
+                          <span>
+                            {ui.accountFallbackPrefix} ···{seat.address.slice(-4)}
+                          </span>
+                        ))}
                     </p>
                     <p className="text-slate-400">
                       {seat.vetoZero || seat.score100 === 0
                         ? "0/100 · Quarantined ($0 Cap)"
-                        : `${seat.bandId} · Score ${seat.score100} · Cap $${seat.humanCapUsdc.toLocaleString("en-US")} USDC`}
+                        : `${seat.bandId} · Score ${seat.score100} · Cap $${seat.humanCapUsdc.toLocaleString("en-US")} USDC${
+                            seat.seatShareExactUsdc ? ` · $${seat.seatShareExactUsdc}` : ""
+                          }`}
                     </p>
                   </div>
                   <span
@@ -1910,7 +2128,7 @@ export function TrustDossierStudio({
             type="button"
             data-testid="verifier-verify-button"
             onClick={handleVerifyReceipt}
-            className="min-h-[44px] rounded-xl border border-card-edge bg-surface-2 px-3.5 py-2 text-body font-semibold text-sky-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+            className="min-h-[48px] rounded-xl border border-card-edge bg-surface-2 px-3.5 py-2 text-body font-semibold text-sky-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
           >
             {ui.verifyReceiptBtn}
           </button>
