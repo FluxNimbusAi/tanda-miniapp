@@ -48,11 +48,11 @@ export default async function CirclesPage() {
             ← Back to Home
           </Link>
           <Link
-            href="/trust"
+            href="/#wallet-trust-showcase"
             data-testid="circles-to-trust"
             className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-line bg-surface px-3 font-medium text-sky-300 hover:border-sky-500/50"
           >
-            Trust Studio →
+            Trust Scan →
           </Link>
         </nav>
         <WorldCircleStudio

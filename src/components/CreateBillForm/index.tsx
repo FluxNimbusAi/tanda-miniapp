@@ -848,7 +848,7 @@ export function CreateBillForm() {
           its confirmed share directly, or refunds in full {refundAfter} with
           zero TandaHBS penalty.{" "}
           <Link
-            href="/try"
+            href="/learn"
             data-testid="create-practice-back-try"
             className="inline-block font-semibold text-sky-300 underline underline-offset-2 hover:text-sky-200"
           >
