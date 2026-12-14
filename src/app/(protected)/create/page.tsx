@@ -5,12 +5,12 @@ import { Page } from '@/components/PageLayout';
 import { TopBar } from '@worldcoin/mini-apps-ui-kit-react';
 import { CreateBillForm } from '@/components/CreateBillForm';
 import { HbsTrustCard } from '@/components/HbsTrustCard';
+import { LiveExplorer } from '@/components/Explorer';
 import { RecentVerifiedSplits } from '@/components/RecentVerifiedSplits';
 import { BillsDashboard } from '@/components/BillsDashboard';
 import { StewardshipCloseoutCard } from '@/components/StewardshipCloseoutCard';
 import { CreateSegmentedTabs } from '@/components/CreateSegmentedTabs';
-import { loadSnapshot } from "@/lib/snapshot";
-import { LiveExplorer } from "@/components/Explorer";
+import { loadSnapshot } from '@/lib/snapshot';
 import type { Metadata } from "next";
 
 // KZ-002 (per-route metadata, Flux LOOK verdict): shared links to /create used
@@ -28,10 +28,11 @@ export const metadata: Metadata = {
   },
 };
 
-// Tab 3 (U5-P0) — New: three views behind one segmented control:
-//   ?view=create (default) -> Create Split form + recent verified splits
-//   ?view=my-splits        -> the old /bills dashboard (BillsDashboard)
-//   ?view=live-receipts    -> verified-receipt explorer (LiveExplorer, ex-/proofs)
+// Tab 3 (U5-P0, U5-P0e #426) — New: three views behind one segmented control:
+//   ?view=create        (default) -> Create Split form + recent verified splits
+//                                   + inline live proofs (U6-A owner directive)
+//   ?view=my-splits     -> the old /bills dashboard (BillsDashboard)
+//   ?view=live-receipts -> verified-receipt explorer (LiveExplorer, ex-/proofs)
 // The on-chain leg routes through the factory's callBill singleton (Flux's
 // hooks); this lane owns the form + invite + view surface.
 export default async function CreatePage({
@@ -49,10 +50,12 @@ export default async function CreatePage({
   const session = await auth();
   const address = session?.user?.walletAddress ?? null;
   const username = (session?.user as { username?: string } | undefined)?.username ?? null;
-  // Live Receipts view folds in the verified-receipt explorer (formerly the
-  // /proofs surface); the chain read is paid for only when that view is open.
-  const receiptsSnapshot =
-    view === "live-receipts" ? await loadSnapshot().catch(() => null) : null;
+  // U6-A (owner 2026-12-14): seed the inline LiveExplorer server-side from
+  // the chain-guarded snapshot (null on chain mismatch or read failure — the
+  // client re-probes /api/live-status on its own).
+  const initialSnapshot = view === "create" ? await loadSnapshot().catch(() => null) : null;
+  // #426: the live-receipts tab view gets its own gated snapshot read.
+  const receiptsSnapshot = view === "live-receipts" ? await loadSnapshot().catch(() => null) : null;
 
   return (
     <Page>
@@ -63,7 +66,7 @@ export default async function CreatePage({
           }
         />
       </Page.Header>
-      <Page.Main className="flex flex-col gap-4 mb-20 px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] overscroll-none" data-testid="tab-create">
+      <Page.Main className="flex flex-col gap-4 mb-20 px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         <div className="flex items-center gap-2">
           <span
             data-testid="create-chain-badge"
@@ -82,11 +85,21 @@ export default async function CreatePage({
             </h1>
             {/* P2A-DEVICE-4 (owner phone catch 12-15): this second explainer made
                 the intro TWO paragraphs stacked above the form — removed. The ONE
-                crisp line lives in CreateBillForm (create-explainer) so Amount +
+                clear line lives in CreateBillForm (create-explainer) so Amount +
                 the USDC/WLD picker sit above the fold. */}
             <CreateBillForm />
             <RecentVerifiedSplits />
             <HbsTrustCard variant="create" />
+            {/* U6-A (owner 2026-12-14): LiveExplorer — live + settled receipts
+                history directly below the TandaHBS comfort & safety caps.
+                #live-proofs is the anchor the /proofs 308 lands on. */}
+            <div id="live-proofs" data-testid="live-proofs">
+              <LiveExplorer
+                viewerAddress={address}
+                viewerUsername={username}
+                initialSnapshot={initialSnapshot}
+              />
+            </div>
           </>
         )}
 

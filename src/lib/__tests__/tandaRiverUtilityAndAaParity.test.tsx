@@ -214,7 +214,7 @@ describe("$TANDA River Utility Passport & Gasless ERC-4337 AA Parity", () => {
 
     const passport = screen.getByTestId("hbs-river-utility-passport");
     expect(passport).toHaveTextContent("$TANDA River & HBS Utility Passport");
-    expect(passport).toHaveTextContent("Checkout uses USDC only");
+    expect(passport).toHaveTextContent("Checkout settles in USDC or WLD"); // U6-B owner copy law, mail gm_20261214_flux_0342
 
     fireEvent.click(screen.getByTestId("hbs-whatif-verify"));
     expect(screen.getByTestId("hbs-whatif-result")).toHaveTextContent("+60 $TANDA Ascent");

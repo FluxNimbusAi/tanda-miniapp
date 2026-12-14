@@ -25,8 +25,11 @@ test("M5-2 shield logo: circular crop dead at every mount; regen pipeline = real
   // UX-TRUST fold: Home IS the root page now.
   // U5-P0: /bills is a redirect into /create?view=my-splits — no longer a shell
   // page, so it drops out of the brand-mark mount census.
+  // U6-A (owner 2026-12-14): /proofs folded into /create#live-proofs — it is
+  // a 308 backstop now, not a shell page, so it drops out of the brand-mark
+  // census (same treatment as the U5-P0 /bills fold above).
   const pages = ["","(protected)/create","(protected)/bills/[id]",
-    "(protected)/profile","(protected)/proofs","(protected)/save", "bill/[address]"];
+    "(protected)/profile","(protected)/save", "bill/[address]"];
   for (const pg of pages) {
     const t = src(`app/${pg}/page.tsx`);
     const i = t.indexOf("navbar-brand-mark");

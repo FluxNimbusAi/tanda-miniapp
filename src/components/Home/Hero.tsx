@@ -38,7 +38,7 @@ export const HomeHero = ({
 
   return (
     <div
-      className="shield-rim flex w-full flex-col gap-4 rounded-xl border-0 outline-none p-5"
+      className="shield-rim flex w-full flex-col gap-3 rounded-xl border-0 outline-none p-4"
       data-testid="home-hero"
     >
       <h1 className="text-2xl font-bold tracking-tight" data-testid="home-hero-headline">

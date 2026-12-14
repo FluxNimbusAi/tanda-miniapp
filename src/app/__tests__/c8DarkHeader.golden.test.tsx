@@ -102,7 +102,7 @@ describe("BATON-C-8 dark TopBar band [t_860e8e63]", () => {
       "src/app/page.tsx",
       "src/app/(protected)/bills/[id]/page.tsx",
       "src/app/(protected)/create/page.tsx",
-      "src/app/(protected)/proofs/page.tsx",
+      // U6-A (owner 2026-12-14): /proofs is now a 308 redirect page — no Page.Header to audit.
       "src/app/bill/[address]/page.tsx",
     ]) {
       const src = readFileSync(resolve(repo, f), "utf8");

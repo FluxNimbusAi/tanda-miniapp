@@ -1,0 +1,6 @@
+# U6-B (mail gm_20261214_flux_0342): exclude snapshot artifacts from Vercel
+# deployment. vercel.json has no file-exclusion schema (verified); .vercelignore
+# is the documented Vercel mechanism. Test/CI fixtures are never deploy assets.
+bill_snapshot.json
+e2e/fixtures/
+src/lib/__snapshots__/
