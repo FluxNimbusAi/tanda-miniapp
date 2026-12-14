@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 
 // api/morpho-save — Wave U6-B (Nimbus lane). Server-side proxy to Morpho GraphQL
 // for chain-480 (World Chain) USDC/WLD ERC-4626 vaults + Merkl rewards.
@@ -42,7 +42,7 @@ interface MorphoVault {
   state?: { totalAssetsUsd?: number; apy?: number | null };
 }
 
-export async function GET(req: NextRequest) {
+export async function GET() {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
   try {
