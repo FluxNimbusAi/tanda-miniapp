@@ -1,19 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { formatUnits6 } from "@/lib/settlementVector";
+import { splitEvenly } from "@/lib/splitMath";
 
 /**
- * U6-F (owner directive 2026-12-14, card t_9d121030): the TON.org-inspired
+ * U6-F + PhD HCI/Web3 craft (card t_9d121040): the TON.org-inspired
  * interactive Learn hub — TWO sleek cards, clean & uncluttered:
  *   Card 1 · CYOA Split & 72h Rescue Sandbox (role x outcome pills, $25/$85/
- *           $250 chips, 01->04 step preview, "Try on New").
+ *           $250/$500 chips + 2-4 seats, BigInt micro-USDC split determinism,
+ *           01->04 step preview, $500+ 1.2s Hold-to-Confirm rehearsal, 48px CTA).
  *   Card 2 · TON-style horizontal pill switcher across the 4-product suite:
  *           one high-contrast spotlight card swaps in place (3 bullets +
  *           live proof stat + allowlisted Deep Dive), compact FAQ below.
- * No /try bloat: no duplicate headers, no debug stepper, no fee copy, no
- * feedback forms, zero brand-banned fee strings. Deep-dive links stay inside the owner
- * allowlist (tandabill.world · fluxnimbusai.com/tandabill/*).
+ * Invisible-Chain compliant, zero /try bloat: no duplicate headers, no debug
+ * stepper, no fee copy, no feedback forms, zero brand-banned strings.
  */
 
 const ROLES = [
@@ -28,20 +30,22 @@ const SCENARIOS = [
   { id: "shield", label: "Cap Shield", step: "Cap check runs first — oversized splits Auto-Fit under your band ceiling." },
 ] as const;
 
-const PRESETS = [25, 85, 250] as const;
+const PRESETS = [25, 85, 250, 500] as const;
+const SEAT_OPTIONS = [2, 3, 4] as const;
+const HOLD_MS = 1200;
 
 const PILLARS = [
   {
     id: "escrow",
     pill: "TandaBill Escrow",
     title: "TandaBill Escrow",
-    subtitle: "The bill itself — funds in contract, not pockets",
+    subtitle: "The bill itself — funds in shared escrow, not pockets",
     takeaways: [
-      "Funds sit in the contract until every seat confirms — nobody can run with them.",
+      "Funds stay locked in shared escrow until every seat confirms — nobody can run with them.",
       "72h self-rescue: a dark seat means money returns automatically.",
-      "One-tap claims; every settle leaves on-chain proof.",
+      "One-tap claims; every settle leaves a verifiable receipt.",
     ],
-    proof: "On-chain receipts for every settle · funds never touch pockets",
+    proof: "Verifiable receipts for every settle · funds never touch pockets",
     deepDive: "https://tandabill.world",
   },
   {
@@ -50,11 +54,11 @@ const PILLARS = [
     title: "TandaHBS Trust",
     subtitle: "Who you settle with, scored",
     takeaways: [
-      "Trust is scored from wallet history across 6 chains.",
+      "Trust is scored from settlement history across 6 networks.",
       "Bands B1–B5 set your escrow ceiling — clean settles lift it.",
       "Human-backed mandates unlock bigger circles.",
     ],
-    proof: "6 chains scored · bands B1–B5 set $25–$15,000 caps",
+    proof: "6 networks scored · bands B1–B5 set $25–$15,000 caps",
     deepDive: "https://fluxnimbusai.com/tandabill/trust",
   },
   {
@@ -64,10 +68,10 @@ const PILLARS = [
     subtitle: "Spare balance that works",
     takeaways: [
       "Spare balance sweeps into a Morpho reserve vault on World Chain.",
-      "Yield compounds while escrow priority stays intact.",
+      "Rewards grow while escrow priority stays intact.",
       "Withdraw anytime — the bill never waits on the vault.",
     ],
-    proof: "Morpho vault live on World Chain · yield while priority holds",
+    proof: "Morpho vault live on World Chain · reserves stay liquid while priority holds",
     deepDive: "https://fluxnimbusai.com/tandabill/save",
   },
   {
@@ -92,24 +96,149 @@ const GUIDES = [
   { code: "ID", text: "Sepakat bersama: escrow menjaga, dan penyelamatan 72 jam mengawal Anda." },
 ] as const;
 
-type RoleId = (typeof ROLES)[number]["id"];
+export type LearnRoleId = (typeof ROLES)[number]["id"];
 type ScenarioId = (typeof SCENARIOS)[number]["id"];
 
-export function LearnHub({ lang, initialLocale }: { lang: string; initialLocale: string }) {
+function formatMicroUsd(units: bigint): string {
+  const raw = formatUnits6(units);
+  const [whole, frac = "000000"] = raw.split(".");
+  const trimmed = frac.replace(/0+$/, "");
+  const padded = trimmed.length >= 2 ? trimmed : trimmed.padEnd(2, "0");
+  return `$${whole}.${padded}`;
+}
+
+export function formatExactLearnSplit(
+  totalUsd: number,
+  seats: number,
+): { summary: string; exact: boolean; sumVerified: boolean } {
+  const preview = splitEvenly(String(totalUsd), seats);
+  if (!preview) {
+    return {
+      summary: `$${totalUsd}.00 total (${seats} seats)`,
+      exact: false,
+      sumVerified: false,
+    };
+  }
+  const sum = preview.payouts.reduce((acc, v) => acc + v, BigInt(0));
+  const sumVerified = sum === preview.totalUnits;
+  if (preview.exact) {
+    return {
+      summary: `${formatMicroUsd(preview.base)} each · exact split`,
+      exact: true,
+      sumVerified,
+    };
+  }
+  const r = Number(preview.remainder);
+  const hi = formatMicroUsd(preview.payouts[0]);
+  const lo = formatMicroUsd(preview.payouts[preview.payouts.length - 1]);
+  const firstSeats = r === 1 ? "Seat 1" : `Seats 1–${r}`;
+  const restCount = seats - r;
+  const restSeats = restCount === 1 ? `Seat ${seats}` : `Seats ${r + 1}–${seats}`;
+  const totalStr = formatMicroUsd(preview.totalUnits);
+  return {
+    summary: `${firstSeats}: ${hi} · ${restSeats}: ${lo} · exact ${totalStr} sum, zero rounding drift`,
+    exact: false,
+    sumVerified,
+  };
+}
+
+export function LearnHub({
+  lang,
+  initialLocale,
+  initialRole = "friends",
+  initialPillar = 0,
+}: {
+  lang: string;
+  initialLocale: string;
+  initialRole?: LearnRoleId;
+  initialPillar?: number;
+}) {
   const router = useRouter();
-  const [role, setRole] = useState<RoleId>("friends");
+  const safeInitialPillar =
+    Number.isInteger(initialPillar) && initialPillar >= 0 && initialPillar < PILLARS.length
+      ? initialPillar
+      : 0;
+  const [role, setRole] = useState<LearnRoleId>(initialRole);
   const [scenario, setScenario] = useState<ScenarioId>("happy");
   const [preset, setPreset] = useState<number>(85);
-  const [pillar, setPillar] = useState(0);
+  const [seats, setSeats] = useState<number>(3);
+  const [pillar, setPillar] = useState<number>(safeInitialPillar);
+  const [holding, setHolding] = useState<boolean>(false);
+  const [holdProgress, setHoldProgress] = useState<number>(0);
+  const [holdConfirmed, setHoldConfirmed] = useState<boolean>(false);
+
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const holdStartRef = useRef<number>(0);
+  const holdConfirmedRef = useRef<boolean>(false);
+
+  function clearHoldTimer() {
+    if (timerRef.current !== null) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+  }
+
+  useEffect(() => {
+    return () => {
+      clearHoldTimer();
+    };
+  }, []);
+
+  function resetHoldState() {
+    clearHoldTimer();
+    holdConfirmedRef.current = false;
+    setHolding(false);
+    setHoldProgress(0);
+    setHoldConfirmed(false);
+  }
+
+  function handleSelectPreset(nextPreset: number) {
+    setPreset(nextPreset);
+    resetHoldState();
+  }
+
+  function startHold() {
+    if (holdConfirmedRef.current || timerRef.current !== null) return;
+    holdStartRef.current = Date.now();
+    setHolding(true);
+    setHoldProgress(5);
+    timerRef.current = setInterval(() => {
+      const elapsed = Date.now() - holdStartRef.current;
+      const pct = Math.min(100, Math.round((elapsed / HOLD_MS) * 100));
+      setHoldProgress(pct);
+      if (elapsed >= HOLD_MS) {
+        clearHoldTimer();
+        holdConfirmedRef.current = true;
+        setHolding(false);
+        setHoldProgress(100);
+        setHoldConfirmed(true);
+      }
+    }, 50);
+  }
+
+  function cancelHold() {
+    clearHoldTimer();
+    setHolding(false);
+    if (!holdConfirmedRef.current) {
+      setHoldProgress(0);
+    }
+  }
 
   const roleDef = ROLES.find((r) => r.id === role) ?? ROLES[0];
   const scenarioDef = SCENARIOS.find((s) => s.id === scenario) ?? SCENARIOS[0];
   const active = PILLARS[pillar] ?? PILLARS[0];
+  const splitInfo = formatExactLearnSplit(preset, seats);
+  const activeGuideCode = lang.trim().toUpperCase();
 
   // 01->04 step preview (owner 12-14): numbered, one screen, no debug chrome.
-  const steps = [
+  const steps: Array<{ num: string; title: string; body: string; detail?: string }> = [
     { num: "01", title: "Seat the circle", body: roleDef.seat },
-    { num: "02", title: "Fund escrow", body: `Pick $${preset} — funds lock in contract escrow, not anyone’s pocket.` },
+    {
+      num: "02",
+      title: "Fund escrow",
+      body: `Pick $${preset} across ${seats} seats — funds lock in shared escrow, not anyone’s pocket.`,
+      detail: splitInfo.summary,
+    },
     { num: "03", title: "Settle or rescue", body: scenarioDef.step },
     { num: "04", title: "Proof & trust", body: "Every clean settle mints proof-of-contribution and lifts your HBS standing." },
   ];
@@ -149,15 +278,25 @@ export function LearnHub({ lang, initialLocale }: { lang: string; initialLocale:
           ))}
         </div>
 
-        <p className="mt-3 text-[11px] font-semibold uppercase tracking-wider text-sky-400">Split size</p>
+        <p className="mt-3 text-[11px] font-semibold uppercase tracking-wider text-sky-400">Split size & seats</p>
         <div className="mt-1.5 flex flex-wrap gap-1.5" role="group" aria-label="Preset split size">
           {PRESETS.map((p) => (
             <button key={p} type="button" data-tap-tight data-testid={`learn-preset-${p}`}
               aria-pressed={preset === p}
-              className={`min-h-[44px] min-w-[44px] rounded-full border px-3.5 text-xs font-semibold ${
+              className={`min-h-[44px] min-w-[44px] rounded-full border px-3 text-xs font-semibold ${
                 preset === p ? "border-sky-400 bg-sky-950/40 text-sky-200" : "border-neutral-700 bg-neutral-900 text-neutral-300"
               }`}
-              onClick={() => setPreset(p)}>${p}</button>
+              onClick={() => handleSelectPreset(p)}>${p}</button>
+          ))}
+        </div>
+        <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Number of seats">
+          {SEAT_OPTIONS.map((n) => (
+            <button key={n} type="button" data-tap-tight data-testid={`learn-seats-${n}`}
+              aria-pressed={seats === n}
+              className={`min-h-[44px] min-w-[44px] rounded-full border px-3 text-xs font-semibold ${
+                seats === n ? "border-emerald-400 bg-emerald-950/40 text-emerald-200" : "border-neutral-700 bg-neutral-900 text-neutral-300"
+              }`}
+              onClick={() => setSeats(n)}>{n} seats</button>
           ))}
         </div>
 
@@ -165,16 +304,81 @@ export function LearnHub({ lang, initialLocale }: { lang: string; initialLocale:
           {steps.map((s) => (
             <li key={s.num} className="flex gap-2.5 rounded-lg border border-neutral-800 bg-neutral-950/60 px-3 py-2">
               <span aria-hidden="true" className="font-mono text-xs font-semibold text-sky-400">{s.num}</span>
-              <span>
+              <span className="min-w-0 flex-1">
                 <span className="block text-xs font-semibold text-neutral-100">{s.title}</span>
                 <span className="mt-0.5 block text-[11px] leading-relaxed text-neutral-400">{s.body}</span>
+                {s.detail && (
+                  <span
+                    data-testid="learn-split-exact"
+                    className="mt-1 block break-words font-mono text-[11px] font-medium text-emerald-300"
+                  >
+                    {s.detail}
+                  </span>
+                )}
               </span>
             </li>
           ))}
         </ol>
 
-        <button type="button" data-tap-tight data-testid="learn-try-split"
-          className="mt-4 min-h-[44px] w-full rounded-full bg-sky-500 px-4 text-sm font-semibold text-neutral-950"
+        {preset >= 500 && (
+          <div className="mt-3 rounded-xl border border-amber-400/50 bg-amber-950/25 p-2.5">
+            <button
+              type="button"
+              data-tap-tight
+              data-testid="learn-hold-rehearsal"
+              aria-label="Protected split ($500+): hold 1.2 seconds to confirm"
+              onPointerDown={startHold}
+              onPointerUp={cancelHold}
+              onPointerLeave={cancelHold}
+              onPointerCancel={cancelHold}
+              onKeyDown={(e) => {
+                if ((e.key === "Enter" || e.key === " ") && !e.repeat) {
+                  e.preventDefault();
+                  startHold();
+                }
+              }}
+              onKeyUp={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  cancelHold();
+                }
+              }}
+              className="relative min-h-[44px] w-full overflow-hidden rounded-full border border-amber-400/60 bg-neutral-950/70 px-3.5 text-left text-xs font-semibold text-amber-100 select-none"
+            >
+              <span
+                aria-hidden="true"
+                className={`pointer-events-none absolute inset-y-0 left-0 transition-[width] duration-75 ${
+                  holdConfirmed ? "bg-emerald-500/30" : "bg-amber-400/25"
+                }`}
+                style={{ width: `${holdConfirmed ? 100 : holdProgress}%` }}
+              />
+              <span className="relative z-10 flex items-center justify-between gap-2">
+                <span>
+                  {holdConfirmed
+                    ? "Hold rehearsal locked — protected against stray taps"
+                    : holding
+                      ? `Hold steady... ${holdProgress}%`
+                      : "Protected split ($500+): hold 1.2s to feel positive friction"}
+                </span>
+                <span className="font-mono text-[10px] text-amber-300">
+                  {holdConfirmed ? "100%" : "1.2s"}
+                </span>
+              </span>
+            </button>
+            {holdConfirmed && (
+              <p
+                data-testid="learn-hold-confirmed"
+                role="status"
+                className="mt-1.5 text-[11px] font-medium text-emerald-300"
+              >
+                Confirmed ${preset} split safely — zero accidental taps
+              </p>
+            )}
+          </div>
+        )}
+
+        <button type="button" data-tap-tight data-btn-tone="sky" data-testid="learn-try-split"
+          className="mt-4 min-h-[48px] w-full rounded-full bg-sky-500 px-4 text-sm font-semibold text-slate-950"
           onClick={() => router.push(`/create?amount=${preset}`)}>
           Try on New →
         </button>
@@ -219,20 +423,31 @@ export function LearnHub({ lang, initialLocale }: { lang: string; initialLocale:
           <summary className="cursor-pointer text-sm font-semibold text-neutral-100">72h Self-Rescue & Security FAQ</summary>
           <div className="mt-2 flex flex-col gap-2 text-xs leading-relaxed text-neutral-400">
             <p><strong className="text-neutral-200">What if a seat never responds?</strong> At 72h the seat self-rescues: its share returns automatically. No chase, no drama.</p>
-            <p><strong className="text-neutral-200">Who holds the funds?</strong> The escrow contract — never a person, never an agent. Claims are one-tap and on-chain.</p>
+            <p><strong className="text-neutral-200">Who holds the funds?</strong> Automated shared escrow — never a person, never an agent. Claims are one-tap with a verifiable receipt.</p>
             <p><strong className="text-neutral-200">Can a big bill bypass my cap?</strong> No. The unified USD-equivalent comfort cap runs on every bill — oversized splits get an Auto-Fit suggestion instead.</p>
-            <p><strong className="text-neutral-200">Keys & secrets?</strong> TandaBill never asks for seed phrases. Anything that does is a scam — report it.</p>
+            <p><strong className="text-neutral-200">Keys & secrets?</strong> TandaBill never asks for secret recovery words or private keys. Anything that does is a scam — report it.</p>
           </div>
         </details>
         <details data-testid="learn-drawer-guides" className="rounded-xl border border-neutral-700 bg-neutral-900 px-4 py-3">
           <summary className="cursor-pointer text-sm font-semibold text-neutral-100">Circle Guides · EN / ES / PT / ID</summary>
           <ul className="mt-2 flex flex-col gap-1.5">
-            {GUIDES.map((g) => (
-              <li key={g.code} className="flex gap-2 text-xs leading-relaxed text-neutral-300">
-                <span className="font-mono text-[10px] font-semibold text-sky-400">{g.code}</span>
-                <span>{g.text}</span>
-              </li>
-            ))}
+            {GUIDES.map((g) => {
+              const isActive = g.code === activeGuideCode;
+              return (
+                <li
+                  key={g.code}
+                  data-active-locale={isActive ? "true" : undefined}
+                  className={`flex items-start gap-2 rounded-lg px-2 py-1 text-xs leading-relaxed ${
+                    isActive
+                      ? "border border-sky-400/50 bg-sky-950/35 text-neutral-100"
+                      : "text-neutral-300"
+                  }`}
+                >
+                  <span className="font-mono text-[10px] font-semibold text-sky-400">{g.code}</span>
+                  <span>{g.text}</span>
+                </li>
+              );
+            })}
           </ul>
         </details>
       </div>

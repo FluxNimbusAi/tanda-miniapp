@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * VPG of Try TandaBill Symbiotic Audit & Kaizen Queue Runner.
- * Zero paid LLM burn: verifies the 5 VPG Pillars offline or against live production
- * surfaces and synthesizes actionable Demo <-> App Kaizen items from /api/ce-kaizen.
+ * Zero paid LLM burn: verifies the 6 VPG + Scientific HCI/Web3 Pillars offline
+ * or against live production surfaces and synthesizes Demo <-> App Kaizen items.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -30,37 +30,45 @@ function readRel(relPath) {
 function runOfflineAudit() {
   const adventureSrc = readRel("src/components/AdventureJourney/index.tsx");
   const hbsLabSrc = readRel("src/components/AdventureJourney/HbsContributionLab.tsx");
+  const learnHubSrc = readRel("src/components/LearnHub/index.tsx");
+  const tryRouteSrc = readRel("src/app/(protected)/try/route.ts");
+  const learnPageSrc = readRel("src/app/(protected)/learn/page.tsx");
   const tryOgSrc = readRel("src/app/(protected)/try/opengraph-image.tsx");
   const tryOgRouteSrc = readRel("src/app/api/og/try/route.ts");
   const tryLayoutSrc = readRel("src/app/(protected)/try/layout.tsx");
   const airlockSrc = readRel("src/lib/ceKaizenAirlock.ts");
   const shieldSrc = readRel("src/lib/csoHbsShield.ts");
   const ceRouteSrc = readRel("src/app/api/ce-kaizen/route.ts");
-  const tryPageSrc = readRel("src/app/(protected)/try/page.tsx");
   const createFormSrc = readRel("src/components/CreateBillForm/index.tsx");
 
   const checks = [
     {
       pillar: "1_understanding",
-      name: "4-Locale Cultural Framing & 3-Screen Stepper",
+      name: "308 /try -> /learn Continuity, LearnHub Query Mapping & 4-Locale Stepper",
       ok:
-        adventureSrc.includes('data-testid="cyoa-locale-bar"') &&
-        adventureSrc.includes('data-testid="cyoa-cultural-bridge"') &&
-        adventureSrc.includes('data-testid="cyoa-screen-stepper"') &&
-        adventureSrc.includes('data-testid="cyoa-screen-1"') &&
-        adventureSrc.includes('data-testid="cyoa-screen-2"') &&
-        adventureSrc.includes('data-testid="cyoa-screen-3"') &&
-        tryPageSrc.includes('data-testid="try-breadcrumbs"') &&
-        tryPageSrc.includes("steppedScreens"),
+        tryRouteSrc.includes("NextResponse.redirect") &&
+        tryRouteSrc.includes('"/learn"') &&
+        tryRouteSrc.includes("308") &&
+        learnPageSrc.includes("<LearnHub") &&
+        learnPageSrc.includes("normalizeConciergeLocale") &&
+        learnPageSrc.includes("parseWelcomeParams") &&
+        learnPageSrc.includes("initialRole") &&
+        learnPageSrc.includes("initialPillar") &&
+        adventureSrc.includes('data-testid="demo-locale-bar"') &&
+        adventureSrc.includes('data-testid="demo-cultural-bridge"') &&
+        adventureSrc.includes('data-testid="demo-screen-stepper"') &&
+        adventureSrc.includes('data-testid="demo-screen-1"') &&
+        adventureSrc.includes('data-testid="demo-screen-2"') &&
+        adventureSrc.includes('data-testid="demo-screen-3"'),
     },
     {
       pillar: "2_trust",
       name: "Live Zero-Custody Lockbox Visualizer, Split Sandbox, Chain-480 Proofs & Dedicated /try OG",
       ok:
-        adventureSrc.includes('data-testid="cyoa-seat-visualizer"') &&
-        adventureSrc.includes('data-testid="cyoa-split-sandbox"') &&
-        adventureSrc.includes('data-testid="cyoa-sandbox-breakdown"') &&
-        adventureSrc.includes('data-testid="cyoa-live-proofs"') &&
+        adventureSrc.includes('data-testid="demo-seat-visualizer"') &&
+        adventureSrc.includes('data-testid="demo-split-sandbox"') &&
+        adventureSrc.includes('data-testid="demo-sandbox-breakdown"') &&
+        adventureSrc.includes('data-testid="demo-live-proofs"') &&
         adventureSrc.includes("0xc0901cFD785c31DCB7c4f93620f46EAd11910222") &&
         adventureSrc.includes("0xfc584eb1e11f32bd9794ff5cac67486d6e33e7fe") &&
         tryOgSrc.includes("ImageResponse") &&
@@ -73,12 +81,12 @@ function runOfflineAudit() {
       pillar: "3_confidence",
       name: "4-Checkpoint Confidence Meter, Zero-Wallet @peer Preview, Safe Prefill & Two-Way /create Bridge",
       ok:
-        adventureSrc.includes('data-testid="cyoa-confidence-meter"') &&
-        adventureSrc.includes('data-testid="cyoa-safe-promise"') &&
-        adventureSrc.includes('data-testid="cyoa-prefill-peer"') &&
-        adventureSrc.includes('data-testid="cyoa-check-peer-btn"') &&
-        adventureSrc.includes('data-testid="cyoa-peer-trust-preview"') &&
-        adventureSrc.includes('data-testid="cyoa-draft-scenario"') &&
+        adventureSrc.includes('data-testid="demo-confidence-meter"') &&
+        adventureSrc.includes('data-testid="demo-safe-promise"') &&
+        adventureSrc.includes('data-testid="demo-prefill-peer"') &&
+        adventureSrc.includes('data-testid="demo-check-peer-btn"') &&
+        adventureSrc.includes('data-testid="demo-peer-trust-preview"') &&
+        adventureSrc.includes('data-testid="demo-draft-scenario"') &&
         createFormSrc.includes('data-testid="create-practice-back-try"'),
     },
     {
@@ -92,8 +100,8 @@ function runOfflineAudit() {
         shieldSrc.includes("normalizeClientIpToSubnet") &&
         adventureSrc.includes('data-testid="kaizen-topic-chips"') &&
         adventureSrc.includes('data-testid="kaizen-eligibility-hint"') &&
-        adventureSrc.includes('data-testid="cyoa-saved-receipts"') &&
-        hbsLabSrc.includes('data-testid="cyoa-copy-receipt-proof"'),
+        adventureSrc.includes('data-testid="demo-saved-receipts"') &&
+        hbsLabSrc.includes('data-testid="demo-copy-receipt-proof"'),
     },
     {
       pillar: "5_symbiotic_kaizen",
@@ -104,13 +112,31 @@ function runOfflineAudit() {
         airlockSrc.includes("hbsSimCount") &&
         airlockSrc.includes("KZ-SHIPPED-06") &&
         adventureSrc.includes("<HbsContributionLab") &&
-        hbsLabSrc.includes('data-testid="cyoa-hbs-growth-lab"') &&
+        hbsLabSrc.includes('data-testid="demo-hbs-growth-lab"') &&
         hbsLabSrc.includes("deriveHbsProfile") &&
-        hbsLabSrc.includes('data-testid="cyoa-contribution-lanes"') &&
+        hbsLabSrc.includes('data-testid="demo-contribution-lanes"') &&
         !/<svg[\s>]/i.test(hbsLabSrc) &&
         !/pattern="[^"]*\.-/i.test(adventureSrc) &&
         !/\$WLD|TBTS|\bloyalty perks\b/i.test(adventureSrc) &&
         !/\$WLD|TBTS|\bloyalty perks\b/i.test(hbsLabSrc),
+    },
+    {
+      pillar: "6_scientific_hci_web3",
+      name: "Scientific HCI, Invisible-Chain & Integer-Only BigInt Math Gate",
+      ok:
+        learnHubSrc.includes('from "@/lib/splitMath"') &&
+        learnHubSrc.includes("splitEvenly") &&
+        learnHubSrc.includes("min-h-[48px]") &&
+        learnHubSrc.includes('data-testid="learn-try-split"') &&
+        learnHubSrc.includes('data-testid="learn-hold-rehearsal"') &&
+        learnHubSrc.includes('data-testid="learn-split-exact"') &&
+        !/<svg[\s>]/i.test(learnHubSrc) &&
+        !/\bMVP\b/.test(learnHubSrc) &&
+        !/\$WLD|TBTS|\bloyalty perks\b/i.test(learnHubSrc) &&
+        !/\b(gas|gwei|nonce|seed phrases?|rpc|smart contracts?|revert)\b/i.test(learnHubSrc) &&
+        adventureSrc.includes('from "@/lib/splitMath"') &&
+        adventureSrc.includes("splitEvenly") &&
+        !adventureSrc.includes("activePreset.total / sandboxSeats"),
     },
   ];
 
@@ -176,7 +202,8 @@ async function probeImage(url) {
 async function runLiveAudit() {
   const offline = runOfflineAudit();
   const surfaces = await Promise.all([
-    probePage(`${baseUrl}/try?invited=1`, "/api/og/try"),
+    probePage(`${baseUrl}/try?invited=1`, "learn-hub"),
+    probePage(`${baseUrl}/learn`, "learn-hub"),
     probeImage(`${baseUrl}/api/og/try`),
     probePage(`${baseUrl}/create?preset=micro`, "Create"),
     probePage(`${marketingBaseUrl}/`, "app.tandabill.world/try?invited=1"),
