@@ -173,6 +173,10 @@ export function CreateBillForm() {
   // signer is the creator, seats[] is the circle — so this array IS the wire.
   const [circle, setCircle] = useState<NonNullable<Resolved>[]>([]);
   const MAX_SEATS = 5;
+// Sprint (owner 12-14, CROWN JEWEL): unified USD-equivalent comfort caps for
+// WLD — parity with worldCommunityPulse.ts WLD_REFERENCE_USD so a 250 WLD
+// bill can no longer sail past the band ceiling with zero warning.
+const WLD_USD_REFERENCE = 0.4;
   const alreadyIn = (r: NonNullable<Resolved>) => circle.some((c) => c.address.toLowerCase() === r.address.toLowerCase());
   function addToCircle() {
     if (!resolved?.address || circle.length >= MAX_SEATS) return;
@@ -585,9 +589,20 @@ export function CreateBillForm() {
       : splitPreviewLine(preview, { decimals: tDec, label: tokenInfo.label });
 
   const liveUsdcTotal =
-    tokenSym === 'USDC' && perSeatUsdc !== null && Number.isFinite(perSeatUsdc) && perSeatUsdc > 0
-      ? perSeatUsdc
+    perSeatUsdc !== null && Number.isFinite(perSeatUsdc) && perSeatUsdc > 0
+      ? tokenSym === 'USDC'
+        ? perSeatUsdc
+        : perSeatUsdc * WLD_USD_REFERENCE
       : null;
+  const wldUsdEqNote =
+    tokenSym === 'WLD' && perSeatUsdc !== null && Number.isFinite(perSeatUsdc) && perSeatUsdc > 0
+      ? ` · ≈ $${(perSeatUsdc * WLD_USD_REFERENCE).toFixed(2)} USD-eq`
+      : '';
+  const openShareSeats = () => {
+    userEditedAmount.current = true;
+    setAmount('85');
+    void navigator.clipboard?.writeText(`${window.location.origin}/create?amount=85`).catch(() => {});
+  };
 
   const [liveStanding, setLiveStanding] = useState<{
     settledBills: number;
@@ -946,7 +961,7 @@ export function CreateBillForm() {
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span>
-                  AI Swarm Check: <strong>{peerTrust.bandId}</strong> ({peerTrust.bandLabel})
+                  TandaHBS Check: <strong>{peerTrust.bandId}</strong> ({peerTrust.bandLabel})
                   {peerTrust.trustScore100 !== null && (
                     <> · <strong>Trust {peerTrust.trustScore100}/100</strong>{peerTrust.classificationLabel ? ` (${peerTrust.classificationLabel})` : ''}</>
                   )}
@@ -1176,7 +1191,7 @@ export function CreateBillForm() {
               {tokenInfo.symbol === 'USDC' ? `$${val}` : `${val} ${tokenInfo.label}`}
             </button>
           ))}
-          {[10, 25, 50, 100, 150, 200, 250].map((q) => (
+          {[10, 20, 25, 50, 100, 250].map((q) => (
             <button
               key={q}
               type="button"
@@ -1194,6 +1209,34 @@ export function CreateBillForm() {
             </button>
           ))}
         </div>
+        <div data-testid="create-scenarios" className="flex flex-wrap items-center gap-1.5 pb-1">
+          <button
+            type="button"
+            data-tap-tight
+            data-testid="create-autofit-85-4"
+            aria-pressed={amount === '85'}
+            onClick={() => {
+              userEditedAmount.current = true;
+              setAmount('85');
+            }}
+            className={`min-h-[44px] rounded-full border px-3.5 text-xs font-semibold ${
+              amount === '85'
+                ? 'border-[#FF3B9A]/60 bg-[#FF3B9A]/15 text-[#FF3B9A]'
+                : 'border-neutral-700 bg-neutral-900 text-neutral-300'
+            }`}
+          >
+            $85 · 4 seats <span className="text-neutral-400">($21.25/seat)</span>
+          </button>
+          <button
+            type="button"
+            data-tap-tight
+            data-testid="create-open-share-seats"
+            onClick={openShareSeats}
+            className="min-h-[44px] rounded-full border border-sky-400/50 bg-sky-400/10 px-3.5 text-xs font-semibold text-sky-300"
+          >
+            Open share-link seats
+          </button>
+        </div>
         <input
           data-testid="create-amount"
           inputMode="decimal"
@@ -1205,7 +1248,7 @@ export function CreateBillForm() {
           }}
           placeholder={
             activeContact?.lastAmount ??
-            (tokenInfo.symbol === 'USDC' ? '0.02 or 12.50' : '0.20')
+            (tokenInfo.symbol === 'USDC' ? '20.00 or 85.00' : '0.20')
           }
           className="resize-none rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-3 text-sm text-neutral-100"
         />
@@ -1221,7 +1264,7 @@ export function CreateBillForm() {
           >
             {circle.length > 0 && shareLine !== null
               ? `Split ${seatsView} ways · ${shareLine}`
-              : `1-to-1 escrow · ${formattedTotalAmount}`}
+              : `1-to-1 escrow · ${formattedTotalAmount}${wldUsdEqNote}`}
           </p>
         )}
         <span data-testid="create-amount-note" className="text-xs text-neutral-500">
@@ -1243,7 +1286,12 @@ export function CreateBillForm() {
               </span>
               {circle.length > 0 && shareLine !== null ? ` · you fund it next · across ${preview!.seats} on-chain seats, ${shareLine}, paid out once everyone confirms plus a ${safetyWindow}.` : ' · held by the contract until everyone confirms.'}
               {hbsComfort && (
-                <span data-testid="create-hbs-comfort" className="mt-1 block text-[11px] text-sky-300">
+                <span
+                  data-testid="create-hbs-comfort"
+                  className={`mt-1 block text-[11px] ${
+                    hbsComfort.withinCap ? "text-sky-300" : "font-semibold text-rose-300"
+                  }`}
+                >
                   {hbsComfort.summary}
                 </span>
               )}

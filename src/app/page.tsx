@@ -123,6 +123,9 @@ export default async function Home({
         >
           How It Works{"\u00A0"}↓
         </a>
+        {/* U6-A block 4: Built for real life -> How escrow protects everyone
+            -> Why your wallet stays safe -> The details, answered. */}
+        <HowItWorks />
         {/* U6-C (owner 12-14, card t_9d121030): the bottom 2-card door row —
             Circles + Proofs ONLY. Trust Bureau and Tutorials & Quests stay
             eliminated. /circles is in-app (200, zero cross-origin);
@@ -147,9 +150,6 @@ export default async function Home({
             Proofs →
           </Link>
         </nav>
-        {/* U6-A block 4: Built for real life -> How escrow protects everyone
-            -> Why your wallet stays safe -> The details, answered. */}
-        <HowItWorks />
       </Page.Main>
       <BottomStrip />
     </Page>
