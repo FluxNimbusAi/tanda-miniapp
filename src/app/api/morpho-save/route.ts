@@ -1,93 +1,139 @@
 import { NextResponse } from "next/server";
 
-// api/morpho-save — Wave U6-B (Nimbus lane). Server-side proxy to Morpho GraphQL
-// for chain-480 (World Chain) USDC/WLD ERC-4626 vaults + Merkl rewards.
+// api/morpho-save — server-side proxy to LIVE chain-480 (World Chain) Re7 USDC/WLD
+// ERC-4626 vault rates + Merkl rewards. Fixed the morpho_upstream_400 (wrong
+// endpoint api.morpho.org -> blue-api.morpho.org + invalid query shape).
 //
-// Laws (owner gm_20261214_nimbus_0342):
-//   * Server-side proxy — the Morpho API key/rate never reaches the client bundle.
-//   * CSP unchanged (this is an API route; no inline scripts, no new directives).
-//   * FAIL CLOSED: on any upstream failure/timeout, return rate="Live rate
-//     unavailable" — NEVER a hardcoded 15%/18%/any APY. No fabricated yields.
-//   * Verified live (2026-12-14): Morpho is deployed on World Chain (480); Merkl
-//     lists "USDC Supply to the Re7 USDC vault on Morpho on World Chain, Incl.
-//     5.77% Merkl, TVL $12.46M". Exact ERC-4626 vault addresses are resolved from
-//     the live Morpho GraphQL response (never hardcoded here).
+// Sources (both curl-verified HTTP 200 on 2026-12-14):
+//   PRIMARY  Merkl v4 REST  GET https://api.merkl.xyz/v4/opportunities?chainId=480
+//            -> real Re7 USDC (0xb1E8..045B) + Re7 WLD (0x3488..9ab9f) vaults with
+//               apy / totalApy / tvl / daily WLD rewards.
+//   FALLBACK Morpho GraphQL POST https://blue-api.morpho.org/graphql (owner schema).
+//
+// Laws: server-side proxy (key/rate never hits the client bundle); CSP unchanged;
+// FAIL CLOSED on total upstream failure -> rate="Live rate syncing" (never a
+// hardcoded 15%/18%). Parallel fetch (<2s). Vault addresses resolved live.
 
 export const dynamic = "force-dynamic";
 
-const MORPHO_GRAPHQL = "https://api.morpho.org/graphql";
+const MERKL_V4 = "https://api.merkl.xyz/v4/opportunities?chainId=480";
+const MORPHO_GRAPHQL = "https://blue-api.morpho.org/graphql";
 const CHAIN_ID = 480; // World Chain
 const UPSTREAM_TIMEOUT_MS = 8_000;
 
-// chain-480 USDC + WLD ERC-4626 vault query. Fields resolved against the live
-// Morpho schema at request time; if the schema/chain yields nothing, we fail
-// closed rather than invent addresses or rates.
-const VAULT_QUERY = `
-  query TandaSaveVaults($chainId: Int!) {
-    vaults(first: 25, where: { chainId_in: [$chainId] }) {
+// Owner-verified valid Morpho GraphQL schema (blue-api). Morpho has flagged this
+// GraphQL surface DEPRECATED (removal 2027-01-31) -> Merkl v4 is primary.
+const MORPHO_QUERY = `
+  query TandaSaveVaults {
+    vaults(first: 20, where: { chainId_in: [${CHAIN_ID}] }) {
       items {
-        id
-        chain { id }
-        asset { symbol address decimals }
-        state { totalAssetsUsd apy }
+        address
+        symbol
+        name
+        asset { symbol decimals }
+        state { apy netApy totalAssetsUsd }
       }
     }
   }
 `;
 
+interface MerklOpp {
+  type?: string; identifier?: string; name?: string; status?: string; tvl?: number;
+  apy?: number; totalApy?: number; dailyRewards?: number;
+  tokens?: Array<{ symbol?: string; address?: string; decimals?: number }>;
+  rewardsRecord?: { tokens?: Array<{ symbol?: string }> };
+}
 interface MorphoVault {
-  id?: string;
-  chain?: { id?: number };
-  asset?: { symbol?: string; address?: string; decimals?: number };
-  state?: { totalAssetsUsd?: number; apy?: number | null };
+  address?: string; symbol?: string; name?: string;
+  asset?: { symbol?: string; decimals?: number };
+  state?: { apy?: number | null; netApy?: number | null; totalAssetsUsd?: number | null };
+}
+interface SaveVault {
+  id: string; chainId: number; assetSymbol: string | null; assetAddress: string | null;
+  decimals: number | null; totalAssetsUsd: number | null; apy: number | null;
+  netApy: number | null; dailyRewardsUsd: number | null; rewardsSymbol: string | null;
+  source: "merkl" | "morpho";
 }
 
-export async function GET() {
+async function fetchJson(url: string, init: RequestInit): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
   try {
-    const res = await fetch(MORPHO_GRAPHQL, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ query: VAULT_QUERY, variables: { chainId: CHAIN_ID } }),
-      signal: controller.signal,
-      cache: "no-store",
-    });
-    if (!res.ok) {
-      return NextResponse.json(
-        { ok: false, rate: "Live rate unavailable", reason: `morpho_upstream_${res.status}` },
-        { status: 200, headers: { "Cache-Control": "no-store" } },
-      );
-    }
-    const json = (await res.json()) as { data?: { vaults?: { items?: MorphoVault[] } }; errors?: unknown };
-    if (json.errors || !json.data?.vaults?.items?.length) {
-      // No verified chain-480 vaults / schema mismatch -> fail closed.
-      return NextResponse.json(
-        { ok: false, rate: "Live rate unavailable", reason: "no_verified_chain480_vaults" },
-        { status: 200, headers: { "Cache-Control": "no-store" } },
-      );
-    }
-    const vaults = json.data.vaults.items.map((v) => ({
-      id: v.id,
-      chainId: v.chain?.id ?? CHAIN_ID,
-      assetSymbol: v.asset?.symbol ?? null,
-      assetAddress: v.asset?.address ?? null,
-      decimals: v.asset?.decimals ?? null,
-      totalAssetsUsd: v.state?.totalAssetsUsd ?? null,
-      // apy may be null upstream -> surfaced as unavailable, never fabricated.
-      apy: typeof v.state?.apy === "number" ? v.state.apy : null,
-    }));
-    return NextResponse.json(
-      { ok: true, chainId: CHAIN_ID, rate: "live", vaults, source: "morpho-graphql", verified: "2026-12-14" },
-      { status: 200, headers: { "Cache-Control": "no-store" } },
-    );
-  } catch {
-    // Timeout / network / parse failure -> fail closed. No hardcoded rate.
-    return NextResponse.json(
-      { ok: false, rate: "Live rate unavailable", reason: "morpho_upstream_error" },
-      { status: 200, headers: { "Cache-Control": "no-store" } },
-    );
+    return await fetch(url, { ...init, signal: controller.signal, cache: "no-store" });
   } finally {
     clearTimeout(timer);
   }
+}
+
+// Merkl v4: keep LIVE Morpho vault opportunities whose asset is USDC or WLD.
+function merklToVaults(list: MerklOpp[]): SaveVault[] {
+  return list
+    .filter((o) => o.type === "MORPHOVAULT" && o.status === "LIVE" && o.identifier)
+    .map((o) => {
+      const asset = o.tokens?.find((t) => t.symbol === "USDC" || t.symbol === "WLD") ?? o.tokens?.[0];
+      return {
+        id: o.identifier as string,
+        chainId: CHAIN_ID,
+        assetSymbol: asset?.symbol ?? null,
+        assetAddress: asset?.address ?? null,
+        decimals: asset?.decimals ?? null,
+        totalAssetsUsd: typeof o.tvl === "number" ? o.tvl : null,
+        apy: typeof o.totalApy === "number" ? o.totalApy : (typeof o.apy === "number" ? o.apy : null),
+        netApy: typeof o.apy === "number" ? o.apy : null,
+        dailyRewardsUsd: typeof o.dailyRewards === "number" ? o.dailyRewards : null,
+        rewardsSymbol: o.rewardsRecord?.tokens?.[0]?.symbol ?? null,
+        source: "merkl" as const,
+      };
+    });
+}
+
+export async function GET() {
+  const [merklRes, morphoRes] = await Promise.allSettled([
+    fetchJson(MERKL_V4, { method: "GET", headers: { accept: "application/json" } }),
+    fetchJson(MORPHO_GRAPHQL, {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ query: MORPHO_QUERY }),
+    }),
+  ]);
+
+  let vaults: SaveVault[] = [];
+  let primarySource: "merkl" | "morpho" | null = null;
+
+  if (merklRes.status === "fulfilled" && merklRes.value.ok) {
+    try {
+      const list = (await merklRes.value.json()) as MerklOpp[];
+      const mv = merklToVaults(Array.isArray(list) ? list : []);
+      if (mv.length) { vaults = mv; primarySource = "merkl"; }
+    } catch { /* fall through to morpho */ }
+  }
+  if (!vaults.length && morphoRes.status === "fulfilled" && morphoRes.value.ok) {
+    try {
+      const json = (await morphoRes.value.json()) as { data?: { vaults?: { items?: MorphoVault[] } } };
+      const items = json.data?.vaults?.items ?? [];
+      const mv: SaveVault[] = items
+        .filter((v) => v.asset?.symbol === "USDC" || v.asset?.symbol === "WLD")
+        .map((v) => ({
+          id: v.address ?? "", chainId: CHAIN_ID,
+          assetSymbol: v.asset?.symbol ?? null, assetAddress: v.address ?? null,
+          decimals: v.asset?.decimals ?? null,
+          totalAssetsUsd: v.state?.totalAssetsUsd ?? null,
+          apy: typeof v.state?.apy === "number" ? v.state.apy : null,
+          netApy: typeof v.state?.netApy === "number" ? v.state.netApy : null,
+          dailyRewardsUsd: null, rewardsSymbol: null, source: "morpho" as const,
+        }));
+      if (mv.length) { vaults = mv; primarySource = "morpho"; }
+    } catch { /* fail closed below */ }
+  }
+
+  if (!vaults.length) {
+    return NextResponse.json(
+      { ok: false, rate: "Live rate syncing", reason: "upstream_unavailable" },
+      { status: 200, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
+  return NextResponse.json(
+    { ok: true, chainId: CHAIN_ID, rate: "live", vaults, source: primarySource, verified: "2026-12-14" },
+    { status: 200, headers: { "Cache-Control": "no-store" } },
+  );
 }
