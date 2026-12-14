@@ -54,7 +54,7 @@ Client transactions never target ephemeral `45 B` EIP-1167 bill clones directly.
 - **Chain-Derived Witness Cards (`GuardianVisionCard` & `ConfirmPreview`):** Pre-sign cards derive solely from chain state + Permit2 payload (`src/lib/guardianCard.ts`), render human TTL/spender/`$0.00 protocol fee` pills, run a live 1-second TTL countdown that auto-locks signing at `0s`, clarify `Wallet spend: 0.00` on incoming/non-funding escrow operations (`confirm-zero-outflow`), and fail closed on unknown tokens, mismatched assets, expired windows, or over-asks.
 - **Zero Raw Error Leaks (`src/lib/txErrorNarrator.ts` & `src/lib/deadEnds.ts`):** Every browser & MiniKit error taxonomy code (`insufficient_balance`, `wrong_network`, `account_mismatch`, `not_ready`, `not_signed_in`, `daily_limit`, `contract_not_allowed`, `simulation_failed`) maps to calm human recovery guidance without raw internal keys.
 - **AA & Router-Agnostic Receipt Decoding (`src/lib/chainBillCreated.ts`):** `billCreatedFromReceipt()` verifies `status === "0x1"` and authenticates `BillCreated` logs strictly by `log.address === factory` (`topic0`), supporting `TandaBillFactory`, `TandaRouter`, ERC-4337 `EntryPoint`, `Safe`, and EIP-7702 outer `tx.to` envelopes across multi-RPC failover (`Alchemy -> dRPC -> Tenderly`).
-- **Unstoppable Self-Rescue (`I-1..I-3`, `A10`):** Zero custody, `$0.00` (`0 bps`) live MVP protocol fee, and structurally unpausable `confirm / execute / claim / refund / refundExpired` (72-hour self-rescue with `0` TandaHBS penalty).
+- **Unstoppable Self-Rescue (`I-1..I-3`, `A10`):** Zero custody, `$0.00` (`0 bps`) protocol fee, and structurally unpausable `confirm / execute / claim / refund / refundExpired` (72-hour self-rescue with `0` TandaHBS penalty).
 
 ---
 
@@ -69,3 +69,14 @@ Every `VPGB` change in `tanda-miniapp` must pass all 7 CI gates before merge:
 5. `node e2e/lifecycle_leg.mts --mock`
 6. `NEXT_PUBLIC_TANDA_CHAIN_ID=480 npm run build && npm run build`
 7. `python3 scripts/c6_testnet_string_gate.py --mainnet`
+
+---
+
+## 5. Scientific HCI, Behavioral Economics & Web3 Governance (Wave-5)
+
+1. **Cognitive Load & Progressive Disclosure (Sweller):** Primary `/create` and `/bills/[id]` flows expose Who, How Much, and What For by default (`<= 4` clusters), tucking raw EIP-712 fields (`Technical Permit2 details`) and multi-wallet selection behind clean contextual disclosures.
+2. **Psychophysics (Hick-Hyman, Fitts's Law, Doherty Threshold):** Single dominant signing CTA per confirmation view (`>= 48px` height on `ConfirmPreview` and `GuardianVisionCard`, `>= 44px` floor across secondary retry/disclosure triggers) plus `< 400ms` haptic feedback (`selection` on press, `success` on confirmation) decoupled from background settlement finality.
+3. **Calibrated Positive Friction (`src/lib/positiveFriction.ts`):** Micro-splits (`< $100` USD-eq) sign in 1 tap; macro wallet outflows (`>= $100` USDC or `250 WLD` at `$0.40` reference) require a `1.2s` tactile Hold-to-Confirm gesture (`confirm-sign` / `guardian-sign`) displaying `Protocol fee: $0.00` and exact ceiling, automatically aborted if Permit2 TTL hits `0s`. Zero added friction on claims, refunds, confirmations, executions, or 72h self-rescue.
+4. **Strict Invisible-Chain & Integer Remainder Determinism:** Consumer narrations (`src/lib/txErrorNarrator.ts`) forbid jargon (`gas`, `gwei`, `nonce`, `seed phrase`, `RPC`, `revert`). Monetary thresholds and splits use `BigInt` scaled units exclusively (`src/lib/positiveFriction.ts`, `src/lib/splitMath.ts`) with explicit atomic remainder callouts (`create-remainder-note`).
+5. **4-Step Pre-Commit Reflection Loop:** Every `VPGB` PR verifies (a) Novice 1-glance clarity vs Power depth, (b) zero Web3 implementation leaks in consumer strings, (c) integer/offline/TTL-expiry edge-case determinism, and (d) idempotency & solvency invariants. Advanced programmable ROSCAs, yield adapters, cross-chain solvers, and stealth pools stay scoped to Phase-3 RFCs (`USDC`/`WLD` only in live Chain-480 Permit2 checkout).
+

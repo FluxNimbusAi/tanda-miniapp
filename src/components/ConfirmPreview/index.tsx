@@ -1,5 +1,13 @@
 "use client";
 
+import { useCallback, useEffect, useRef, useState } from "react";
+import { fireHaptic } from "@/lib/haptics";
+import {
+  HOLD_TO_CONFIRM_MS,
+  OUTFLOW_FUNCTIONS,
+  requiresMacroHold,
+} from "@/lib/positiveFriction";
+
 /**
  * VISUAL-B (t_d3455bc6) — Phantom-class preview-before-sign panel.
  * Any MiniKit signature in the product lane passes through the sendAction
@@ -57,12 +65,78 @@ export const ConfirmPreview = ({
   onConfirm: () => void;
   onCancel: () => void;
 }) => {
+  const tokenLabel = summary.token ?? "USDC";
   const verb = (VERBS[summary.fn] ?? `Run ${summary.fn} on the bill`).replace(
     / USDC /g,
-    summary.token ?? "USDC",
+    tokenLabel,
   );
   const zeroOutflow =
     summary.amount === undefined ? ZERO_OUTFLOW_NOTE[summary.fn] : INFLOW_NOTE[summary.fn];
+  const macroHold = requiresMacroHold({
+    fn: summary.fn,
+    amount: summary.amount,
+    token: tokenLabel,
+  });
+  const isOutflow =
+    summary.amount !== undefined && OUTFLOW_FUNCTIONS.has(summary.fn);
+
+  const [holdPct, setHoldPct] = useState(0);
+  const [holding, setHolding] = useState(false);
+  const [holdHint, setHoldHint] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const startMsRef = useRef(0);
+  const firedRef = useRef(false);
+
+  const clearTimer = useCallback(() => {
+    if (timerRef.current !== null) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    clearTimer();
+    firedRef.current = false;
+    setHolding(false);
+    setHoldPct(0);
+    setHoldHint(false);
+    return () => clearTimer();
+  }, [clearTimer, macroHold.required, summary.amount, summary.fn, summary.target]);
+
+  const startHold = useCallback(() => {
+    if (!macroHold.required || firedRef.current || timerRef.current !== null) return;
+    setHoldHint(false);
+    setHolding(true);
+    setHoldPct(0);
+    startMsRef.current = Date.now();
+    void fireHaptic("selection");
+    timerRef.current = setInterval(() => {
+      const elapsed = Date.now() - startMsRef.current;
+      const pct = Math.min(100, Math.round((elapsed / HOLD_TO_CONFIRM_MS) * 100));
+      setHoldPct(pct);
+      if (elapsed >= HOLD_TO_CONFIRM_MS) {
+        clearTimer();
+        if (!firedRef.current) {
+          firedRef.current = true;
+          setHolding(false);
+          setHoldPct(100);
+          void fireHaptic("success");
+          onConfirm();
+        }
+      }
+    }, 40);
+  }, [clearTimer, macroHold.required, onConfirm]);
+
+  const cancelHold = useCallback(() => {
+    const wasActive = timerRef.current !== null;
+    clearTimer();
+    if (!firedRef.current && wasActive) {
+      setHolding(false);
+      setHoldPct(0);
+      setHoldHint(true);
+    }
+  }, [clearTimer]);
+
   return (
     <section
       aria-labelledby="confirm-preview-heading"
@@ -85,7 +159,23 @@ export const ConfirmPreview = ({
           className="text-lg font-extrabold text-sky-500"
           style={{ fontVariantNumeric: "tabular-nums" }}
         >
-          {summary.amount} {summary.token ?? "USDC"}
+          {summary.amount} {tokenLabel}
+        </p>
+      )}
+      {isOutflow && !macroHold.required && (
+        <p
+          data-testid="confirm-fee-honesty"
+          className="rounded-lg border border-emerald-500/30 bg-emerald-950/30 px-2.5 py-1 text-xs font-medium text-emerald-300"
+        >
+          Protocol fee: $0.00 · Exact amount only
+        </p>
+      )}
+      {macroHold.required && (
+        <p
+          data-testid="confirm-macro-friction"
+          className="rounded-lg border border-amber-500/35 bg-amber-950/30 px-2.5 py-1.5 text-xs font-medium text-amber-200"
+        >
+          High-value escrow (≥ $100) · Hold 1.2s to confirm exact outflow · Protocol fee: $0.00
         </p>
       )}
       {zeroOutflow && (
@@ -99,21 +189,68 @@ export const ConfirmPreview = ({
       <p className="break-all text-xs opacity-70">
         {`contract ${summary.target.slice(0, 10)}…${summary.target.slice(-6)}`}
       </p>
-      <div className="flex gap-3 pt-1">
-        <button
-          type="button"
-          data-testid="confirm-sign"
-          data-cta
-          onClick={onConfirm}
-          className="rounded-[14px] bg-rose-500 px-5 py-2.5 text-sm font-bold text-[#0a0b10]"
-        >
-          Confirm &amp; sign
-        </button>
+      {holdHint && macroHold.required && (
+        <p role="status" className="text-xs text-amber-300">
+          Hold the button for 1.2s to confirm this high-value transfer.
+        </p>
+      )}
+      <div className="flex flex-wrap gap-3 pt-1">
+        {macroHold.required ? (
+          <button
+            type="button"
+            data-testid="confirm-sign"
+            data-cta
+            onPointerDown={startHold}
+            onPointerUp={cancelHold}
+            onPointerLeave={cancelHold}
+            onPointerCancel={cancelHold}
+            onBlur={cancelHold}
+            onKeyDown={(e) => {
+              if ((e.key === " " || e.key === "Enter") && !e.repeat) {
+                e.preventDefault();
+                startHold();
+              }
+            }}
+            onKeyUp={(e) => {
+              if (e.key === " " || e.key === "Enter") {
+                cancelHold();
+              }
+            }}
+            onClick={() => {
+              if (!firedRef.current) setHoldHint(true);
+            }}
+            className="relative min-h-[48px] select-none overflow-hidden rounded-[14px] bg-rose-500 px-5 py-2.5 text-sm font-bold text-[#0a0b10]"
+          >
+            <span
+              data-testid="confirm-hold-progress"
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={holdPct}
+              aria-label="Hold to confirm progress"
+              className="pointer-events-none absolute inset-y-0 left-0 bg-[#0a0b10]/20 transition-[width] duration-75"
+              style={{ width: `${holdPct}%` }}
+            />
+            <span className="relative z-10">
+              {holding ? `Holding… ${holdPct}%` : "Hold 1.2s to confirm & sign"}
+            </span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            data-testid="confirm-sign"
+            data-cta
+            onClick={onConfirm}
+            className="min-h-[48px] rounded-[14px] bg-rose-500 px-5 py-2.5 text-sm font-bold text-[#0a0b10]"
+          >
+            Confirm &amp; sign
+          </button>
+        )}
         <button
           type="button"
           data-testid="cancel-sign"
           onClick={onCancel}
-          className="rounded-[14px] px-4 py-2.5 text-sm font-semibold text-[#a7adc0]"
+          className="min-h-[48px] rounded-[14px] px-4 py-2.5 text-sm font-semibold text-[#a7adc0]"
         >
           Cancel
         </button>
@@ -121,3 +258,4 @@ export const ConfirmPreview = ({
     </section>
   );
 };
+

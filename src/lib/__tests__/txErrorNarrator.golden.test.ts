@@ -71,7 +71,9 @@ describe('txErrorNarrator — sentences', () => {
 
   it('simulation_failed and contract revert selectors translate to calm plain English', () => {
     expect(classifyTxError('simulation_failed: Transaction failed: simulation_failed')).toBe('simulation_failed');
-    expect(narrateTxError('simulation_failed: Transaction failed: simulation_failed')).toMatch(/before any funds or gas moved/i);
+    const simMsg = narrateTxError('simulation_failed: Transaction failed: simulation_failed');
+    expect(simMsg).toMatch(/before any funds moved/i);
+    expect(simMsg).not.toMatch(/\bgas\b/i);
     expect(classifyTxError('execution reverted: 0x1ce5c661')).toBe('already_confirmed');
     expect(narrateTxError('0x1ce5c661')).toMatch(/already confirmed/i);
     expect(classifyTxError('execution reverted: 0x0b4d6981')).toBe('refund_locked');

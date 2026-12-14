@@ -133,7 +133,7 @@ export function TxFlightStrip({
               data-tap-tight
               data-testid="tx-flight-retry"
               onClick={onRetry}
-              className="rounded-lg border border-amber-500/40 bg-amber-950/40 px-2.5 py-0.5 font-semibold text-amber-200 hover:border-amber-400"
+              className="min-h-[44px] rounded-lg border border-amber-500/40 bg-amber-950/40 px-3 py-2 font-semibold text-amber-200 hover:border-amber-400"
             >
               Retry status check
             </button>

@@ -1335,6 +1335,14 @@ const WLD_USD_REFERENCE = 0.4;
                 )}
               </span>
               {circle.length > 0 && shareLine !== null ? ` · you fund it next · across ${preview!.seats} on-chain seats, ${shareLine}, paid out once everyone confirms plus a ${safetyWindow}.` : ' · held by the contract until everyone confirms.'}
+              {preview !== null && !preview.exact && preview.remainder > BigInt(0) && (
+                <span
+                  data-testid="create-remainder-note"
+                  className="mt-1 block text-[11px] text-amber-200/90 tabular-nums"
+                >
+                  {`Exact integer split · +${preview.remainder.toString()} leftover ${tDec === 6 ? 'micro-USDC' : `${tokenInfo.label} base unit${preview.remainder === BigInt(1) ? '' : 's'}`} allocated to the earliest ${preview.remainder === BigInt(1) ? 'seat' : `${preview.remainder.toString()} seats`}.`}
+                </span>
+              )}
               {hbsComfort && (
                 <span
                   data-testid="create-hbs-comfort"

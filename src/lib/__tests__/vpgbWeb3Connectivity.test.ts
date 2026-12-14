@@ -1044,4 +1044,285 @@ describe("VPGB Wave-4: Live wallet rail health, account-drift shield & multi-ste
   });
 });
 
+describe("VPGB Wave-5: Calibrated positive friction, Invisible-Chain & integer remainder transparency", () => {
+  it("evaluates integer BigInt macro hold thresholds accurately without floating-point drift", async () => {
+    const { parseDecimalToMicro, requiresMacroHold } = await import("@/lib/positiveFriction");
+
+    expect(parseDecimalToMicro("99.999999")).toBe(BigInt(99_999_999));
+    expect(parseDecimalToMicro("100")).toBe(BigInt(100_000_000));
+    expect(parseDecimalToMicro("250 WLD")).toBe(BigInt(250_000_000));
+    expect(parseDecimalToMicro("0 raw (?)")).toBeNull();
+    expect(parseDecimalToMicro("-10")).toBeNull();
+    expect(parseDecimalToMicro("")).toBeNull();
+
+    expect(requiresMacroHold({ fn: "fundEscrow", amount: "99.999999", token: "USDC" }).required).toBe(false);
+    expect(requiresMacroHold({ fn: "fundEscrow", amount: "100", token: "USDC" }).required).toBe(true);
+    expect(requiresMacroHold({ fn: "fundEscrow", amount: "100.000001", token: "USDC" }).required).toBe(true);
+    expect(requiresMacroHold({ fn: "approve", amount: "249.99", token: "WLD" }).required).toBe(false);
+    expect(requiresMacroHold({ fn: "fundEscrow", amount: "250", token: "WLD" }).required).toBe(true);
+
+    for (const nonOutflow of [
+      "claimSettlement",
+      "refundSettlement",
+      "refundExpired",
+      "executeSettlement",
+      "confirmSettlement",
+      "rotateSeatWallet",
+    ]) {
+      expect(
+        requiresMacroHold({ fn: nonOutflow, amount: "500.00", token: "USDC" }).required,
+      ).toBe(false);
+    }
+  });
+
+  it("applies 1-tap instant confirmation below $100 and calibrated 1.2s Hold-to-Confirm at >= $100 in ConfirmPreview", async () => {
+    const { ConfirmPreview } = await import("@/components/ConfirmPreview");
+    const { act } = await import("@testing-library/react");
+    const { createElement } = await import("react");
+
+    // 1) Micro-split (< $100): 1-tap instant, 48px target, fee-honesty badge
+    const onMicro = vi.fn();
+    try {
+      render(
+        createElement(ConfirmPreview, {
+          summary: { fn: "fundEscrow", amount: "25.00", target: ROUTER, token: "USDC" },
+          onConfirm: onMicro,
+          onCancel: () => {},
+        }),
+      );
+      expect(screen.getByTestId("confirm-fee-honesty")).toHaveTextContent(
+        "Protocol fee: $0.00 · Exact amount only",
+      );
+      expect(screen.queryByTestId("confirm-macro-friction")).toBeNull();
+      const signBtn = screen.getByTestId("confirm-sign");
+      expect(signBtn.className).toContain("min-h-[48px]");
+      fireEvent.click(signBtn);
+      expect(onMicro).toHaveBeenCalledTimes(1);
+    } finally {
+      cleanup();
+    }
+
+    // 2) Macro-split (>= $100): 1.2s Hold-to-Confirm required, early release aborts, full hold fires once
+    const onMacro = vi.fn();
+    vi.useFakeTimers();
+    try {
+      render(
+        createElement(ConfirmPreview, {
+          summary: { fn: "fundEscrow", amount: "150.00", target: ROUTER, token: "USDC" },
+          onConfirm: onMacro,
+          onCancel: () => {},
+        }),
+      );
+      expect(screen.getByTestId("confirm-macro-friction")).toHaveTextContent("Hold 1.2s");
+      const holdBtn = screen.getByTestId("confirm-sign");
+      expect(holdBtn.className).toContain("min-h-[48px]");
+
+      // Bare click must NOT fire onConfirm
+      fireEvent.click(holdBtn);
+      expect(onMacro).not.toHaveBeenCalled();
+
+      // Early release at 600ms aborts cleanly
+      act(() => {
+        fireEvent.pointerDown(holdBtn);
+      });
+      act(() => {
+        vi.advanceTimersByTime(600);
+      });
+      act(() => {
+        fireEvent.pointerUp(holdBtn);
+      });
+      expect(onMacro).not.toHaveBeenCalled();
+
+      // Full 1200ms hold fires exactly once
+      act(() => {
+        fireEvent.pointerDown(holdBtn);
+      });
+      act(() => {
+        vi.advanceTimersByTime(1200);
+      });
+      act(() => {
+        fireEvent.pointerUp(holdBtn);
+      });
+      fireEvent.click(holdBtn);
+      expect(onMacro).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+      cleanup();
+    }
+
+    // 3) Zero-outflow / claim action stays 1-tap instant even for >= $100 amounts
+    const onClaim = vi.fn();
+    try {
+      render(
+        createElement(ConfirmPreview, {
+          summary: { fn: "claimSettlement", amount: "500.00", target: ROUTER, token: "USDC" },
+          onConfirm: onClaim,
+          onCancel: () => {},
+        }),
+      );
+      expect(screen.queryByTestId("confirm-macro-friction")).toBeNull();
+      expect(screen.getByTestId("confirm-zero-outflow")).toHaveTextContent("Wallet spend: 0.00");
+      fireEvent.click(screen.getByTestId("confirm-sign"));
+      expect(onClaim).toHaveBeenCalledTimes(1);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("enforces 1.2s Hold-to-Confirm on >= $100 GuardianVisionCard witnesses and aborts immediately if TTL expires mid-hold", async () => {
+    const { deriveWitnessCard } = await import("@/lib/guardianCard");
+    const { GuardianVisionCard } = await import("@/components/GuardianVision");
+    const { act } = await import("@testing-library/react");
+    const { createElement } = await import("react");
+
+    vi.useFakeTimers();
+    try {
+      const macroCard = deriveWitnessCard(
+        {
+          billId: BILL,
+          intentHash: UOP,
+          payers: 2,
+          mOfN: 2,
+          shareMinor: BigInt(125_000_000),
+          decimals: 6,
+          asset: USDC,
+          windowEndSec: 1_800_003_600,
+        },
+        {
+          token: USDC,
+          amountMinor: BigInt(125_000_000),
+          expirationSec: 1_800_000_120,
+          spender: ROUTER,
+        },
+        1_800_000_000,
+        (addr) => (addr.toLowerCase() === USDC.toLowerCase() ? "USDC" : undefined),
+      );
+      const onSign = vi.fn();
+      render(
+        createElement(GuardianVisionCard, {
+          card: macroCard,
+          onSign,
+          onDismiss: () => {},
+        }),
+      );
+      expect(screen.getByTestId("guardian-macro-friction")).toHaveTextContent("125.00 USDC");
+      const signBtn = screen.getByTestId("guardian-sign");
+      expect(signBtn.className).toContain("min-h-[48px]");
+
+      fireEvent.click(signBtn);
+      expect(onSign).not.toHaveBeenCalled();
+
+      act(() => {
+        fireEvent.pointerDown(signBtn);
+      });
+      act(() => {
+        vi.advanceTimersByTime(1200);
+      });
+      expect(onSign).toHaveBeenCalledTimes(1);
+      cleanup();
+
+      // TTL expires at 1s while holding -> must abort and never fire onSign
+      const expiringCard = deriveWitnessCard(
+        {
+          billId: BILL,
+          intentHash: UOP,
+          payers: 2,
+          mOfN: 2,
+          shareMinor: BigInt(125_000_000),
+          decimals: 6,
+          asset: USDC,
+          windowEndSec: 1_800_003_600,
+        },
+        {
+          token: USDC,
+          amountMinor: BigInt(125_000_000),
+          expirationSec: 1_800_000_001,
+          spender: ROUTER,
+        },
+        1_800_000_000,
+        (addr) => (addr.toLowerCase() === USDC.toLowerCase() ? "USDC" : undefined),
+      );
+      const onExpiredSign = vi.fn();
+      render(
+        createElement(GuardianVisionCard, {
+          card: expiringCard,
+          onSign: onExpiredSign,
+          onDismiss: () => {},
+        }),
+      );
+      const expiringBtn = screen.getByTestId("guardian-sign");
+      act(() => {
+        fireEvent.pointerDown(expiringBtn);
+      });
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+      expect(screen.getByTestId("guardian-refusal")).toHaveTextContent(
+        "Approval window expired while open",
+      );
+      act(() => {
+        vi.advanceTimersByTime(500);
+      });
+      expect(onExpiredSign).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+      cleanup();
+    }
+  });
+
+  it("keeps all standard narrateTxError triggers free of Web3 implementation jargon (Invisible-Chain rule)", () => {
+    const samples = [
+      "TRANSFER_FROM_FAILED",
+      "0xd81b2f2e",
+      "permit_deadline_too_long",
+      "Unknown selector 0xdeadbeef",
+      "invalid_contract",
+      "wrong_network",
+      "daily_limit",
+      "wallet_account_mismatch",
+      "not_signed_in",
+      "not_ready",
+      "0x1ce5c661",
+      "window_pending",
+      "0x0b4d6981",
+      "not_owner",
+      "not_claimable",
+      "simulation_failed",
+      "user rejected",
+      "insufficient_balance",
+      "",
+    ];
+    for (const sample of samples) {
+      const copy = narrateTxError(sample);
+      expect(copy, `Invisible-Chain leak on "${sample}": ${copy}`).not.toMatch(
+        /\b(gas|gwei|nonce|seed phrase|rpc|revert|userop)\b/i,
+      );
+    }
+  });
+
+  it("computes deterministic atomic remainders and surfaces create-remainder-note in CreateBillForm when non-exact", async () => {
+    const { splitEvenly } = await import("@/lib/splitMath");
+    const { readFileSync } = await import("node:fs");
+    const path = await import("node:path");
+
+    const uneven = splitEvenly("100", 3, 6);
+    expect(uneven).not.toBeNull();
+    expect(uneven?.exact).toBe(false);
+    expect(uneven?.remainder).toBe(BigInt(1));
+
+    const exact = splitEvenly("30", 3, 6);
+    expect(exact).not.toBeNull();
+    expect(exact?.exact).toBe(true);
+    expect(exact?.remainder).toBe(BigInt(0));
+
+    const formSrc = readFileSync(
+      path.resolve(process.cwd(), "src/components/CreateBillForm/index.tsx"),
+      "utf8",
+    );
+    expect(formSrc).toContain('data-testid="create-remainder-note"');
+    expect(formSrc).toContain("!preview.exact && preview.remainder > BigInt(0)");
+  });
+});
+
+
 
