@@ -890,7 +890,7 @@ function buildHistoricInsights(params: {
   } else if (cautionIds.size > 0) {
     narrative = `${archetypeLabel}: verifiable caution telemetry flagged (${cautionIndicators.map((c) => c.label).join("; ")}) across ${totalVerifiedTxs.toLocaleString("en-US")} verified txs (${chainsActive}/6 chains, Neff ${hillEffectiveChains}).`;
   } else {
-    narrative = `${archetypeLabel} active across ${chainsActive} of 6 scanned networks (Hill Neff ${hillEffectiveChains}, ${totalVerifiedTxs.toLocaleString("en-US")} verified outbound/AA txs) with ${settledBills} settled World Chain TandaBill${settledBills === 1 ? "" : "s"}.`;
+    narrative = `${archetypeLabel} active across ${chainsActive} of 6 scanned networks (${totalVerifiedTxs.toLocaleString("en-US")} verified outbound/AA txs) with ${settledBills} settled World Chain TandaBill${settledBills === 1 ? "" : "s"}.`;
   }
 
   return {
@@ -981,7 +981,7 @@ function buildFairnessAudit(params: {
     },
     {
       id: "hill_dust_poke_immunity",
-      label: "Hill Dust-Poke Immunity",
+      label: "Dust-Poke Immunity",
       applied: chainsActive >= 1,
       constitutionallyGuaranteed: true,
       detail: "1-tx sidechain spam pokes shift Hill Effective Chain Diversity by under 0.02 alongside mature usage.",

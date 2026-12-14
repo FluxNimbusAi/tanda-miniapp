@@ -881,13 +881,13 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
               </p>
               <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] text-slate-300">
                 <span className="rounded-full border border-amber-500/30 bg-background/60 px-2 py-0.5">
-                  {ir.participantMultipliers.verifiedHuman}× Verified Human
+                  Verified Human
                 </span>
                 <span className="rounded-full border border-amber-500/30 bg-background/60 px-2 py-0.5">
-                  {ir.participantMultipliers.guestBistander}× Guest
+                  Guest
                 </span>
                 <span className="rounded-full border border-amber-500/30 bg-background/60 px-2 py-0.5">
-                  {ir.participantMultipliers.hbaSponsored}× Sponsored Agent
+                  Sponsored Agent
                 </span>
                 <span className="rounded-full border border-amber-500/30 bg-background/60 px-2 py-0.5">
                   {ir.participantMultipliers.standaloneBot}× Standalone Bot

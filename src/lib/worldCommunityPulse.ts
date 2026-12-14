@@ -225,12 +225,12 @@ const SKEPTIC_CHALLENGES: Record<SkepticChallengeId, SkepticChallengeReport> = {
     id: "wash_pair_10x",
     label: "10x A<->B Pair Wash Loop",
     attackVector: "2 colluding wallets settle 10 splits of 100 USDC each",
-    engineOutput: "Concave pairwise saturation + 0.5x single-peer penalty (ROI 0.2534)",
-    invariantEnforced: "Pairwise work curve ln(1 + min(sum_pairs, Cap) / 50) + peer decay",
+    engineOutput: "Pairwise work saturates; single-peer loops carry a diversity penalty.",
+    invariantEnforced: "Pairwise work curve with peer decay.",
     extractableAdvantageUsdc: 0,
     roiRatio: 0.2534,
     explanation:
-      "Repeated A<->B loops saturate quickly on v/(v+250) and take the 0.50x low-diversity multiplier, keeping B3 2-wallet wash ROI strictly below cost at 0.2534.",
+      "Repeated A<->B loops saturate quickly and carry a low-diversity penalty, keeping wash attempts strictly below cost. Proprietary TandaHBS weights protected server-side.",
   },
   staggered_ring_28d: {
     id: "staggered_ring_28d",
@@ -326,7 +326,7 @@ export function evaluateAgentLeash(input: {
   } else if (band.hbaCapUsdc === 0) {
     enforcementNote = `Sponsor band ${band.id} carries 0 USDC delegated agent allowance (requires B3+ with 10 settled / 4 peers). Standalone bots remain hard-capped at ${STANDALONE_BOT_CEILING_USDC} USDC.`;
   } else {
-    enforcementNote = `RT-H3 bounded at ${hba.effectiveCapUsdc.toLocaleString("en-US")} USDC = min(Mandate ${mandateCapUsdc}, Band agent limit ${band.hbaCapUsdc}, floor(${rolling24hRemainingUsdc}/${concurrentSplits})) with 10% sponsor stake.`;
+    enforcementNote = `Agent cap bounded at ${hba.effectiveCapUsdc.toLocaleString("en-US")} USDC by mandate, band limit and 24h throughput, with a sponsor stake. Proprietary TandaHBS weights protected server-side.`;
   }
 
   return {
