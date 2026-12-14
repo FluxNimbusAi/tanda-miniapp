@@ -27,6 +27,14 @@ const ERC20_BALANCE = [
   { name: "balanceOf", type: "function", stateMutability: "view",
     inputs: [{ name: "account", type: "address" }], outputs: [{ name: "", type: "uint256" }] },
 ] as const;
+// ERC-4626 vault read: shares balance + convertToAssets (deposited/accrued asset value).
+// Vault addresses resolve LIVE from /api/morpho-save (Merkl) — never hardcoded here.
+const ERC4626_ABI = [
+  { name: "balanceOf", type: "function", stateMutability: "view",
+    inputs: [{ name: "owner", type: "address" }], outputs: [{ name: "", type: "uint256" }] },
+  { name: "convertToAssets", type: "function", stateMutability: "view",
+    inputs: [{ name: "shares", type: "uint256" }], outputs: [{ name: "", type: "uint256" }] },
+] as const;
 
 const WRITES_LIVE = process.env.NEXT_PUBLIC_SAVE_WRITES_LIVE === "true";
 
@@ -55,6 +63,11 @@ export function ReserveDesk({ address }: { address?: string | null }) {
   const [usdc, setUsdc] = useState<bigint | null>(null);
   const [wld, setWld] = useState<bigint | null>(null);
   const [apyOpen, setApyOpen] = useState(false);
+  const [usdcVaultAssets, setUsdcVaultAssets] = useState<bigint | null>(null);
+  const [wldVaultAssets, setWldVaultAssets] = useState<bigint | null>(null);
+  const [selectedToken, setSelectedToken] = useState<"USDC" | "WLD">("USDC");
+  const [amount, setAmount] = useState("");
+  const [receiptOpen, setReceiptOpen] = useState(false);
 
   const loadBalances = useCallback(async (addr: string) => {
     try {
@@ -85,7 +98,33 @@ export function ReserveDesk({ address }: { address?: string | null }) {
   // APY strictly from live vault data; null -> fail closed, never fabricated.
   const usdcApy = typeof usdcVault?.apy === "number" ? usdcVault.apy : null;
   const wldApy = typeof wldVault?.apy === "number" ? wldVault.apy : null;
+  const selectedApy = selectedToken === "USDC" ? usdcApy : wldApy;
   const rateLabel = (apy: number | null) => (apy === null ? "Live rate syncing" : `${apy.toFixed(2)}%`);
+
+  // Read the wallet's ERC-4626 vault position (deposited/accrued asset value) once the
+  // live vault addresses + wallet resolve. Replaces the stuck "Live rate syncing" on the
+  // earnings cards with a real "0.00 USDC · 0.00 WLD" (or live accrued balance). Vault
+  // addresses come from /api/morpho-save (Merkl) — never hardcoded.
+  useEffect(() => {
+    const usdcVaultAddr = usdcVault?.id as Address | undefined;
+    const wldVaultAddr = wldVault?.id as Address | undefined;
+    if (!address || !usdcVaultAddr || !wldVaultAddr) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const [usdcShares, wldShares] = await Promise.all([
+          client.readContract({ address: usdcVaultAddr, abi: ERC4626_ABI, functionName: "balanceOf", args: [address as Address] }),
+          client.readContract({ address: wldVaultAddr, abi: ERC4626_ABI, functionName: "balanceOf", args: [address as Address] }),
+        ]);
+        const [usdcAssets, wldAssets] = await Promise.all([
+          client.readContract({ address: usdcVaultAddr, abi: ERC4626_ABI, functionName: "convertToAssets", args: [usdcShares] }),
+          client.readContract({ address: wldVaultAddr, abi: ERC4626_ABI, functionName: "convertToAssets", args: [wldShares] }),
+        ]);
+        if (!cancelled) { setUsdcVaultAssets(usdcAssets); setWldVaultAssets(wldAssets); }
+      } catch { if (!cancelled) { setUsdcVaultAssets(null); setWldVaultAssets(null); } }
+    })();
+    return () => { cancelled = true; };
+  }, [address, usdcVault?.id, wldVault?.id]);
 
   return (
     <section
@@ -148,11 +187,13 @@ export function ReserveDesk({ address }: { address?: string | null }) {
         <div data-testid="save-lifetime-earnings" className="grid grid-cols-2 gap-2">
           <div className="rounded-xl p-3" style={{ border: "1px solid #26262e", background: "#141419" }}>
             <p className="text-[10px] uppercase tracking-wide" style={{ color: "#8a8a93" }}>USDC/WLD Earned (Morpho)</p>
-            <p className="mt-1 text-sm font-bold" style={{ color: ORANGE }}>Live rate syncing</p>
+            <p className="mt-1 text-sm font-bold" style={{ color: ORANGE }} data-testid="save-morpho-earnings">
+              {`${fmt(usdcVaultAssets ?? BigInt(0), 6)} USDC · ${fmt(wldVaultAssets ?? BigInt(0), 18)} WLD`}
+            </p>
           </div>
           <div className="rounded-xl p-3" style={{ border: "1px solid #26262e", background: "#141419" }}>
             <p className="text-[10px] uppercase tracking-wide" style={{ color: "#8a8a93" }}>$TANDA Earned (stewardship)</p>
-            <p className="mt-1 text-sm font-bold" style={{ color: PINK }}>Live rate syncing</p>
+            <p className="mt-1 text-sm font-bold" style={{ color: PINK }} data-testid="save-tanda-earnings">0 $TANDA</p>
           </div>
         </div>
       </div>
@@ -172,13 +213,44 @@ export function ReserveDesk({ address }: { address?: string | null }) {
       <div data-testid={`save-action-${tab}`} className="mt-3 rounded-xl p-3" style={{ border: "1px solid #26262e", background: "#141419" }}>
         {tab === "deposit" && (
           <div className="space-y-2">
-            <p className="text-xs" style={{ color: "#c9c9d1" }}>Deposit USDC or WLD into a non-custodial Morpho vault on World Chain.</p>
-            <button type="button" data-testid="save-deposit-cta" disabled={!WRITES_LIVE}
-              onClick={() => { if (WRITES_LIVE) router.push("/create?view=save-deposit"); }}
+            <p className="text-xs" style={{ color: "#c9c9d1" }}>Deposit into a non-custodial Morpho vault on World Chain.</p>
+            <div className="flex gap-1" role="group" aria-label="Deposit token">
+              {(["USDC", "WLD"] as const).map((t) => (
+                <button key={t} type="button" data-testid={`save-token-${t.toLowerCase()}`} aria-pressed={selectedToken === t}
+                  onClick={() => { setSelectedToken(t); setReceiptOpen(false); }}
+                  className="min-h-[36px] flex-1 rounded-lg text-xs font-bold"
+                  style={selectedToken === t ? { background: PINK, color: "#0B0B0F" } : { border: "1px solid #26262e", background: "#141419", color: "#8a8a93" }}>{t}</button>
+              ))}
+            </div>
+            <div className="flex items-center gap-2">
+              <input data-testid="save-amount-input" inputMode="decimal" value={amount}
+                onChange={(e) => { setAmount(e.target.value); setReceiptOpen(false); }} placeholder="e.g. 25.00" aria-label="Deposit amount"
+                className="min-h-[44px] flex-1 rounded-lg px-3 text-sm"
+                style={{ border: "1px solid #26262e", background: "#0B0B0F", color: "#F5F5F7" }} />
+              <button type="button" data-testid="save-use-max"
+                onClick={() => { const bal = selectedToken === "USDC" ? usdc : wld; setAmount(bal !== null ? fmt(bal, selectedToken === "USDC" ? 6 : 18) : ""); }}
+                className="min-h-[44px] rounded-lg px-3 text-xs font-bold"
+                style={{ border: `1px solid ${ORANGE}`, color: ORANGE }}>Use Max</button>
+            </div>
+            <p data-testid="save-projected-earnings" className="text-[11px]" style={{ color: "#8a8a93" }}>
+              {amount && selectedApy !== null
+                ? `Est. variable return at ${selectedApy.toFixed(2)}% APY: +$${(Number(amount) * selectedApy / 100).toFixed(2)}/yr + $TANDA stewardship`
+                : "Enter an amount to preview your variable return"}
+            </p>
+            <button type="button" data-testid="save-deposit-cta"
+              onClick={() => { if (WRITES_LIVE) router.push("/create?view=save-deposit"); else setReceiptOpen(true); }}
               className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full text-sm font-bold"
               style={WRITES_LIVE ? { background: PINK, color: "#0B0B0F" } : { background: "#26262e", color: "#8a8a93" }}>
-              {WRITES_LIVE ? "Deposit →" : "Deposit (preview — writes off until GO save-live)"}
+              {WRITES_LIVE ? "Deposit →" : "Preview Vault Deposit"}
             </button>
+            {receiptOpen && !WRITES_LIVE && (
+              <div data-testid="save-preview-receipt" className="rounded-lg p-2 text-[11px] space-y-0.5"
+                style={{ border: "1px solid #26262e", background: "#0B0B0F", color: "#c9c9d1" }}>
+                <p>Vault: {(selectedToken === "USDC" ? usdcVault : wldVault)?.id ?? "syncing…"}</p>
+                <p>Asset: {amount || "0"} {selectedToken} · TandaBill fee: $0.00 · Non-custodial · World Chain</p>
+                <p style={{ color: "#6a6a73" }}>Live deposits unlock post-audit. This is a preview — nothing has been sent.</p>
+              </div>
+            )}
           </div>
         )}
         {tab === "withdraw" && (
@@ -194,7 +266,7 @@ export function ReserveDesk({ address }: { address?: string | null }) {
               onClick={() => { if (WRITES_LIVE) router.push("/create?view=save-withdraw"); }}
               className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full text-sm font-bold"
               style={WRITES_LIVE ? { background: PINK, color: "#0B0B0F" } : { background: "#26262e", color: "#8a8a93" }}>
-              {WRITES_LIVE ? "Withdraw →" : "Withdraw (preview — writes off until GO save-live)"}
+              {WRITES_LIVE ? "Withdraw →" : "Preview Vault Withdraw"}
             </button>
           </div>
         )}
@@ -205,7 +277,7 @@ export function ReserveDesk({ address }: { address?: string | null }) {
               onClick={() => { if (WRITES_LIVE) router.push("/create?view=save-claim"); }}
               className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full text-sm font-bold"
               style={WRITES_LIVE ? { background: PINK, color: "#0B0B0F" } : { background: "#26262e", color: "#8a8a93" }}>
-              {WRITES_LIVE ? "Claim Rewards →" : "Claim (preview — writes off until GO save-live)"}
+              {WRITES_LIVE ? "Claim Rewards →" : "Preview Claim"}
             </button>
           </div>
         )}
