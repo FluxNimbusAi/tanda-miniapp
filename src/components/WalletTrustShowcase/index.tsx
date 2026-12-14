@@ -1014,7 +1014,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                   </div>
                 </div>
                 <span className="rounded-full border border-amber-400/40 bg-background/70 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-amber-300">
-                  Value Out &lt; Value In (α={ir.earnToBurnBound})
+                  Value Out &lt; Value In (Sustainable Pool)
                 </span>
               </div>
               <p className="mt-1.5 text-xs leading-relaxed text-slate-300">

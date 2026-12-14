@@ -21,7 +21,7 @@ const PILLARS = [
   },
   {
     name: "TandaSave reserves",
-    line: "Set aside USDC or WLD reserves that stay in your control — plain savings, held by multi-sig, never a game.",
+    line: "Set aside USDC or WLD in non-custodial Morpho vaults — variable protocol rewards, always in your control, never a game.",
     cta: "See reserves",
     href: "/save",
   },
