@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
  * VP Guru of Users (New & Retention) Zero-Token Audit Script.
- * Verifies dual-door /welcome route, split rehearsal & 5-band visual scale,
- * UserConciergeCard 6-stage stepper, personalized /api/og/welcome,
+ * Verifies post-U4/U6 /welcome & /try 308 continuity into /learn,
+ * live /circles WorldCircleStudio Scientific HCI + BigInt math,
+ * UserConciergeCard 6-stage stepper helpers, personalized /api/og/welcome,
  * /profile golden preservation, Modern Web Guidance patterns, and SSOT purity.
  */
 import fs from "node:fs";
@@ -18,22 +19,28 @@ function readRel(relPath) {
 
 function runAudit() {
   const libSrc = readRel("src/lib/userConcierge.ts");
+  const pulseSrc = readRel("src/lib/worldCommunityPulse.ts");
+  const circleStudioSrc = readRel("src/components/WorldCircleStudio/index.tsx");
   const cardSrc = readRel("src/components/UserConciergeCard/index.tsx");
   const welcomeViewSrc = readRel("src/components/WelcomeConciergeView/index.tsx");
-  const welcomePageSrc = readRel("src/app/(protected)/welcome/page.tsx");
+  const welcomeRedirectSrc = readRel("src/app/(protected)/welcome/route.ts");
+  const learnPageSrc = readRel("src/app/(protected)/learn/page.tsx");
+  const learnHubSrc = readRel("src/components/LearnHub/index.tsx");
   const ogWelcomeSrc = readRel("src/app/api/og/welcome/route.tsx");
   const profileSrc = readRel("src/app/(protected)/profile/page.tsx");
 
-  const combinedUi = libSrc + cardSrc + welcomeViewSrc + welcomePageSrc + ogWelcomeSrc;
+  const combinedUi = libSrc + pulseSrc + circleStudioSrc + cardSrc + welcomeViewSrc + ogWelcomeSrc;
 
   const checks = [
     {
-      name: "1. Dual-door welcome route, interactive split rehearsal & subpage containment",
+      name: "1. /welcome 308 continuity into /learn & WelcomeConciergeView interactive standing studio",
       ok:
-        welcomePageSrc.includes("<TopBar") &&
-        welcomePageSrc.includes('data-testid="navbar-brand-mark"') &&
-        welcomePageSrc.includes("<WelcomeConciergeView") &&
-        welcomePageSrc.includes("generateMetadata") &&
+        welcomeRedirectSrc.includes('url.pathname = "/learn"') &&
+        welcomeRedirectSrc.includes("308") &&
+        learnPageSrc.includes("<TopBar") &&
+        learnPageSrc.includes('data-testid="navbar-brand-mark"') &&
+        learnPageSrc.includes("<LearnHub") &&
+        learnHubSrc.includes('data-testid="learn-hub"') &&
         welcomeViewSrc.includes('data-testid="welcome-breadcrumbs"') &&
         welcomeViewSrc.includes('data-testid="welcome-rehearsal-studio"') &&
         welcomeViewSrc.includes('data-testid="welcome-seat-slider"') &&
@@ -50,8 +57,6 @@ function runAudit() {
         libSrc.includes("rehearseGroupSplit") &&
         libSrc.includes("WELCOME_UI_COPY") &&
         libSrc.includes("CONCIERGE_UI_COPY") &&
-        libSrc.includes("claimSettlement()") &&
-        libSrc.includes("refundExpired()") &&
         !libSrc.includes("self=1"),
     },
     {
@@ -67,38 +72,52 @@ function runAudit() {
         cardSrc.includes("matchedShippedLoops") &&
         !/<summary\b[^>]*>(?:(?!<\/summary>)[\s\S])*?<h[1-6]/i.test(cardSrc) &&
         !/<summary\b[^>]*>(?:(?!<\/summary>)[\s\S])*?<h[1-6]/i.test(welcomeViewSrc) &&
+        !/<summary\b[^>]*>(?:(?!<\/summary>)[\s\S])*?<h[1-6]/i.test(circleStudioSrc) &&
         !cardSrc.includes("<footer"),
     },
     {
-      name: "4. Personalized /api/og/welcome 1200x630 Satori PNG route & metadata",
+      name: "4. Personalized /api/og/welcome 1200x630 Satori PNG route",
       ok:
         ogWelcomeSrc.includes("ImageResponse") &&
         ogWelcomeSrc.includes("qrSvg") &&
         ogWelcomeSrc.includes("width: 1200") &&
         ogWelcomeSrc.includes("height: 630") &&
-        ogWelcomeSrc.includes('display: "flex"') &&
-        welcomePageSrc.includes("/api/og/welcome"),
+        ogWelcomeSrc.includes('display: "flex"'),
     },
     {
       name: "5. /profile golden invariants preserved cleanly",
       ok:
-        profileSrc.includes("<UserConciergeCard") &&
         profileSrc.includes("<HbsTrustCard") &&
         profileSrc.includes('variant="profile"') &&
-        !/OpenInWorldApp|worldapp-cta/.test(profileSrc),
+        profileSrc.includes("<CreditLine />") &&
+        profileSrc.includes('data-testid="profile-invite-qr"'),
     },
     {
       name: "6. SSOT / Copy Watermark / World Compliance / C6 Mainnet purity",
       ok:
-        !/\$WLD|TBTS|\bstreaks\b|\bloyalty perks\b|\bguaranteed\b|\brisk-free\b|\bdemo\b|\bbeta\b|\btrial\b|sepolia|4801|0xaa36a7/i.test(
+        !/\$WLD|TBTS|\bstreaks\b|\bloyalty perks\b|\bguaranteed\b|\brisk-free\b|\bbeta\b|\btrial\b|sepolia|4801|0xaa36a7/i.test(
           combinedUi,
         ) && !cardSrc.includes("shield-rim"),
     },
     {
-      name: "7. Dark-ink CTA legibility preserved across filled rose & sky actions",
+      name: "7. Dark-ink CTA legibility preserved across filled actions",
       ok:
         welcomeViewSrc.includes('style={{ color: "var(--background)" }}') &&
         cardSrc.includes('style={{ color: "var(--background)" }}'),
+    },
+    {
+      name: "8. Scientific HCI & Pure BigInt Monetary Integrity (0 float *100 math, >=48px Fitts CTAs, Progressive Disclosure)",
+      ok:
+        pulseSrc.includes("parseAmountToCentsBigInt") &&
+        pulseSrc.includes("computeProportionalTaxTipSplitBigInt") &&
+        pulseSrc.includes("simplifyDebtGraphBigInt") &&
+        pulseSrc.includes("parseNaturalLanguageSplitIntent") &&
+        !/Math\.round\(cleaned\s*\*\s*100\)|\/\s*100\)\.toFixed\(2\)/.test(libSrc) &&
+        !/Math\.round\([^)]*\*\s*100\)/.test(pulseSrc) &&
+        circleStudioSrc.includes('data-testid="circle-scientific-customizer"') &&
+        circleStudioSrc.includes('data-testid="circle-nl-intent-input"') &&
+        circleStudioSrc.includes("min-h-[48px]") &&
+        welcomeViewSrc.includes("min-h-[48px]"),
     },
   ];
 

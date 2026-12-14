@@ -95,12 +95,20 @@ describe("VPGU Users (New & Retention) concierge & dual-door welcome", () => {
     expect(micro.guestReady).toBe(true);
     expect(micro.minHumanBand).toBe("B1");
 
-    const dinner = rehearseGroupSplit({ totalAmount: "100.00", seatCount: 3, locale: "es" });
+    const dinner = rehearseGroupSplit({ totalAmount: "100.00", seatCount: 3, locale: "es", roundOffset: 1 });
     expect(dinner.perSeatUsdc).toBe("33.33");
     expect(dinner.remainderCents).toBe(1);
+    expect(dinner.remainderFormattedUsdc).toBe("0.01");
+    expect(dinner.seatSharesUsdc).toEqual(["33.33", "33.34", "33.33"]);
+    expect(dinner.positiveFrictionMode).toBe("hold_to_confirm");
     expect(dinner.tier).toBe("guest_ceiling");
     expect(dinner.guestReady).toBe(true);
     expect(dinner.minHumanBand).toBe("B2");
+
+    // >=10 cent remainder would have rendered "+0.010" before BigInt formatting fix
+    const wideRem = rehearseGroupSplit({ totalAmount: "10.07", seatCount: 8, locale: "en" });
+    expect(wideRem.remainderCents).toBe(7);
+    expect(wideRem.remainderFormattedUsdc).toBe("0.07");
 
     const circle = rehearseGroupSplit({ totalAmount: "1200.00", seatCount: 4, locale: "id" });
     expect(circle.perSeatUsdc).toBe("300.00");

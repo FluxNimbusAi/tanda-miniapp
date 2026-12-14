@@ -424,7 +424,7 @@ export function WelcomeConciergeView({
               <p className="mt-0.5 text-slate-300">
                 {rehearsal.fitDetail}
                 {rehearsal.remainderCents > 0
-                  ? ` (+0.0${rehearsal.remainderCents} ${ui.remainderNote})`
+                  ? ` (+${rehearsal.remainderFormattedUsdc} USDC ${ui.remainderNote})`
                   : ""}
               </p>
             </div>
@@ -435,14 +435,14 @@ export function WelcomeConciergeView({
               href={`/try?invited=1&lang=${activeLang}`}
               data-testid="welcome-try-cta"
               style={{ color: "var(--background)" }}
-              className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl bg-rose-500 px-4 text-center text-xs font-bold text-background"
+              className="inline-flex min-h-[48px] flex-1 items-center justify-center rounded-xl bg-rose-500 px-4 text-center text-xs font-bold text-background"
             >
               {ui.tryCtaLabel}
             </Link>
             <Link
               href={createHref}
               data-testid="welcome-create-cta"
-              className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl border border-sky-500/40 bg-sky-500/10 px-4 text-center text-xs font-semibold text-sky-300"
+              className="inline-flex min-h-[48px] flex-1 items-center justify-center rounded-xl border border-sky-500/40 bg-sky-500/10 px-4 text-center text-xs font-semibold text-sky-300"
             >
               {createLabel}
             </Link>
@@ -519,7 +519,7 @@ export function WelcomeConciergeView({
                 data-btn-tone="sky"
                 disabled={lookingUp}
                 data-testid="welcome-trust-submit"
-                className="min-h-[44px] shrink-0 rounded-xl px-4 text-xs font-bold"
+                className="min-h-[48px] shrink-0 rounded-xl px-4 text-xs font-bold"
               >
                 {lookingUp ? ui.checkBtnBusy : ui.checkBtnIdle}
               </button>

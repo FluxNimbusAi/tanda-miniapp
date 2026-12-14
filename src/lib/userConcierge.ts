@@ -15,6 +15,11 @@ import { BILL_CTX_KEY, CONTACT_MEM_KEY } from "@/lib/billContextMemory";
 import { passWho, WORLD_APP_ID_RE } from "@/lib/inviteLink";
 import { PORTAL_APP_ID } from "@/lib/portalAnchors";
 import { shareHost } from "@/lib/shareCanonical";
+import {
+  allocateEqualSplitBigInt,
+  formatCentsBigInt,
+  parseAmountToCentsBigInt,
+} from "@/lib/worldCommunityPulse";
 
 export const CONCIERGE_STORAGE_KEY = "tandabill.concierge.v1";
 export const KAIZEN_RECEIPTS_KEY = "tandabill.kaizen.receipts.v1";
@@ -50,6 +55,10 @@ export interface SplitRehearsalResult {
   seatCount: number;
   perSeatUsdc: string;
   remainderCents: number;
+  remainderFormattedUsdc: string;
+  seatSharesUsdc: string[];
+  roundOffset: number;
+  positiveFrictionMode: "single_tap" | "hold_to_confirm";
   protocolFeeUsdc: "0.00";
   tier: ComfortTier;
   guestReady: boolean;
@@ -818,21 +827,26 @@ export function rehearseGroupSplit(opts: {
   totalAmount: string | number;
   seatCount: number;
   locale?: CeLocale;
+  roundOffset?: number;
 }): SplitRehearsalResult {
   const lang = normalizeConciergeLocale(opts.locale);
   const seats = Math.max(2, Math.min(8, Math.round(Number(opts.seatCount) || 2)));
-  const cleaned =
-    typeof opts.totalAmount === "number"
-      ? opts.totalAmount
-      : Number(String(opts.totalAmount ?? "").replace(/[^0-9.]/g, ""));
+  const normOffset = ((Math.trunc(opts.roundOffset ?? 0) % seats) + seats) % seats;
+  const minCents = BigInt(1);
+  const maxCents = BigInt(1_500_000);
+  const totalCents = parseAmountToCentsBigInt(opts.totalAmount, minCents, maxCents);
 
-  if (!Number.isFinite(cleaned) || cleaned < 0.01 || cleaned > 15000) {
+  if (totalCents === null) {
     return {
       valid: false,
       totalFormatted: "0.02",
       seatCount: seats,
       perSeatUsdc: "0.01",
       remainderCents: 0,
+      remainderFormattedUsdc: "0.00",
+      seatSharesUsdc: Array.from({ length: seats }, () => "0.01"),
+      roundOffset: normOffset,
+      positiveFrictionMode: "single_tap",
       protocolFeeUsdc: "0.00",
       tier: "guest_b1",
       guestReady: true,
@@ -842,30 +856,32 @@ export function rehearseGroupSplit(opts: {
     };
   }
 
-  const totalCents = Math.max(1, Math.round(cleaned * 100));
-  const totalFormatted = (totalCents / 100).toFixed(2);
-  const totalNum = totalCents / 100;
-  const baseSeatCents = Math.floor(totalCents / seats);
-  const remainderCents = totalCents % seats;
-  const perSeatUsdc = (baseSeatCents / 100).toFixed(2);
+  const totalFormatted = formatCentsBigInt(totalCents);
+  const alloc = allocateEqualSplitBigInt(totalCents, seats, normOffset);
+  const perSeatUsdc = formatCentsBigInt(alloc.baseSeatCents);
 
   let tier: ComfortTier = "guest_b1";
   let guestReady = true;
   let minHumanBand: TrustBandCode = "B1";
 
-  if (totalNum <= 25) {
+  if (totalCents <= BigInt(2_500)) {
     tier = "guest_b1";
     guestReady = true;
     minHumanBand = "B1";
-  } else if (totalNum <= 500) {
+  } else if (totalCents <= BigInt(50_000)) {
     tier = "guest_ceiling";
     guestReady = true;
-    minHumanBand = totalNum <= 50 ? "B1" : totalNum <= 250 ? "B2" : "B3";
+    minHumanBand =
+      totalCents <= BigInt(5_000) ? "B1" : totalCents <= BigInt(25_000) ? "B2" : "B3";
   } else {
     tier = "verified_circle";
     guestReady = false;
-    minHumanBand = totalNum <= 1500 ? "B3" : totalNum <= 5000 ? "B4" : "B5";
+    minHumanBand =
+      totalCents <= BigInt(150_000) ? "B3" : totalCents <= BigInt(500_000) ? "B4" : "B5";
   }
+
+  const positiveFrictionMode =
+    totalCents >= BigInt(10_000) ? "hold_to_confirm" : "single_tap";
 
   const fitCopy: Record<CeLocale, Record<ComfortTier, { label: string; detail: string }>> = {
     en: {
@@ -931,7 +947,11 @@ export function rehearseGroupSplit(opts: {
     totalFormatted,
     seatCount: seats,
     perSeatUsdc,
-    remainderCents,
+    remainderCents: alloc.remainderCents,
+    remainderFormattedUsdc: alloc.remainderFormatted,
+    seatSharesUsdc: [...alloc.seatSharesFormatted],
+    roundOffset: normOffset,
+    positiveFrictionMode,
     protocolFeeUsdc: "0.00",
     tier,
     guestReady,

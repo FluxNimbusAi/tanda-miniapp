@@ -10,6 +10,7 @@ import {
   evaluateAgentLeash,
   evaluateCircleHarmony,
   evaluateCryptoSkepticChallenge,
+  parseNaturalLanguageSplitIntent,
   type CirclePresetId,
   type SettlementAsset,
   type SkepticChallengeId,
@@ -37,6 +38,11 @@ export function WorldCircleStudio({
   const [guestSeats, setGuestSeats] = useState<number>(2);
   const [simulateRescue72h, setSimulateRescue72h] = useState<boolean>(false);
   const [retroactiveWorldIdUnlock, setRetroactiveWorldIdUnlock] = useState<boolean>(true);
+  const [taxInput, setTaxInput] = useState<string>("");
+  const [tipInput, setTipInput] = useState<string>("");
+  const [roundOffset, setRoundOffset] = useState<number>(0);
+  const [nlIntentInput, setNlIntentInput] = useState<string>("");
+  const [nlStatus, setNlStatus] = useState<string | null>(null);
 
   const [challengeId, setChallengeId] = useState<SkepticChallengeId>("wash_pair_10x");
 
@@ -63,6 +69,9 @@ export function WorldCircleStudio({
         guestSeats,
         simulateRescue72h,
         retroactiveWorldIdUnlock,
+        roundOffset,
+        taxAmount: taxInput,
+        tipAmount: tipInput,
       }),
     [
       presetId,
@@ -73,6 +82,9 @@ export function WorldCircleStudio({
       guestSeats,
       simulateRescue72h,
       retroactiveWorldIdUnlock,
+      roundOffset,
+      taxInput,
+      tipInput,
     ],
   );
 
@@ -101,6 +113,38 @@ export function WorldCircleStudio({
     setAsset(p.defaultAsset);
     setVerifiedSeats(p.defaultVerifiedSeats);
     setGuestSeats(p.defaultGuestSeats);
+    setTaxInput("");
+    setTipInput("");
+    setRoundOffset(0);
+    setNlStatus(null);
+  };
+
+  const applyNaturalLanguageIntent = () => {
+    const parsed = parseNaturalLanguageSplitIntent(nlIntentInput);
+    if (!parsed.valid) {
+      setNlStatus("Enter an amount and seats (e.g. Split 180 USDC with @sam and @maya tax 12 tip 24).");
+      return;
+    }
+    const baseNum = Number(parsed.baseAmountFormatted);
+    if (Number.isFinite(baseNum) && baseNum > 0) {
+      setBillAmount(baseNum);
+    }
+    setAsset(parsed.asset);
+    setTaxInput(parsed.taxFormatted === "0.00" ? "" : parsed.taxFormatted);
+    setTipInput(parsed.tipFormatted === "0.00" ? "" : parsed.tipFormatted);
+    const nextVerified = Math.min(verifiedSeats, parsed.seatCount);
+    const nextGuests = Math.max(0, parsed.seatCount - nextVerified);
+    setVerifiedSeats(Math.max(1, nextVerified));
+    setGuestSeats(nextGuests);
+    setRoundOffset(0);
+    const handleSummary =
+      parsed.handles.length > 0 ? ` (${parsed.handles.join(", ")})` : "";
+    const tandaNote = parsed.sacredCheckoutTandaIgnored
+      ? " Checkout stays in USDC/WLD ($0.00 fee)."
+      : "";
+    setNlStatus(
+      `Parsed ${parsed.totalFormatted} ${parsed.asset} across ${parsed.seatCount} seats${handleSummary}.${tandaNote}`,
+    );
   };
 
   return (
@@ -337,6 +381,9 @@ export function WorldCircleStudio({
               </span>
               <span className="font-mono text-slate-400">
                 Per seat: {circleEval.perSeatFormatted}
+                {circleEval.remainderCents > 0
+                  ? ` (+${circleEval.remainderFormatted} rem)`
+                  : ""}
               </span>
             </div>
             <p className="leading-relaxed text-slate-400">{circleEval.comfortVerdict}</p>
@@ -344,6 +391,122 @@ export function WorldCircleStudio({
               {circleEval.preset.localizedSummary}
             </div>
           </div>
+
+          {/* Progressive Disclosure Secondary Drawer: NL Intent, Tax/Tip & Deterministic Penny Order */}
+          <details
+            data-testid="circle-scientific-customizer"
+            className="group rounded-xl border border-line bg-surface-2 px-3 py-1 text-xs open:pb-3"
+          >
+            <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-2 font-semibold text-sky-300 [&::-webkit-details-marker]:hidden">
+              <span>Customize split (quick text, tax/tip &amp; seat penny order)</span>
+              <span
+                aria-hidden
+                className="text-sky-400 transition-transform duration-200 group-open:rotate-180"
+              >
+                &#9662;
+              </span>
+            </summary>
+            <div className="mt-2 space-y-2.5 border-t border-white/10 pt-2.5">
+              <div>
+                <label
+                  htmlFor="circle-nl-intent"
+                  className="block font-medium text-slate-300"
+                >
+                  Quick natural-language split intent
+                </label>
+                <div className="mt-1 flex gap-1.5">
+                  <input
+                    id="circle-nl-intent"
+                    type="text"
+                    value={nlIntentInput}
+                    onChange={(e) => setNlIntentInput(e.target.value)}
+                    placeholder="Split 180 USDC with @sam and @maya tax 12 tip 24"
+                    data-testid="circle-nl-intent-input"
+                    className="min-h-[44px] min-w-0 flex-1 rounded-lg border border-line bg-background px-2.5 text-xs text-foreground"
+                  />
+                  <button
+                    type="button"
+                    data-testid="circle-nl-intent-apply"
+                    onClick={applyNaturalLanguageIntent}
+                    className="min-h-[44px] shrink-0 rounded-lg border border-sky-500/50 bg-sky-500/15 px-3 text-xs font-semibold text-sky-300"
+                  >
+                    Apply
+                  </button>
+                </div>
+                {nlStatus && (
+                  <p role="status" className="mt-1 text-[11px] text-sky-300">
+                    {nlStatus}
+                  </p>
+                )}
+              </div>
+
+              <div className="grid grid-cols-3 gap-2">
+                <label className="block">
+                  <span className="text-[11px] text-slate-400">Tax ({asset})</span>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    value={taxInput}
+                    onChange={(e) => setTaxInput(e.target.value)}
+                    placeholder="0.00"
+                    data-testid="circle-tax-input"
+                    className="mt-1 min-h-[40px] w-full rounded-lg border border-line bg-background px-2 font-mono text-xs text-foreground"
+                  />
+                </label>
+                <label className="block">
+                  <span className="text-[11px] text-slate-400">Tip ({asset})</span>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    value={tipInput}
+                    onChange={(e) => setTipInput(e.target.value)}
+                    placeholder="0.00"
+                    data-testid="circle-tip-input"
+                    className="mt-1 min-h-[40px] w-full rounded-lg border border-line bg-background px-2 font-mono text-xs text-foreground"
+                  />
+                </label>
+                <label className="block">
+                  <span className="text-[11px] text-slate-400">Penny rotation</span>
+                  <select
+                    value={roundOffset % Math.max(1, verifiedSeats + guestSeats)}
+                    onChange={(e) => setRoundOffset(Number(e.target.value))}
+                    data-testid="circle-round-offset"
+                    className="mt-1 min-h-[40px] w-full rounded-lg border border-line bg-background px-2 font-mono text-xs text-foreground"
+                  >
+                    {Array.from({ length: verifiedSeats + guestSeats }, (_, idx) => (
+                      <option key={idx} value={idx}>
+                        Round #{idx + 1}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+
+              <div className="space-y-1 rounded-lg border border-white/10 bg-background/60 p-2">
+                <p className="text-[11px] font-semibold text-slate-300">
+                  Deterministic BigInt seat shares (max {circleEval.maxNetTransfersForCircle} net transfers):
+                </p>
+                <div
+                  data-testid="circle-seat-schedule"
+                  className="flex flex-wrap gap-1 font-mono text-[11px]"
+                >
+                  {circleEval.seatSharesFormatted.map((share, idx) => (
+                    <span
+                      key={idx}
+                      className="rounded-md border border-white/10 bg-surface px-2 py-0.5 text-slate-200"
+                    >
+                      S{idx + 1}: {share}
+                    </span>
+                  ))}
+                </div>
+                <p data-testid="circle-positive-friction" className="text-[11px] text-slate-400">
+                  {circleEval.positiveFrictionMode === "hold_to_confirm"
+                    ? "Deliberate confirmation (>= 100 USDC eq.): explicit recipient & $0.00 fee review before signing."
+                    : "Fast confirmation (< 100 USDC eq.): clean single approval flow."}
+                </p>
+              </div>
+            </div>
+          </details>
         </div>
       )}
 
@@ -516,11 +679,12 @@ export function WorldCircleStudio({
       {/* Primary Action Row */}
       <div className="flex flex-wrap items-center gap-2 pt-1">
         <Link
-          href={signedIn ? "/create" : "/try"}
+          href={signedIn ? "/create" : "/learn"}
           data-btn-tone="sky"
-          className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl px-4 text-xs font-bold transition"
+          data-testid="circle-primary-cta"
+          className="inline-flex min-h-[48px] flex-1 items-center justify-center rounded-xl px-4 text-xs font-bold transition"
         >
-          {signedIn ? "Start Escrow Split ->" : "Try Interactive Flow ->"}
+          {signedIn ? "Start Escrow Split ->" : "Open 30s Split Sandbox ->"}
         </Link>
         {!inWorldApp && (
           <a
