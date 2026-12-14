@@ -38,6 +38,7 @@ import { fireHaptic } from '@/lib/haptics';
 import { billInvitePath, buildBillInviteUrl } from '@/lib/inviteLink';
 import { splitEvenly, splitPreviewLine } from '@/lib/splitMath';
 import { parseCreateUrlPrefill } from '@/lib/createUrlPrefill';
+import { resolveBenchmarkHandle } from '@/lib/benchmarkHandles';
 import { parseWeb3AddressInput } from '@/lib/web3Address';
 export { parseCreateUrlPrefill };
 // P2A-DEVICE-4: hold/window copy derives from the contract-mirror constants
@@ -265,6 +266,16 @@ export function CreateBillForm() {
     }
     setAddrFormat(null);
     setChecksumSuggestion(null);
+    // U5-P0d (owner directive 2026-12-14): .eth names resolve through the
+    // benchmark-handle map BEFORE normalizeHandle — its [a-z0-9-] guard
+    // rejects the dot, so "@vitalik.eth" used to die as a red 'invalid'.
+    const bench = resolveBenchmarkHandle(payee);
+    if (bench) {
+      setResolved({ kind: 'username', address: getAddress(bench.lower), username: bench.handle });
+      setResolveErr(null);
+      setResolving(false);
+      return;
+    }
     const handle = normalizeHandle(payee); // hyphen-tolerant, canonical lowercase (matches lib goldens)
     if (handle === null) { setResolved(null); setResolveErr('invalid'); setResolving(false); return; }
     setResolving(true);
