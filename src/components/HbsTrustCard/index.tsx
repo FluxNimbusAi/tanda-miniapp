@@ -1039,7 +1039,7 @@ export function HbsTrustCard({
                           Internal $TANDA HBS: {liveStanding.internalRewards.compositeScore100}/100 ({liveStanding.internalRewards.internalBand})
                         </span>
                         <span className="font-mono text-[10px]">
-                          Value Out &lt; Value In (α={liveStanding.internalRewards.earnToBurnBound})
+                          Value Out &lt; Value In (Sustainable Pool)
                         </span>
                       </div>
                       <p className="mt-1 text-[10px] leading-relaxed text-neutral-300">

@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { Page } from "@/components/PageLayout";
 import { LiveStanding } from "./LiveStanding";
+import { AddressVerifiedBadge } from "@/components/AddressVerifiedBadge";
 import { TopBar } from "@worldcoin/mini-apps-ui-kit-react";
 import { BottomStrip } from "@/components/BottomStrip";
 
@@ -79,6 +80,8 @@ export default async function TrustBureauPage({
           is fetched live per visit; it is never cached or invented.
         </p>
         <LiveStanding wallet={decoded} />
+        {/* WAVE V1-B (slice 3-2): passive AddressBook human-standing badge — fail-open. */}
+        <AddressVerifiedBadge wallet={decoded} />
         <Link
           href="/"
           className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-line bg-surface-2 px-4 text-xs font-semibold text-foreground hover:border-sky-500"

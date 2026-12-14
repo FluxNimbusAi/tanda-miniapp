@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { getAddress } from "viem";
+import { AddressVerifiedBadge } from "@/components/AddressVerifiedBadge";
 import type {
   FairnessAuditResult,
   HistoricInsightsResult,
@@ -490,6 +491,11 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
         >
           Balances Private · Comfort Verified
         </span>
+      </div>
+      {/* WAVE V1-B (slice 3-2): passive Chain-480 AddressBook human-standing
+          badge — fail-open, renders nothing when unverified, never gates. */}
+      <div className="mt-1.5" data-testid="showcase-address-verified-row">
+        <AddressVerifiedBadge wallet={activeTarget} enabled={!loading && !!data} />
       </div>
       <p
         aria-live="polite"
@@ -1008,7 +1014,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                   </div>
                 </div>
                 <span className="rounded-full border border-amber-400/40 bg-background/70 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-amber-300">
-                  Value Out &lt; Value In (α={ir.earnToBurnBound})
+                  Value Out &lt; Value In (Sustainable Pool)
                 </span>
               </div>
               <p className="mt-1.5 text-xs leading-relaxed text-slate-300">

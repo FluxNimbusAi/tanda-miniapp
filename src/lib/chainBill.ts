@@ -33,6 +33,17 @@ const CALL_TIMEOUT_MS = 2500;
 const LOGS_TIMEOUT_MS = 1800;
 
 export function chainClient(): ReturnType<typeof createPublicClient> {
+  // WAVE V1-B (slice 3-1): browser reads are shielded behind the same-origin
+  // read-only /api/chain-read proxy (World App WebView CSP can silently fail
+  // direct Alchemy calls). Server-side keeps the direct RPC + fallbacks.
+  if (typeof window !== "undefined") {
+    return createPublicClient({
+      transport: http("/api/chain-read", {
+        timeout: CALL_TIMEOUT_MS,
+        retryCount: 0,
+      }),
+    });
+  }
   const candidates = CHAIN.isMainnet
     ? [CHAIN_RPC_URL, ...MAINNET_FALLBACK_RPCS]
     : [CHAIN_RPC_URL];

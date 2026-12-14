@@ -1014,7 +1014,7 @@ function buildFairnessAudit(params: {
     },
     {
       id: "a4_self_rescue_mercy",
-      label: "[A4] 0-Penalty 72h Self-Rescue",
+      label: "0-Penalty 72h Self-Rescue",
       applied: true,
       constitutionallyGuaranteed: true,
       detail:
@@ -1031,7 +1031,7 @@ function buildFairnessAudit(params: {
     },
     {
       id: "a1_wash_cycle_netting",
-      label: "[A1] Wash-Cycle Netting",
+      label: "Wash-Cycle Netting",
       applied: true,
       constitutionallyGuaranteed: true,
       detail: "Circular counterparty loops cancel cleanly in peer diversity and band advancement.",
