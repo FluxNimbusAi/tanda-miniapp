@@ -62,7 +62,7 @@ export default async function CirclesPage() {
         />
         <p data-testid="circles-weights-note" className="w-full text-center text-[11px] opacity-70">
           Proprietary weights protected server-side.{" "}
-          <a href="https://fluxnimbusai.com" className="text-sky-400 hover:underline">Learn how →</a>
+          <a href="https://fluxnimbusai.com/tandabill/trust/" className="text-sky-400 hover:underline">Learn how →</a>
         </p>
       </Page.Main>
     </Page>

@@ -472,11 +472,17 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
       id="wallet-trust-showcase"
       data-testid="wallet-trust-showcase"
       aria-labelledby="showcase-heading"
-      className="mt-8 w-full min-w-0 rounded-2xl border border-card-edge/60 bg-surface p-4 shadow-lg sm:p-6"
+      className="mt-0 w-full min-w-0 rounded-2xl border border-card-edge/60 bg-surface p-3 shadow-lg sm:p-5"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-2 rounded-full border border-sky-500/35 bg-sky-500/10 px-3 py-1 text-[11px] font-semibold tracking-wide text-sky-300">
-          6-Chain Read-Only Check · $0 Fee
+      <div className="flex flex-nowrap items-center justify-between gap-2">
+        <h2
+          id="showcase-heading"
+          className="truncate text-[15px] font-bold tracking-tight text-foreground sm:text-lg"
+        >
+          TandaHBS Wallet Trust Scan
+        </h2>
+        <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-sky-500/35 bg-sky-500/10 px-2 py-0.5 text-[10px] font-semibold text-sky-300">
+          $0 · 6-Chain
         </span>
         <span
           data-testid="showcase-privacy-shield"
@@ -492,15 +498,8 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
       >
         {loadingAnnouncement}
       </p>
-
-      <h2
-        id="showcase-heading"
-        className="mt-3 text-lg font-bold tracking-tight text-foreground sm:text-xl"
-      >
-        TandaHBS Wallet Trust Scan
-      </h2>
-      <p className="mt-1 text-sm text-slate-400">
-        Check any World @username or wallet address across 6 networks before splitting with funds held safely.
+      <p className="mt-0.5 truncate text-[11px] text-slate-400">
+        Check any @username or 0x wallet across 6 chains.
       </p>
       {/* U6-C (owner 12-14, card t_9d121030): Single Wallet | Group Check
           (2-8 Seats) toggle — group mode reuses the Circle Pre-Check roster
@@ -509,12 +508,12 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
         role="group"
         aria-label="Scan mode"
         data-testid="scan-mode-toggle"
-        className="mb-1 inline-flex w-full rounded-xl border border-line bg-surface p-1"
+        className="mb-0 mt-1.5 inline-flex w-full rounded-xl border border-line bg-surface p-0.5"
       >
         {(
           [
             { key: "single" as const, label: "Single Wallet" },
-            { key: "group" as const, label: "Group Check (2-8 Seats)" },
+            { key: "group" as const, label: "Group (2–8)" },
           ]
         ).map((opt) => (
           <button
@@ -523,7 +522,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
             data-testid={`scan-mode-${opt.key}`}
             aria-pressed={scanMode === opt.key}
             onClick={() => setScanMode(opt.key)}
-            className={`min-h-[44px] flex-1 rounded-lg px-2 text-xs font-bold transition ${
+            className={`min-h-[44px] flex-1 whitespace-nowrap rounded-lg px-2 text-xs font-bold transition ${
               scanMode === opt.key
                 ? "bg-sky-500 text-background"
                 : "text-slate-400 hover:text-foreground"
@@ -537,12 +536,16 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
         <>
 
       <p
-        className="mt-3 text-[11px] font-bold uppercase tracking-wider text-amber-300"
+        className="mt-1.5 text-[10px] font-bold uppercase tracking-wider text-amber-300"
         data-testid="showcase-example-label"
       >
         Example targets · illustrative scans
       </p>
-      <div className="mt-2 flex flex-wrap gap-2" aria-label="Sample wallet presets">
+      <div
+        data-testid="showcase-presets-strip"
+        className="mt-1 flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>button]:shrink-0 [&>button]:whitespace-nowrap"
+        aria-label="Sample wallet presets"
+      >
         {presets.map((p) => (
           <button
             key={p.label}
@@ -562,8 +565,8 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
         ))}
       </div>
 
-      <div role="search" className="mt-3 block">
-        <form onSubmit={handleSubmit} className="flex flex-col flex-wrap gap-2 sm:flex-row" noValidate>
+      <div role="search" className="mt-1.5 block">
+        <form onSubmit={handleSubmit} className="flex flex-row items-center gap-1.5" noValidate>
           <label htmlFor="showcase-wallet-query" className="sr-only">
             World @username or wallet address
           </label>
@@ -581,12 +584,13 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
             enterKeyHint="search"
             aria-invalid={errorMsg ? true : undefined}
             aria-describedby={errorMsg ? "showcase-query-error" : undefined}
-            className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-slate-600/60 bg-background px-3.5 py-2 text-base text-foreground placeholder:text-slate-500 focus:border-sky-500 focus:outline-none"
+            className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-slate-600/60 bg-background px-3 py-2 text-sm text-foreground placeholder:text-slate-500 focus:border-sky-500 focus:outline-none"
           />
-          <div className="flex items-center gap-2">
-            {queryInput.length > 0 && (
+          <div className="flex shrink-0 items-center gap-1.5">
+            {queryInput.length > 0 && !loading && (
               <button
                 type="button"
+                data-tap-tight="true"
                 data-testid="showcase-clear-btn"
                 onClick={() => {
                   setQueryInput("");
@@ -594,13 +598,14 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                   const el = document.getElementById("showcase-wallet-query");
                   el?.focus();
                 }}
-                className="min-h-[44px] shrink-0 rounded-xl border border-slate-600/60 bg-surface-2 px-3.5 text-xs font-semibold text-slate-300 hover:border-slate-400"
+                className="min-h-[44px] shrink-0 rounded-xl border border-slate-600/60 bg-surface-2 px-2.5 text-xs font-semibold text-slate-300 hover:border-slate-400"
               >
                 Clear
               </button>
             )}
             <button
               type="submit"
+              data-tap-tight="true"
               data-testid="showcase-scan-btn"
               data-btn-tone="sky"
               disabled={loading}
@@ -624,16 +629,8 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
 
       {data && (
         <div className="mt-4 space-y-4" aria-busy={loading ? "true" : undefined}>
-          {updatedLabel && (
-            <p
-              data-testid="showcase-updated-stamp"
-              className="text-xs font-semibold text-slate-400"
-            >
-              Updated {updatedLabel}
-            </p>
-          )}
           {/* Top Independent Score Hero */}
-          <div className="flex flex-wrap items-center gap-4 rounded-xl border border-line bg-surface-2/80 p-3.5 sm:p-4">
+          <div className="flex items-start gap-3 rounded-xl border border-line bg-surface-2/80 p-2.5">
             <div className="relative grid shrink-0 place-items-center">
               <progress
                 className="hbs-ring"
@@ -658,6 +655,14 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
             </div>
 
             <div className="min-w-0 flex-1 space-y-1.5">
+              {updatedLabel && (
+                <p
+                  data-testid="showcase-updated-stamp"
+                  className="text-[11px] font-semibold text-slate-400"
+                >
+                  Updated {updatedLabel}
+                </p>
+              )}
               <div className="flex flex-wrap items-center gap-2">
                 {scanSource === "example" && (
                   <span
@@ -724,6 +729,37 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
               </p>
             </div>
           </div>
+
+          {scoreVal > 0 && (
+            <div
+              data-testid="showcase-wiifm-strip"
+              aria-label="Recommended next steps"
+              className="grid grid-cols-1 gap-2 sm:grid-cols-3"
+            >
+              <Link
+                href={prefilledCreateHref}
+                data-testid="wiifm-split-escrow"
+                data-cta
+                className="inline-flex min-h-[48px] items-center justify-center rounded-xl bg-[#FF3B9A] px-3.5 text-center text-xs font-bold text-[#090B10] transition hover:brightness-110"
+              >
+                Split in Escrow →
+              </Link>
+              <Link
+                href="/save"
+                data-testid="wiifm-tandasave"
+                className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[#38BDF8]/50 bg-[#38BDF8]/12 px-3.5 text-center text-xs font-bold text-[#38BDF8] transition hover:bg-[#38BDF8]/20"
+              >
+                Earn on TandaSave →
+              </Link>
+              <Link
+                href={signedIn ? "/save#tandariver" : "/profile#worldid-verify"}
+                data-testid="wiifm-tanda-verify"
+                className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[#F7931A]/50 bg-[#F7931A]/12 px-3.5 text-center text-xs font-bold text-[#F7931A] transition hover:bg-[#F7931A]/20"
+              >
+                Verify &amp; Earn $TANDA →
+              </Link>
+            </div>
+          )}
 
           {/* Caution / public-whale Info box (owner CIC GURU U3 2026-12-13):
               the vitalik.eth benchmark renders calm-blue Info, never pink Caution. */}

@@ -678,6 +678,22 @@ export function HbsTrustCard({
               Example targets · illustrative lookups
             </p>
             <div className="mt-1 flex flex-wrap gap-2" aria-label="Sample wallet presets">
+              {walletAddress && (
+                <button
+                  type="button"
+                  data-tap-tight="true"
+                  data-testid="hbs-preset-my-wallet"
+                  onClick={() => {
+                    setUserPickedClass(false);
+                    setLookupInput(walletAddress);
+                    setLookupErr(null);
+                    setActiveLookup(walletAddress);
+                  }}
+                  className="min-h-[44px] rounded-full border border-[#FF3B9A]/50 bg-[#FF3B9A]/15 px-3 text-[11px] font-bold text-[#FF3B9A] hover:border-[#FF3B9A]"
+                >
+                  My Wallet
+                </button>
+              )}
               <button
                 type="button"
                 data-tap-tight="true"

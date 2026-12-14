@@ -98,15 +98,6 @@ export default function ProfilePage() {
                 the one-tap Human verification that unlocks band caps. */}
             <WorldIdVerifyCard />
             <UserInfo />
-            {/* U6-A (owner 12-14, item 3): signed-in-outside-WA visitors get
-                the same owner-ordered deep link; OpenInWorldApp self-hides
-                inside World App (they are already there). */}
-            <OpenInWorldApp
-              path="/profile"
-              testId="profile-open-in-wa"
-              label="Open TandaBill in World App →"
-              className="mt-3 w-full rounded-xl px-4 py-2 text-sm font-semibold"
-            />
             <PersonalDossierDrawer
               walletAddress={myWallet}
               username={user?.username ?? null}
@@ -117,6 +108,38 @@ export default function ProfilePage() {
             className="grid gap-3 rounded-2xl border border-neutral-800 bg-neutral-900/60 p-5"
             data-testid="profile-signed-out"
           >
+            <section
+              id="worldid-verify"
+              data-testid="profile-worldid-verify"
+              aria-label="World ID Human Standing preview"
+              className="flex flex-col gap-2 rounded-xl border border-[#FF3B9A]/40 bg-[#FF3B9A]/10 p-3.5 text-left"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#FF3B9A]">
+                  World ID Human Standing
+                </span>
+                <span className="rounded-full border border-[#38BDF8]/40 bg-[#38BDF8]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#38BDF8]">
+                  Up to $15,000 Human Cap
+                </span>
+              </div>
+              <p className="text-xs leading-relaxed text-slate-200">
+                Sign in with World ID once to move from Guest ($500 calm ceiling) to Verified Human standing and unlock $TANDA River rewards.
+              </p>
+              <button
+                type="button"
+                data-testid="profile-worldid-verify-cta"
+                onClick={() => {
+                  const signInEl = document.querySelector<HTMLElement>(
+                    '[data-testid="profile-signed-out"] button:not([data-testid="profile-worldid-verify-cta"])',
+                  );
+                  signInEl?.focus();
+                  signInEl?.scrollIntoView({ behavior: "smooth", block: "center" });
+                }}
+                className="inline-flex min-h-[48px] w-full items-center justify-center whitespace-nowrap rounded-xl border border-[#38BDF8]/60 bg-[#38BDF8]/15 px-4 text-sm font-bold text-[#38BDF8] transition hover:bg-[#38BDF8]/25"
+              >
+                Verify Human Standing →
+              </button>
+            </section>
             <p className="text-sm text-neutral-200">
               Your profile lives with your wallet. Seat history, payouts and
               notification settings all attach once you&apos;re connected.
