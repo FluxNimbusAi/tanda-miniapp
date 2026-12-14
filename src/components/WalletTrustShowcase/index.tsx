@@ -147,7 +147,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
   // evaluator behind /api/trust-circle — seats prefill from ?to=w1,w2,w3.
   const [scanMode, setScanMode] = useState<"single" | "group">("single");
   const [groupSeats, setGroupSeats] = useState<string[]>([]);
-  const [groupAmount, setGroupAmount] = useState<string>("");
+  const [groupAmount, setGroupAmount] = useState<string>("50");
   const [groupBusy, setGroupBusy] = useState(false);
   const [groupError, setGroupError] = useState<string | null>(null);
   const [groupResult, setGroupResult] = useState<GroupCheckView | null>(null);
@@ -1261,12 +1261,23 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                   ))}
                 </ul>
                 {groupVetoed ? (
-                  <p
-                    data-testid="group-veto-blocked"
-                    className="mt-1 text-xs font-semibold text-rose-300"
-                  >
-                    Split is disabled while a quarantined wallet is in the group — remove it to continue.
-                  </p>
+                  <>
+                    <p
+                      data-testid="group-veto-blocked"
+                      className="mt-1 text-xs font-semibold text-rose-300"
+                    >
+                      Split is disabled while a quarantined wallet is in the group — remove it to continue.
+                    </p>
+                    <button
+                      type="button"
+                      disabled
+                      aria-disabled="true"
+                      data-testid="group-split-cta"
+                      className="mt-2 inline-flex min-h-[48px] w-full cursor-not-allowed items-center justify-center rounded-full border border-slate-700/60 bg-slate-800/70 px-5 text-sm font-bold text-slate-400 opacity-60"
+                    >
+                      Split with Vetted Group →
+                    </button>
+                  </>
                 ) : (
                   <a
                     href={`/create?to=${encodeURIComponent(
@@ -1276,7 +1287,8 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                         .join(","),
                     )}&amount=${encodeURIComponent(prefillAmount)}`}
                     data-testid="group-split-cta"
-                    className="mt-2 inline-flex min-h-[48px] items-center justify-center rounded-full bg-[#FF3B9A] px-4 text-xs font-bold text-white"
+                    aria-disabled="false"
+                    className="mt-2 inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-[#FF3B9A] px-5 text-sm font-bold text-white shadow-md transition hover:brightness-110"
                   >
                     Split with Vetted Group →
                   </a>

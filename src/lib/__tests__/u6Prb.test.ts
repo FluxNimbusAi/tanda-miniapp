@@ -35,9 +35,57 @@ describe("u6Prb — server-private U6 PR-B wire contract", () => {
     }
   });
 
-  it("fails closed to REASON_QUARANTINED on stale standing or sub-floor LCB90", () => {
-    expect(computeReasonCode({ score100: 90, lcb90: 1.3, velocity: [], standingStale: true }).reason).toBe("REASON_QUARANTINED");
-    expect(computeReasonCode({ score100: 90, lcb90: LCB90_Q - 0.001, velocity: [], standingStale: false }).reason).toBe("REASON_QUARANTINED");
+  it("degrades non-vetoed stale standing to Guest B1 ($25 REASON_CAPPED) while failing closed to REASON_QUARANTINED on sub-floor LCB90 or 0-score veto", () => {
+    expect(
+      computeReasonCode({ score100: 90, lcb90: 1.3, velocity: [], standingStale: true }),
+    ).toEqual({ reason: "REASON_CAPPED", safeSplitCapUsdc: 25 });
+    expect(
+      computeReasonCode({ score100: 0, lcb90: 1.3, velocity: [], standingStale: true }),
+    ).toEqual({ reason: "REASON_QUARANTINED", safeSplitCapUsdc: 0 });
+    expect(
+      computeReasonCode({ score100: 90, lcb90: LCB90_Q - 0.001, velocity: [], standingStale: false }),
+    ).toEqual({ reason: "REASON_QUARANTINED", safeSplitCapUsdc: 0 });
+    expect(
+      computeReasonCode({ score100: 90, lcb90: LCB90_Q - 0.001, velocity: [], standingStale: true }),
+    ).toEqual({ reason: "REASON_QUARANTINED", safeSplitCapUsdc: 0 });
+  });
+
+  it("distinguishes steady 7d/180d usage (REASON_SAFE) from acute 7d velocity surges over trailing 180d baseline (REASON_CAPPED)", () => {
+    // Small everyday 7d split ($25) with no anomaly -> REASON_SAFE ($250)
+    expect(
+      computeReasonCode({
+        score100: 82,
+        lcb90: 1.3,
+        velocity: [{ windowDays: 7, settledVolumeUsdc: 25 }],
+        standingStale: false,
+      }),
+    ).toEqual({ reason: "REASON_SAFE", safeSplitCapUsdc: 250 });
+
+    // Consistent weekly volume ($120 in 7d, $3,120 across 180d ~ $121/wk trailing) -> REASON_SAFE ($250)
+    expect(
+      computeReasonCode({
+        score100: 82,
+        lcb90: 1.3,
+        velocity: [
+          { windowDays: 7, settledVolumeUsdc: 120 },
+          { windowDays: 180, settledVolumeUsdc: 3120 },
+        ],
+        standingStale: false,
+      }),
+    ).toEqual({ reason: "REASON_SAFE", safeSplitCapUsdc: 250 });
+
+    // Acute sleeper surge ($450 in 7d vs $500 across 180d -> $50 in prior 173d ~ $2/wk) -> REASON_CAPPED ($50)
+    expect(
+      computeReasonCode({
+        score100: 82,
+        lcb90: 1.3,
+        velocity: [
+          { windowDays: 7, settledVolumeUsdc: 450 },
+          { windowDays: 180, settledVolumeUsdc: 500 },
+        ],
+        standingStale: false,
+      }),
+    ).toEqual({ reason: "REASON_CAPPED", safeSplitCapUsdc: 50 });
   });
 
   it("LCB90 floor is the owner-anchored q=1.2462", () => {

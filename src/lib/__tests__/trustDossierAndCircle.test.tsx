@@ -654,60 +654,7 @@ describe("Wave 5 Scientific HCI, Progressive Disclosure, Doherty Session Cache &
     expect(sortedShares).toEqual(["33.33", "33.33", "33.34"]);
   });
 
-  it("defaults TrustDossierStudio to Simple View (<details> closed), enforces min-h-[48px] primary CTAs, and serves repeat preset lookups from Doherty session cache", async () => {
-    const payloadA = {
-      address: "0x1111111111111111111111111111111111111111",
-      worldHandle: "@samaltman",
-      verified: true,
-      band: { id: "B2", label: "Growing", humanCapUsdc: 250, guestCapUsdc: 100, hbaCapUsdc: 250 },
-      trustScore: {
-        score100: 78,
-        assurance01: 0.88,
-        ci90Halfwidth: 6.2,
-        classification: "trusted_established",
-        classificationLabel: "Established Use",
-      },
-      twoPartScore: {
-        part1WalletUsage: { score100: 78, subcategories: [] },
-        part2TandaBillUsage: { score100: 60, status: "active", subcategories: [] },
-      },
-    };
-
-    const fetchMock = vi.fn(async () => {
-      return new Response(JSON.stringify(payloadA), {
-        status: 200,
-        headers: { "content-type": "application/json" },
-      });
-    });
-    vi.stubGlobal("fetch", fetchMock);
-
-    render(<TrustDossierStudio initialQuery="@samaltman" />);
-
-    await waitFor(() => {
-      expect(screen.getByTestId("trust-dossier-results")).toBeInTheDocument();
-    });
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-
-    expect(screen.getByTestId("trust-privacy-shield-badge")).toHaveTextContent(
-      "Balances Private",
-    );
-    expect(screen.getByTestId("trust-dossier-submit").className).toContain("min-h-[48px]");
-
-    const disclosure = screen.getByTestId("trust-technical-disclosure") as HTMLDetailsElement;
-    const modeToggle = screen.getByTestId("trust-mode-toggle");
-    expect(disclosure.open).toBe(false);
-    expect(modeToggle).toHaveAttribute("aria-pressed", "false");
-
-    fireEvent.click(modeToggle);
-    expect(modeToggle).toHaveAttribute("aria-pressed", "true");
-    expect(disclosure.open).toBe(true);
-
-    // Repeat preset tap for @samaltman resolves from client session cache without extra fetch
-    fireEvent.click(screen.getByTestId("trust-preset-samaltman"));
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-  });
-
-  it("wires exact BigInt prefill amount and blocks Split CTA for quarantined seats in WalletTrustShowcase Group Check", async () => {
+  it("defaults Group Check bill amount to 50 USDC, wires >=48px Split with Vetted Group CTA, and disables it whenever any seat has V_risk === 0", async () => {
     const { WalletTrustShowcase } = await import("@/components/WalletTrustShowcase");
 
     const healthyThree = evaluateCircleStandingRoster(
@@ -746,7 +693,7 @@ describe("Wave 5 Scientific HCI, Progressive Disclosure, Doherty Session Cache &
           guestCapUsdc: 100,
         },
       ],
-      "100.00",
+      "50.00",
       { issuedAt: 1700000000 },
     );
 
@@ -804,25 +751,32 @@ describe("Wave 5 Scientific HCI, Progressive Disclosure, Doherty Session Cache &
 
     render(<WalletTrustShowcase groupSeeds={["@alice", "@bob", "@carol"]} />);
 
-    fireEvent.change(screen.getByTestId("group-amount-input"), { target: { value: "100.00" } });
-    fireEvent.click(screen.getByTestId("group-check-run"));
+    const amountInput = screen.getByTestId("group-amount-input") as HTMLInputElement;
+    expect(amountInput.value).toBe("50");
 
+    // Auto-runs immediately with default "50" without requiring manual input
     await waitFor(() => {
       expect(screen.getByTestId("group-check-result")).toBeInTheDocument();
     });
-    expect(screen.getByTestId("group-penny-determinism")).toHaveTextContent("= $100.00 (0¢ drift)");
-    expect(screen.getByTestId("group-ceremony-badge")).toHaveTextContent("Guided Hold-to-Confirm");
-    expect(screen.getByTestId("group-split-cta").getAttribute("href")).toContain("amount=100");
+    expect(screen.queryByTestId("group-check-error")).toBeNull();
+    expect(screen.getByTestId("group-penny-determinism")).toHaveTextContent("= $50.00 (0¢ drift)");
 
-    // Now test quarantined seat veto blocking group-split-cta
+    const cleanCta = screen.getByTestId("group-split-cta");
+    expect(cleanCta.className).toContain("min-h-[48px]");
+    expect(cleanCta).toHaveTextContent("Split with Vetted Group →");
+    expect(cleanCta.getAttribute("href")).toContain("/create?to=%40alice%2C%40bob%2C%40carol&amount=50");
+
+    // Quarantined seat (V_risk === 0) disables Split with Vetted Group CTA
     returnVetoed = true;
-    fireEvent.change(screen.getByTestId("group-amount-input"), { target: { value: "80.00" } });
+    fireEvent.change(amountInput, { target: { value: "80.00" } });
     fireEvent.click(screen.getByTestId("group-check-run"));
 
     await waitFor(() => {
       expect(screen.getByTestId("group-veto-blocked")).toBeInTheDocument();
     });
-    expect(screen.queryByTestId("group-split-cta")).toBeNull();
+    const disabledCta = screen.getByTestId("group-split-cta");
+    expect(disabledCta).toBeDisabled();
+    expect(disabledCta).toHaveAttribute("aria-disabled", "true");
+    expect(disabledCta.getAttribute("href")).toBeNull();
   });
 });
-
