@@ -1,9 +1,9 @@
 import Image from "next/image";
-import { CHAIN } from "@/config/chainProfile";
 import { Page } from '@/components/PageLayout';
 import { TopBar } from '@worldcoin/mini-apps-ui-kit-react';
 import { auth } from '@/auth';
 import { ReserveDesk } from '@/components/ReserveDesk';
+import { TandaRiverShowcase } from '@/components/TandaRiverShowcase';
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -40,13 +40,14 @@ export default async function SavePage() {
             data-testid="save-chain-badge"
             className="shrink-0 rounded-full border border-sky-500/50 px-2 py-0.5 text-[11px] font-medium text-sky-500"
           >
-            {CHAIN.chipName}
+            World Chain · 480
           </span>
         </div>
         <h1 className="text-lg font-bold tracking-tight text-foreground">
           TandaSave Reserves
         </h1>
         <ReserveDesk address={address} />
+        <TandaRiverShowcase />
       </Page.Main>
     </Page>
   );
