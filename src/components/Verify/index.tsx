@@ -118,7 +118,27 @@ export const Verify = ({
           : orbLegacy({ signal: '' }),
       );
 
-      const completion = await request.pollUntilCompletion();
+      // U7A (owner 12-14): pollUntilCompletion has no timeout — a portal
+      // that never completes pinned "Verifying..." forever. Bound it to 90s
+      // and fail soft with a retry hint instead.
+      let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
+      const timeoutGuard = new Promise<never>((_, reject) => {
+        timeoutHandle = setTimeout(
+          () =>
+            reject(
+              new Error(
+                "The World App portal took too long to respond — tap Try Again. Nothing was charged.",
+              ),
+            ),
+          90_000,
+        );
+      });
+      timeoutGuard.catch(() => {});
+      const completion = await Promise.race([
+        request.pollUntilCompletion(),
+        timeoutGuard,
+      ]);
+      if (timeoutHandle) clearTimeout(timeoutHandle);
 
       if (!completion.success) {
         setButtonState('failed');

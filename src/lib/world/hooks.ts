@@ -232,7 +232,7 @@ export function writeHook(bill: Address, sig: string, encodedArgs = ""): WriteOp
  *  trackable; the rank-6 shape fix is folded in because recovery without a
  *  hash is impossible). Receipt polling lives with useUserOpStatus, not here. */
 export type OpsResult =
-  | { ok: true; hash?: string }
+  | { ok: true; hash?: string; lane?: "eip1193" | "minikit" }
   | { ok: false; reason: OpsFailReason; detail: string };
 
 export async function sendOps(

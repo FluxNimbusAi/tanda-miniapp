@@ -3,6 +3,7 @@ import { parseWeb3AddressInput } from "@/lib/web3Address";
 
 export interface CreateUrlPrefill {
   to?: string;
+  toAll?: string[];
   amount?: string;
   presetMicroPersona?: string;
   hasDraft: boolean;
@@ -32,7 +33,24 @@ export function parseCreateUrlPrefill(
   const rawTo = (params.get("to") || "").trim();
   const parsedAddr = parseWeb3AddressInput(rawTo, chainId);
   const isHandle = /^@[a-z0-9_.-]{1,32}$/i.test(rawTo);
-  const to = parsedAddr.ok ? parsedAddr.address : isHandle ? rawTo : undefined;
+  const singleTo = parsedAddr.ok ? parsedAddr.address : isHandle ? rawTo : undefined;
+
+  // U7A (owner 12-14): "Split with Vetted Group ->" deep-links ?to=w1,w2 —
+  // every comma item is a seat for the circle-based create draft. The
+  // single-`to` shape keeps its documented meaning (first valid seat);
+  // `toAll` only appears when 2+ seats parse.
+  const toAll: string[] = [];
+  for (const part of rawTo
+    .split(",")
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .slice(0, 8)) {
+    const pa = parseWeb3AddressInput(part, chainId);
+    const ih = /^@[a-z0-9_.-]{1,32}$/i.test(part);
+    const v = pa.ok ? pa.address : ih ? part : undefined;
+    if (v) toAll.push(v);
+  }
+  const to = toAll.length > 0 ? toAll[0] : singleTo;
 
   const rawAmt = (params.get("amount") || "").trim();
   const numericAmt = Number(rawAmt);
@@ -48,6 +66,7 @@ export function parseCreateUrlPrefill(
 
   return {
     to,
+    toAll: toAll.length >= 2 ? toAll : undefined,
     amount,
     presetMicroPersona,
     hasDraft: false,

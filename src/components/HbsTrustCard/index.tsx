@@ -615,10 +615,11 @@ export function HbsTrustCard({
         )}
         {effectiveClass === "hba_sponsored" && (
           <>
-            Bounded Human-Backed Agents operate strictly inside{" "}
-            <code>min(mandate, band, rolling 24h / n)</code> (standalone bots cap permanently
-            at ${STANDALONE_BOT_CEILING_USDC} USDC). Sponsor revoke drops the active agent cap
-            to $0 instantly.
+            Bounded Human-Backed Agents operate strictly inside their spending
+            guardrails — the lesser of their mandate, their band, and the rolling
+            24-hour share (standalone bots cap permanently at
+            ${STANDALONE_BOT_CEILING_USDC} USDC). Sponsor revoke drops the active
+            agent cap to $0 instantly.
           </>
         )}
       </p>

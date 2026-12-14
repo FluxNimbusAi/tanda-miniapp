@@ -712,7 +712,7 @@ export const LiveExplorer = ({
           </div>
         )}
         <form
-          className="sticky bottom-0 z-10 flex flex-col gap-2 bg-[#090B10]/95 backdrop-blur py-2 sm:flex-row"
+          className="z-10 flex flex-col gap-2 bg-[#090B10] py-2 sm:flex-row"
           onSubmit={(e) => {
             e.preventDefault();
             void lookup(bill);
@@ -903,7 +903,7 @@ export const LiveExplorer = ({
               <a
                 href={
                   walletDossier.standing?.trustBureauUrl ??
-                  `https://fluxnimbusai.com/tandabill/trust/?q=${encodeURIComponent(dossierLabel)}`
+                  `/trust/${encodeURIComponent(dossierLabel)}`
                 }
                 target="_blank"
                 rel="noopener noreferrer"

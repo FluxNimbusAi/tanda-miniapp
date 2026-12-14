@@ -24,7 +24,7 @@ export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server";
 import { createRequire } from "node:module";
 import path from "node:path";
-import { billsForPayee } from "../../../lib/snapshot-view";
+import { billsForPayee, billsForUser } from "../../../lib/snapshot-view";
 import { loadSnapshot, type Snapshot } from "../../../lib/snapshot";
 
 const INDEX_URL = (process.env.BILL_INDEX_URL ?? "").replace(/\/+$/, "");
@@ -121,7 +121,7 @@ export async function GET(req: NextRequest) {
 
   const snap = await loadSnapshot();
   if (snap) {
-    const bills = enrichSnapshotRows(snap, billsForPayee(snap, want));
+    const bills = enrichSnapshotRows(snap, billsForUser(snap, want));
     if (bills.length > 0) {
       return NextResponse.json({ address: want, bills, count: bills.length, via: "chain" });
     }
@@ -238,7 +238,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ address: want, bills, count: bills.length, via: "local" });
   } catch {
     // DB unreadable but snapshot loaded — decode through the rung
-    const bills = snap ? billsForPayee(snap, want) : [];
+    const bills = snap ? billsForUser(snap, want) : [];
     return NextResponse.json({ address: want, bills, count: bills.length, via: "chain" });
   }
 }

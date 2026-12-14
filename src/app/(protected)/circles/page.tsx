@@ -4,6 +4,7 @@ import { auth } from "@/auth";
 import { Page } from "@/components/PageLayout";
 import { TopBar } from "@worldcoin/mini-apps-ui-kit-react";
 import { WorldCircleStudio } from "@/components/WorldCircleStudio";
+import { HeaderAccountPill } from "@/components/HeaderAccountPill";
 
 export default async function CirclesPage() {
   const session = await auth().catch(() => null);
@@ -27,7 +28,7 @@ export default async function CirclesPage() {
               data-testid="navbar-brand-mark"
             />
           }
-          endAdornment={null}
+          endAdornment={<HeaderAccountPill />}
         />
       </Page.Header>
       <Page.Main

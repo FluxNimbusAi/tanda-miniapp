@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { Page } from '@/components/PageLayout';
 import { TopBar } from '@worldcoin/mini-apps-ui-kit-react';
+import { HeaderAccountPill } from "@/components/HeaderAccountPill";
 import { LearnHub } from '@/components/LearnHub';
 import {
   normalizeConciergeLocale,
@@ -46,6 +47,7 @@ export default async function LearnPage({
           startAdornment={
             <Image src="/brand/navbar-mark.png" alt="TandaBill brand mark" width={36} height={36} data-testid="navbar-brand-mark" />
           }
+          endAdornment={<HeaderAccountPill />}
         />
       </Page.Header>
       <Page.Main className="flex flex-col gap-4 mb-20 px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] overscroll-none" data-testid="tab-learn">

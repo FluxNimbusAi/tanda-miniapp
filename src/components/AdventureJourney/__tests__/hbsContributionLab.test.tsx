@@ -90,7 +90,7 @@ describe("Wave 2 HbsContributionLab & hbs-progression CE Kaizen Airlock", () => 
     expect(digest.shippedLoops.some((loop) => loop.id === "KZ-SHIPPED-06")).toBe(true);
   });
 
-  it("simulates B1-B5 actor classes, [A4] zero-penalty rescue, on-demand live queue, and passport copy without mounting extra SVGs", async () => {
+  it("simulates B1-B5 actor classes, zero-penalty rescue, on-demand live queue, and passport copy without mounting extra SVGs", async () => {
     const fetchMock = vi.fn(async (input: unknown) => {
       if (String(input).includes("/api/ce-kaizen")) {
         return new Response(
@@ -178,7 +178,7 @@ describe("Wave 2 HbsContributionLab & hbs-progression CE Kaizen Airlock", () => 
     // [A4] 72h self-rescue immunity proof
     fireEvent.click(screen.getByTestId("demo-hbs-test-a4"));
     const a4Proof = screen.getByTestId("demo-hbs-a4-proof");
-    expect(a4Proof).toHaveTextContent("[A4] Zero-Penalty Exit Verified: 1 self-rescue refund(s)");
+    expect(a4Proof).toHaveTextContent("Zero-Penalty Exit Verified: 1 self-rescue refund(s)");
     expect(a4Proof).toHaveTextContent("$0 standing penalty");
     expect(a4Proof).toHaveTextContent("0 epoch penalty");
 

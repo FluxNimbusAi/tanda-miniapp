@@ -182,6 +182,13 @@ export function StewardshipCloseoutCard({
   useEffect(() => {
     let alive = true;
     const nowSec = Math.floor(Date.now() / 1000);
+    // U7A (owner 12-14): bound the probe fan-out — a hung /api/bill-status
+    // used to pin "Checking..." forever with no timeout and no escape.
+    const watchdog = setTimeout(() => {
+      if (!alive) return;
+      setDegraded(true);
+      setItems([]);
+    }, 10_000);
     Promise.all(
       candidates.map(async (cand) => {
         try {
@@ -198,6 +205,7 @@ export function StewardshipCloseoutCard({
       }),
     ).then((resolved) => {
       if (!alive) return;
+      clearTimeout(watchdog);
       setDegraded(resolved.some((x) => x === "ERR"));
       setItems(
         resolved.filter((x): x is ClassifiedItem => x !== null && x !== "ERR"),
@@ -205,6 +213,7 @@ export function StewardshipCloseoutCard({
     });
     return () => {
       alive = false;
+      clearTimeout(watchdog);
     };
   }, [candidates]);
 
