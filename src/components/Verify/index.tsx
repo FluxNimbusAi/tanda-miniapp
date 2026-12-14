@@ -1,7 +1,18 @@
 'use client';
-import { IDKit, orbLegacy, proofOfHuman, type RpContext } from '@worldcoin/idkit';
+import * as idkitNamespace from '@worldcoin/idkit';
+import {
+  IDKit,
+  orbLegacy,
+  proofOfHuman,
+  type IDKitErrorCodes,
+  type IDKitRequestWidgetProps,
+  type IDKitResult,
+  type Preset,
+  type RpContext,
+} from '@worldcoin/idkit';
 import { Button, LiveFeedback } from '@worldcoin/mini-apps-ui-kit-react';
-import { useState } from 'react';
+import { useRef, useState, type ComponentType } from 'react';
+import { probeCapability } from '@/lib/capability';
 import {
   SEAT_JOIN_ACTION,
   buildSeatVerifyProofBody,
@@ -10,34 +21,92 @@ import {
 } from '@/lib/seatJoin';
 import { PORTAL_APP_ID } from '@/lib/portalAnchors';
 
+function resolveDesktopQrWidget(): ComponentType<IDKitRequestWidgetProps> | null {
+  try {
+    const candidate = (idkitNamespace as Record<string, unknown>)[
+      'IDKitRequestWidget'
+    ];
+    return typeof candidate === 'function'
+      ? (candidate as ComponentType<IDKitRequestWidgetProps>)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Seat context for the W2-F1 real join: the bill whose roster the wallet sits
  *  on. When present the proof is cryptographically bound to it via
  *  signal = `${bill}:${wallet}` and verify-proof can fire seat_grants. */
 export type SeatContext = { bill: string; wallet: string };
 
-// SR-F1KP (Harley kill-pass): SEAT_JOIN_ACTION is the SINGLE exported source
-// in @/lib/seatJoin. ACTION-FLIP (t_7f0f9775): its default now resolves to the
-// live portal name 'tanda_bill_settlement' (legacy 'bill:confirm' still dual-
-// accepted server-side); whatever it resolves to rides BOTH legs below.
-// The same constant pins BOTH the rp-signature body AND the IDKit.request
-// action: the signed message and the proof must carry an identical action
-// string or portal verification fails in production. The old local duplicate
-// here drifted from the lib export and the golden never asserted
-// requestCfgs[0].action, so the drift shipped. Do not re-add a local copy.
+type DesktopQrSession = {
+  rpContext: RpContext;
+  resolvedAction: string;
+  preset: Preset;
+  billL: string | null;
+  walletL: string | null;
+};
+
+function narrateRpSignatureHttpError(status: number): string {
+  if (status === 401) {
+    return 'Sign in with your wallet first, then tap Verify with World ID.';
+  }
+  if (status === 429) {
+    return 'Too many verification attempts right now — wait a minute and try again.';
+  }
+  if (status === 503) {
+    return 'World ID signing is temporarily paused — escrow funding and settlement still work normally.';
+  }
+  return 'World ID verification is unavailable right now — escrow funding and settlement still work normally without it.';
+}
+
+function narrateWidgetError(errorCode: IDKitErrorCodes | string): {
+  note: string;
+  allowLegacyRetry: boolean;
+} {
+  const code = String(errorCode ?? '');
+  if (/user_rejected|cancelled|rejected|dismiss/i.test(code)) {
+    return {
+      note: 'World ID check cancelled (optional). Escrow funding and settlement continue normally.',
+      allowLegacyRetry: false,
+    };
+  }
+  if (/max_verifications/i.test(code)) {
+    return {
+      note: 'Your World ID verification is already recorded for this action — refreshing standing.',
+      allowLegacyRetry: false,
+    };
+  }
+  if (/credential_unavailable|failed_by_host_app/i.test(code)) {
+    return {
+      note: 'World ID 4.0 credential did not complete on your phone — retry in Compatibility Mode below if you verified on an Orb earlier.',
+      allowLegacyRetry: true,
+    };
+  }
+  if (/timeout|connection_failed|network/i.test(code)) {
+    return {
+      note: 'World App did not finish scanning the QR code — tap Verify with World ID to generate a fresh QR code.',
+      allowLegacyRetry: true,
+    };
+  }
+  return {
+    note: 'World ID check did not finish in World App (optional — never blocks funding or settlement). If World ID 4.0 is still syncing, retry in Compatibility Mode below.',
+    allowLegacyRetry: true,
+  };
+}
 
 /**
- * World ID verification via IDKit (native World App and web). Server-side
- * verification is mandatory in IDKit 4.x: /api/rp-signature produces the RP
- * signature (nonce = single-use replay key) and /api/verify-proof forwards to
- * the Developer Portal v4 endpoint.
+ * World ID verification via IDKit (native World App and desktop QR web).
+ * Server-side verification is mandatory in IDKit 4.x: /api/rp-signature
+ * produces the RP signature (nonce = single-use replay key) and /api/verify-proof
+ * forwards to the Developer Portal v4 endpoint.
  *
- * W2-F1 (t_92a43849): with `seat` set this is the REAL JOIN leg —
- *   rp-signature -> proofOfHuman({ signal: bill:wallet }) ->
- *   verify-proof { rp_id, idkitResponse, bill, wallet } -> seat_grants.
- * Success requires granted === true: a portal-verified proof that never
- * landed a seat_grants row is NOT a join (Harley P0: the old demo POSTed
- * { rp_id, idkitResponse } with an empty signal, so no grant could ever fire).
- * Without `seat` the component keeps the template demo behavior unchanged.
+ * Dual-mode architecture:
+ *  - Inside World App (or legacy test environments without IDKitRequestWidget):
+ *    uses `IDKit.request(...).preset(...).pollUntilCompletion()` bounded at 90s.
+ *  - On Desktop / external browsers: mounts `<IDKitRequestWidget>` with a live
+ *    scannable QR code (`allow_legacy_proofs: true`), preventing the 90s silent hang.
+ *
  * @see https://docs.world.org/mini-apps/commands/verify#verifying-the-proof
  */
 export const Verify = ({
@@ -59,10 +128,51 @@ export const Verify = ({
   >(undefined);
   const [errorNote, setErrorNote] = useState<string | null>(null);
   const [showLegacyFallback, setShowLegacyFallback] = useState(false);
+  const [desktopSession, setDesktopSession] = useState<DesktopQrSession | null>(
+    null,
+  );
+  const desktopSettledRef = useRef(false);
+
+  const submitVerifyProof = async (
+    rpId: string,
+    idkitResponse: IDKitResult,
+    billL: string | null,
+    walletL: string | null,
+  ): Promise<boolean> => {
+    const response = await fetch('/api/verify-proof', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(
+        seat
+          ? buildSeatVerifyProofBody({
+              rp_id: rpId,
+              idkitResponse,
+              bill: billL as string,
+              wallet: walletL as string,
+            })
+          : { rp_id: rpId, idkitResponse },
+      ),
+    });
+
+    if (response.ok === false) {
+      return false;
+    }
+    const data = (await response.json()) as {
+      success?: boolean;
+      granted?: boolean;
+    };
+    // Seat join: verified AND granted. Account-level / demo: verified is enough.
+    return seat
+      ? data.success === true && data.granted === true
+      : data.success === true;
+  };
 
   const runVerify = async (mode: 'default' | 'legacy') => {
     setButtonState('pending');
     setErrorNote(null);
+    setDesktopSession(null);
+    desktopSettledRef.current = false;
+
     try {
       // Resolve the seat binding BEFORE touching IDKit: an invalid
       // bill:wallet pair can never be granted, so never start the proof.
@@ -71,21 +181,29 @@ export const Verify = ({
       const signal = seat ? seatJoinSignal(seat.bill, seat.wallet) : '';
       if (seat && (signal === null || billL === null || walletL === null)) {
         setButtonState('failed');
-        setErrorNote('Connect a valid wallet address first. Escrow actions stay available.');
+        setErrorNote(
+          'Connect a valid wallet address first. Escrow actions stay available.',
+        );
         setTimeout(() => setButtonState(undefined), 2000);
         onVerified?.(false);
         return;
       }
 
+      const resolvedAction = seat ? SEAT_JOIN_ACTION : action;
+
       // Server-side RP signature (IDKit 4.x mandatory backend duty).
       const rpRes = await fetch('/api/rp-signature', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: seat ? SEAT_JOIN_ACTION : action }),
+        body: JSON.stringify({ action: resolvedAction }),
       });
 
-      if (!rpRes.ok) {
-        throw new Error('Failed to get RP signature');
+      if (rpRes.ok === false) {
+        setButtonState('failed');
+        setErrorNote(narrateRpSignatureHttpError(rpRes.status));
+        setTimeout(() => setButtonState(undefined), 2500);
+        onVerified?.(false);
+        return;
       }
 
       const rpSig = await rpRes.json();
@@ -97,17 +215,32 @@ export const Verify = ({
         signature: rpSig.sig,
       };
 
-      // Use IDKit request API. Seat join requests the World ID 4.0
-      // proof-of-human credential (legacy Orb fallback built into the preset)
-      // with the bill:wallet binding as signal; the demo keeps orbLegacy.
-      // SR-F1KP: with a seat the request action MUST be SEAT_JOIN_ACTION —
-      // identical to the rp-signature body action above, so the signed
-      // message and the proof carry the same string (portal verify gate).
-      // The caller-supplied action never rides the seat lane; non-seat keeps
-      // it untouched.
+      // Desktop / external browser readiness: open the real IDKit QR modal when
+      // IDKitRequestWidget is present and we are not running inside World App.
+      const DesktopQrWidget = resolveDesktopQrWidget();
+      const canUseDesktopQrWidget =
+        probeCapability() !== 'worldapp' && DesktopQrWidget !== null;
+
+      if (canUseDesktopQrWidget) {
+        const widgetPreset: Preset =
+          mode === 'legacy'
+            ? orbLegacy({ signal: seat ? (signal as string) : '' })
+            : proofOfHuman({ signal: seat ? (signal as string) : '' });
+
+        setDesktopSession({
+          rpContext,
+          resolvedAction,
+          preset: widgetPreset,
+          billL,
+          walletL,
+        });
+        return;
+      }
+
+      // Native World App / MiniKit path (also keeps legacy-mocked goldens intact):
       const request = await IDKit.request({
         app_id: (process.env.NEXT_PUBLIC_APP_ID ?? PORTAL_APP_ID) as `app_${string}`,
-        action: seat ? SEAT_JOIN_ACTION : action,
+        action: resolvedAction,
         rp_context: rpContext,
         allow_legacy_proofs: true,
       }).preset(
@@ -118,16 +251,14 @@ export const Verify = ({
           : orbLegacy({ signal: '' }),
       );
 
-      // U7A (owner 12-14): pollUntilCompletion has no timeout — a portal
-      // that never completes pinned "Verifying..." forever. Bound it to 90s
-      // and fail soft with a retry hint instead.
+      // U7A (owner 12-14): pollUntilCompletion has no timeout — bound it to 90s.
       let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
       const timeoutGuard = new Promise<never>((_, reject) => {
         timeoutHandle = setTimeout(
           () =>
             reject(
               new Error(
-                "The World App portal took too long to respond — tap Try Again. Nothing was charged.",
+                'The World App portal took too long to respond — tap Try Again. Nothing was charged.',
               ),
             ),
           90_000,
@@ -159,29 +290,12 @@ export const Verify = ({
         return;
       }
 
-      // Verify the proof on the server — seat join carries the bill+wallet
-      // legs so verify-proof can enforce signal_hash binding
-      // and write the seat_grants row through the indexer.
-      const response = await fetch('/api/verify-proof', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(
-          seat
-            ? buildSeatVerifyProofBody({
-                rp_id: rpSig.rp_id,
-                idkitResponse: completion.result,
-                bill: billL as string,
-                wallet: walletL as string,
-              })
-            : { rp_id: rpSig.rp_id, idkitResponse: completion.result },
-        ),
-      });
-
-      const data = await response.json();
-      // Seat join: verified AND granted. Demo: verified is enough.
-      const granted = seat
-        ? data.success === true && data.granted === true
-        : data.success === true;
+      const granted = await submitVerifyProof(
+        rpSig.rp_id,
+        completion.result,
+        billL,
+        walletL,
+      );
       if (granted) {
         setButtonState('success');
         setErrorNote(null);
@@ -204,7 +318,7 @@ export const Verify = ({
     }
   };
 
-  const onClickVerify = () => runVerify('default');
+  const onClickVerify = () => void runVerify('default');
 
   return (
     <div className="grid w-full gap-3">
@@ -228,12 +342,72 @@ export const Verify = ({
           Verify with World ID
         </Button>
       </LiveFeedback>
+
+      {desktopSession && (() => {
+        const DesktopQrWidget = resolveDesktopQrWidget();
+        if (!DesktopQrWidget) return null;
+        return (
+        <DesktopQrWidget
+          key={desktopSession.rpContext.nonce}
+          open={true}
+          onOpenChange={(nextOpen) => {
+            if (nextOpen) return;
+            const current = desktopSession;
+            setDesktopSession(null);
+            if (!desktopSettledRef.current && current) {
+              desktopSettledRef.current = true;
+              setButtonState(undefined);
+              setErrorNote(
+                'World ID check cancelled (optional). Escrow funding and settlement continue normally.',
+              );
+              onVerified?.(false);
+            }
+          }}
+          app_id={(process.env.NEXT_PUBLIC_APP_ID ?? PORTAL_APP_ID) as `app_${string}`}
+          action={desktopSession.resolvedAction}
+          rp_context={desktopSession.rpContext}
+          allow_legacy_proofs={true}
+          preset={desktopSession.preset}
+          autoClose={true}
+          handleVerify={async (result) => {
+            const granted = await submitVerifyProof(
+              desktopSession.rpContext.rp_id,
+              result,
+              desktopSession.billL,
+              desktopSession.walletL,
+            );
+            if (!granted) {
+              throw new Error('World ID proof could not be verified');
+            }
+          }}
+          onSuccess={() => {
+            desktopSettledRef.current = true;
+            setDesktopSession(null);
+            setButtonState('success');
+            setErrorNote(null);
+            setShowLegacyFallback(false);
+            onVerified?.(true);
+          }}
+          onError={(errorCode) => {
+            desktopSettledRef.current = true;
+            setDesktopSession(null);
+            setButtonState('failed');
+            const mapped = narrateWidgetError(errorCode);
+            setErrorNote(mapped.note);
+            setShowLegacyFallback(mapped.allowLegacyRetry);
+            setTimeout(() => setButtonState(undefined), 2500);
+            onVerified?.(false);
+          }}
+        />
+        );
+      })()}
+
       {errorNote && (
         <p role="status" className="text-xs leading-relaxed text-neutral-400">
           {errorNote}
         </p>
       )}
-      {showLegacyFallback && seat && (
+      {showLegacyFallback && (
         <button
           type="button"
           data-testid="verify-legacy-fallback"

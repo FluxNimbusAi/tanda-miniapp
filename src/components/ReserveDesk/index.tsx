@@ -1,42 +1,52 @@
 "use client";
 
-// U6-C World-Earn x Morpho TandaSave Dashboard (owner order gm_20261214 supersedes 0411).
-// Replaces the old Reserve & Escrow Desk /create-redirector with a real
-// Obsidian / Neon-Pink / Baby-Blue / Bitcoin-Orange earn dashboard wired to
-// /api/morpho-save (server-side Morpho GraphQL proxy, chain-480 Re7 USDC/WLD
-// ERC-4626 vaults + Merkl).
+// Category 3 (vpg_web3): Non-custodial Chain-480 Morpho Re7 USDC/WLD ERC-4626 +
+// Merkl v4 TandaSave Dashboard + Sovereign Cash Out & Sweep Drawer.
 //
 // Laws:
 //   * NEVER hardcode 15%/18%/any APY — rates come from /api/morpho-save and fail
 //     closed to "Live rate syncing" when upstream is null.
-//   * Live on-chain writes gated behind NEXT_PUBLIC_SAVE_WRITES_LIVE === "true"
-//     (default OFF until QA + owner "GO save-live"). Interactive PREVIEW states
-//     render today; the write path is inert until the flag flips.
-//   * World ID verified human protocol tier — never a paid boost.
-//   * Non-custodial: "Powered by autonomous, non-custodial Morpho vaults on World Chain".
+//   * Strict client-side pinned vault allowlist (Re7 USDC & Re7 WLD on 480) —
+//     never an arbitrary unpinned vault address.
+//   * Exact-amount ERC20.approve(vault, exactAssets) + ERC4626.deposit — NEVER
+//     MAX_UINT256.
+//   * Distinguishes RPC/network failure ("Unavailable — tap Retry") from real "0.00".
+//   * Distinguishes immediately Liquid withdrawable liquidity from Queued
+//     (utilized by borrowers) + honest ETA note.
+//   * Live on-chain Morpho deposit/withdraw/claim writes gated behind
+//     NEXT_PUBLIC_SAVE_WRITES_LIVE === "true" (default false until Harley U6E +
+//     Owner GO); interactive PREVIEW receipts work in both modes with zero
+//     /create?view=save-* redirect stubs.
+//   * Sovereign Exit Drawer enforces EXIT_TRUST_GATE_EXEMPT = true (zero trust gate).
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { createPublicClient, http, type Address } from "viem";
-import { CHAIN } from "@/config/chainProfile";
+import { isAddress } from "viem";
+import {
+  PINNED_SAVE_VAULTS_480,
+  buildMerklClaimOps,
+  buildMorphoDepositOps,
+  buildMorphoRedeemOps,
+  buildMorphoWithdrawOps,
+  fetchMerklRewardsViaProxy,
+  findPinnedSaveVault,
+  isSaveWritesLive,
+  readSaveVaultPositions,
+  type MerklClaimItem,
+  type SaveAssetSymbol,
+  type SaveVaultPosition,
+} from "@/lib/morphoSaveWrite";
+import {
+  executeCashOutSweep,
+  formatMaturationCountdown,
+  scanCashOutSweep,
+  type CashOutSweepPlan,
+} from "@/lib/cashOutSweep";
+import { narrateTxError } from "@/lib/txErrorNarrator";
+import { fixedAmount, parseTokenAmount, trimmedAmount } from "@/lib/tokenFormat";
+import { sendOps } from "@/lib/world/hooks";
 
-const USDC = "0x79A02482A880bCE3F13e09Da970dC34db4CD24d1" as Address;
-const WLD = "0x2cFc85d8E48F8EAB294be644d9E25C3030863003" as Address;
-const client = createPublicClient({ transport: http(CHAIN.rpcUrl) });
-const ERC20_BALANCE = [
-  { name: "balanceOf", type: "function", stateMutability: "view",
-    inputs: [{ name: "account", type: "address" }], outputs: [{ name: "", type: "uint256" }] },
-] as const;
-// ERC-4626 vault read: shares balance + convertToAssets (deposited/accrued asset value).
-// Vault addresses resolve LIVE from /api/morpho-save (Merkl) — never hardcoded here.
-const ERC4626_ABI = [
-  { name: "balanceOf", type: "function", stateMutability: "view",
-    inputs: [{ name: "owner", type: "address" }], outputs: [{ name: "", type: "uint256" }] },
-  { name: "convertToAssets", type: "function", stateMutability: "view",
-    inputs: [{ name: "shares", type: "uint256" }], outputs: [{ name: "", type: "uint256" }] },
-] as const;
-
-const WRITES_LIVE = process.env.NEXT_PUBLIC_SAVE_WRITES_LIVE === "true";
+const WRITES_LIVE = isSaveWritesLive();
 
 // Brand palette: Obsidian Black surface, Neon Pink accent, Baby Blue secondary, Bitcoin Orange tertiary.
 const PINK = "#FF3B9A";
@@ -44,15 +54,41 @@ const BABY_BLUE = "#8FD0FF";
 const ORANGE = "#F7931A";
 
 type MorphoVault = {
-  id?: string; chainId?: number; assetSymbol?: string | null; assetAddress?: string | null;
-  decimals?: number | null; totalAssetsUsd?: number | null; apy?: number | null;
+  id?: string;
+  chainId?: number;
+  assetSymbol?: string | null;
+  assetAddress?: string | null;
+  decimals?: number | null;
+  totalAssetsUsd?: number | null;
+  apy?: number | null;
 };
-type MorphoResp = { ok: boolean; rate?: string; vaults?: MorphoVault[]; reason?: string };
+type MorphoResp = {
+  ok: boolean;
+  rate?: string;
+  vaults?: MorphoVault[];
+  reason?: string;
+};
 
 function fmt(raw: bigint | null, decimals: number): string {
   if (raw === null) return "—";
-  const v = Number(raw) / 10 ** decimals;
-  return v >= 1000 ? v.toLocaleString(undefined, { maximumFractionDigits: 0 }) : v.toFixed(2);
+  return fixedAmount(raw, decimals, 2, "0.00");
+}
+
+function estimateYearlyYieldText(
+  amountRaw: string,
+  decimals: number,
+  apyPct: number | null,
+): string {
+  if (!amountRaw || apyPct === null) {
+    return "Enter an amount to preview your variable return";
+  }
+  const units = parseTokenAmount(amountRaw, decimals);
+  if (units === null || units <= BigInt(0)) {
+    return "Enter an amount to preview your variable return";
+  }
+  const bps = BigInt(Math.max(0, Math.round(apyPct * 100)));
+  const yearlyUnits = (units * bps) / BigInt(10000);
+  return `Est. variable return at ${apyPct.toFixed(2)}% APY: +${fixedAmount(yearlyUnits, decimals, 2, "0.00")}/yr + $TANDA stewardship`;
 }
 
 export function ReserveDesk({ address }: { address?: string | null }) {
@@ -60,26 +96,92 @@ export function ReserveDesk({ address }: { address?: string | null }) {
   const [tab, setTab] = useState<"deposit" | "withdraw" | "claim">("deposit");
   const [morpho, setMorpho] = useState<MorphoResp | null>(null);
   const [lookup, setLookup] = useState("");
-  const [usdc, setUsdc] = useState<bigint | null>(null);
-  const [wld, setWld] = useState<bigint | null>(null);
+  const [lookupAddr, setLookupAddr] = useState<string | null>(null);
+  const [lookupErr, setLookupErr] = useState<string | null>(null);
+
+  const [readState, setReadState] = useState<"idle" | "loading" | "ok" | "error">("idle");
+  const [readErr, setReadErr] = useState<string | null>(null);
+  const [positions, setPositions] = useState<{
+    usdc: SaveVaultPosition;
+    wld: SaveVaultPosition;
+  } | null>(null);
+
   const [apyOpen, setApyOpen] = useState(false);
-  const [usdcVaultAssets, setUsdcVaultAssets] = useState<bigint | null>(null);
-  const [wldVaultAssets, setWldVaultAssets] = useState<bigint | null>(null);
-  const [selectedToken, setSelectedToken] = useState<"USDC" | "WLD">("USDC");
+
+  // Deposit tab state
+  const [selectedToken, setSelectedToken] = useState<SaveAssetSymbol>("USDC");
   const [amount, setAmount] = useState("");
   const [receiptOpen, setReceiptOpen] = useState(false);
+  const [depositMsg, setDepositMsg] = useState<string | null>(null);
+  const [depositPending, setDepositPending] = useState(false);
 
-  const loadBalances = useCallback(async (addr: string) => {
-    try {
-      const [u, w] = await Promise.all([
-        client.readContract({ address: USDC, abi: ERC20_BALANCE, functionName: "balanceOf", args: [addr as Address] }),
-        client.readContract({ address: WLD, abi: ERC20_BALANCE, functionName: "balanceOf", args: [addr as Address] }),
-      ]);
-      setUsdc(u); setWld(w);
-    } catch { setUsdc(null); setWld(null); }
+  // Withdraw tab state
+  const [withdrawToken, setWithdrawToken] = useState<SaveAssetSymbol>("USDC");
+  const [withdrawAmount, setWithdrawAmount] = useState("");
+  const [withdrawUseMaxShares, setWithdrawUseMaxShares] = useState(false);
+  const [withdrawPreviewOpen, setWithdrawPreviewOpen] = useState(false);
+  const [withdrawMsg, setWithdrawMsg] = useState<string | null>(null);
+  const [withdrawPending, setWithdrawPending] = useState(false);
+
+  // Claim Rewards (Merkl v4) tab state
+  const [merklState, setMerklState] = useState<"idle" | "loading" | "ok" | "error">("idle");
+  const [merklErr, setMerklErr] = useState<string | null>(null);
+  const [merklRewards, setMerklRewards] = useState<MerklClaimItem[]>([]);
+  const [claimPreviewOpen, setClaimPreviewOpen] = useState(false);
+  const [claimMsg, setClaimMsg] = useState<string | null>(null);
+  const [claimPending, setClaimPending] = useState(false);
+
+  // Sovereign Exit / Cash Out & Sweep Drawer state
+  const [sweepBillsInput, setSweepBillsInput] = useState("");
+  const [sweepIncludeLegacy, setSweepIncludeLegacy] = useState(false);
+  const [sweepScanning, setSweepScanning] = useState(false);
+  const [sweepPlan, setSweepPlan] = useState<CashOutSweepPlan | null>(null);
+  const [sweepMsg, setSweepMsg] = useState<string | null>(null);
+  const [sweepExecuting, setSweepExecuting] = useState(false);
+
+  const activeAddress =
+    address && isAddress(address)
+      ? address
+      : lookupAddr && isAddress(lookupAddr)
+        ? lookupAddr
+        : null;
+
+  const loadBalancesAndPositions = useCallback(async (addr: string) => {
+    setReadState("loading");
+    setReadErr(null);
+    const res = await readSaveVaultPositions(addr);
+    if (res.ok) {
+      setPositions({ usdc: res.usdc, wld: res.wld });
+      setReadState("ok");
+      setReadErr(null);
+    } else {
+      setPositions(null);
+      setReadState("error");
+      setReadErr(res.error);
+    }
   }, []);
 
-  useEffect(() => { if (address) void loadBalances(address); }, [address, loadBalances]);
+  const loadMerkl = useCallback(async (addr: string) => {
+    setMerklState("loading");
+    setMerklErr(null);
+    const res = await fetchMerklRewardsViaProxy(addr);
+    if (res.ok) {
+      setMerklRewards(res.rewards);
+      setMerklState("ok");
+      setMerklErr(null);
+    } else {
+      setMerklRewards([]);
+      setMerklState("error");
+      setMerklErr(res.error);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (address && isAddress(address)) {
+      void loadBalancesAndPositions(address);
+      void loadMerkl(address);
+    }
+  }, [address, loadBalancesAndPositions, loadMerkl]);
 
   useEffect(() => {
     let cancelled = false;
@@ -88,43 +190,304 @@ export function ReserveDesk({ address }: { address?: string | null }) {
         const r = await fetch("/api/morpho-save", { cache: "no-store" });
         const j = (await r.json()) as MorphoResp;
         if (!cancelled) setMorpho(j);
-      } catch { if (!cancelled) setMorpho({ ok: false, rate: "Live rate syncing", reason: "fetch_error" }); }
+      } catch {
+        if (!cancelled) {
+          setMorpho({ ok: false, rate: "Live rate syncing", reason: "fetch_error" });
+        }
+      }
     })();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  const usdcVault = morpho?.vaults?.find((v) => (v.assetSymbol ?? "").toUpperCase().includes("USDC"));
-  const wldVault = morpho?.vaults?.find((v) => (v.assetSymbol ?? "").toUpperCase().includes("WLD"));
-  // APY strictly from live vault data; null -> fail closed, never fabricated.
-  const usdcApy = typeof usdcVault?.apy === "number" ? usdcVault.apy : null;
-  const wldApy = typeof wldVault?.apy === "number" ? wldVault.apy : null;
-  const selectedApy = selectedToken === "USDC" ? usdcApy : wldApy;
-  const rateLabel = (apy: number | null) => (apy === null ? "Live rate syncing" : `${apy.toFixed(2)}%`);
+  const usdcVaultMeta = morpho?.vaults?.find((v) =>
+    (v.assetSymbol ?? "").toUpperCase().includes("USDC"),
+  );
+  const wldVaultMeta = morpho?.vaults?.find((v) =>
+    (v.assetSymbol ?? "").toUpperCase().includes("WLD"),
+  );
 
-  // Read the wallet's ERC-4626 vault position (deposited/accrued asset value) once the
-  // live vault addresses + wallet resolve. Replaces the stuck "Live rate syncing" on the
-  // earnings cards with a real "0.00 USDC · 0.00 WLD" (or live accrued balance). Vault
-  // addresses come from /api/morpho-save (Merkl) — never hardcoded.
-  useEffect(() => {
-    const usdcVaultAddr = usdcVault?.id as Address | undefined;
-    const wldVaultAddr = wldVault?.id as Address | undefined;
-    if (!address || !usdcVaultAddr || !wldVaultAddr) return;
-    let cancelled = false;
-    void (async () => {
-      try {
-        const [usdcShares, wldShares] = await Promise.all([
-          client.readContract({ address: usdcVaultAddr, abi: ERC4626_ABI, functionName: "balanceOf", args: [address as Address] }),
-          client.readContract({ address: wldVaultAddr, abi: ERC4626_ABI, functionName: "balanceOf", args: [address as Address] }),
-        ]);
-        const [usdcAssets, wldAssets] = await Promise.all([
-          client.readContract({ address: usdcVaultAddr, abi: ERC4626_ABI, functionName: "convertToAssets", args: [usdcShares] }),
-          client.readContract({ address: wldVaultAddr, abi: ERC4626_ABI, functionName: "convertToAssets", args: [wldShares] }),
-        ]);
-        if (!cancelled) { setUsdcVaultAssets(usdcAssets); setWldVaultAssets(wldAssets); }
-      } catch { if (!cancelled) { setUsdcVaultAssets(null); setWldVaultAssets(null); } }
-    })();
-    return () => { cancelled = true; };
-  }, [address, usdcVault?.id, wldVault?.id]);
+  // Pin every vault target strictly against the audited Chain-480 Re7 allowlist.
+  const pinnedDepositVault =
+    (selectedToken === "USDC"
+      ? findPinnedSaveVault(usdcVaultMeta?.id, "USDC")
+      : findPinnedSaveVault(wldVaultMeta?.id, "WLD")) ??
+    PINNED_SAVE_VAULTS_480[selectedToken];
+
+  const pinnedWithdrawVault = PINNED_SAVE_VAULTS_480[withdrawToken];
+
+  const upstreamDepositUnpinned = Boolean(
+    (selectedToken === "USDC" ? usdcVaultMeta?.id : wldVaultMeta?.id) &&
+      !findPinnedSaveVault(
+        selectedToken === "USDC" ? usdcVaultMeta?.id : wldVaultMeta?.id,
+        selectedToken,
+      ),
+  );
+
+  const usdcApy = typeof usdcVaultMeta?.apy === "number" ? usdcVaultMeta.apy : null;
+  const wldApy = typeof wldVaultMeta?.apy === "number" ? wldVaultMeta.apy : null;
+  const selectedApy = selectedToken === "USDC" ? usdcApy : wldApy;
+  const rateLabel = (apy: number | null) =>
+    apy === null ? "Live rate syncing" : `${apy.toFixed(2)}%`;
+
+  const usdcWalletBal = positions?.usdc.walletBalance ?? null;
+  const wldWalletBal = positions?.wld.walletBalance ?? null;
+  const usdcVaultAssets = positions?.usdc.totalPositionAssets ?? null;
+  const wldVaultAssets = positions?.wld.totalPositionAssets ?? null;
+  const activeWithdrawPos =
+    withdrawToken === "USDC" ? positions?.usdc ?? null : positions?.wld ?? null;
+  const withdrawDec = pinnedWithdrawVault.decimals;
+  const depositDec = pinnedDepositVault.decimals;
+
+  const handleLookupGo = () => {
+    const cleaned = lookup.trim();
+    if (!isAddress(cleaned)) {
+      setLookupErr("Enter a full 0x wallet address to inspect on-chain positions.");
+      return;
+    }
+    setLookupErr(null);
+    setLookupAddr(cleaned);
+    void loadBalancesAndPositions(cleaned);
+    void loadMerkl(cleaned);
+  };
+
+  const handleDepositAction = async () => {
+    setDepositMsg(null);
+    const parsed = parseTokenAmount(amount, depositDec);
+    if (parsed === null || parsed <= BigInt(0)) {
+      setDepositMsg(`Enter a valid ${selectedToken} amount above zero.`);
+      return;
+    }
+    if (!WRITES_LIVE) {
+      setReceiptOpen(true);
+      return;
+    }
+    if (!activeAddress) {
+      setDepositMsg("Connect your wallet to sign this vault deposit.");
+      return;
+    }
+    setDepositPending(true);
+    try {
+      const currentAllowance =
+        selectedToken === "USDC"
+          ? positions?.usdc.vaultAllowance ?? null
+          : positions?.wld.vaultAllowance ?? null;
+      const built = buildMorphoDepositOps({
+        asset: selectedToken,
+        vault: pinnedDepositVault.id,
+        exactAssets: parsed,
+        receiver: activeAddress,
+        currentAllowance,
+      });
+      const res = await sendOps(built.ops, 480);
+      if (res.ok) {
+        setDepositMsg(
+          `Deposited ${amount.trim()} ${selectedToken} into ${pinnedDepositVault.name}. Nothing left pending.`,
+        );
+        void loadBalancesAndPositions(activeAddress);
+      } else {
+        setDepositMsg(narrateTxError(`${res.reason}: ${res.detail}`));
+      }
+    } catch (err) {
+      setDepositMsg(
+        err instanceof Error ? err.message : "Could not prepare vault deposit.",
+      );
+    } finally {
+      setDepositPending(false);
+    }
+  };
+
+  const handleWithdrawUseMax = () => {
+    setWithdrawPreviewOpen(false);
+    setWithdrawMsg(null);
+    if (!activeWithdrawPos) return;
+    if (activeWithdrawPos.maxWithdrawAssets <= BigInt(0)) {
+      setWithdrawAmount("0.00");
+      setWithdrawUseMaxShares(false);
+      return;
+    }
+    setWithdrawAmount(
+      trimmedAmount(activeWithdrawPos.maxWithdrawAssets, withdrawDec, "0.00"),
+    );
+    setWithdrawUseMaxShares(true);
+  };
+
+  const handleWithdrawAction = async () => {
+    setWithdrawMsg(null);
+    if (activeWithdrawPos && activeWithdrawPos.liquidityStatus === "queued") {
+      setWithdrawMsg(
+        `Your ${withdrawToken} reserve is temporarily utilized by borrowers (Queued — ETA variable). Try again once liquidity returns.`,
+      );
+      return;
+    }
+    const parsed = parseTokenAmount(withdrawAmount, withdrawDec);
+    if (parsed === null || parsed <= BigInt(0)) {
+      setWithdrawMsg(`Enter a valid ${withdrawToken} withdrawal amount above zero.`);
+      return;
+    }
+    if (
+      activeWithdrawPos &&
+      parsed > activeWithdrawPos.maxWithdrawAssets
+    ) {
+      setWithdrawMsg(
+        `Only ${trimmedAmount(activeWithdrawPos.maxWithdrawAssets, withdrawDec, "0.00")} ${withdrawToken} is liquid right now — the rest is queued.`,
+      );
+      return;
+    }
+    if (!WRITES_LIVE) {
+      setWithdrawPreviewOpen(true);
+      return;
+    }
+    if (!activeAddress) {
+      setWithdrawMsg("Connect your wallet to sign this vault withdrawal.");
+      return;
+    }
+    setWithdrawPending(true);
+    try {
+      const built =
+        withdrawUseMaxShares &&
+        activeWithdrawPos &&
+        activeWithdrawPos.maxRedeemShares > BigInt(0)
+          ? buildMorphoRedeemOps({
+              asset: withdrawToken,
+              vault: pinnedWithdrawVault.id,
+              shares: activeWithdrawPos.maxRedeemShares,
+              owner: activeAddress,
+              receiver: activeAddress,
+              maxRedeemShares: activeWithdrawPos.maxRedeemShares,
+            })
+          : buildMorphoWithdrawOps({
+              asset: withdrawToken,
+              vault: pinnedWithdrawVault.id,
+              assets: parsed,
+              owner: activeAddress,
+              receiver: activeAddress,
+              maxWithdrawAssets: activeWithdrawPos?.maxWithdrawAssets ?? null,
+            });
+      const res = await sendOps(built.ops, 480);
+      if (res.ok) {
+        setWithdrawMsg(
+          `Withdrew ${withdrawAmount.trim()} ${withdrawToken} back to your wallet.`,
+        );
+        void loadBalancesAndPositions(activeAddress);
+      } else {
+        setWithdrawMsg(narrateTxError(`${res.reason}: ${res.detail}`));
+      }
+    } catch (err) {
+      setWithdrawMsg(
+        err instanceof Error ? err.message : "Could not prepare withdrawal.",
+      );
+    } finally {
+      setWithdrawPending(false);
+    }
+  };
+
+  const handleClaimAction = async () => {
+    setClaimMsg(null);
+    if (!WRITES_LIVE) {
+      setClaimPreviewOpen(true);
+      return;
+    }
+    if (!activeAddress) {
+      setClaimMsg("Connect your wallet to claim rewards.");
+      return;
+    }
+    if (merklRewards.length === 0) {
+      setClaimMsg("No claimable Merkl rewards are waiting right now.");
+      return;
+    }
+    setClaimPending(true);
+    try {
+      const ops = buildMerklClaimOps({
+        user: activeAddress,
+        rewards: merklRewards,
+      });
+      const res = await sendOps(ops, 480);
+      if (res.ok) {
+        setClaimMsg("Merkl rewards claimed directly to your wallet.");
+        void loadMerkl(activeAddress);
+      } else {
+        setClaimMsg(narrateTxError(`${res.reason}: ${res.detail}`));
+      }
+    } catch (err) {
+      setClaimMsg(
+        err instanceof Error ? err.message : "Could not prepare Merkl claim.",
+      );
+    } finally {
+      setClaimPending(false);
+    }
+  };
+
+  const handleSweepScan = async () => {
+    if (!activeAddress) {
+      setSweepMsg("Connect or look up a 0x wallet address first.");
+      return;
+    }
+    setSweepScanning(true);
+    setSweepMsg(null);
+    try {
+      const billAddresses = sweepBillsInput
+        .split(/[\s,]+/)
+        .map((s) => s.trim())
+        .filter((s) => isAddress(s));
+      const plan = await scanCashOutSweep({
+        wallet: activeAddress,
+        billAddresses,
+        includeLegacyErc20Revoke: sweepIncludeLegacy,
+        includeMorphoOps: WRITES_LIVE,
+      });
+      setSweepPlan(plan);
+    } catch (err) {
+      setSweepMsg(
+        err instanceof Error ? err.message : "Unable to scan exit positions right now.",
+      );
+    } finally {
+      setSweepScanning(false);
+    }
+  };
+
+  const handleSweepExecute = async () => {
+    if (!sweepPlan || sweepPlan.directOps.length === 0) return;
+    setSweepExecuting(true);
+    setSweepMsg(null);
+    try {
+      const res = await executeCashOutSweep(sweepPlan);
+      if (res.ok) {
+        setSweepMsg("Sovereign sweep confirmed on World Chain.");
+        if (activeAddress) void loadBalancesAndPositions(activeAddress);
+        void handleSweepScan();
+      } else {
+        const firstFail = res.results.find((r) => !r.ok);
+        setSweepMsg(
+          firstFail && !firstFail.ok
+            ? narrateTxError(`${firstFail.reason}: ${firstFail.detail}`)
+            : "Sweep could not complete right now — nothing was lost.",
+        );
+      }
+    } catch (err) {
+      setSweepMsg(
+        err instanceof Error ? err.message : "Unable to run sovereign sweep.",
+      );
+    } finally {
+      setSweepExecuting(false);
+    }
+  };
+
+  const depositParsed = parseTokenAmount(amount, depositDec);
+  const merklSummaryText =
+    merklState === "error"
+      ? merklErr ?? "Rewards check unavailable"
+      : merklState === "loading"
+        ? "Syncing Merkl rewards…"
+        : merklRewards.length === 0
+          ? "0 claimable WLD rewards ready"
+          : merklRewards
+              .map(
+                (r) =>
+                  `${trimmedAmount(r.claimableAmount, r.decimals, "0")} ${r.symbol}`,
+              )
+              .join(" · ");
 
   return (
     <section
@@ -135,39 +498,113 @@ export function ReserveDesk({ address }: { address?: string | null }) {
     >
       {/* ===== Portfolio Header ===== */}
       <div data-testid="save-portfolio-header" className="space-y-3">
-        <div className="flex items-center gap-2">
-          <h2 className="text-sm font-bold" style={{ color: "#F5F5F7" }}>TandaSave · Earn</h2>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-sm font-bold" style={{ color: "#F5F5F7" }}>
+            TandaSave · Earn
+          </h2>
+          {readState === "error" && activeAddress && (
+            <button
+              type="button"
+              data-testid="save-retry-read"
+              onClick={() => void loadBalancesAndPositions(activeAddress)}
+              className="min-h-[36px] rounded-lg px-2.5 text-xs font-bold"
+              style={{ border: `1px solid ${ORANGE}`, color: ORANGE }}
+            >
+              Retry sync
+            </button>
+          )}
         </div>
 
         <div className="grid grid-cols-2 gap-2">
-          <div data-testid="save-total-balance" className="rounded-xl p-3" style={{ border: "1px solid #26262e", background: "#141419" }}>
-            <p className="text-[10px] uppercase tracking-wide" style={{ color: "#8a8a93" }}>Total Save Balance</p>
-            {address ? (
-              <p className="mt-1 text-base font-bold" style={{ color: "#F5F5F7" }}>
-                {fmt(usdc, 6)} USDC · {fmt(wld, 18)} WLD
-              </p>
+          <div
+            data-testid="save-total-balance"
+            className="rounded-xl p-3"
+            style={{ border: "1px solid #26262e", background: "#141419" }}
+          >
+            <p
+              className="text-[10px] uppercase tracking-wide"
+              style={{ color: "#8a8a93" }}
+            >
+              Wallet Available
+            </p>
+            {activeAddress ? (
+              readState === "error" ? (
+                <p
+                  data-testid="save-wallet-error"
+                  className="mt-1 text-xs font-semibold"
+                  style={{ color: ORANGE }}
+                >
+                  Unavailable — tap Retry sync
+                </p>
+              ) : readState === "loading" && !positions ? (
+                <p className="mt-1 text-xs font-semibold" style={{ color: "#8a8a93" }}>
+                  Syncing on-chain…
+                </p>
+              ) : (
+                <p className="mt-1 text-base font-bold" style={{ color: "#F5F5F7" }}>
+                  {fmt(usdcWalletBal, 6)} USDC · {fmt(wldWalletBal, 18)} WLD
+                </p>
+              )
             ) : (
-              <div className="mt-1 flex items-center gap-1">
-                <input data-testid="save-lookup-input" inputMode="text" value={lookup}
-                  onChange={(e) => setLookup(e.target.value)} placeholder="@username or 0x"
-                  aria-label="Balance lookup"
-                  className="min-h-[36px] w-full rounded-lg px-2 text-xs"
-                  style={{ border: "1px solid #26262e", background: "#0B0B0F", color: "#F5F5F7" }} />
-                <button type="button" data-testid="save-lookup-go" disabled={!lookup}
-                  onClick={() => { if (lookup) void loadBalances(lookup.startsWith("0x") ? lookup : lookup); }}
-                  className="min-h-[36px] rounded-lg px-2 text-xs font-bold"
-                  style={{ background: lookup ? PINK : "#26262e", color: lookup ? "#0B0B0F" : "#8a8a93" }}>Go</button>
+              <div className="mt-1 space-y-1">
+                <div className="flex items-center gap-1">
+                  <input
+                    data-testid="save-lookup-input"
+                    inputMode="text"
+                    value={lookup}
+                    onChange={(e) => setLookup(e.target.value)}
+                    placeholder="0x wallet address"
+                    aria-label="Balance lookup"
+                    className="min-h-[36px] w-full rounded-lg px-2 text-xs"
+                    style={{
+                      border: "1px solid #26262e",
+                      background: "#0B0B0F",
+                      color: "#F5F5F7",
+                    }}
+                  />
+                  <button
+                    type="button"
+                    data-testid="save-lookup-go"
+                    disabled={!lookup}
+                    onClick={handleLookupGo}
+                    className="min-h-[36px] rounded-lg px-2 text-xs font-bold"
+                    style={{
+                      background: lookup ? PINK : "#26262e",
+                      color: lookup ? "#0B0B0F" : "#8a8a93",
+                    }}
+                  >
+                    Go
+                  </button>
+                </div>
+                {lookupErr && (
+                  <p className="text-[10px]" style={{ color: ORANGE }}>
+                    {lookupErr}
+                  </p>
+                )}
               </div>
             )}
           </div>
 
-          <div data-testid="save-total-apy" className="rounded-xl p-3" style={{ border: "1px solid #26262e", background: "#141419" }}>
-            <p className="flex items-center gap-1 text-[10px] uppercase tracking-wide" style={{ color: "#8a8a93" }}>
+          <div
+            data-testid="save-total-apy"
+            className="rounded-xl p-3"
+            style={{ border: "1px solid #26262e", background: "#141419" }}
+          >
+            <p
+              className="flex items-center gap-1 text-[10px] uppercase tracking-wide"
+              style={{ color: "#8a8a93" }}
+            >
               Your Total APY
-              <button type="button" data-testid="save-apy-info" aria-expanded={apyOpen}
+              <button
+                type="button"
+                data-testid="save-apy-info"
+                aria-expanded={apyOpen}
                 onClick={() => setApyOpen((v) => !v)}
                 className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px]"
-                style={{ border: `1px solid ${BABY_BLUE}80`, color: BABY_BLUE }}>i</button>
+                style={{ border: `1px solid ${BABY_BLUE}80`, color: BABY_BLUE }}
+              >
+                i
+              </button>
             </p>
             <p className="mt-1 text-base font-bold" style={{ color: BABY_BLUE }}>
               {usdcApy === null && wldApy === null
@@ -177,7 +614,11 @@ export function ReserveDesk({ address }: { address?: string | null }) {
                   : `${(usdcApy ?? wldApy ?? 0).toFixed(2)}%`}
             </p>
             {apyOpen && (
-              <p data-testid="save-apy-tooltip" className="mt-1 text-[10px]" style={{ color: "#8a8a93" }}>
+              <p
+                data-testid="save-apy-tooltip"
+                className="mt-1 text-[10px]"
+                style={{ color: "#8a8a93" }}
+              >
                 Variable rate from live Morpho vaults on World Chain. Rates fluctuate; not a guarantee.
               </p>
             )}
@@ -185,119 +626,580 @@ export function ReserveDesk({ address }: { address?: string | null }) {
         </div>
 
         <div data-testid="save-lifetime-earnings" className="grid grid-cols-2 gap-2">
-          <div className="rounded-xl p-3" style={{ border: "1px solid #26262e", background: "#141419" }}>
-            <p className="text-[10px] uppercase tracking-wide" style={{ color: "#8a8a93" }}>USDC/WLD Earned (Morpho)</p>
-            <p className="mt-1 text-sm font-bold" style={{ color: ORANGE }} data-testid="save-morpho-earnings">
-              {`${fmt(usdcVaultAssets ?? BigInt(0), 6)} USDC · ${fmt(wldVaultAssets ?? BigInt(0), 18)} WLD`}
+          <div
+            className="rounded-xl p-3"
+            style={{ border: "1px solid #26262e", background: "#141419" }}
+          >
+            <p
+              className="text-[10px] uppercase tracking-wide"
+              style={{ color: "#8a8a93" }}
+            >
+              Vault Position (Morpho)
+            </p>
+            <p
+              className="mt-1 text-sm font-bold"
+              style={{ color: ORANGE }}
+              data-testid="save-morpho-earnings"
+            >
+              {readState === "error"
+                ? readErr ?? "Network read failed — tap Retry sync"
+                : readState === "loading" && !positions
+                  ? "Syncing vault shares…"
+                  : activeAddress && positions
+                    ? `${fmt(usdcVaultAssets, 6)} USDC · ${fmt(wldVaultAssets, 18)} WLD`
+                    : "Connect wallet to read vaults"}
             </p>
           </div>
-          <div className="rounded-xl p-3" style={{ border: "1px solid #26262e", background: "#141419" }}>
-            <p className="text-[10px] uppercase tracking-wide" style={{ color: "#8a8a93" }}>$TANDA Earned (stewardship)</p>
-            <p className="mt-1 text-sm font-bold" style={{ color: PINK }} data-testid="save-tanda-earnings">0 $TANDA</p>
+          <div
+            className="rounded-xl p-3"
+            style={{ border: "1px solid #26262e", background: "#141419" }}
+          >
+            <p
+              className="text-[10px] uppercase tracking-wide"
+              style={{ color: "#8a8a93" }}
+            >
+              $TANDA Earned (stewardship)
+            </p>
+            <p
+              className="mt-1 text-sm font-bold"
+              style={{ color: PINK }}
+              data-testid="save-tanda-earnings"
+            >
+              0 $TANDA
+            </p>
           </div>
         </div>
       </div>
 
       {/* ===== Action Tabs / Drawers ===== */}
       <div role="tablist" aria-label="Save actions" className="mt-4 flex gap-2">
-        {([["deposit","Deposit"],["withdraw","Withdraw"],["claim","Claim Rewards"]] as const).map(([k, label]) => (
-          <button key={k} type="button" role="tab" aria-selected={tab === k} data-testid={`save-tab-${k}`}
+        {(
+          [
+            ["deposit", "Deposit"],
+            ["withdraw", "Withdraw"],
+            ["claim", "Claim Rewards"],
+          ] as const
+        ).map(([k, label]) => (
+          <button
+            key={k}
+            type="button"
+            role="tab"
+            aria-selected={tab === k}
+            data-testid={`save-tab-${k}`}
             onClick={() => setTab(k)}
             className="min-h-[44px] flex-1 rounded-full px-3 text-xs font-bold"
-            style={tab === k ? { background: PINK, color: "#0B0B0F" } : { border: "1px solid #26262e", background: "#141419", color: "#8a8a93" }}>
+            style={
+              tab === k
+                ? { background: PINK, color: "#0B0B0F" }
+                : {
+                    border: "1px solid #26262e",
+                    background: "#141419",
+                    color: "#8a8a93",
+                  }
+            }
+          >
             {label}
           </button>
         ))}
       </div>
 
-      <div data-testid={`save-action-${tab}`} className="mt-3 rounded-xl p-3" style={{ border: "1px solid #26262e", background: "#141419" }}>
+      <div
+        data-testid={`save-action-${tab}`}
+        className="mt-3 rounded-xl p-3"
+        style={{ border: "1px solid #26262e", background: "#141419" }}
+      >
         {tab === "deposit" && (
           <div className="space-y-2">
-            <p className="text-xs" style={{ color: "#c9c9d1" }}>Deposit into a non-custodial Morpho vault on World Chain.</p>
+            <p className="text-xs" style={{ color: "#c9c9d1" }}>
+              Deposit into a non-custodial Morpho vault on World Chain. Exact-amount approval only.
+            </p>
             <div className="flex gap-1" role="group" aria-label="Deposit token">
               {(["USDC", "WLD"] as const).map((t) => (
-                <button key={t} type="button" data-testid={`save-token-${t.toLowerCase()}`} aria-pressed={selectedToken === t}
-                  onClick={() => { setSelectedToken(t); setReceiptOpen(false); }}
+                <button
+                  key={t}
+                  type="button"
+                  data-testid={`save-token-${t.toLowerCase()}`}
+                  aria-pressed={selectedToken === t}
+                  onClick={() => {
+                    setSelectedToken(t);
+                    setReceiptOpen(false);
+                    setDepositMsg(null);
+                  }}
                   className="min-h-[36px] flex-1 rounded-lg text-xs font-bold"
-                  style={selectedToken === t ? { background: PINK, color: "#0B0B0F" } : { border: "1px solid #26262e", background: "#141419", color: "#8a8a93" }}>{t}</button>
+                  style={
+                    selectedToken === t
+                      ? { background: PINK, color: "#0B0B0F" }
+                      : {
+                          border: "1px solid #26262e",
+                          background: "#141419",
+                          color: "#8a8a93",
+                        }
+                  }
+                >
+                  {t}
+                </button>
               ))}
             </div>
             <div className="flex items-center gap-2">
-              <input data-testid="save-amount-input" inputMode="decimal" value={amount}
-                onChange={(e) => { setAmount(e.target.value); setReceiptOpen(false); }} placeholder="e.g. 25.00" aria-label="Deposit amount"
+              <input
+                data-testid="save-amount-input"
+                inputMode="decimal"
+                value={amount}
+                onChange={(e) => {
+                  setAmount(e.target.value);
+                  setReceiptOpen(false);
+                  setDepositMsg(null);
+                }}
+                placeholder="e.g. 25.00"
+                aria-label="Deposit amount"
                 className="min-h-[44px] flex-1 rounded-lg px-3 text-sm"
-                style={{ border: "1px solid #26262e", background: "#0B0B0F", color: "#F5F5F7" }} />
-              <button type="button" data-testid="save-use-max"
-                onClick={() => { const bal = selectedToken === "USDC" ? usdc : wld; setAmount(bal !== null ? fmt(bal, selectedToken === "USDC" ? 6 : 18) : ""); }}
+                style={{
+                  border: "1px solid #26262e",
+                  background: "#0B0B0F",
+                  color: "#F5F5F7",
+                }}
+              />
+              <button
+                type="button"
+                data-testid="save-use-max"
+                onClick={() => {
+                  const bal =
+                    selectedToken === "USDC" ? usdcWalletBal : wldWalletBal;
+                  setAmount(
+                    bal !== null ? trimmedAmount(bal, depositDec, "0.00") : "",
+                  );
+                  setReceiptOpen(false);
+                  setDepositMsg(null);
+                }}
                 className="min-h-[44px] rounded-lg px-3 text-xs font-bold"
-                style={{ border: `1px solid ${ORANGE}`, color: ORANGE }}>Use Max</button>
+                style={{ border: `1px solid ${ORANGE}`, color: ORANGE }}
+              >
+                Use Max
+              </button>
             </div>
-            <p data-testid="save-projected-earnings" className="text-[11px]" style={{ color: "#8a8a93" }}>
-              {amount && selectedApy !== null
-                ? `Est. variable return at ${selectedApy.toFixed(2)}% APY: +$${(Number(amount) * selectedApy / 100).toFixed(2)}/yr + $TANDA stewardship`
-                : "Enter an amount to preview your variable return"}
+            <p
+              data-testid="save-projected-earnings"
+              className="text-[11px]"
+              style={{ color: "#8a8a93" }}
+            >
+              {estimateYearlyYieldText(amount, depositDec, selectedApy)}
             </p>
-            <button type="button" data-testid="save-deposit-cta"
-              onClick={() => { if (WRITES_LIVE) router.push("/create?view=save-deposit"); else setReceiptOpen(true); }}
-              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full text-sm font-bold"
-              style={WRITES_LIVE ? { background: PINK, color: "#0B0B0F" } : { background: "#26262e", color: "#8a8a93" }}>
-              {WRITES_LIVE ? "Deposit →" : "Preview Vault Deposit"}
+            {upstreamDepositUnpinned && (
+              <p className="text-[11px]" style={{ color: ORANGE }}>
+                Safety check: unrecognized upstream vault ignored — pinned Re7 {selectedToken} vault enforced.
+              </p>
+            )}
+            <button
+              type="button"
+              data-testid="save-deposit-cta"
+              disabled={depositPending}
+              onClick={() => void handleDepositAction()}
+              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full text-sm font-bold disabled:opacity-50"
+              style={
+                WRITES_LIVE
+                  ? { background: PINK, color: "#0B0B0F" }
+                  : { background: "#26262e", color: "#F5F5F7" }
+              }
+            >
+              {depositPending
+                ? "Submitting Deposit…"
+                : WRITES_LIVE
+                  ? `Deposit ${selectedToken} →`
+                  : "Preview Vault Deposit"}
             </button>
+            {depositMsg && (
+              <p
+                role="status"
+                data-testid="save-deposit-status"
+                className="text-[11px]"
+                style={{ color: ORANGE }}
+              >
+                {depositMsg}
+              </p>
+            )}
             {receiptOpen && !WRITES_LIVE && (
-              <div data-testid="save-preview-receipt" className="rounded-lg p-2 text-[11px] space-y-0.5"
-                style={{ border: "1px solid #26262e", background: "#0B0B0F", color: "#c9c9d1" }}>
-                <p>Vault: {(selectedToken === "USDC" ? usdcVault : wldVault)?.id ?? "syncing…"}</p>
-                <p>Asset: {amount || "0"} {selectedToken} · TandaBill fee: $0.00 · Non-custodial · World Chain</p>
-                <p style={{ color: "#6a6a73" }}>Live deposits unlock post-audit. This is a preview — nothing has been sent.</p>
+              <div
+                data-testid="save-preview-receipt"
+                className="space-y-0.5 rounded-lg p-2 text-[11px]"
+                style={{
+                  border: "1px solid #26262e",
+                  background: "#0B0B0F",
+                  color: "#c9c9d1",
+                }}
+              >
+                <p>
+                  Pinned Vault: {pinnedDepositVault.name} ({pinnedDepositVault.id})
+                </p>
+                <p>
+                  Asset: {depositParsed !== null ? amount.trim() : "0"} {selectedToken} · Approval: exact amount only (never unlimited) · TandaBill fee: $0.00
+                </p>
+                <p style={{ color: "#6a6a73" }}>
+                  Live deposits unlock post-audit. This is a preview — nothing has been sent.
+                </p>
               </div>
             )}
           </div>
         )}
+
         {tab === "withdraw" && (
           <div className="space-y-2">
-            <p className="text-xs" style={{ color: "#c9c9d1" }}>Withdraw your reserve. Use Max for the full available balance.</p>
-            <div className="flex items-center gap-2">
-              <button type="button" data-testid="save-withdraw-max" disabled={!WRITES_LIVE}
-                className="min-h-[36px] rounded-lg px-3 text-xs font-bold"
-                style={WRITES_LIVE ? { border: `1px solid ${ORANGE}`, color: ORANGE } : { border: "1px solid #26262e", color: "#8a8a93" }}>Use Max</button>
-              <span className="text-[10px]" style={{ color: "#8a8a93" }}>Liquidity note: vault withdrawals settle on World Chain.</span>
+            <p className="text-xs" style={{ color: "#c9c9d1" }}>
+              Withdraw your reserve directly from the pinned World Chain vault. No exit lock or trust gate.
+            </p>
+            <div className="flex gap-1" role="group" aria-label="Withdraw token">
+              {(["USDC", "WLD"] as const).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  data-testid={`save-withdraw-token-${t.toLowerCase()}`}
+                  aria-pressed={withdrawToken === t}
+                  onClick={() => {
+                    setWithdrawToken(t);
+                    setWithdrawAmount("");
+                    setWithdrawUseMaxShares(false);
+                    setWithdrawPreviewOpen(false);
+                    setWithdrawMsg(null);
+                  }}
+                  className="min-h-[36px] flex-1 rounded-lg text-xs font-bold"
+                  style={
+                    withdrawToken === t
+                      ? { background: PINK, color: "#0B0B0F" }
+                      : {
+                          border: "1px solid #26262e",
+                          background: "#141419",
+                          color: "#8a8a93",
+                        }
+                  }
+                >
+                  {t}
+                </button>
+              ))}
             </div>
-            <button type="button" data-testid="save-withdraw-cta" disabled={!WRITES_LIVE}
-              onClick={() => { if (WRITES_LIVE) router.push("/create?view=save-withdraw"); }}
-              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full text-sm font-bold"
-              style={WRITES_LIVE ? { background: PINK, color: "#0B0B0F" } : { background: "#26262e", color: "#8a8a93" }}>
-              {WRITES_LIVE ? "Withdraw →" : "Preview Vault Withdraw"}
+            <div className="flex items-center gap-2">
+              <input
+                data-testid="save-withdraw-amount-input"
+                inputMode="decimal"
+                value={withdrawAmount}
+                onChange={(e) => {
+                  setWithdrawAmount(e.target.value);
+                  setWithdrawUseMaxShares(false);
+                  setWithdrawPreviewOpen(false);
+                  setWithdrawMsg(null);
+                }}
+                placeholder={`Withdraw ${withdrawToken} amount`}
+                aria-label="Withdraw amount"
+                className="min-h-[44px] flex-1 rounded-lg px-3 text-sm"
+                style={{
+                  border: "1px solid #26262e",
+                  background: "#0B0B0F",
+                  color: "#F5F5F7",
+                }}
+              />
+              <button
+                type="button"
+                data-testid="save-withdraw-max"
+                disabled={readState !== "ok"}
+                onClick={handleWithdrawUseMax}
+                className="min-h-[44px] rounded-lg px-3 text-xs font-bold disabled:opacity-40"
+                style={
+                  readState === "ok"
+                    ? { border: `1px solid ${ORANGE}`, color: ORANGE }
+                    : { border: "1px solid #26262e", color: "#8a8a93" }
+                }
+              >
+                Use Max
+              </button>
+            </div>
+            <p
+              data-testid="save-withdraw-liquidity"
+              className="text-[11px]"
+              style={{ color: "#8a8a93" }}
+            >
+              {readState === "error"
+                ? readErr ?? "Vault liquidity check unavailable — tap Retry sync."
+                : activeWithdrawPos
+                  ? activeWithdrawPos.queuedAssets > BigInt(0)
+                    ? `Liquid now: ${trimmedAmount(activeWithdrawPos.maxWithdrawAssets, withdrawDec, "0.00")} ${withdrawToken} · Queued in borrowers (ETA variable): ${trimmedAmount(activeWithdrawPos.queuedAssets, withdrawDec, "0.00")} ${withdrawToken}`
+                    : `Immediately liquid: ${trimmedAmount(activeWithdrawPos.maxWithdrawAssets, withdrawDec, "0.00")} ${withdrawToken} available on World Chain`
+                  : "Connect wallet to inspect immediately liquid vs queued vault funds."}
+            </p>
+            <button
+              type="button"
+              data-testid="save-withdraw-cta"
+              disabled={withdrawPending}
+              onClick={() => void handleWithdrawAction()}
+              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full text-sm font-bold disabled:opacity-50"
+              style={
+                WRITES_LIVE
+                  ? { background: PINK, color: "#0B0B0F" }
+                  : { background: "#26262e", color: "#F5F5F7" }
+              }
+            >
+              {withdrawPending
+                ? "Submitting Withdrawal…"
+                : WRITES_LIVE
+                  ? `Withdraw ${withdrawToken} →`
+                  : "Preview Vault Withdraw"}
             </button>
+            {withdrawMsg && (
+              <p
+                role="status"
+                data-testid="save-withdraw-status"
+                className="text-[11px]"
+                style={{ color: ORANGE }}
+              >
+                {withdrawMsg}
+              </p>
+            )}
+            {withdrawPreviewOpen && !WRITES_LIVE && (
+              <div
+                data-testid="save-withdraw-preview-receipt"
+                className="space-y-0.5 rounded-lg p-2 text-[11px]"
+                style={{
+                  border: "1px solid #26262e",
+                  background: "#0B0B0F",
+                  color: "#c9c9d1",
+                }}
+              >
+                <p>
+                  Pinned Vault: {pinnedWithdrawVault.name} ({pinnedWithdrawVault.id})
+                </p>
+                <p>
+                  Withdraw: {withdrawAmount.trim()} {withdrawToken} (
+                  {withdrawUseMaxShares ? "full liquid share redeem" : "exact asset withdraw"}) · TandaBill fee: $0.00
+                </p>
+                <p style={{ color: "#6a6a73" }}>
+                  Live withdrawals unlock post-audit. This is a preview — nothing has been sent.
+                </p>
+              </div>
+            )}
           </div>
         )}
+
         {tab === "claim" && (
           <div className="space-y-2">
-            <p className="text-xs" style={{ color: "#c9c9d1" }}>Claim rewards: WLD (Morpho/Merkl) + $TANDA (TandaSave stewardship).</p>
-            <button type="button" data-testid="save-claim-cta" disabled={!WRITES_LIVE}
-              onClick={() => { if (WRITES_LIVE) router.push("/create?view=save-claim"); }}
-              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full text-sm font-bold"
-              style={WRITES_LIVE ? { background: PINK, color: "#0B0B0F" } : { background: "#26262e", color: "#8a8a93" }}>
-              {WRITES_LIVE ? "Claim Rewards →" : "Preview Claim"}
+            <p className="text-xs" style={{ color: "#c9c9d1" }}>
+              Claim rewards: WLD (Morpho/Merkl) + $TANDA (TandaSave stewardship).
+            </p>
+            <div className="flex items-center justify-between gap-2 text-[11px]">
+              <span data-testid="save-merkl-summary" style={{ color: BABY_BLUE }}>
+                {merklSummaryText}
+              </span>
+              {merklState === "error" && activeAddress && (
+                <button
+                  type="button"
+                  data-testid="save-merkl-retry"
+                  onClick={() => void loadMerkl(activeAddress)}
+                  className="min-h-[32px] rounded-lg px-2 text-[11px] font-bold"
+                  style={{ border: `1px solid ${ORANGE}`, color: ORANGE }}
+                >
+                  Retry Merkl
+                </button>
+              )}
+            </div>
+            <button
+              type="button"
+              data-testid="save-claim-cta"
+              disabled={claimPending}
+              onClick={() => void handleClaimAction()}
+              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full text-sm font-bold disabled:opacity-50"
+              style={
+                WRITES_LIVE
+                  ? { background: PINK, color: "#0B0B0F" }
+                  : { background: "#26262e", color: "#F5F5F7" }
+              }
+            >
+              {claimPending
+                ? "Claiming Rewards…"
+                : WRITES_LIVE
+                  ? "Claim Merkl Rewards →"
+                  : "Preview Claim"}
             </button>
+            {claimMsg && (
+              <p
+                role="status"
+                data-testid="save-claim-status"
+                className="text-[11px]"
+                style={{ color: ORANGE }}
+              >
+                {claimMsg}
+              </p>
+            )}
+            {claimPreviewOpen && !WRITES_LIVE && (
+              <div
+                data-testid="save-claim-preview-receipt"
+                className="space-y-0.5 rounded-lg p-2 text-[11px]"
+                style={{
+                  border: "1px solid #26262e",
+                  background: "#0B0B0F",
+                  color: "#c9c9d1",
+                }}
+              >
+                <p>Distributor: Merkl v4 World Chain (non-custodial)</p>
+                <p>Status: {merklSummaryText} · TandaBill fee: $0.00</p>
+                <p style={{ color: "#6a6a73" }}>
+                  Live claims unlock post-audit. This is a preview — nothing has been sent.
+                </p>
+              </div>
+            )}
           </div>
         )}
       </div>
 
       {/* ===== Program Cards (live /api/morpho-save, fail closed) ===== */}
       <div className="mt-4 grid grid-cols-1 gap-2">
-        <div data-testid="save-program-usdc" className="rounded-xl p-3" style={{ border: `1px solid ${BABY_BLUE}40`, background: "#141419" }}>
-          <p className="text-xs font-bold" style={{ color: BABY_BLUE }}>Digital Dollars (USDC)</p>
+        <div
+          data-testid="save-program-usdc"
+          className="rounded-xl p-3"
+          style={{ border: `1px solid ${BABY_BLUE}40`, background: "#141419" }}
+        >
+          <p className="text-xs font-bold" style={{ color: BABY_BLUE }}>
+            Digital Dollars (USDC)
+          </p>
           <p className="mt-1 text-[11px]" style={{ color: "#c9c9d1" }}>
-            Re7 World Chain ERC-4626 vault · <span data-testid="save-usdc-rate" style={{ color: BABY_BLUE }}>{rateLabel(usdcApy)}</span>
+            Re7 World Chain ERC-4626 vault ·{" "}
+            <span data-testid="save-usdc-rate" style={{ color: BABY_BLUE }}>
+              {rateLabel(usdcApy)}
+            </span>
           </p>
         </div>
-        <div data-testid="save-program-wld" className="rounded-xl p-3" style={{ border: `1px solid ${ORANGE}40`, background: "#141419" }}>
-          <p className="text-xs font-bold" style={{ color: ORANGE }}>Worldcoin (WLD)</p>
+        <div
+          data-testid="save-program-wld"
+          className="rounded-xl p-3"
+          style={{ border: `1px solid ${ORANGE}40`, background: "#141419" }}
+        >
+          <p className="text-xs font-bold" style={{ color: ORANGE }}>
+            Worldcoin (WLD)
+          </p>
           <p className="mt-1 text-[11px]" style={{ color: "#c9c9d1" }}>
-            World Chain ERC-4626 vault · Merkl rewards · <span data-testid="save-wld-rate" style={{ color: ORANGE }}>{rateLabel(wldApy)}</span>
+            World Chain ERC-4626 vault · Merkl rewards ·{" "}
+            <span data-testid="save-wld-rate" style={{ color: ORANGE }}>
+              {rateLabel(wldApy)}
+            </span>
           </p>
         </div>
       </div>
+
+      {/* ===== Progressive Disclosure: Sovereign 1-Tap Cash Out & Sweep ===== */}
+      <details
+        data-testid="save-sovereign-sweep"
+        className="mt-4 rounded-xl p-3"
+        style={{ border: "1px solid #26262e", background: "#141419" }}
+      >
+        <summary className="cursor-pointer list-none text-xs font-bold" style={{ color: "#F5F5F7" }}>
+          Sovereign Exit: 1-Tap Cash Out &amp; Sweep (Zero trust gate) ▾
+        </summary>
+        <div className="mt-3 space-y-2">
+          <p className="text-[11px]" style={{ color: "#8a8a93" }}>
+            Batches liquid Morpho exits, settled bill claims, ≥72h expired self-rescues, and Permit2 permission lockdown. Unconditional access — never gated by reputation score or identity checks.
+          </p>
+          <input
+            data-testid="save-sweep-bills-input"
+            value={sweepBillsInput}
+            onChange={(e) => setSweepBillsInput(e.target.value)}
+            placeholder="Optional bill addresses to include (0x..., 0x...)"
+            aria-label="Bill addresses for sovereign sweep"
+            className="min-h-[40px] w-full rounded-lg px-2.5 text-xs"
+            style={{
+              border: "1px solid #26262e",
+              background: "#0B0B0F",
+              color: "#F5F5F7",
+            }}
+          />
+          <label className="flex items-center gap-2 text-[11px]" style={{ color: "#c9c9d1" }}>
+            <input
+              type="checkbox"
+              checked={sweepIncludeLegacy}
+              onChange={(e) => setSweepIncludeLegacy(e.target.checked)}
+            />
+            Also reset legacy direct ERC-20 vault/Permit2 token allowances to 0
+          </label>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              data-testid="save-sweep-scan"
+              disabled={sweepScanning}
+              onClick={() => void handleSweepScan()}
+              className="min-h-[44px] flex-1 rounded-xl px-3 text-xs font-bold disabled:opacity-50"
+              style={{ border: `1px solid ${BABY_BLUE}`, color: BABY_BLUE }}
+            >
+              {sweepScanning ? "Scanning World Chain…" : "Scan Exit & Approvals"}
+            </button>
+            {sweepPlan && sweepPlan.directOps.length > 0 && (
+              <button
+                type="button"
+                data-testid="save-sweep-execute"
+                disabled={sweepExecuting}
+                onClick={() => void handleSweepExecute()}
+                className="min-h-[44px] flex-1 rounded-xl px-3 text-xs font-bold disabled:opacity-50"
+                style={{ background: PINK, color: "#0B0B0F" }}
+              >
+                {sweepExecuting
+                  ? "Signing Sweep…"
+                  : `Execute Sweep (${sweepPlan.directOps.length} step${sweepPlan.directOps.length === 1 ? "" : "s"})`}
+              </button>
+            )}
+          </div>
+          {sweepPlan && (
+            <div
+              data-testid="save-sweep-results"
+              className="space-y-1.5 rounded-lg p-2.5 text-[11px]"
+              style={{
+                border: "1px solid #26262e",
+                background: "#0B0B0F",
+                color: "#c9c9d1",
+              }}
+            >
+              {sweepPlan.legs.map((leg) => (
+                <div key={leg.id} className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="font-semibold" style={{ color: "#F5F5F7" }}>
+                      {leg.title}
+                    </p>
+                    <p style={{ color: "#8a8a93" }}>
+                      {leg.summary}
+                      {leg.remainingSec
+                        ? ` (${formatMaturationCountdown(leg.remainingSec)})`
+                        : ""}
+                    </p>
+                  </div>
+                  <span
+                    className="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase"
+                    style={{
+                      background: "#141419",
+                      color:
+                        leg.status === "ready"
+                          ? "#4ade80"
+                          : leg.status === "queued" || leg.status === "maturing"
+                            ? ORANGE
+                            : "#8a8a93",
+                    }}
+                  >
+                    {leg.status}
+                  </span>
+                </div>
+              ))}
+              {sweepPlan.legacyErc20Approvals.length > 0 && (
+                <p style={{ color: ORANGE }}>
+                  Legacy ERC-20 caps open:{" "}
+                  {sweepPlan.legacyErc20Approvals
+                    .map((a) => `${a.tokenSymbol}→${a.spenderLabel}`)
+                    .join(", ")}
+                  . {sweepPlan.legacyDistinctionNote}
+                </p>
+              )}
+              <p className="font-mono text-[10px]" style={{ color: "#6a6a73" }}>
+                Offline CLI: node scripts/tanda_sovereign_exit.mjs --wallet {sweepPlan.wallet}
+              </p>
+            </div>
+          )}
+          {sweepMsg && (
+            <p role="status" className="text-[11px]" style={{ color: ORANGE }}>
+              {sweepMsg}
+            </p>
+          )}
+        </div>
+      </details>
 
       {/* World ID human tier + Morpho acknowledgement + disclaimers */}
       <p data-testid="save-human-tier" className="mt-3 text-[11px]" style={{ color: "#8a8a93" }}>
@@ -307,14 +1209,17 @@ export function ReserveDesk({ address }: { address?: string | null }) {
         Powered by autonomous, non-custodial Morpho vaults on World Chain.
       </p>
       <p data-testid="save-disclaimers" className="mt-2 text-[10px]" style={{ color: "#6a6a73" }}>
-        Variable APY · smart-contract risk · non-custodial. Your funds stay under your control; nothing is a guaranteed yield.
+        Variable APY · non-custodial vaults · your funds stay under your control; nothing is a guaranteed yield.
       </p>
 
       {/* Subtle footer link — demoted escrow-split path */}
-      <button type="button" data-testid="save-escrow-footer"
+      <button
+        type="button"
+        data-testid="save-escrow-footer"
         onClick={() => router.push(`/create?amount=25&token=USDC`)}
         className="mt-3 inline-flex min-h-[36px] items-center text-[11px]"
-        style={{ color: "#6a6a73" }}>
+        style={{ color: "#6a6a73" }}
+      >
         Use funds for an escrow split →
       </button>
     </section>
