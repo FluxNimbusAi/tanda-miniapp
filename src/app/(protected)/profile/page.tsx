@@ -7,6 +7,7 @@ import { ViewPermissions } from "@/components/ViewPermissions";
 import { CommunityCard } from "@/components/CommunityCard";
 import { Page } from "@/components/PageLayout";
 import { UserInfo } from "@/components/UserInfo";
+import { PersonalDossierDrawer } from "@/components/UserInfo/PersonalDossierDrawer";
 import { NotificationConsent } from "@/components/NotificationConsent";
 import { AuthButton } from "@/components/AuthButton";
 import { CreditLine } from "@/components/CreditLine";
@@ -106,6 +107,10 @@ export default function ProfilePage() {
               label="Open TandaBill in World App →"
               className="mt-3 w-full rounded-xl px-4 py-2 text-sm font-semibold"
             />
+            <PersonalDossierDrawer
+              walletAddress={myWallet}
+              username={user?.username ?? null}
+            />
           </>
         ) : (
           <div
@@ -166,11 +171,13 @@ export default function ProfilePage() {
             )}
           </div>
         )}
-        <HbsTrustCard
-          variant="profile"
-          verified={session.status === "authenticated"}
-          walletAddress={myWallet}
-        />
+        <div id="standing-statement" className="scroll-mt-4">
+          <HbsTrustCard
+            variant="profile"
+            verified={session.status === "authenticated"}
+            walletAddress={myWallet}
+          />
+        </div>
         {/* U4 (owner dispatch 2026-12-13): Personal TandaHBS Passport. The
             6-stage debug lifecycle stepper (UserConciergeCard) is removed
             from /profile; its contract-method and fee jargon is purged at the lib source. Added: the non-gaming
@@ -201,7 +208,7 @@ export default function ProfilePage() {
         </section>
         {/* Sprint (owner 12-14): Invite Friends QR + 24h Support + You Said, We Shipped */}
         <details data-testid="profile-invite-qr" className="rounded-2xl border border-line bg-surface-2 px-4 py-3">
-          <summary className="cursor-pointer text-sm font-semibold text-foreground">Invite Friends</summary>
+          <summary className="flex min-h-[44px] cursor-pointer items-center justify-between rounded-lg text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">Invite Friends</summary>
           <div className="mt-3 flex items-center gap-4">
             <InviteQrCanvas />
             <div className="flex flex-col items-start gap-2 text-xs text-slate-400">
@@ -211,14 +218,14 @@ export default function ProfilePage() {
           </div>
         </details>
         <details data-testid="profile-support-24h" className="rounded-2xl border border-line bg-surface-2 px-4 py-3">
-          <summary className="cursor-pointer text-sm font-semibold text-foreground">24h Support</summary>
+          <summary className="flex min-h-[44px] cursor-pointer items-center justify-between rounded-lg text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">24h Support</summary>
           <p className="mt-2 text-xs text-slate-400">
             Every bill carries a 24h swarm response window — questions, disputes, and refund
             paths answered within a day. Protocol fee: $0.00.
           </p>
         </details>
         <details data-testid="profile-shipped-loops" className="rounded-2xl border border-line bg-surface-2 px-4 py-3">
-          <summary className="cursor-pointer text-sm font-semibold text-foreground">You Said, We Shipped</summary>
+          <summary className="flex min-h-[44px] cursor-pointer items-center justify-between rounded-lg text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">You Said, We Shipped</summary>
           <ul className="mt-2 flex flex-col gap-2 text-xs text-slate-400">
             {SHIPPED_CE_LOOPS.map((loop) => (
               <li key={loop.id}>
