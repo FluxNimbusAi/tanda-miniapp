@@ -26,23 +26,39 @@ export interface VelocitySample {
   settledVolumeUsdc: number;
 }
 
+function detectVelocitySurge7dVs180d(velocity: VelocitySample[]): boolean {
+  let vol7d = 0;
+  let vol180d = 0;
+  for (const sample of velocity) {
+    const amt = Number.isFinite(sample.settledVolumeUsdc)
+      ? Math.max(0, sample.settledVolumeUsdc)
+      : 0;
+    if (sample.windowDays === 7) vol7d += amt;
+    else if (sample.windowDays === 180) vol180d += amt;
+  }
+  if (vol7d <= 50) return false;
+  const priorWindowUsdc = Math.max(0, vol180d - vol7d);
+  const trailingWeeklyBaseline = Math.max(1, priorWindowUsdc / (173 / 7));
+  return vol7d >= 4 * trailingWeeklyBaseline;
+}
+
 // Server-private: compute the reason code from live standing + velocity. The raw
-// inputs (band weights, Hill/N_eff, alpha, PSTI) stay on the server; only the
-// plain reason code + cap are returned. Fail-closed to QUARANTINED on stale input.
+// inputs stay on the server; only the plain reason code + cap are returned.
+// Hard veto / sub-floor LCB90 fails closed to QUARANTINED ($0); stale standing on
+// non-vetoed wallets degrades gracefully to Guest B1 ($25 REASON_CAPPED).
 export function computeReasonCode(args: {
   score100: number;
   lcb90: number;
   velocity: VelocitySample[];
   standingStale: boolean;
 }): { reason: ReasonCode; safeSplitCapUsdc: number } {
+  if (args.score100 <= 0 || args.lcb90 < LCB90_Q) {
+    return { reason: "REASON_QUARANTINED", safeSplitCapUsdc: 0 };
+  }
   if (args.standingStale) {
-    return { reason: "REASON_QUARANTINED", safeSplitCapUsdc: 0 };
+    return { reason: "REASON_CAPPED", safeSplitCapUsdc: 25 };
   }
-  // 7d/180d velocity surge breaker: a spike over the floor trips the breaker.
-  const surge = args.velocity.some((v) => v.settledVolumeUsdc > 0 && v.windowDays === 7);
-  if (args.lcb90 < LCB90_Q) {
-    return { reason: "REASON_QUARANTINED", safeSplitCapUsdc: 0 };
-  }
+  const surge = detectVelocitySurge7dVs180d(args.velocity);
   if (surge || args.score100 < 64) {
     return { reason: "REASON_CAPPED", safeSplitCapUsdc: Math.min(args.score100, 50) };
   }

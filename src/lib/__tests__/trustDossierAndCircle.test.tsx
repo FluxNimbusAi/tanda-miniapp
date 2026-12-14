@@ -569,3 +569,214 @@ describe("Wave 3 & Wave 4 TandaHBS Trust Evaluator, Circle Pre-Check API & 4-Loc
     );
   });
 });
+
+describe("Wave 5 Scientific HCI, Progressive Disclosure, Doherty Session Cache & BigInt Micro-USDC Determinism", () => {
+  it("allocates indivisible $100.00 / 3 shares via pure BigInt micro-USDC with 0-cent drift and deterministic rosterRoot rotation", async () => {
+    const {
+      USDC_MICRO_FACTOR,
+      allocateDeterministicMicroShares,
+      classifySplitCeremonyTier,
+      formatMicroUsdc,
+      parseUsdcToMicroBigInt,
+    } = await import("@/lib/trustCircleEvaluator");
+
+    expect(parseUsdcToMicroBigInt("100.00")).toBe(BigInt(100) * USDC_MICRO_FACTOR);
+    expect(parseUsdcToMicroBigInt("0.01")).toBe(BigInt(10_000));
+    expect(formatMicroUsdc(BigInt(33_340_000))).toBe("33.34");
+    expect(() => parseUsdcToMicroBigInt("0")).toThrow();
+    expect(() => parseUsdcToMicroBigInt("1000001")).toThrow();
+
+    const alloc = allocateDeterministicMicroShares(
+      parseUsdcToMicroBigInt("100.00"),
+      3,
+      "00000002abcdef01",
+    );
+    expect(alloc.exactSumVerified).toBe(true);
+    expect(alloc.remainderCount).toBe(1);
+    expect(alloc.rotationStartSlot).toBe(3);
+    expect(alloc.sharesFormatted).toEqual(["33.33", "33.33", "33.34"]);
+    expect(alloc.sharesMicro.reduce((a, b) => a + b, BigInt(0))).toBe(BigInt(100_000_000));
+
+    expect(classifySplitCeremonyTier(parseUsdcToMicroBigInt("45.00"))).toBe(
+      "express_1tap_under_100",
+    );
+    expect(classifySplitCeremonyTier(parseUsdcToMicroBigInt("150.00"))).toBe(
+      "guided_hold_confirm_100_to_499",
+    );
+    expect(classifySplitCeremonyTier(parseUsdcToMicroBigInt("500.00"))).toBe(
+      "macro_milestone_escrow_500_plus",
+    );
+
+    const seats: CircleSeatStandingInput[] = [
+      {
+        address: "0x1111111111111111111111111111111111111111",
+        score100: 84,
+        assurance01: 0.9,
+        ci90Halfwidth: 6,
+        classification: "trusted_established",
+        bandId: "B3",
+        humanCapUsdc: 1500,
+        guestCapUsdc: 300,
+      },
+      {
+        address: "0x2222222222222222222222222222222222222222",
+        score100: 80,
+        assurance01: 0.88,
+        ci90Halfwidth: 6.5,
+        classification: "trusted_established",
+        bandId: "B2",
+        humanCapUsdc: 250,
+        guestCapUsdc: 100,
+      },
+      {
+        address: "0x3333333333333333333333333333333333333333",
+        score100: 78,
+        assurance01: 0.85,
+        ci90Halfwidth: 7,
+        classification: "trusted_established",
+        bandId: "B2",
+        humanCapUsdc: 250,
+        guestCapUsdc: 100,
+      },
+    ];
+
+    const eval100 = evaluateCircleStandingRoster(seats, "100.00", { issuedAt: 1700000000 });
+    expect(eval100.exactAtomicSumVerified).toBe(true);
+    expect(eval100.billTotalMicroUsdc).toBe("100000000");
+    expect(eval100.seatSharesTotalMicroUsdc).toBe("100000000");
+    expect(eval100.remainderAllocatedSeats).toBe(1);
+    expect(eval100.ceremonyTier).toBe("guided_hold_confirm_100_to_499");
+    expect(eval100.privacyShield).toEqual({
+      peerBalancesExposed: false,
+      defaultVisibility: "participants_only",
+    });
+    const sortedShares = eval100.seats.map((s) => s.seatShareExactUsdc).sort();
+    expect(sortedShares).toEqual(["33.33", "33.33", "33.34"]);
+  });
+
+  it("defaults Group Check bill amount to 50 USDC, wires >=48px Split with Vetted Group CTA, and disables it whenever any seat has V_risk === 0", async () => {
+    const { WalletTrustShowcase } = await import("@/components/WalletTrustShowcase");
+
+    const healthyThree = evaluateCircleStandingRoster(
+      [
+        {
+          address: "0x1111111111111111111111111111111111111111",
+          worldHandle: "@alice",
+          score100: 84,
+          assurance01: 0.9,
+          ci90Halfwidth: 6,
+          classification: "trusted_established",
+          bandId: "B3",
+          humanCapUsdc: 1500,
+          guestCapUsdc: 300,
+        },
+        {
+          address: "0x2222222222222222222222222222222222222222",
+          worldHandle: "@bob",
+          score100: 80,
+          assurance01: 0.88,
+          ci90Halfwidth: 6.5,
+          classification: "trusted_established",
+          bandId: "B2",
+          humanCapUsdc: 250,
+          guestCapUsdc: 100,
+        },
+        {
+          address: "0x3333333333333333333333333333333333333333",
+          worldHandle: "@carol",
+          score100: 76,
+          assurance01: 0.84,
+          ci90Halfwidth: 7,
+          classification: "trusted_established",
+          bandId: "B2",
+          humanCapUsdc: 250,
+          guestCapUsdc: 100,
+        },
+      ],
+      "50.00",
+      { issuedAt: 1700000000 },
+    );
+
+    const vetoedPair = evaluateCircleStandingRoster(
+      [
+        {
+          address: "0x1111111111111111111111111111111111111111",
+          score100: 84,
+          assurance01: 0.9,
+          ci90Halfwidth: 6,
+          classification: "trusted_established",
+          bandId: "B3",
+          humanCapUsdc: 1500,
+          guestCapUsdc: 300,
+        },
+        {
+          address: "0x098b716b8aaf21512996dc57eb0615e2383e2f96",
+          score100: 0,
+          assurance01: 0,
+          ci90Halfwidth: 0,
+          classification: "quarantined",
+          vetoZero: true,
+          bandId: "B1",
+          humanCapUsdc: 50,
+          guestCapUsdc: 25,
+        },
+      ],
+      "80.00",
+      { issuedAt: 1700000000 },
+    );
+
+    let returnVetoed = false;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: unknown) => {
+        const url = String(input);
+        if (url === "/api/trust-circle") {
+          return new Response(JSON.stringify(returnVetoed ? vetoedPair : healthyThree), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          });
+        }
+        return new Response(
+          JSON.stringify({
+            address: "0x2cF606F6cA5a5159816AC3C55eed64c672e54a1b",
+            worldUsername: null,
+            worldHandle: null,
+            verified: false,
+            band: { id: "B1", label: "Starter", humanCapUsdc: 50, guestCapUsdc: 25 },
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }),
+    );
+
+    render(<WalletTrustShowcase groupSeeds={["@alice", "@bob", "@carol"]} />);
+
+    const amountInput = screen.getByTestId("group-amount-input") as HTMLInputElement;
+    expect(amountInput.value).toBe("50");
+
+    // Auto-runs immediately with default "50" without requiring manual input
+    await waitFor(() => {
+      expect(screen.getByTestId("group-check-result")).toBeInTheDocument();
+    });
+    expect(screen.queryByTestId("group-check-error")).toBeNull();
+    expect(screen.getByTestId("group-penny-determinism")).toHaveTextContent("= $50.00 (0¢ drift)");
+
+    const cleanCta = screen.getByTestId("group-split-cta");
+    expect(cleanCta.className).toContain("min-h-[48px]");
+    expect(cleanCta).toHaveTextContent("Split with Vetted Group →");
+    expect(cleanCta.getAttribute("href")).toContain("/create?to=%40alice%2C%40bob%2C%40carol&amount=50");
+
+    // Quarantined seat (V_risk === 0) disables Split with Vetted Group CTA
+    returnVetoed = true;
+    fireEvent.change(amountInput, { target: { value: "80.00" } });
+    fireEvent.click(screen.getByTestId("group-check-run"));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("group-veto-blocked")).toBeInTheDocument();
+    });
+    const disabledCta = screen.getByTestId("group-split-cta");
+    expect(disabledCta).toBeDisabled();
+    expect(disabledCta).toHaveAttribute("aria-disabled", "true");
+    expect(disabledCta.getAttribute("href")).toBeNull();
+  });
+});

@@ -8,6 +8,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { GET as getHbsStanding } from "../hbs-standing/route";
 import {
   evaluateCircleStandingRoster,
+  formatMicroUsdc,
+  parseUsdcToMicroBigInt,
   verifyTrustAttestationClient,
   type CircleSeatStandingInput,
 } from "@/lib/trustCircleEvaluator";
@@ -27,16 +29,18 @@ function parseWalletsInput(raw: unknown): string[] {
   return [];
 }
 
-function parseSeatSharesInput(raw: unknown): number[] | undefined {
+function parseSeatSharesInput(raw: unknown): string[] | undefined {
   if (raw === undefined || raw === null) return undefined;
   if (!Array.isArray(raw)) {
     throw new Error("seatSharesUsdc must be an array of positive numbers.");
   }
-  const parsed = raw.map((value) => Number(value));
-  if (parsed.some((n) => !Number.isFinite(n) || n <= 0)) {
-    throw new Error("Every entry in seatSharesUsdc must be a positive finite number.");
-  }
-  return parsed;
+  return raw.map((value) => {
+    if (typeof value !== "number" && typeof value !== "string") {
+      throw new Error("Every entry in seatSharesUsdc must be a positive finite number.");
+    }
+    const micro = parseUsdcToMicroBigInt(value);
+    return formatMicroUsdc(micro, 2);
+  });
 }
 
 type StandingRouteJson = {
@@ -98,18 +102,23 @@ async function evaluateCirclePayload(
     );
   }
 
-  const rawBillTotal =
-    params.billTotalRaw === undefined || params.billTotalRaw === null || params.billTotalRaw === ""
-      ? 100
-      : Number(params.billTotalRaw);
-  if (!Number.isFinite(rawBillTotal) || rawBillTotal <= 0 || rawBillTotal > 1_000_000) {
+  let normalizedBillTotal = "100.00";
+  try {
+    const billCandidate =
+      params.billTotalRaw === undefined || params.billTotalRaw === null || params.billTotalRaw === ""
+        ? "100.00"
+        : typeof params.billTotalRaw === "number" || typeof params.billTotalRaw === "string"
+          ? params.billTotalRaw
+          : NaN;
+    normalizedBillTotal = formatMicroUsdc(parseUsdcToMicroBigInt(billCandidate), 2);
+  } catch {
     return NextResponse.json(
       { error: "billTotalUsdc must be a positive finite amount up to 1,000,000 USDC." },
       { status: 400, headers: NO_STORE_HEADERS },
     );
   }
 
-  let seatSharesUsdc: number[] | undefined;
+  let seatSharesUsdc: string[] | undefined;
   try {
     seatSharesUsdc = parseSeatSharesInput(params.seatSharesRaw);
     if (seatSharesUsdc && seatSharesUsdc.length !== wallets.length) {
@@ -199,7 +208,7 @@ async function evaluateCirclePayload(
     };
   });
 
-  const evaluation = evaluateCircleStandingRoster(seatInputs, rawBillTotal, { seatSharesUsdc });
+  const evaluation = evaluateCircleStandingRoster(seatInputs, normalizedBillTotal, { seatSharesUsdc });
   return NextResponse.json(evaluation, { headers: NO_STORE_HEADERS });
 }
 
