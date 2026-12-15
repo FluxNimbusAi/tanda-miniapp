@@ -18,6 +18,18 @@ export function HeaderAccountPill({ hideUsername = true }: { hideUsername?: bool
   const [score, setScore] = useState<number | null>(null);
   const [band, setBand] = useState<string | null>(null);
 
+  // Wave V1-D P1-F1 (order gm_20261215_flux_2123): sessionStorage pill cache
+  // ({score, band, ts}, 10m TTL) so a tab hop paints the HBS pill instantly.
+  const persistPill = (pillScore: number, pillBand: string | null) => {
+    if (!wallet) return;
+    try {
+      window.sessionStorage.setItem(
+        `tandahbs:pill:${wallet.toLowerCase()}`,
+        JSON.stringify({ score: pillScore, band: pillBand, ts: Date.now() }),
+      );
+    } catch { /* storage unavailable — degrade silently */ }
+  };
+
   // M-2 (owner 12-15, t_9d121112): listen for the card's own-standing broadcast so
   // the header hydrates without a second throttled /api/hbs-standing call. No
   // module-state persistence (passportHciCraft:115-117 re-mounts with throwing fetch).
@@ -28,7 +40,13 @@ export function HeaderAccountPill({ hideUsername = true }: { hideUsername?: bool
         | { address?: string; score100?: number; bandId?: string }
         | undefined;
       if (!detail?.address || detail.address.toLowerCase() !== wallet.toLowerCase()) return;
-      if (typeof detail.score100 === "number") setScore(detail.score100);
+      if (typeof detail.score100 === "number") {
+        setScore(detail.score100);
+        persistPill(
+          detail.score100,
+          typeof detail.bandId === "string" && detail.bandId.trim() ? detail.bandId.trim() : null,
+        );
+      }
       if (typeof detail.bandId === "string" && detail.bandId.trim()) setBand(detail.bandId);
     };
     window.addEventListener("tandahbs:self-standing", onSelfStanding);
@@ -38,10 +56,31 @@ export function HeaderAccountPill({ hideUsername = true }: { hideUsername?: bool
   useEffect(() => {
     if (!wallet) return;
     let alive = true;
+    // Macrotask hydration (order gm_20261215_flux_2123): fires only while `settled`
+    // is false. The fetch .catch is a microtask — always drains before timers — so a
+    // rejecting fetch settles first and keeps passportHciCraft.test.tsx:108-118 green.
+    const pillKey = `tandahbs:pill:${wallet.toLowerCase()}`;
+    let settled = false;
+    const timer = window.setTimeout(() => {
+      if (settled) return;
+      try {
+        const raw = window.sessionStorage.getItem(pillKey);
+        if (!raw) return;
+        const cached = JSON.parse(raw) as { score?: unknown; band?: unknown; ts?: unknown };
+        if (typeof cached?.score !== "number" || typeof cached?.ts !== "number" || Date.now() - cached.ts > 10 * 60 * 1000) {
+          window.sessionStorage.removeItem(pillKey);
+          return;
+        }
+        setScore(cached.score);
+        if (typeof cached.band === "string" && cached.band.trim()) setBand(cached.band.trim());
+      } catch { /* malformed cache — ignore; the network refresh will settle */ }
+    }, 0);
     fetch(`/api/hbs-standing?address=${encodeURIComponent(wallet)}&verified=1&requester=${encodeURIComponent(wallet)}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (!alive || !d) return;
+        settled = true;
+        window.clearTimeout(timer);
         if (typeof d?.trustScore?.score100 === "number") setScore(d.trustScore.score100);
         const nextBand =
           typeof d?.band?.id === "string" && d.band.id.trim()
@@ -50,10 +89,18 @@ export function HeaderAccountPill({ hideUsername = true }: { hideUsername?: bool
               ? d.band.label.trim()
               : null;
         if (nextBand) setBand(nextBand);
+        if (typeof d?.trustScore?.score100 === "number") persistPill(d.trustScore.score100, nextBand);
       })
-      .catch(() => {});
+      .catch(() => {
+        settled = true;
+        window.clearTimeout(timer);
+        try { window.sessionStorage.removeItem(pillKey); } catch { /* ignore */ }
+        setScore(null);
+        setBand(null);
+      });
     return () => {
       alive = false;
+      window.clearTimeout(timer);
     };
   }, [wallet]);
 
