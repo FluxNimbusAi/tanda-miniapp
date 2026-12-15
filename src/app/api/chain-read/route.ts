@@ -12,7 +12,7 @@
 // lane_not_configured · 400 malformed params/ranges · 413 oversize payload ·
 // 502/504 upstream failure · 429 upstream throttle passthrough.
 import { NextRequest, NextResponse } from "next/server";
-import { CHAIN } from "@/config/chainProfile";
+import { CHAIN, CHAIN_SUPPORTED } from "@/config/chainProfile";
 
 const ALLOWED_METHODS = new Set([
   "eth_call",
@@ -31,9 +31,8 @@ const MAX_BATCH_LEN = 10;
 const MAX_LOG_RANGE_BLOCKS = BigInt(2000);
 const MAX_CALL_DATA_HEX = 10_240; // ~5 KB calldata cap
 const UPSTREAM_TIMEOUT_MS = 10_000;
-// chainId === 480 (mainnet) or the active configured testnet lane; anything
-// else is a misconfiguration and fails closed rather than proxying blindly.
-const VALID_LANES = new Set([480, 4801]);
+// Configured chain profile gate (CHAIN_SUPPORTED from config/chainProfile.ts);
+// unsupported lanes fail closed rather than proxying blindly.
 
 const ADDR_RE = /^0x[0-9a-fA-F]{40}$/;
 const HASH_RE = /^0x[0-9a-fA-F]{64}$/;
@@ -131,7 +130,7 @@ async function forward(entry: RpcRequest): Promise<unknown> {
 
 export async function POST(req: NextRequest) {
   // Lane guard — fail closed when the configured lane is not valid.
-  if (!VALID_LANES.has(CHAIN.chainId)) {
+  if (!CHAIN_SUPPORTED) {
     return NextResponse.json(
       { error: "lane_not_configured" },
       { status: 403, headers: NO_STORE },
