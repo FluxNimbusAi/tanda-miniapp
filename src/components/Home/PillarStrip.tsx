@@ -33,6 +33,11 @@ const PILLARS = [
   },
 ];
 
+// Order gm_20261215_flux_2123 (P1-F2): the 4 bento cards carry inline suite
+// identity borders (escrow / HBS / save / $TANDA); inline style wins any
+// unlayered utility rule — same palette law as LearnHub P1-F1.
+const PILLAR_ACCENTS = ["#FF3B9A", "#38BDF8", "#F7931A", "#10B981"];
+
 export function PillarStrip() {
   return (
     <section
@@ -44,6 +49,7 @@ export function PillarStrip() {
         <div
           key={p.name}
           data-testid={`pillar-${p.name.split(" ")[0]}`}
+          style={{ borderColor: PILLAR_ACCENTS[i] }}
           className={`flex flex-col gap-2 rounded-2xl border bg-surface-2/70 p-4 ${
             i === 0 ? "border-sky-500/40" : "border-line"
           }`}

@@ -90,7 +90,11 @@ export default async function Home({
               data-testid="navbar-brand-mark"
             />
           }
-          endAdornment={null /* M5.5 safe zone (owner 12-02): World App native corner controls own the upper-right; identity surfaces in-page */}
+          // Order gm_20261215_flux_2123 (P1-F2): the HBS identity pill moves
+          // into the TopBar corner (owner decree supersedes the 12-02 safe-zone
+          // yield; M55-4 golden updated in lockstep). The pill self-guards:
+          // renders null signed-out.
+          endAdornment={<HeaderAccountPill hideUsername={Boolean(greeting)} />}
         />
       </Page.Header>
       <Page.Main className="flex w-full max-w-md flex-col items-center justify-start gap-2.5 px-4 overscroll-none">
@@ -99,7 +103,6 @@ export default async function Home({
             {greeting && (
               <p data-testid="home-greeting" className="min-w-0 truncate text-sm font-medium text-slate-300">@{greeting} ✓</p>
             )}
-            <HeaderAccountPill hideUsername={Boolean(greeting)} />
           </div>
         )}
         {/* U6-A (owner 2026-12-14): hero first, then the scan visible on

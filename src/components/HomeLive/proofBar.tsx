@@ -28,7 +28,8 @@ export const HomeProofBar = async () => {
     return (
       <Link href="/proofs" data-testid="home-proof-bar"
         className="flex w-full min-h-[44px] items-center justify-between rounded-xl border border-emerald-500/60 bg-emerald-500/5 px-4 text-sm text-emerald-400/90 active:bg-emerald-500/10">
-        <span className="font-medium">Latest settled · {sym === "USDC" ? "$" : ""}{fixedAmount(amt, dec, 2, "0.00")} {sym} · {paidOut ? "Paid out ✓" : "Settled ✓ — ready to claim"}</span>
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#10B981]/40 bg-[#10B981]/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#10B981]">Live · Chain-480</span>
+        <span className="min-w-0 flex-1 truncate font-medium">Latest settled · {sym === "USDC" ? "$" : ""}{fixedAmount(amt, dec, 2, "0.00")} {sym} · {paidOut ? "Paid out ✓" : "Settled ✓ — ready to claim"}</span>
         <span aria-hidden>→</span>
       </Link>
     );
