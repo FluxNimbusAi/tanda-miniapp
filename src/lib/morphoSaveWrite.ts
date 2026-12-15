@@ -13,6 +13,8 @@ import {
 
 import { CHAIN } from '@/config/chainProfile';
 import { DEPLOY_STATE_480 } from '@/config/deployState';
+import { ensureTargetChain, type Eip1193Provider } from '@/lib/wallet';
+import { resolveBrowserProvider } from '@/lib/preferredWallet';
 import type { WriteOp } from '@/lib/world/hooks';
 
 export const WORLD_CHAIN_ID = 480 as const;
@@ -1076,4 +1078,164 @@ export async function readSaveVaultPositions(
     usdc,
     wld,
   };
+}
+
+// ============================================================================
+// WAVE V1-C (slice 4, card t_9d121052) — Portal-Safe Hybrid Browser Writes.
+//
+// Law (owner directive thread 52402, resume 2026-12-14):
+//   * Inside World App MiniKit (MiniKit.isInstalled() === true) the portal
+//     review protection HOLDS: isSaveWritesLive() (NEXT_PUBLIC_SAVE_WRITES_LIVE,
+//     default false) remains the ONLY write gate and the MiniKit sendOps lane
+//     is untouched — moneySheet.golden.test.ts + V1 Portal review stay green.
+//   * Outside MiniKit, an EIP-1193 browser wallet connected on Chain 480
+//     (NEXT_PUBLIC_SAVE_BROWSER_WRITES_LIVE !== "false") executes real
+//     exact-amount approve(vault, exactAssets) — NEVER MAX_UINT256 — plus
+//     ERC4626 deposit/withdraw/redeem via wallet_switchEthereumChain (0x1e0)
+//     + eth_sendTransaction.
+// ============================================================================
+
+/** True inside the World App MiniKit webview. Uses the window.MiniKit bridge
+ *  probe (the capability.ts pattern) — no @worldcoin/minikit-js import here,
+ *  so server bundles and vitest node lanes stay import-safe. */
+export function isInsideWorldAppMiniKit(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    const w = window as Window & { MiniKit?: { isInstalled?: () => boolean } };
+    if (typeof w.MiniKit?.isInstalled === "function" && w.MiniKit.isInstalled()) {
+      return true;
+    }
+  } catch {
+    /* bridge probe is best-effort — absence means "not inside World App" */
+  }
+  return false;
+}
+
+/** Owner kill-switch: NEXT_PUBLIC_SAVE_BROWSER_WRITES_LIVE === "false"
+ *  disables the browser-wallet lane explicitly (any other value = enabled). */
+export function isBrowserWritesEnvEnabled(): boolean {
+  return process.env.NEXT_PUBLIC_SAVE_BROWSER_WRITES_LIVE !== "false";
+}
+
+/** Synchronous render-safe capability probe: env lane enabled AND not inside
+ *  MiniKit AND an EIP-1193 provider is injected. Callers must re-probe inside
+ *  event handlers (post-mount) — the render value is hydration-stable. */
+export function isBrowserWritesReady(): boolean {
+  if (!isBrowserWritesEnvEnabled()) return false;
+  if (isInsideWorldAppMiniKit()) return false;
+  if (typeof window === "undefined") return false;
+  const eth = (window as Window & { ethereum?: { request?: unknown } }).ethereum;
+  return Boolean(eth && typeof eth.request === "function");
+}
+
+export type BrowserWalletAccountResult =
+  | { ok: true; address: Address }
+  | { ok: false; reason: string; detail?: string };
+
+/** Resolve the injected browser wallet provider. window.ethereum (the
+ *  canonical injected provider — EIP-6963 wallets also populate it) wins for
+ *  determinism; resolveBrowserProvider (EIP-6963 discovery + preferred-rdns
+ *  memory) is the fallback for multi-extension setups. */
+async function resolveSaveBrowserProvider(): Promise<Eip1193Provider | null> {
+  if (typeof window === "undefined") return null;
+  const w = window as Window & { ethereum?: Eip1193Provider };
+  if (w.ethereum && typeof w.ethereum.request === "function") {
+    return w.ethereum;
+  }
+  try {
+    const chosen = await resolveBrowserProvider(w);
+    return chosen?.provider ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Connect (if needed) and return the browser wallet's signing account. */
+export async function resolveBrowserWalletAccount(): Promise<BrowserWalletAccountResult> {
+  const provider = await resolveSaveBrowserProvider();
+  if (!provider) {
+    return {
+      ok: false,
+      reason: "no_browser_wallet",
+      detail:
+        "No EIP-1193 browser wallet detected — open TandaBill inside World App or use a desktop browser wallet.",
+    };
+  }
+  try {
+    const accounts = (await provider.request({ method: "eth_requestAccounts" })) as string[];
+    if (!accounts?.length) {
+      return { ok: false, reason: "wallet_declined", detail: "Wallet permission was declined." };
+    }
+    return { ok: true, address: getAddress(accounts[0]) };
+  } catch (err) {
+    return {
+      ok: false,
+      reason: "account_error",
+      detail: err instanceof Error ? err.message : String(err ?? ""),
+    };
+  }
+}
+
+export type BrowserWriteResult =
+  | { ok: true; txHashes: string[] }
+  | { ok: false; reason: string; detail?: string };
+
+/** Execute pre-encoded Chain-480 ops (exact-amount ERC20 approve + ERC4626
+ *  deposit/withdraw/redeem — NEVER MAX_UINT256) through the EIP-1193 browser
+ *  wallet: chain switch/add to 0x1e0 with eth_chainId verification BEFORE any
+ *  value move, then one eth_sendTransaction per op. MiniKit lanes keep
+ *  using sendOps() — this function never runs inside World App. */
+export async function executeSaveOpsViaBrowserWallet(params: {
+  ops: readonly WriteOp[];
+  from: Address;
+}): Promise<BrowserWriteResult> {
+  if (params.ops.length === 0) {
+    return { ok: false, reason: "no_ops", detail: "Nothing to send." };
+  }
+  const provider = await resolveSaveBrowserProvider();
+  if (!provider) {
+    return { ok: false, reason: "no_browser_wallet", detail: "No EIP-1193 browser wallet detected." };
+  }
+  // Chain-480 law: switch/add then verify eth_chainId before any value move.
+  let chainId: number;
+  try {
+    chainId = await ensureTargetChain(provider);
+  } catch (err) {
+    return {
+      ok: false,
+      reason: "chain_switch_failed",
+      detail: err instanceof Error ? err.message : String(err ?? ""),
+    };
+  }
+  if (chainId !== WORLD_CHAIN_ID) {
+    return {
+      ok: false,
+      reason: "wrong_chain",
+      detail: `Wallet is on chain ${chainId}; TandaSave writes only execute on World Chain (480).`,
+    };
+  }
+  const txHashes: string[] = [];
+  for (const op of params.ops) {
+    try {
+      const hash = (await provider.request({
+        method: "eth_sendTransaction",
+        params: [{ from: params.from, to: op.to, data: op.data, value: "0x0" }],
+      })) as string;
+      txHashes.push(hash);
+    } catch (err) {
+      const code = (err as { code?: number })?.code;
+      return {
+        ok: false,
+        reason: code === 4001 ? "user_rejected" : "send_failed",
+        detail: err instanceof Error ? err.message : String(err ?? ""),
+      };
+    }
+  }
+  return { ok: true, txHashes };
+}
+
+/** Explorer URL for a pinned Chain-480 vault — outbound ↗ links (dark-blue
+ *  V1-C spec) point here, never at an unverified third-party scheme. */
+export function saveVaultExplorerUrl(vault: Address): string {
+  return `${CHAIN.explorerBase}/address/${vault}`;
 }

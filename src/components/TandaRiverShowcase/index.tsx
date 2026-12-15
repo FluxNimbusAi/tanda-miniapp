@@ -41,8 +41,6 @@ export function TandaRiverShowcase() {
       aria-label="$TANDA TandaRiver Showcase"
     >
       <div className="flex items-center gap-2">
-        <span className="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium"
-          style={{ border: `1px solid ${ORANGE}80`, color: ORANGE }}>World Chain · 480</span>
         <h2 className="text-sm font-bold" style={{ color: "#F5F5F7" }}>$TANDA · TandaRiver</h2>
       </div>
       <p className="mt-1 text-[11px]" style={{ color: "#8a8a93" }}>
