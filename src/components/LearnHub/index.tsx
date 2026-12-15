@@ -87,8 +87,8 @@ const PILLARS = [
   },
   {
     id: "tanda",
-    pill: "$TANDA & World ID",
-    title: "$TANDA & World ID",
+    pill: "$TANDA / TandaRiver — PoH & PoC",
+    title: "$TANDA / TandaRiver — PoH & PoC",
     subtitle: "Participation you can bank",
     valueProp: "World ID Proof-of-Humanity + Effort-Fair Proof-of-Contribution (40/35/25, checkout always 0 $TANDA)",
     appRoute: "/profile",

@@ -692,7 +692,7 @@ export const LiveExplorer = ({
           Quick inspect · public chain reads
         </p>
         <p className="text-xs leading-relaxed text-slate-400">
-          Looks up public World Chain wallets & escrow contracts — never your private transaction history.
+          Looks up public World Chain wallets & escrow contracts — never &quot;My Transactions&quot;.
         </p>
         {quickPicks.length > 0 && (
           <div
