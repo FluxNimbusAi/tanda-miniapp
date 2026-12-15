@@ -1,10 +1,11 @@
 import { auth } from '@/auth';
 import ClientProviders from '@/providers';
 import '@worldcoin/mini-apps-ui-kit-react/styles.css';
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import './globals.css';
 import { TrackOpen } from "@/components/TrackOpen";
+import { KeyboardInsetWatcher } from "@/components/KeyboardInsetWatcher";
 
 // PERF-WAVE (Lighthouse mobile 69 → ≥90): Google Fonts was a render-blocking
 // network waterfall (FCP 3.1s). Self-hosted next/font/local: zero network fetch,
@@ -62,6 +63,14 @@ export const metadata: Metadata = {
   icons: { icon: '/brand/favicon-32.png', apple: '/brand/apple-touch-icon.png' },
   manifest: MANIFEST_URL,
   alternates: { canonical: 'https://app.tandabill.world/' },
+};
+
+// M-1 fix-forward (Gate-B 54/60, Harley 12-15): viewportFit cover + inset
+// publisher mount at the ROOT shell so public routes publish --vv-bottom-offset.
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
 };
 
 const APP_JSON_LD = {
@@ -127,6 +136,10 @@ export default async function RootLayout({
 
       <body>
         <TrackOpen />
+        {/* M-1 fix-forward (Gate-B 54/60): inset publisher mounts at the ROOT
+            shell — BottomStrip renders on public routes too (/, /privacy, /terms,
+            /trust/[wallet]), so --vv-bottom-offset must publish everywhere. */}
+        <KeyboardInsetWatcher />
         <ClientProviders session={session}>{children}</ClientProviders>
       </body>
     </html>
