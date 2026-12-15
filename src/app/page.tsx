@@ -93,7 +93,7 @@ export default async function Home({
           endAdornment={null /* M5.5 safe zone (owner 12-02): World App native corner controls own the upper-right; identity surfaces in-page */}
         />
       </Page.Header>
-      <Page.Main className="flex w-full max-w-md flex-col items-center justify-start gap-2.5 mb-24 px-4 overscroll-none">
+      <Page.Main className="flex w-full max-w-md flex-col items-center justify-start gap-2.5 px-4 overscroll-none">
         {session && (
           <div className="flex w-full flex-nowrap items-center justify-between gap-2">
             {greeting && (

@@ -375,7 +375,7 @@ describe("Deliverables A, B, C, D unified 5-tab UX contracts", () => {
     await waitFor(() => {
       expect(screen.getByTestId("hbs-header-pill").textContent).toContain("82/100");
     });
-    expect(screen.getByTestId("header-account-username").textContent).toBe("@alice");
+    expect(screen.queryByTestId("header-account-username")).toBeNull(); // M-1 (owner 12-15, t_9d121102): 0 username — pill hides handle by default
     const pill = screen.getByTestId("hbs-header-pill");
     expect(pill.getAttribute("href")).toBe("/profile#standing-statement");
     expect(pill.className).toContain("#FF3B9A");

@@ -620,3 +620,15 @@ a.text-\[\#93C5FD\]:not(.text-slate-950):not([data-cta]):not([data-btn-tone]) {
 a.text-\[\#38BDF8\]:not(.text-slate-950):not([data-cta]):not([data-btn-tone]) {
   color: #38BDF8;
 }
+
+/* M-1 real-phone hotfix (owner 12-15): bottom strip flush to the visual-viewport
+   bottom while the keyboard is up, and x-overflow clipped. Unlayered on purpose —
+   tailwind layer rules cannot beat these globals. */
+nav[data-bottom-strip] {
+  bottom: var(--vv-bottom-offset, 0px);
+}
+html,
+body {
+  overflow-x: clip;
+  max-width: 100vw;
+}
