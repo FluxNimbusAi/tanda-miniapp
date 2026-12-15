@@ -7,6 +7,7 @@ import { ViewPermissions } from "@/components/ViewPermissions";
 import { CommunityCard } from "@/components/CommunityCard";
 import { Page } from "@/components/PageLayout";
 import { UserInfo } from "@/components/UserInfo";
+import { AddressVerifiedBadge } from "@/components/AddressVerifiedBadge";
 import { PersonalDossierDrawer } from "@/components/UserInfo/PersonalDossierDrawer";
 import { NotificationConsent } from "@/components/NotificationConsent";
 import { AuthButton } from "@/components/AuthButton";
@@ -97,6 +98,27 @@ export default function ProfilePage() {
             {/* Owner directive 12-14 (World ID V4, 1c-i): top upgrade card —
                 the one-tap Human verification that unlocks band caps. */}
             <WorldIdVerifyCard />
+            {/* N-1 (t_9d121052 decree): profile shield section — verification
+                shield status above the passport body; the standing-statement
+                anchor and dossier hydration + JSON export ship via UserInfo +
+                PersonalDossierDrawer respectively. */}
+            <section
+              data-testid="profile-shield"
+              aria-labelledby="profile-shield-heading"
+              className="grid gap-2 rounded-2xl border border-neutral-800 bg-neutral-900/60 p-5"
+            >
+              <h2
+                id="profile-shield-heading"
+                className="text-sm font-semibold text-neutral-100"
+              >
+                Verification shield
+              </h2>
+              <AddressVerifiedBadge wallet={myWallet} />
+              <p className="text-xs text-neutral-400">
+                Shield status reflects verified passport attestations; dossier
+                hydration and JSON export live in the passport dossier drawer.
+              </p>
+            </section>
             <UserInfo />
             <PersonalDossierDrawer
               walletAddress={myWallet}
