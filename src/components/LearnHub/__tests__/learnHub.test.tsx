@@ -46,23 +46,23 @@ describe("LearnHub Scientific HCI, BigInt Math & Calibrated Web3 UX", () => {
   });
 
   it("computes integer-only BigInt split previews without floating-point rounding drift", () => {
-    const s25x2 = formatExactLearnSplit(25, 2);
-    expect(s25x2.exact).toBe(true);
-    expect(s25x2.sumVerified).toBe(true);
-    expect(s25x2.summary).toBe("$12.50 each · exact split");
+    const s50x4 = formatExactLearnSplit(50, 4);
+    expect(s50x4.exact).toBe(true);
+    expect(s50x4.sumVerified).toBe(true);
+    expect(s50x4.summary).toBe("$12.50 each · exact split");
 
-    const s85x3 = formatExactLearnSplit(85, 3);
-    expect(s85x3.exact).toBe(false);
-    expect(s85x3.sumVerified).toBe(true);
-    expect(s85x3.summary).toBe(
-      "Seat 1: $28.333334 · Seats 2–3: $28.333333 · exact $85.00 sum, zero rounding drift",
+    const s20x3 = formatExactLearnSplit(20, 3);
+    expect(s20x3.exact).toBe(false);
+    expect(s20x3.sumVerified).toBe(true);
+    expect(s20x3.summary).toBe(
+      "Seats 1–2: $6.666667 · Seat 3: $6.666666 · exact $20.00 sum, zero rounding drift",
     );
 
-    const s250x3 = formatExactLearnSplit(250, 3);
-    expect(s250x3.exact).toBe(false);
-    expect(s250x3.sumVerified).toBe(true);
-    expect(s250x3.summary).toBe(
-      "Seat 1: $83.333334 · Seats 2–3: $83.333333 · exact $250.00 sum, zero rounding drift",
+    const s100x3 = formatExactLearnSplit(100, 3);
+    expect(s100x3.exact).toBe(false);
+    expect(s100x3.sumVerified).toBe(true);
+    expect(s100x3.summary).toBe(
+      "Seat 1: $33.333334 · Seats 2–3: $33.333333 · exact $100.00 sum, zero rounding drift",
     );
 
     const s500x3 = formatExactLearnSplit(500, 3);
@@ -82,16 +82,16 @@ describe("LearnHub Scientific HCI, BigInt Math & Calibrated Web3 UX", () => {
     render(<LearnHub lang="en" initialLocale="en" />);
 
     expect(screen.getByTestId("learn-split-exact")).toHaveTextContent(
-      "Seat 1: $28.333334 · Seats 2–3: $28.333333",
+      "Seats 1–2: $6.666667 · Seat 3: $6.666666",
     );
 
     fireEvent.click(screen.getByTestId("learn-role-freelance"));
     fireEvent.click(screen.getByTestId("learn-scenario-ghosts"));
-    fireEvent.click(screen.getByTestId("learn-preset-250"));
+    fireEvent.click(screen.getByTestId("learn-preset-100"));
     fireEvent.click(screen.getByTestId("learn-seats-4"));
 
     expect(screen.getByTestId("learn-split-exact")).toHaveTextContent(
-      "$62.50 each · exact split",
+      "$25.00 each · exact split",
     );
     expect(screen.getByTestId("learn-walkthrough")).toHaveTextContent("72h self-rescue");
 
@@ -101,7 +101,7 @@ describe("LearnHub Scientific HCI, BigInt Math & Calibrated Web3 UX", () => {
     const cta = screen.getByTestId("learn-try-split");
     expect(cta.className).toContain("min-h-[48px]");
     fireEvent.click(cta);
-    expect(nav.push).toHaveBeenCalledWith("/create?amount=250");
+    expect(nav.push).toHaveBeenCalledWith("/create?amount=100");
   });
 
   it("progressive-discloses 1.2s Hold-to-Confirm friction only on $500+ splits and resets on preset switch", () => {
@@ -109,9 +109,9 @@ describe("LearnHub Scientific HCI, BigInt Math & Calibrated Web3 UX", () => {
     render(<LearnHub lang="en" initialLocale="en" />);
 
     expect(screen.queryByTestId("learn-hold-rehearsal")).toBeNull();
-    fireEvent.click(screen.getByTestId("learn-preset-25"));
+    fireEvent.click(screen.getByTestId("learn-preset-20"));
     expect(screen.queryByTestId("learn-hold-rehearsal")).toBeNull();
-    fireEvent.click(screen.getByTestId("learn-preset-250"));
+    fireEvent.click(screen.getByTestId("learn-preset-100"));
     expect(screen.queryByTestId("learn-hold-rehearsal")).toBeNull();
 
     fireEvent.click(screen.getByTestId("learn-preset-500"));
@@ -136,8 +136,8 @@ describe("LearnHub Scientific HCI, BigInt Math & Calibrated Web3 UX", () => {
       "Confirmed $500 split safely",
     );
 
-    // Switching back to $85 hides and resets confirmation state.
-    fireEvent.click(screen.getByTestId("learn-preset-85"));
+    // Switching back to $20 hides and resets confirmation state.
+    fireEvent.click(screen.getByTestId("learn-preset-20"));
     expect(screen.queryByTestId("learn-hold-rehearsal")).toBeNull();
     fireEvent.click(screen.getByTestId("learn-preset-500"));
     expect(screen.queryByTestId("learn-hold-confirmed")).toBeNull();
