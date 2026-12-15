@@ -73,4 +73,20 @@ describe("M-2 /profile glass & copy polish", () => {
     // hbsContributionLab:86 pin — targetAppSurface untouched.
     expect(airlock).toContain('targetAppSurface: "/profile, HbsTrustCard & /try HbsContributionLab"');
   });
+
+  it("P1-N2: unclip pin, no dangling dot, accordion toggle, rounded-lg secondaries", () => {
+    const hbsSrc = rd("src/components/HbsTrustCard/index.tsx");
+    expect(hbsSrc).toContain("shield-rim overflow-hidden rounded-2xl");
+    expect(hbsSrc).toContain("shrink-0 h-auto min-h-fit");
+    expect(hbsSrc).not.toContain(') : ""} · Proprietary');
+    expect(hbsSrc).toContain('className="group-open:hidden">+</span>');
+    expect(hbsSrc).toContain('className="hidden group-open:inline">−</span>');
+    expect(hbsSrc).not.toContain("min-h-[44px] rounded-full border border-neutral-700 bg-neutral-950/70");
+    const uiSrc = rd("src/components/UserInfo/index.tsx");
+    expect(uiSrc).not.toContain("min-h-[44px] items-center rounded-full border border-neutral-700");
+    expect(uiSrc).not.toContain("min-h-[48px] items-center rounded-full bg-[#56CCF2]");
+    expect(uiSrc).toContain("text-[#38BDF8]");
+    expect(uiSrc).toContain("max-w-[210px]");
+    expect(uiSrc).toContain("Wallet session");
+  });
 });
