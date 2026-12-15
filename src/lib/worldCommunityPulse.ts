@@ -228,7 +228,7 @@ const SKEPTIC_CHALLENGES: Record<SkepticChallengeId, SkepticChallengeReport> = {
     engineOutput: "Pairwise work saturates; single-peer loops carry a diversity penalty.",
     invariantEnforced: "Pairwise work curve with peer decay.",
     extractableAdvantageUsdc: 0,
-    roiRatio: 0.2534,
+    roiRatio: 0.0,
     explanation:
       "Repeated A<->B loops saturate quickly and carry a low-diversity penalty, keeping wash attempts strictly below cost. Proprietary TandaHBS weights protected server-side.",
   },
@@ -237,7 +237,7 @@ const SKEPTIC_CHALLENGES: Record<SkepticChallengeId, SkepticChallengeReport> = {
     label: "28d A->B->C->A Ring",
     attackVector: "4,500 USDC rotated across epochs e..e+3",
     engineOutput: "Net flow 0.00 USDC · 62.5% unvested Spring-2 trickle forfeited",
-    invariantEnforced: "[A1] 4-Epoch Rolling Directed Cycle Cancellation",
+    invariantEnforced: "4-Epoch Rolling Directed Cycle Cancellation",
     extractableAdvantageUsdc: 0,
     roiRatio: 0.0,
     explanation:

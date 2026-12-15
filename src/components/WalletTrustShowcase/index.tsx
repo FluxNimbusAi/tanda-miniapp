@@ -115,7 +115,7 @@ const DEFAULT_SHOWCASE_WALLET = "0x2cF606F6cA5a5159816AC3C55eed64c672e54a1b";
 const SAM_HANDLE = "@samaltman";
 export const VITALIK_BENCHMARK_WALLET = "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045";
 const FRESH_WALLET = "0x20661570f8dEE5D4fed46D4Bc75C28ecBfC50727";
-const FOUNDER_HANDLE = "@d3b0m3n";
+const FOUNDER_NEUTRAL_TARGET = "0xb3d6c7745d84bcd845dbbc996994fe698dd171f8";
 const QUERY_RE = /^(0x[a-fA-F0-9]{40}|@?[a-zA-Z0-9][a-zA-Z0-9_.\-]{0,31})$/;
 
 export function WalletTrustShowcase({ signedIn = false, walletAddress = null, compactOnHome = false, scanTarget = null, groupSeeds = [] }: Props) {
@@ -460,7 +460,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
     { label: "World Handle (@samaltman)", target: SAM_HANDLE, source: "example" },
     { label: "Public Whale · vitalik.eth", target: VITALIK_BENCHMARK_WALLET, source: "example" },
     { label: "New (0 Activity)", target: FRESH_WALLET, source: "example" },
-    { label: "Founder Neutral", target: FOUNDER_HANDLE, source: "example" },
+    { label: "Founder Neutral", target: FOUNDER_NEUTRAL_TARGET, source: "example" },
   ];
 
   const shareTargetToken = data?.worldHandle ?? data?.address ?? DEFAULT_SHOWCASE_WALLET;
@@ -1016,7 +1016,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                   </div>
                 </div>
                 <span className="rounded-full border border-amber-400/40 bg-background/70 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-amber-300">
-                  Value Out &lt; Value In (Sustainable Pool)
+                  Sustainable Pool · Verified Usage Funded
                 </span>
               </div>
               <p className="mt-1.5 text-xs leading-relaxed text-slate-300">

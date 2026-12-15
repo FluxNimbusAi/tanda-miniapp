@@ -177,7 +177,7 @@ export function buildRiverUtilityPassport(
     springs: RIVER_SPRINGS,
     milestones,
     antiWashNote:
-      "Circular A<->B splits net to 0 standing and 0 River work under rolling 4-epoch [A1] netting.",
+      "Circular A<->B splits net to 0 standing and 0 River work under rolling 4-epoch cycle netting.",
   };
 }
 
@@ -194,7 +194,7 @@ export function simulateRiverWhatIf(
       summary:
         before.founderExcluded
           ? "Founder address stays locked at Band 1; circular wash loops produce 0 change."
-          : "Rolling 4-epoch [A1] directed netting cancels all 10 self-loop splits: +0 USDC standing, +0 band progression.",
+          : "Rolling 4-epoch directed cycle netting cancels all 10 self-loop splits: +0 USDC standing, +0 band progression.",
       before,
       after: before,
       standingGainUsdc: 0,
