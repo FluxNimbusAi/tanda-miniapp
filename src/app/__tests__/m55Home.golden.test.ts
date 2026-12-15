@@ -31,7 +31,7 @@ test("M55-3 Home state-aware: status bar for open bills, live proof bar otherwis
   assert.ok(hl.includes("home-new-split") && hl.includes("home-bill-card"));
   assert.ok(hl.includes("home-proof-bar"), "zero-state live proof bar present");
   assert.ok(hl.includes("loadSnapshot") && (hl.includes("billsForPayee") || hl.includes("/api/bills-for")), "reads the live per-user route (authed) + snapshot lane (logged-out)");
-  assert.ok(!/["`]?\s*0\.02\s*(USDC)?["`]?\s*["`]/.test(hl.replace(/Latest settled · \$\{usdc\(amt\)\} USDC/, "")), "no hardcoded dollar fixture");
+  assert.ok(!/["`]?\s*0\.02\s*(USDC)?["`]?\s*["`]/.test(hl), "no hardcoded dollar fixture");
   assert.ok(hl.includes("newestFirst"), "proof bar = newest REAL settlement");
 });
 
@@ -90,9 +90,9 @@ test("M55-8 proof-bar terminal-claim truth gate: #321 law on the bar (t_3922e413
   const bar = src("components/HomeLive/proofBar.tsx");
   const pbc = src("components/HomeLive/proofBarClient.tsx");
   for (const [name, s] of [["proofBar", bar], ["proofBarClient", pbc]] as const) {
-    assert.ok(s.includes("Settled ✓ — ready to claim"), name + ": unclaimed reads 'Settled ✓ — ready to claim'");
-    assert.ok(!s.includes("· Paid out ✓</span>"), name + ": unconditional terminal claim is dead");
-    assert.match(s, /paidOut \? "Paid out ✓" : "Settled ✓ — ready to claim"/, name + ": terminal label gated on paidOut");
+    assert.ok(s.includes("Escrow Executed ✓"), name + ": unclaimed reads 'Escrow Executed ✓'");
+    assert.ok(!s.includes("Split Paid Out ✓</span>"), name + ": unconditional terminal claim is dead");
+    assert.match(s, /paidOut \? "Split Paid Out ✓" : "Escrow Executed ✓"/, name + ": terminal label gated on paidOut (P1-F3)");
   }
   assert.match(bar, /top\.claimed_amount != null/, "server bar derives the gate from claimed_amount");
   assert.match(pbc, /paid_out === true/, "client bar reads the route's paid_out fail-closed");

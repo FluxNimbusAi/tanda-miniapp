@@ -21,7 +21,7 @@ export const ProofBarClient = () => {
         setAmt(typeof d?.top?.amount_units === "number" ? d.top.amount_units : null);
         setToken(typeof d?.top?.token === "string" ? d.top.token : null);
         // #321 truth law (t_3922e413): fail-closed — anything but an explicit
-        // paid_out:true reads 'Settled ✓ — ready to claim' (route owns the claim state).
+        // paid_out:true reads 'Escrow Executed ✓' (route owns the claim state).
         setPaidOut(d?.top?.paid_out === true);
       })
       .catch(() => setAmt(null))
@@ -35,8 +35,8 @@ export const ProofBarClient = () => {
       className="flex w-full min-h-[44px] items-center justify-between rounded-xl border border-emerald-500/60 bg-emerald-500/5 px-4 text-sm text-emerald-400/90 active:bg-emerald-500/10"
     >
       <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#10B981]/40 bg-[#10B981]/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#10B981]">Live · Chain-480</span>
-      <span className="min-w-0 flex-1 truncate font-medium">Latest settled · {billTokenLabel({ token }) === "USDC" ? "$" : ""}{fixedAmount(amt, billDecimals({ token }), 2, "0.00")} {billTokenLabel({ token })} · {paidOut ? "Paid out ✓" : "Settled ✓ — ready to claim"}</span>
-      <span aria-hidden>→</span>
+      <span className="min-w-0 flex-1 truncate font-medium">Proof · {billTokenLabel({ token }) === "USDC" ? "$" : ""}{fixedAmount(amt, billDecimals({ token }), 2, "0.00")} {billTokenLabel({ token })} · {paidOut ? "Split Paid Out ✓" : "Escrow Executed ✓"}</span>
+      <span className="shrink-0 text-xs font-semibold">View Receipt →</span>
     </Link>
   );
 };

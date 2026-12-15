@@ -330,15 +330,13 @@ export const HowItWorks = () => (
         </a>
         <Link
           href="/privacy"
-          className="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-xl border px-1.5 font-medium hover:border-[#60A5FA]"
-          style={{ borderColor: "rgba(96,165,250,0.4)", backgroundColor: "rgba(23,37,84,0.3)", color: "#93C5FD" }}
+          className="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-xl border border-[#38BDF8]/40 bg-[#38BDF8]/10 px-1.5 font-medium text-[#38BDF8] hover:border-[#38BDF8]"
         >
           Privacy
         </Link>
         <Link
           href="/terms"
-          className="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-xl border px-1.5 font-medium hover:border-[#60A5FA]"
-          style={{ borderColor: "rgba(96,165,250,0.4)", backgroundColor: "rgba(23,37,84,0.3)", color: "#93C5FD" }}
+          className="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-xl border border-[#38BDF8]/40 bg-[#38BDF8]/10 px-1.5 font-medium text-[#38BDF8] hover:border-[#38BDF8]"
         >
           Terms
         </Link>
