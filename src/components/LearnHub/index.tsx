@@ -110,6 +110,11 @@ const ACCENTS: Record<string, { card: string; value: string; chip: string; cta: 
   tanda: { card: "border-[#10B981]/55", value: "text-[#10B981]", chip: "border-[#10B981]/40 text-[#10B981]", cta: "bg-[#38BDF8] text-slate-950" },
 };
 
+// Order gm_20261215_flux_2123: inline suite borders + left-rail accents so unlayered
+// global rules can never repaint the identity colors.
+const PILLAR_BORDER: Record<string, string> = { escrow: "#FF3B9A", hbs: "#38BDF8", save: "#F7931A", tanda: "#10B981" };
+const RAIL_ACCENTS = ["#38BDF8", "#F7931A", "#10B981", "#FF3B9A"];
+
 const GUIDES = [
   { code: "EN", text: "Settle together — escrow keeps it safe, and 72h rescue has your back." },
   { code: "ES", text: "Acuerden juntos: el escrow lo protege y el rescate de 72 h los cubre." },
@@ -265,7 +270,7 @@ export function LearnHub({
   ];
 
   const pill = (on: boolean) =>
-    `min-h-[44px] shrink-0 whitespace-nowrap rounded-full border px-3 text-xs font-semibold ${
+    `min-h-[44px] shrink-0 whitespace-nowrap rounded-lg border px-3 text-xs font-semibold ${
       on ? "border-sky-400 bg-sky-950/40 text-sky-200" : "border-neutral-700 bg-neutral-900 text-neutral-300"
     }`;
 
@@ -277,15 +282,16 @@ export function LearnHub({
       className="flex w-full flex-col gap-4 pb-24"
     >
       {/* Card 1 · Product Spotlight — 2x2 Flagship Suite Grid (owner 12-15) */}
-      <div data-testid="learn-pillars" className="rounded-xl border border-neutral-700 bg-neutral-900 p-4">
+      <div data-testid="learn-pillars" className="flex flex-col">
         <h2 className="text-sm font-semibold text-neutral-100">Product spotlight — flagship suite</h2>
-        <div role="tablist" aria-label="Product pillars" className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <div role="tablist" aria-label="Product pillars" className="mt-2 grid grid-cols-2 gap-2.5">
           {PILLARS.map((p, i) => {
             const a = ACCENTS[p.id];
             return (
               <div key={p.id} role="tab" tabIndex={0} aria-selected={pillar === i}
                 data-testid={`learn-pillar-${p.id}`}
-                className={`flex cursor-pointer flex-col gap-1.5 rounded-lg border-2 bg-neutral-950/60 p-2.5 text-left ${a.card} ${pillar === i ? "shadow-[0_0_0_1px_rgba(56,189,248,0.35)]" : "opacity-85 hover:opacity-100"}`}
+                className={`flex h-full cursor-pointer flex-col justify-between gap-1.5 rounded-lg border-2 bg-neutral-950/60 p-2.5 text-left ${a.card} ${pillar === i ? "shadow-[0_0_0_1px_rgba(56,189,248,0.35)]" : "opacity-85 hover:opacity-100"}`}
+                  style={{ borderColor: PILLAR_BORDER[p.id] }}
                 onClick={() => setPillar(i)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
@@ -299,11 +305,11 @@ export function LearnHub({
                   {p.proof}
                 </span>
                 <span className="mt-0.5 flex flex-wrap gap-1.5">
-                  <a href={p.appRoute} className={`inline-flex min-h-[34px] items-center rounded-full px-2.5 text-[11px] font-bold ${a.cta}`}>
+                  <a href={p.appRoute} className={`inline-flex min-h-[34px] items-center rounded-full px-2.5 text-[11px] font-bold ${a.cta}`} style={{ backgroundColor: "#38BDF8" }}>
                     {p.appLabel} →
                   </a>
                   <a href={p.deepDive} target="_blank" rel="noopener noreferrer"
-                    className="inline-flex min-h-[34px] items-center rounded-full border border-[#60A5FA]/60 bg-[#172554] px-2.5 text-[11px] font-semibold text-[#93C5FD] hover:bg-[#1E3A8A]">
+                    className="inline-flex min-h-[34px] items-center rounded-full border border-[#60A5FA]/60 bg-[#172554] px-2.5 text-[11px] font-semibold text-[#93C5FD] hover:bg-[#1E3A8A]" style={{ backgroundColor: "#172554", borderColor: "rgba(96,165,250,0.6)", color: "#93C5FD" }}>
                     Read Guide ↗
                   </a>
                 </span>
@@ -328,7 +334,7 @@ export function LearnHub({
             <span className="mx-1.5 text-neutral-600">|</span>{active.proof}
           </p>
           <a href={active.deepDive} target="_blank" rel="noopener noreferrer" data-testid="learn-deep-dive"
-            className="mt-3 inline-flex min-h-[44px] items-center rounded-full border border-[#60A5FA]/60 bg-[#172554] px-3 text-xs font-semibold text-[#93C5FD] hover:bg-[#1E3A8A]">
+            className="mt-3 inline-flex min-h-[44px] items-center rounded-full border border-[#60A5FA]/60 bg-[#172554] px-3 text-xs font-semibold text-[#93C5FD] hover:bg-[#1E3A8A]" style={{ backgroundColor: "#172554", borderColor: "rgba(96,165,250,0.6)", color: "#93C5FD" }}>
             Deep Dive ↗
           </a>
         </div>
@@ -340,7 +346,7 @@ export function LearnHub({
         <p className="mt-1 text-xs text-neutral-400">Pick a role, pick an outcome, watch the split move.</p>
 
         <p className="mt-3 text-[11px] font-semibold uppercase tracking-wider text-sky-400">Role</p>
-        <div className="mt-1.5 flex flex-wrap gap-1.5" role="group" aria-label="Role">
+        <div className="mt-1.5 flex flex-wrap gap-1.5 rounded-xl border border-neutral-800 bg-neutral-950/80 p-1" role="group" aria-label="Role">
           {ROLES.map((r) => (
             <button key={r.id} type="button" data-tap-tight data-testid={`learn-role-${r.id}`}
               aria-pressed={role === r.id} className={pill(role === r.id)}
@@ -349,7 +355,7 @@ export function LearnHub({
         </div>
 
         <p className="mt-3 text-[11px] font-semibold uppercase tracking-wider text-sky-400">Outcome</p>
-        <div className="mt-1.5 flex flex-wrap gap-1.5" role="group" aria-label="Outcome">
+        <div className="mt-1.5 flex flex-wrap gap-1.5 rounded-xl border border-neutral-800 bg-neutral-950/80 p-1" role="group" aria-label="Outcome">
           {SCENARIOS.map((s) => (
             <button key={s.id} type="button" data-tap-tight data-testid={`learn-scenario-${s.id}`}
               aria-pressed={scenario === s.id} className={pill(scenario === s.id)}
@@ -358,21 +364,21 @@ export function LearnHub({
         </div>
 
         <p className="mt-3 text-[11px] font-semibold uppercase tracking-wider text-sky-400">Split size & seats</p>
-        <div className="mt-1.5 flex flex-wrap gap-1.5" role="group" aria-label="Preset split size">
+        <div className="mt-1.5 flex flex-wrap gap-1.5 rounded-xl border border-neutral-800 bg-neutral-950/80 p-1" role="group" aria-label="Preset split size">
           {PRESETS.map((p) => (
             <button key={p} type="button" data-tap-tight data-testid={`learn-preset-${p}`}
               aria-pressed={preset === p}
-              className={`h-[34px] min-h-[34px] min-w-[34px] rounded-full border px-3 text-xs font-semibold ${
+              className={`h-[34px] min-h-[34px] min-w-[34px] rounded-lg border px-3 text-xs font-semibold ${
                 preset === p ? "border-sky-400 bg-sky-950/40 text-sky-200" : "border-neutral-700 bg-neutral-900 text-neutral-300"
               }`}
               onClick={() => handleSelectPreset(p)}>${p}</button>
           ))}
         </div>
-        <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Number of seats">
+        <div className="mt-2 flex flex-wrap gap-1.5 rounded-xl border border-neutral-800 bg-neutral-950/80 p-1" role="group" aria-label="Number of seats">
           {SEAT_OPTIONS.map((n) => (
             <button key={n} type="button" data-tap-tight data-testid={`learn-seats-${n}`}
               aria-pressed={seats === n}
-              className={`h-[34px] min-h-[34px] min-w-[34px] rounded-full border px-3 text-xs font-semibold ${
+              className={`h-[34px] min-h-[34px] min-w-[34px] rounded-lg border px-3 text-xs font-semibold ${
                 seats === n ? "border-emerald-400 bg-emerald-950/40 text-emerald-200" : "border-neutral-700 bg-neutral-900 text-neutral-300"
               }`}
               onClick={() => setSeats(n)}>{n} seats</button>
@@ -380,8 +386,8 @@ export function LearnHub({
         </div>
 
         <ol data-testid="learn-walkthrough" className="mt-4 flex flex-col gap-2">
-          {steps.map((s) => (
-            <li key={s.num} className="flex gap-2.5 rounded-lg border border-neutral-800 bg-neutral-950/60 px-3 py-2">
+          {steps.map((s, i) => (
+            <li key={s.num} style={{ borderLeftColor: RAIL_ACCENTS[i] }} className="flex gap-2.5 rounded-lg border border-l-2 border-neutral-800 bg-neutral-950/60 px-3 py-2">
               <span aria-hidden="true" className="font-mono text-xs font-semibold text-sky-400">{s.num}</span>
               <span className="min-w-0 flex-1">
                 <span className="block text-xs font-semibold text-neutral-100">{s.title}</span>
@@ -457,7 +463,7 @@ export function LearnHub({
         )}
 
         <button type="button" data-tap-tight data-btn-tone="sky" data-testid="learn-try-split"
-          className="mt-4 min-h-[48px] w-full rounded-full bg-sky-500 px-4 text-sm font-semibold text-slate-950"
+          className="mt-4 min-h-[48px] w-full rounded-xl px-4 text-sm font-semibold text-slate-950" style={{ backgroundColor: "#38BDF8" }}
           onClick={() => router.push(`/create?amount=${preset}`)}>
           Try on New →
         </button>
