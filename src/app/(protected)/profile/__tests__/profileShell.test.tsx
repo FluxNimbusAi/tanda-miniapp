@@ -47,6 +47,6 @@ describe("N-1 profile shell (t_9d121052)", () => {
     expect(drawer).toContain("/api/bills-for?live=1");
     const ui = readFileSync(USERINFO, "utf8");
     expect(ui).toContain('data-testid="profile-brand-shield"');
-    expect(ui).toContain('data-testid="sign-out"');
+    expect(ui).not.toContain('data-testid="sign-out"');
   });
 });

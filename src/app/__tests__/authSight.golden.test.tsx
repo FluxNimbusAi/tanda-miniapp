@@ -19,7 +19,7 @@ describe("authenticated sight [t_1a600001]", () => {
     expect(wc).toMatch(/effectivePhase/);
   });
   it("sign-out never wraps", () => {
-    expect(rd("src/components/UserInfo/index.tsx")).toMatch(/whitespace-nowrap[^>]*>\s*Sign out/);
+    expect(rd("src/components/HeaderAccountPill/index.tsx")).toMatch(/whitespace-nowrap[^>]*>\s*Sign Out/);
   });
   it("Permissions section does not exist when empty", () => {
     expect(rd("src/components/ViewPermissions/index.tsx")).toMatch(/Object\.keys\(permissions\)\.length\) return null/);
