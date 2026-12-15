@@ -95,7 +95,7 @@ describe("VPGPS v5 Scientific HCI Passport", () => {
     const pill = screen.getByTestId("hbs-header-pill");
     expect(pill.tagName).toBe("A");
     expect(pill.getAttribute("href")).toBe("/profile#standing-statement");
-    expect(pill.className).toContain("h-7");
+    expect(pill.className).toContain("h-6"); // M-1 (owner 12-15): 28px->24px chip lock
     expect(pill.className).not.toContain("min-h-[44px]");
     expect(pill.getAttribute("data-tap-tight")).toBe("true");
     expect(pill.className).toContain("#FF3B9A");

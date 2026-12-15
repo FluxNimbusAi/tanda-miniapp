@@ -19,8 +19,9 @@ export function KeyboardInsetWatcher() {
     if (!vv) return;
     const root = document.documentElement;
     const apply = () => {
-      const gap = Math.round(window.innerHeight - vv.height - vv.offsetTop);
+      const gap = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
       root.style.setProperty("--kb-inset", `${gap > CHROME_THRESHOLD ? gap : 0}px`);
+      root.style.setProperty("--vv-bottom-offset", `${gap > 0 && gap <= CHROME_THRESHOLD ? gap : 0}px`);
     };
     apply();
     vv.addEventListener("resize", apply);
@@ -29,6 +30,7 @@ export function KeyboardInsetWatcher() {
       vv.removeEventListener("resize", apply);
       vv.removeEventListener("scroll", apply);
       root.style.setProperty("--kb-inset", "0px");
+    root.style.setProperty("--vv-bottom-offset", "0px");
     };
   }, []);
   return null;

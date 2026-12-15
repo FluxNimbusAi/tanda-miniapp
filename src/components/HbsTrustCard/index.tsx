@@ -527,9 +527,9 @@ export function HbsTrustCard({
               : "TandaHBS comfort & safety caps"}
           </h2>
           {variant === "profile" && (displayAddr || displayHandle) && (
-            <p data-testid="hbs-wallet-subtitle" className="mt-0.5 font-mono text-[11px] text-neutral-400">
+            <p data-testid="hbs-wallet-subtitle" className="mt-0.5 truncate font-mono text-[11px] text-neutral-400">
               {displayHandle ? `${displayHandle} · ` : "Wallet "}
-              {displayAddr ? <span className="break-all" data-testid="hbs-wallet-addr">{displayAddr}</span> : ""} · Proprietary AI Calibration
+              {displayAddr ? <span className="truncate" data-testid="hbs-wallet-addr">{displayAddr}</span> : ""} · Proprietary AI Calibration
             </p>
           )}
           {variant === "profile" && !displayAddr && !displayHandle && (
