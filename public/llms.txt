@@ -10,11 +10,11 @@
   - Canonical Permit2: `0x000000000022D473030F116dDEE9F6B43aC78BA3`
   - World Mini App ID: `app_d3f03e8bce15b7c4580069bf4ea882c2`
 - Payouts execute solely via `claimSettlement()`; unexecuted bills auto-unlock full refunds after 72 hours via permissionless `refundExpired()` with zero TandaHBS penalty.
-- Live MVP protocol fee: `$0.00`, settling in `USDC` and `WLD`.
-- `d3b0m3n` ideates for the FluxNimbusAi Swarm and cannot alter TandaHBS scores or access user escrowed funds (`human_score_override_possible: false`).
+- Protocol fee: `$0.00` (`0 bps`), settling in `USDC` and `WLD`.
+- Founder neutrality holds: wallet `0xb3d6c7745d84bcd845dbbc996994fe698dd171f8` stays permanently pinned to neutral Band 1 (`founder_excluded: true`, `human_score_override_possible: false`).
 
 ## Public Endpoints (Zero Paywall · Zero Auth)
-- Counterparty Standing JSON: [`GET /api/hbs-standing`](https://app.tandabill.world/api/hbs-standing?address=%40d3b0m3n) (`address=<0x_or_@handle>`)
+- Counterparty Standing JSON: [`GET /api/hbs-standing`](https://app.tandabill.world/api/hbs-standing?address=vitalik.eth) (`address=<0x_or_@handle>`)
 - Curated Experiences (CE) Kaizen Digest & Gate-0 Screened Feedback: [`GET / POST /api/ce-kaizen`](https://app.tandabill.world/api/ce-kaizen)
 - Live World Chain Status JSON: [`GET /api/live-status`](https://app.tandabill.world/api/live-status)
 - Personalized Share Card (1200x630 PNG + QR): [`GET /api/og/welcome`](https://app.tandabill.world/api/og/welcome?lang=en)

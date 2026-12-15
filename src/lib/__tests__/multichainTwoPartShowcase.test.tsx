@@ -164,7 +164,7 @@ describe("TandaHBS v2.0 Two-Part Multi-Chain Engine & Home Showcase", () => {
       expect(screen.getByTestId("showcase-twopart-grid")).toBeTruthy();
     });
     expect(screen.getByTestId("showcase-independent-score").textContent).toMatch(/^\d+$/);
-    expect(screen.getByTestId("showcase-internal-rewards").textContent).toContain("Value Out < Value In");
+    expect(screen.getByTestId("showcase-internal-rewards").textContent).toContain("Sustainable Pool");
     expect(screen.getByTestId("wallet-trust-showcase").textContent).toContain("Multi-Chain Ecosystem Breadth");
     expect(screen.getByTestId("wallet-trust-showcase").textContent).toContain("Escrow Settlement Reliability");
   });

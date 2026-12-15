@@ -1808,7 +1808,7 @@ export async function evaluateMultichainAndTwoPart(input: {
         riverStatus: "b1_poh_gate_required",
         participantMultipliers: { ...PUBLIC_PARTICIPANT_MULTIPLIERS },
         earnToBurnBound: PUBLIC_EARN_TO_BURN_BOUND,
-        synthesisNote: "Ready — Complete your first World Chain split to initiate $TANDA HBS flow (Value Out < Value In).",
+        synthesisNote: "Ready — Complete your first World Chain split to initiate $TANDA HBS standing (supported by verified usage).",
       },
       multichainScan,
       historicInsights: newInsights,
@@ -2133,8 +2133,8 @@ export async function evaluateMultichainAndTwoPart(input: {
       earnToBurnBound: PUBLIC_EARN_TO_BURN_BOUND,
       synthesisNote:
         pohNonBypassEnforced && input.settledBills === 0
-          ? `Multi-chain wallet score is ${independentScore}/100, while internal $TANDA rewards stay anchored at B1 until verified World Chain Proof-of-Human settlements complete (Value Out < Value In).`
-          : `Internal $TANDA HBS Index (${compositeInt}/100 · ${internalBand}) combines 6-chain HBS trust (${independentScore}/100) with cooperative TandaBill standing (${part2Int}/100) under Value Out < Value In conservation.`,
+          ? `Multi-chain wallet score is ${independentScore}/100, while internal $TANDA rewards stay anchored at B1 until verified World Chain Proof-of-Human settlements complete.`
+          : `Internal $TANDA HBS Index (${compositeInt}/100 · ${internalBand}) combines 6-chain HBS trust (${independentScore}/100) with cooperative TandaBill standing (${part2Int}/100) backed by verified usage.`,
     },
     multichainScan,
     historicInsights,
