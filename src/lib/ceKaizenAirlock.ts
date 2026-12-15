@@ -39,37 +39,37 @@ export const SHIPPED_CE_LOOPS: readonly ShippedCeLoop[] = [
     id: "KZ-SHIPPED-01",
     title: "World @username Bidirectional Lookup",
     summary: "Replaced raw 0x-only inputs with @handle lookup across /create, /profile, and Trust Bureau.",
-    source: "tanda-miniapp PR #309",
+    source: "shipped product surface, World Chain escrow",
   },
   {
     id: "KZ-SHIPPED-02",
     title: "Peer Check Context Isolation",
     summary: "Fixed peer inspection showing Personal Wallet Loaded and protected user wallet storage.",
-    source: "fluxnimbusai-web PR #54 + tanda-miniapp PR #311",
+    source: "shipped product surfaces, wallet trust + peer isolation",
   },
   {
     id: "KZ-SHIPPED-03",
     title: "1-Tap In-App CE Pulse & Gate-0 Airlock",
     summary: "Removed GitHub-account barrier in Curated Experiences with deterministic prompt-injection screening.",
-    source: "Swarm-Card t_9c2e1001",
+    source: "shipped product surface, curated experiences airlock",
   },
   {
     id: "KZ-SHIPPED-04",
     title: "Trust -> Create ?to= Prefill & Calm B1 Starter",
     summary: "Added ?to=&amount= escrow prefill from Trust lookups and calm Band 1 cold-start guidance on /create.",
-    source: "tanda-miniapp PR #332 + #334",
+    source: "shipped product surfaces, trust-to-create prefill",
   },
   {
     id: "KZ-SHIPPED-05",
     title: "Direct Contributions Portal CTA & Smart Account AA Guidance",
     summary: "Wired direct Contributions Portal link on /profile and bytecode-aware Smart Account framing in Trust scans.",
-    source: "FB-20261209-UX-246F00 · PR #333 + #67",
+    source: "shipped product surfaces, contributions portal + smart account guidance",
   },
   {
     id: "KZ-SHIPPED-06",
-    title: "Interactive TandaHBS Growth & Contribution Lab + /try Share Card",
-    summary: "Added live B1-B5 (3/10/25/60) zero-penalty simulator, 4 contribution lanes, copyable KZ receipt passport, and 1200x630 /try OG card.",
-    source: "Swarm-Card t_9cf50102 · VPG-Try-TandaBill",
+    title: "Interactive TandaHBS Growth & Contribution Lab + Share Card",
+    summary: "Added live B1-B5 zero-penalty simulator, 4 contribution lanes, copyable receipt passport, and social share card.",
+    source: "shipped product surface, contribution lab",
   },
 ] as const;
 
@@ -211,7 +211,7 @@ function mapSymbioticSurface(key: string): { targetAppSurface: string; symbiotic
       return {
         targetAppSurface: "/profile, HbsTrustCard & /try HbsContributionLab",
         symbioticAction:
-          "Clarify B1-B5 (3/10/25/60) unlock thresholds, zero-penalty 72h self-rescue, and PR-eligible contribution paths.",
+          "Clarify B1-B5 unlock thresholds, zero-penalty 72h self-rescue, and contribution paths.",
       };
     case "agent-json":
     default:

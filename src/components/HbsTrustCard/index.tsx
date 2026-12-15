@@ -353,6 +353,19 @@ export function HbsTrustCard({
         if (!cancelled && d?.band && Array.isArray(d?.pillars)) {
           setLiveStanding(d);
           setLookupErr(null);
+          // M-2 (owner 12-15, t_9d121112): broadcast own-target standing so the
+          // header pill hydrates without a second throttled lookup.
+          if (isOwnTarget && typeof effectiveTarget === "string") {
+            window.dispatchEvent(
+              new CustomEvent("tandahbs:self-standing", {
+                detail: {
+                  address: effectiveTarget,
+                  score100: d.trustScore?.score100,
+                  bandId: d.band?.id,
+                },
+              }),
+            );
+          }
         }
       })
       .catch((err: unknown) => {
@@ -517,19 +530,29 @@ export function HbsTrustCard({
   return (
     <article
       data-testid={rootTestId}
-      className="shield-rim rounded-2xl border border-slate-800 bg-[#0F172A] p-4 text-neutral-200"
+      className="shield-rim overflow-hidden rounded-2xl border border-slate-800 bg-[#0F172A] p-4 text-neutral-200"
     >
       <header className="flex flex-wrap items-center justify-between gap-2">
-        <div>
+        <div className="min-w-0 max-w-full flex-1">
           <h2 className="text-sm font-semibold text-neutral-100">
             {variant === "profile"
               ? "TandaHBS Personal Standing Statement"
               : "TandaHBS comfort & safety caps"}
           </h2>
           {variant === "profile" && (displayAddr || displayHandle) && (
-            <p data-testid="hbs-wallet-subtitle" className="mt-0.5 truncate font-mono text-[11px] text-neutral-400">
+            <p data-testid="hbs-wallet-subtitle" className="mt-0.5 min-w-0 max-w-full truncate font-mono text-[11px] text-neutral-400">
               {displayHandle ? `${displayHandle} · ` : "Wallet "}
-              {displayAddr ? <span className="truncate" data-testid="hbs-wallet-addr">{displayAddr}</span> : ""} · Proprietary AI Calibration
+              {displayAddr ? (
+                <span
+                  className="inline-block max-w-full truncate align-bottom"
+                  title={displayAddr}
+                  data-testid="hbs-wallet-addr"
+                >
+                  {/^0x[a-fA-F0-9]{40}$/.test(displayAddr)
+                    ? `${displayAddr.slice(0, 6)}\u2026${displayAddr.slice(-4)}`
+                    : displayAddr}
+                </span>
+              ) : ""} · Proprietary AI Calibration
             </p>
           )}
           {variant === "profile" && !displayAddr && !displayHandle && (
@@ -686,13 +709,14 @@ export function HbsTrustCard({
                   type="button"
                   data-tap-tight="true"
                   data-testid="hbs-preset-my-wallet"
+                  aria-pressed={activeLookup === walletAddress}
                   onClick={() => {
                     setUserPickedClass(false);
                     setLookupInput(walletAddress);
                     setLookupErr(null);
                     setActiveLookup(walletAddress);
                   }}
-                  className="min-h-[44px] rounded-full border border-[#FF3B9A]/50 bg-[#FF3B9A]/15 px-3 text-[11px] font-bold text-[#FF3B9A] hover:border-[#FF3B9A]"
+                  className="h-[34px] min-h-[34px] rounded-full border border-[#FF3B9A]/50 bg-[#FF3B9A]/15 px-3 text-[11px] font-bold text-[#FF3B9A] hover:border-[#FF3B9A]"
                 >
                   My Wallet
                 </button>
@@ -706,7 +730,8 @@ export function HbsTrustCard({
                   setLookupErr(null);
                   setActiveLookup("@samaltman");
                 }}
-                className="min-h-[44px] rounded-full border border-neutral-700 bg-neutral-900 px-3 text-[11px] font-medium text-neutral-300 hover:border-sky-500/60"
+                aria-pressed={activeLookup === "@samaltman"}
+                className="h-[34px] min-h-[34px] rounded-full border border-neutral-700 bg-neutral-900 px-3 text-[11px] font-medium text-neutral-300 hover:border-sky-500/60"
               >
                 @samaltman
               </button>
@@ -720,7 +745,8 @@ export function HbsTrustCard({
                   setLookupErr(null);
                   setActiveLookup(vitalikAddr);
                 }}
-                className="min-h-[44px] rounded-full border border-neutral-700 bg-neutral-900 px-3 text-[11px] font-medium text-neutral-300 hover:border-sky-500/60"
+                aria-pressed={activeLookup === "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045"}
+                className="h-[34px] min-h-[34px] rounded-full border border-neutral-700 bg-neutral-900 px-3 text-[11px] font-medium text-neutral-300 hover:border-sky-500/60"
               >
                 vitalik.eth
               </button>
@@ -743,9 +769,9 @@ export function HbsTrustCard({
               <button
                 type="submit"
                 data-testid="hbs-lookup-submit"
-                data-btn-tone="sky"
+                data-tap-tight="true"
                 disabled={lookingUp && !!activeLookup}
-                className="min-h-[44px] shrink-0 rounded-full border border-[#1E6FD9]/60 bg-[#1E6FD9]/20 px-4 text-xs font-semibold text-sky-200 transition-colors hover:bg-[#1E6FD9]/30 disabled:opacity-60"
+                className="h-[34px] min-h-[34px] shrink-0 rounded-full border border-[#1E6FD9]/60 bg-[#1E6FD9]/20 px-4 text-xs font-semibold text-sky-200 transition-colors hover:bg-[#1E6FD9]/30 disabled:opacity-60"
               >
                 {lookingUp && activeLookup ? "Resolving…" : "Inspect"}
               </button>
@@ -753,13 +779,14 @@ export function HbsTrustCard({
                 <button
                   type="button"
                   data-testid="hbs-lookup-reset"
+                  data-tap-tight="true"
                   onClick={() => {
                     setUserPickedClass(false);
                     setActiveLookup(null);
                     setLookupInput("");
                     setLookupErr(null);
                   }}
-                  className="min-h-[44px] shrink-0 rounded-full border border-neutral-700 bg-neutral-900 px-3 text-xs font-medium text-neutral-300"
+                  className="h-[34px] min-h-[34px] shrink-0 rounded-full border border-neutral-700 bg-neutral-900 px-3 text-xs font-medium text-neutral-300"
                 >
                   My wallet
                 </button>
@@ -1208,8 +1235,8 @@ export function HbsTrustCard({
                   {riverPassport.founderExcluded
                     ? "Founder Pinned B1 (neutral)"
                     : riverPassport.provisionalHoldActive
-                      ? "Guest Provisional Tree"
-                      : `Verified Human Tree (${riverPassport.validAscentMaskHex})`}
+                      ? "Guest Starter Standing"
+                      : "Verified Human Standing"}
                 </span>
               </div>
 
@@ -1356,7 +1383,7 @@ export function HbsTrustCard({
                 >
                   Open full wallet report &amp; submit contribution →
                 </a>
-                {/* FB-20261209-UX-246F00: the live next-step copy names the
+                {/* Product-feedback follow-up: the live next-step copy names the
                     Contributions Portal but rendered no route to it. Surface a
                     direct CTA. The Gate-0 /api/contributions form lives on the
                     rewards portal — CONFIG.rewardsGuideUrl is the SSOT (no

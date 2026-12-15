@@ -35,7 +35,7 @@ export function WorldIdVerifyCard() {
     <div
       id="worldid-verify"
       data-testid="profile-worldid-verify"
-      className="rounded-2xl border border-sky-500/40 bg-sky-950/30 p-4"
+      className="rounded-2xl border border-[#FF3B9A]/40 bg-[#0F172A] p-4"
     >
       <p className="text-sm font-semibold text-neutral-100">
         {verified ? "Verified Human ✓" : "Verify Human with World ID"}
