@@ -665,7 +665,8 @@ button[data-testid="header-sign-out"] {
 #worldid-verify button:not([data-tap-tight]):hover:not(:disabled) {
   background-color: var(--color-rose-600);
 }
-[data-testid="hbs-trust-card"] button[data-tap-tight] {
+[data-testid="hbs-trust-card-profile"] button[data-tap-tight],
+[data-testid="hbs-trust-card-create"] button[data-tap-tight] {
   min-height: 34px;
   height: 34px;
   padding-inline: 0.75rem;
@@ -673,11 +674,22 @@ button[data-testid="header-sign-out"] {
   border-color: #334155;
   color: #CBD5E1;
 }
-[data-testid="hbs-trust-card"] button[data-tap-tight][aria-pressed="true"],
-[data-testid="hbs-trust-card"] button[data-testid="hbs-lookup-submit"] {
+[data-testid="hbs-trust-card-profile"] button[data-tap-tight][aria-pressed="true"],
+[data-testid="hbs-trust-card-create"] button[data-tap-tight][aria-pressed="true"],
+[data-testid="hbs-trust-card-profile"] button[data-testid="hbs-lookup-submit"],
+[data-testid="hbs-trust-card-create"] button[data-testid="hbs-lookup-submit"] {
   background-color: #38BDF8;
   border-color: transparent;
   color: #0F172A;
+}
+/* M-2 re-gate (Flux ruling 12-15): out-specify the :605 guard instead of editing
+   it — [data-testid] (0,1,0) + a.text-sky-300 (0,1,1) + three :not() class-level
+   exclusions (0,3,0) = (0,5,1), beating the guard's (0,4,1). CommunityCard
+   classes and the :605 guard both stay untouched. */
+[data-testid="profile-community"] a.text-sky-300:not(.text-slate-950):not([data-cta]):not([data-btn-tone]) {
+  background-color: rgba(23, 37, 84, 0.55);
+  border-color: rgba(96, 165, 250, 0.45);
+  color: #93C5FD;
 }
 [data-testid="profile-community"] a {
   background-color: rgba(23, 37, 84, 0.55);
