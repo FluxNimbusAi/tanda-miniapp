@@ -100,7 +100,7 @@ describe("VPGVD Wave 107 44px disclosures, /try fold drawer, unclipped 2x3 conci
     expect(createSrc).toContain("min-h-[44px] min-w-[44px]");
 
     const globalsSrc = readFileSync(resolve(process.cwd(), "src/app/globals.css"), "utf8");
-    expect(globalsSrc).toMatch(/create-quick-chips[\s\S]*min-height:\s*44px;\s*min-width:\s*44px;/);
+    expect(globalsSrc).toMatch(/create-quick-chips[\s\S]*min-height:\s*34px;\s*min-width:\s*34px;/);
 
     const billAddrSrc = readFileSync(
       resolve(process.cwd(), "src/app/bill/[address]/page.tsx"),

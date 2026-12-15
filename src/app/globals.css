@@ -559,8 +559,8 @@ button[data-tap-tight][aria-pressed="true"] {
   box-shadow: 0 0 0 1px rgba(86, 204, 242, 0.28);
 }
 [data-testid="create-quick-chips"] > button[data-tap-tight] {
-  min-height: 44px;
-  min-width: 44px;
+  min-height: 34px;
+  min-width: 34px;
   padding-inline: 0.7rem;
 }
 
