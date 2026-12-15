@@ -110,7 +110,7 @@ export default function TryOpenGraphImage() {
                 3. HBS &amp; Kaizen Passport
               </div>
               <div style={{ display: "flex", fontSize: 22, color: MUTED }}>
-                B1 ($50) to B5 ($15,000) · [A4] 0 Penalty · PR Credit
+                B1 ($50) to B5 ($15,000) · 0 Penalty · PR Credit
               </div>
             </div>
           </div>
