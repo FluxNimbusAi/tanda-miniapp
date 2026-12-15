@@ -6,14 +6,16 @@ import { formatUnits6 } from "@/lib/settlementVector";
 import { splitEvenly } from "@/lib/splitMath";
 
 /**
- * U6-F + PhD HCI/Web3 craft (card t_9d121040): the TON.org-inspired
- * interactive Learn hub — TWO sleek cards, clean & uncluttered:
- *   Card 1 · CYOA Split & 72h Rescue Sandbox (role x outcome pills, $20/$50/
+ * U6-F + PhD HCI/Web3 craft (cards t_9d121040 + t_9d121061): the Learn hub —
+ * TWO sleek cards, clean & uncluttered, Product Spotlight first (owner 12-15):
+ *   Card 1 · Product Spotlight — 2x2 Flagship Suite Grid: four accent cards,
+ *           each with a 2-line value prop + live-proof chip + app-route/guide
+ *           actions; the selected product's spotlight panel swaps in place;
+ *           compact FAQ + circle guides below.
+ *   Card 2 · CYOA Split & 72h Rescue Sandbox (role x outcome pills, $20/$50/
  *           $100/$500 chips + 2-4 seats, BigInt micro-USDC split determinism,
- *           01->04 step preview, $500+ 1.2s Hold-to-Confirm rehearsal, 48px CTA).
- *   Card 2 · TON-style horizontal pill switcher across the 4-product suite:
- *           one high-contrast spotlight card swaps in place (3 bullets +
- *           live proof stat + allowlisted Deep Dive), compact FAQ below.
+ *           01->04 step preview, $500+ 1.2s Hold-to-Confirm rehearsal, 48px CTA,
+ *           34px data-tap-tight amount/seat controls, pb-24 bottom clearance).
  * Invisible-Chain compliant, zero /try bloat: no duplicate headers, no debug
  * stepper, no fee copy, no feedback forms, zero brand-banned strings.
  */
@@ -40,6 +42,9 @@ const PILLARS = [
     pill: "TandaBill Escrow",
     title: "TandaBill Escrow",
     subtitle: "The bill itself — funds in shared escrow, not pockets",
+    valueProp: "$0.00 non-custodial group splits, instant settle + 72h auto-rescue",
+    appRoute: "/create",
+    appLabel: "Open New",
     takeaways: [
       "Funds stay locked in shared escrow until every seat confirms — nobody can run with them.",
       "72h self-rescue: a dark seat means money returns automatically.",
@@ -53,6 +58,9 @@ const PILLARS = [
     pill: "TandaHBS Trust",
     title: "TandaHBS Trust",
     subtitle: "Who you settle with, scored",
+    valueProp: "6-chain zero-API creditworthiness & fair circle comfort caps",
+    appRoute: "/#wallet-trust-showcase",
+    appLabel: "Open Scanner",
     takeaways: [
       "Trust is scored from settlement history across 6 networks.",
       "Bands B1–B5 set your escrow ceiling — clean settles lift it.",
@@ -66,6 +74,9 @@ const PILLARS = [
     pill: "TandaSave x Morpho",
     title: "TandaSave × Morpho",
     subtitle: "Spare balance that works",
+    valueProp: "WLD/USDC Morpho earn while idle + 1-click sovereign exit",
+    appRoute: "/save",
+    appLabel: "Open Save",
     takeaways: [
       "Spare balance sweeps into a Morpho reserve vault on World Chain.",
       "Rewards grow while escrow priority stays intact.",
@@ -79,6 +90,9 @@ const PILLARS = [
     pill: "$TANDA & World ID",
     title: "$TANDA & World ID",
     subtitle: "Participation you can bank",
+    valueProp: "World ID Proof-of-Humanity + Effort-Fair Proof-of-Contribution (40/35/25, checkout always 0 $TANDA)",
+    appRoute: "/profile",
+    appLabel: "Open Profile",
     takeaways: [
       "Clean settles mint proof-of-contribution.",
       "Proof compounds into your HBS standing.",
@@ -88,6 +102,13 @@ const PILLARS = [
     deepDive: "https://fluxnimbusai.com/tandabill/rewards/",
   },
 ] as const;
+
+const ACCENTS: Record<string, { card: string; value: string; chip: string; cta: string }> = {
+  escrow: { card: "border-[#FF3B9A]/55", value: "text-[#FF3B9A]", chip: "border-[#FF3B9A]/40 text-[#FF3B9A]", cta: "bg-[#38BDF8] text-slate-950" },
+  hbs: { card: "border-[#38BDF8]/55", value: "text-[#38BDF8]", chip: "border-[#38BDF8]/40 text-[#38BDF8]", cta: "bg-[#38BDF8] text-slate-950" },
+  save: { card: "border-[#F7931A]/55", value: "text-[#F7931A]", chip: "border-[#F7931A]/40 text-[#F7931A]", cta: "bg-[#38BDF8] text-slate-950" },
+  tanda: { card: "border-[#10B981]/55", value: "text-[#10B981]", chip: "border-[#10B981]/40 text-[#10B981]", cta: "bg-[#38BDF8] text-slate-950" },
+};
 
 const GUIDES = [
   { code: "EN", text: "Settle together — escrow keeps it safe, and 72h rescue has your back." },
@@ -253,9 +274,67 @@ export function LearnHub({
       data-testid="learn-hub"
       data-lang={lang}
       data-initial-locale={initialLocale}
-      className="flex w-full flex-col gap-4"
+      className="flex w-full flex-col gap-4 pb-24"
     >
-      {/* Card 1 · CYOA Split & 72h Rescue Sandbox */}
+      {/* Card 1 · Product Spotlight — 2x2 Flagship Suite Grid (owner 12-15) */}
+      <div data-testid="learn-pillars" className="rounded-xl border border-neutral-700 bg-neutral-900 p-4">
+        <h2 className="text-sm font-semibold text-neutral-100">Product spotlight — flagship suite</h2>
+        <div role="tablist" aria-label="Product pillars" className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {PILLARS.map((p, i) => {
+            const a = ACCENTS[p.id];
+            return (
+              <div key={p.id} role="tab" tabIndex={0} aria-selected={pillar === i}
+                data-testid={`learn-pillar-${p.id}`}
+                className={`flex cursor-pointer flex-col gap-1.5 rounded-lg border-2 bg-neutral-950/60 p-2.5 text-left ${a.card} ${pillar === i ? "shadow-[0_0_0_1px_rgba(56,189,248,0.35)]" : "opacity-85 hover:opacity-100"}`}
+                onClick={() => setPillar(i)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    setPillar(i);
+                  }
+                }}>
+                <span className={`text-xs font-bold ${a.value}`}>{p.title}</span>
+                <span className="text-[11px] leading-snug text-neutral-300">{p.valueProp}</span>
+                <span className={`inline-flex self-start rounded-full border px-2 py-0.5 text-[10px] font-semibold ${a.chip}`}>
+                  {p.proof}
+                </span>
+                <span className="mt-0.5 flex flex-wrap gap-1.5">
+                  <a href={p.appRoute} className={`inline-flex min-h-[34px] items-center rounded-full px-2.5 text-[11px] font-bold ${a.cta}`}>
+                    {p.appLabel} →
+                  </a>
+                  <a href={p.deepDive} target="_blank" rel="noopener noreferrer"
+                    className="inline-flex min-h-[34px] items-center rounded-full border border-sky-400/60 px-2.5 text-[11px] font-semibold text-sky-300">
+                    Read Guide ↗
+                  </a>
+                </span>
+              </div>
+            );
+          })}
+        </div>
+        <div role="tabpanel" data-testid="learn-pillar-panel"
+          className="mt-3 rounded-lg border border-sky-400/60 bg-sky-950/40 px-3 py-3">
+          <p className="text-sm font-semibold text-neutral-50">{active.title}</p>
+          <p className="mt-0.5 text-[11px] text-sky-200/80">{active.subtitle}</p>
+          <ul className="mt-2 flex flex-col gap-1.5">
+            {active.takeaways.map((t) => (
+              <li key={t} className="flex gap-2 text-xs leading-relaxed text-neutral-200">
+                <span aria-hidden="true" className="text-sky-300">·</span>{t}
+              </li>
+            ))}
+          </ul>
+          <p data-testid="learn-pillar-proof"
+            className="mt-2.5 rounded-md border border-sky-400/40 bg-neutral-950/50 px-2.5 py-1.5 text-[11px] font-semibold text-sky-200">
+            <span className="font-mono text-[10px] tracking-wider text-sky-400">LIVE PROOF</span>
+            <span className="mx-1.5 text-neutral-600">|</span>{active.proof}
+          </p>
+          <a href={active.deepDive} target="_blank" rel="noopener noreferrer" data-testid="learn-deep-dive"
+            className="mt-3 inline-flex min-h-[44px] items-center rounded-full border border-sky-400/60 px-3 text-xs font-semibold text-sky-300">
+            Deep Dive ↗️
+          </a>
+        </div>
+      </div>
+
+      {/* Card 2 · CYOA Split & 72h Rescue Sandbox */}
       <div data-testid="learn-cyoa" className="rounded-xl border border-neutral-700 bg-neutral-900 p-4">
         <h2 className="text-sm font-semibold text-neutral-100">CYOA Split & 72h Rescue Sandbox</h2>
         <p className="mt-1 text-xs text-neutral-400">Pick a role, pick an outcome, watch the split move.</p>
@@ -283,7 +362,7 @@ export function LearnHub({
           {PRESETS.map((p) => (
             <button key={p} type="button" data-tap-tight data-testid={`learn-preset-${p}`}
               aria-pressed={preset === p}
-              className={`min-h-[44px] min-w-[44px] rounded-full border px-3 text-xs font-semibold ${
+              className={`h-[34px] min-h-[34px] min-w-[34px] rounded-full border px-3 text-xs font-semibold ${
                 preset === p ? "border-sky-400 bg-sky-950/40 text-sky-200" : "border-neutral-700 bg-neutral-900 text-neutral-300"
               }`}
               onClick={() => handleSelectPreset(p)}>${p}</button>
@@ -293,7 +372,7 @@ export function LearnHub({
           {SEAT_OPTIONS.map((n) => (
             <button key={n} type="button" data-tap-tight data-testid={`learn-seats-${n}`}
               aria-pressed={seats === n}
-              className={`min-h-[44px] min-w-[44px] rounded-full border px-3 text-xs font-semibold ${
+              className={`h-[34px] min-h-[34px] min-w-[34px] rounded-full border px-3 text-xs font-semibold ${
                 seats === n ? "border-emerald-400 bg-emerald-950/40 text-emerald-200" : "border-neutral-700 bg-neutral-900 text-neutral-300"
               }`}
               onClick={() => setSeats(n)}>{n} seats</button>
@@ -382,39 +461,6 @@ export function LearnHub({
           onClick={() => router.push(`/create?amount=${preset}`)}>
           Try on New →
         </button>
-      </div>
-
-      {/* Card 2 · TON-style horizontal pill switcher — one spotlight, swaps in place */}
-      <div data-testid="learn-pillars" className="rounded-xl border border-neutral-700 bg-neutral-900 p-4">
-        <h2 className="text-sm font-semibold text-neutral-100">Product spotlight — tap a pill</h2>
-        <div className="mt-2 flex gap-1.5 overflow-x-auto pb-1" role="tablist" aria-label="Product pillars">
-          {PILLARS.map((p, i) => (
-            <button key={p.id} type="button" role="tab" data-tap-tight data-testid={`learn-pillar-${p.id}`}
-              aria-selected={pillar === i} className={pill(pillar === i)}
-              onClick={() => setPillar(i)}>{p.pill}</button>
-          ))}
-        </div>
-        <div role="tabpanel" data-testid="learn-pillar-panel"
-          className="mt-3 rounded-lg border border-sky-400/60 bg-sky-950/40 px-3 py-3">
-          <p className="text-sm font-semibold text-neutral-50">{active.title}</p>
-          <p className="mt-0.5 text-[11px] text-sky-200/80">{active.subtitle}</p>
-          <ul className="mt-2 flex flex-col gap-1.5">
-            {active.takeaways.map((t) => (
-              <li key={t} className="flex gap-2 text-xs leading-relaxed text-neutral-200">
-                <span aria-hidden="true" className="text-sky-300">·</span>{t}
-              </li>
-            ))}
-          </ul>
-          <p data-testid="learn-pillar-proof"
-            className="mt-2.5 rounded-md border border-sky-400/40 bg-neutral-950/50 px-2.5 py-1.5 text-[11px] font-semibold text-sky-200">
-            <span className="font-mono text-[10px] tracking-wider text-sky-400">LIVE PROOF</span>
-            <span className="mx-1.5 text-neutral-600">|</span>{active.proof}
-          </p>
-          <a href={active.deepDive} target="_blank" rel="noopener noreferrer" data-testid="learn-deep-dive"
-            className="mt-3 inline-flex min-h-[44px] items-center rounded-full border border-sky-400/60 px-3 text-xs font-semibold text-sky-300">
-            Deep Dive ↗️
-          </a>
-        </div>
       </div>
 
       {/* Compact FAQ + multilingual circle guides (drawers, closed by default) */}
