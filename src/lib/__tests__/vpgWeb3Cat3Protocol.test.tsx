@@ -543,6 +543,7 @@ describe('Wave V1-C — portal-safe hybrid browser writes + sovereign auto-fill 
           if (args.method === 'eth_requestAccounts') return [WALLET];
           if (args.method === 'eth_chainId') return '0x1e0';
           if (args.method === 'eth_sendTransaction') return `0x${'ab'.repeat(32)}`;
+          if (args.method === 'eth_getTransactionReceipt') return { status: '0x1' };
           return null;
         }),
       },

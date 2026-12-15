@@ -38,6 +38,9 @@ import {
   type MerklClaimItem,
   type SaveAssetSymbol,
   type SaveVaultPosition,
+  readChain480Erc20Allowance,
+  USDC_480,
+  WLD_480,
 } from "@/lib/morphoSaveWrite";
 import {
   executeCashOutSweep,
@@ -46,7 +49,13 @@ import {
   type CashOutSweepPlan,
 } from "@/lib/cashOutSweep";
 import { narrateTxError } from "@/lib/txErrorNarrator";
-import { fixedAmount, parseTokenAmount, trimmedAmount } from "@/lib/tokenFormat";
+import {
+  billDecimals,
+  billTokenLabel,
+  fixedAmount,
+  parseTokenAmount,
+  trimmedAmount,
+} from "@/lib/tokenFormat";
 import { sendOps } from "@/lib/world/hooks";
 import { resolveBenchmarkHandle } from "@/lib/benchmarkHandles";
 
@@ -413,14 +422,35 @@ export function ReserveDesk({ address }: { address?: string | null }) {
           setDepositMsg(acct.detail ?? "Connect a browser wallet to sign this deposit.");
           return;
         }
+        let currentAllowance: bigint | null = null;
+        try {
+          currentAllowance = await readChain480Erc20Allowance({
+            token: selectedToken === "WLD" ? WLD_480 : USDC_480,
+            owner: acct.address,
+            spender: pinnedDepositVault.id,
+          });
+        } catch {
+          currentAllowance = null;
+        }
         const built = buildMorphoDepositOps({
           asset: selectedToken,
           vault: pinnedDepositVault.id,
           exactAssets: parsed,
           receiver: acct.address,
-          currentAllowance: null,
+          currentAllowance,
         });
-        const res = await executeSaveOpsViaBrowserWallet({ ops: built.ops, from: acct.address });
+        const res = await executeSaveOpsViaBrowserWallet({
+          ops: built.ops,
+          from: acct.address,
+          onStep: (step, _total, phase) => {
+            if (phase === "confirming" && step === 1) {
+              setDepositMsg("Step 1/2: Confirming exact approval…");
+            }
+            if (phase === "signing" && step === 2) {
+              setDepositMsg("Step 2/2: Depositing into Morpho vault…");
+            }
+          },
+        });
         if (res.ok) {
           setDepositMsg(
             `Deposited ${amount.trim()} ${selectedToken} into ${built.vault.name} via your browser wallet.`,
@@ -1054,7 +1084,14 @@ export function ReserveDesk({ address }: { address?: string | null }) {
             <button
               type="button"
               data-testid="save-deposit-cta"
-              disabled={depositPending}
+              disabled={
+                depositPending ||
+                !amount.trim() ||
+                !(Number(amount) > 0) ||
+                (typeof window !== "undefined" &&
+                  (window as { MiniKit?: unknown }).MiniKit !== undefined &&
+                  !WRITES_LIVE)
+              }
               onClick={() => void handleDepositAction()}
               className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full text-sm font-bold disabled:opacity-50"
               style={{ background: PINK, color: "#0B0B0F" }}
@@ -1065,6 +1102,14 @@ export function ReserveDesk({ address }: { address?: string | null }) {
                   ? `Deposit ${selectedToken}`
                   : "Preview Vault Deposit"}
             </button>
+            {typeof window !== "undefined" &&
+              (window as { MiniKit?: unknown }).MiniKit !== undefined &&
+              !WRITES_LIVE && (
+                <p className="mt-1 text-[11px]" style={{ color: SLATE_TEXT }}>
+                  Browser-wallet signing only while World App writes are paused — no MiniKit
+                  writes are attempted against unwhitelisted vaults.
+                </p>
+              )}
             {depositMsg && (
               <p
                 role="status"
@@ -1382,7 +1427,10 @@ export function ReserveDesk({ address }: { address?: string | null }) {
         className="mt-4 rounded-xl p-3"
         style={{ border: "1px solid #26262e", background: "#141419" }}
       >
-        <summary className="cursor-pointer list-none text-xs font-bold" style={{ color: "#F5F5F7" }}>
+        <summary
+          className="flex cursor-pointer list-none items-center justify-between gap-2 text-xs font-bold"
+          style={{ color: "#F5F5F7" }}
+        >
           Sovereign Exit: 1-Tap Cash Out &amp; Sweep (Zero trust gate) ▾
         </summary>
         <div className="mt-3 space-y-2">
@@ -1412,7 +1460,7 @@ export function ReserveDesk({ address }: { address?: string | null }) {
               {autoBills.map((b) => (
                 <label
                   key={b.bill_id}
-                  className="flex items-center gap-2 text-[11px]"
+                  className="flex min-w-0 flex-wrap items-center gap-2 overflow-hidden text-[11px]"
                   style={{ color: "#c9c9d1" }}
                 >
                   <input
@@ -1427,12 +1475,24 @@ export function ReserveDesk({ address }: { address?: string | null }) {
                     }
                   />
                   <span className="font-mono text-[10px]" style={{ color: SLATE_TEXT }}>
-                    {b.bill_id.slice(0, 10)}…
+                    Bill {b.bill_id.slice(0, 6)}…{b.bill_id.slice(-4)}
                   </span>
-                  <span>{b.status}</span>
+                  {b.status === "executed" ? (
+                    <span
+                      className="rounded-full px-2 py-0.5 text-[10px] font-bold"
+                      style={{ backgroundColor: "#10B981", color: "#0B0B0F" }}
+                    >
+                      Settled
+                    </span>
+                  ) : (
+                    <span>{b.status}</span>
+                  )}
                   {b.amount_units != null && (
                     <span style={{ color: ORANGE }}>
-                      {b.amount_units} {b.token ?? ""}
+                      {billTokenLabel(b) === "USDC"
+                        ? `$${fixedAmount(b.amount_units, billDecimals(b))}`
+                        : fixedAmount(b.amount_units, billDecimals(b))}{" "}
+                      {billTokenLabel(b)}
                     </span>
                   )}
                 </label>
