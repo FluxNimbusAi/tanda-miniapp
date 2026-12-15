@@ -371,9 +371,9 @@ describe("contact-aware prefills, signed-in bills clarity, and Explorer v2", () 
     expect(ctxChips.textContent).toContain("Half: 0.10");
 
     const quickChips = screen.getByTestId("create-quick-chips");
-    // Wave U2 owner spec: quick-chips are the $5-$250 preset range (micro $0.02/$1 trimmed).
+    // Owner V1-C 12-14: quick-chips are the $5-$500 preset range ($85 chip deleted; micro $0.02/$1 trimmed).
     expect(quickChips.textContent).toContain("$5");
-    expect(quickChips.textContent).toContain("$250");
+    expect(quickChips.textContent).toContain("$500");
     expect(quickChips.textContent).not.toContain("$0.02");
 
     fireEvent.click(screen.getByTestId("create-submit"));

@@ -618,9 +618,10 @@ const WLD_USD_REFERENCE = 0.4;
       : '';
   const openShareSeats = () => {
     userEditedAmount.current = true;
-    setAmount('85');
-    void navigator.clipboard?.writeText(`${window.location.origin}/create?amount=85`).catch(() => {});
+    setAmount('50');
+    void navigator.clipboard?.writeText(`${window.location.origin}/create?amount=50`).catch(() => {});
   };
+  const [seatMode, setSeatMode] = useState(false);
 
   const [liveStanding, setLiveStanding] = useState<{
     settledBills: number;
@@ -1200,6 +1201,52 @@ const WLD_USD_REFERENCE = 0.4;
       {/* M6B: 1-tap shareContacts circle + chat() invite — renders ONLY in
           World App (zero-dead-button law), invisible everywhere else. */}
       <InviteCirclePicker onAdd={addPickerContacts} />
+      {/* Owner V1-C 12-14: Seat Mode toggle in Participants — display-level
+          per-seat roster view; zero wire/settlement changes. */}
+      <div className="flex items-center justify-between gap-2 rounded-xl border border-neutral-800 bg-neutral-900/60 px-3 py-2">
+        <span className="text-sm text-neutral-300">Seat Mode</span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={seatMode}
+          data-tap-tight
+          data-testid="create-seat-mode"
+          onClick={() => setSeatMode((v) => !v)}
+          className={`h-[34px] min-h-[34px] rounded-full border px-3 text-xs font-semibold transition-colors ${
+            seatMode
+              ? "border-[#38BDF8] bg-[#38BDF8]/15 text-[#38BDF8]"
+              : "border-neutral-700 bg-neutral-900 text-neutral-300"
+          }`}
+        >
+          {seatMode ? "On" : "Off"}
+        </button>
+      </div>
+      {/* Owner V1-C 12-14: Open share-link seats moved into the Seat Mode area. */}
+      <div data-testid="create-scenarios" className="flex flex-wrap items-center gap-1.5 pb-1">
+        <button
+          type="button"
+          data-tap-tight
+          data-testid="create-open-share-seats"
+          onClick={openShareSeats}
+          className="min-h-[44px] rounded-full border border-sky-400/50 bg-sky-400/10 px-3.5 text-xs font-semibold text-sky-300"
+        >
+          Open share-link seats
+        </button>
+      </div>
+      {seatMode && (
+        <ul data-testid="create-seat-mode-list" className="flex flex-col gap-1.5">
+          {seatAddrs.map((addr, i) => (
+            <li
+              key={`${addr}-${i}`}
+              data-testid={`create-seat-row-${i}`}
+              className="flex items-center justify-between rounded-lg border border-neutral-800 bg-neutral-900/60 px-3 py-1.5 text-xs text-neutral-300"
+            >
+              <span>{i === 0 ? "Seat 1 · you" : `Seat ${i + 1} · ${String(addr).slice(0, 6)}…`}</span>
+              <span className="text-neutral-500">{shareLine ?? "equal split"}</span>
+            </li>
+          ))}
+        </ul>
+      )}
 
       <label className="flex flex-col gap-1 text-sm text-neutral-300">
         {/* PHASE 2A §3.5 token selector: USDC default, WLD opt-in with a calm
@@ -1277,18 +1324,18 @@ const WLD_USD_REFERENCE = 0.4;
             )}
           </div>
         )}
-        {/* Owner directive 12-14: the exact 6 symmetric chips $5/$25/$50/
-            $100/$200/$250 in a deterministic 3x2 grid — zero orphan wraps.
-            (Stray 7th $5 chip draft removed: duplicate testid + [7,1] wrap.) */}
+        {/* Owner V1-C 12-14: 6 symmetric chips $5/$25/$50/$100/$200/$500
+            spanning $5-$500 in a deterministic 3x2 grid — zero orphan wraps.
+            ($85 scenario chip deleted per decree; 34px data-tap-tight.) */}
         <div data-testid="create-quick-chips" className="grid grid-cols-3 gap-1.5 pb-1">
-          {[5, 25, 50, 100, 200, 250].map((q) => (
+          {[5, 25, 50, 100, 200, 500].map((q) => (
             <button
               key={q}
               type="button"
               data-tap-tight
               data-testid={`create-quick-${q}`}
               aria-pressed={Number(amount) === q}
-              className="min-h-[44px] min-w-[44px] shrink-0 rounded-full px-3 text-xs font-semibold"
+              className="h-[34px] min-h-[34px] min-w-[34px] shrink-0 rounded-full px-3 text-xs font-semibold"
               onClick={() => {
                 userEditedAmount.current = true;
                 setPrefillSource(null);
@@ -1298,37 +1345,6 @@ const WLD_USD_REFERENCE = 0.4;
               {tokenInfo.symbol === 'USDC' ? `$${q}` : `${q} WLD`}
             </button>
           ))}
-        </div>
-        <div data-testid="create-scenarios" className="flex flex-wrap items-center gap-1.5 pb-1">
-          <button
-            type="button"
-            data-tap-tight
-            data-testid="create-autofit-85-4"
-            aria-pressed={amount === '85'}
-            onClick={() => {
-              userEditedAmount.current = true;
-              setAmount('85');
-            }}
-            className={`min-h-[44px] rounded-full border px-3.5 text-xs font-semibold ${
-              amount === '85'
-                ? 'border-[#FF3B9A]/60 bg-[#FF3B9A]/15 text-[#FF3B9A]'
-                : 'border-neutral-700 bg-neutral-900 text-neutral-300'
-            }`}
-          >
-            {tokenInfo.symbol === "USDC" ? "$85" : "85 WLD"} · 4 seats{" "}
-            <span className="text-neutral-400">
-              ({tokenInfo.symbol === "USDC" ? "$21.25" : "21.25 WLD"}/seat)
-            </span>
-          </button>
-          <button
-            type="button"
-            data-tap-tight
-            data-testid="create-open-share-seats"
-            onClick={openShareSeats}
-            className="min-h-[44px] rounded-full border border-sky-400/50 bg-sky-400/10 px-3.5 text-xs font-semibold text-sky-300"
-          >
-            Open share-link seats
-          </button>
         </div>
         <input
           data-testid="create-amount"

@@ -71,7 +71,7 @@ export default async function CreatePage({
         <div className="flex items-center gap-2">
           <span
             data-testid="create-chain-badge"
-            className="shrink-0 rounded-full border border-sky-500/50 px-2 py-0.5 text-[11px] font-medium text-sky-500"
+            className="shrink-0 rounded-full border border-[#F7931A]/60 px-2 py-0.5 text-[11px] font-medium text-[#F7931A]"
           >
             {/* Owner directive 12-14 (TFH brand rule): the /create header pill reads
                 'World Chain · 480'; CHAIN.chipName stays 'World' for /save +
@@ -97,7 +97,7 @@ export default async function CreatePage({
             {/* U6-A (owner 2026-12-14): LiveExplorer — live + settled receipts
                 history directly below the TandaHBS comfort & safety caps.
                 #live-proofs is the anchor the /proofs 308 lands on. */}
-            <div id="live-proofs" data-testid="live-proofs">
+            <div id="live-proofs" data-testid="live-proofs" className="rounded-2xl border border-[#1E2A45]/60 bg-[#0F172A] p-2">
               <LiveExplorer
                 viewerAddress={address}
                 viewerUsername={username}

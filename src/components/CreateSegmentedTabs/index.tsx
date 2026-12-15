@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 /**
  * U5-P0b (owner directive 2026-12-13): the New tab's segmented control —
  * "Create | My Splits | Live Receipts". One route (/create) with a ?view=
- * discriminator; each segment is min-h-[44px] (WCAG touch floor).
+ * discriminator; each segment is 36px (h-9 + data-tap-tight, owner V1-C 12-14).
  * Reviewer-safe: pure client-side routing, zero fetch on mount.
  */
 const VIEWS = [
@@ -30,12 +30,13 @@ export function CreateSegmentedTabs({ active }: { active: string }) {
           <button
             key={v.key}
             type="button"
+            data-tap-tight
             aria-pressed={on}
             data-state={on ? "on" : "off"}
             data-testid={`create-seg-${v.key}`}
-            className={`min-h-[44px] flex-1 rounded-lg px-1 text-center text-2xs font-semibold transition-colors ${
+            className={`h-9 flex-1 rounded-lg px-1 text-center text-2xs font-semibold transition-colors ${
               on
-                ? "bg-rose-500/15 text-rose-400"
+                ? "bg-[#38BDF8]/15 text-[#38BDF8]"
                 : "text-slate-400"
             }`}
             onClick={() => router.push(`${pathname}?view=${v.key}`)}

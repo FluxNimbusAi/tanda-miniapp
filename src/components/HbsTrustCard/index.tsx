@@ -554,15 +554,16 @@ export function HbsTrustCard({
       >
         <button
           type="button"
+          data-tap-tight
           data-testid="hbs-class-verified"
           aria-pressed={effectiveClass === "verified_human"}
           onClick={() => {
             setUserPickedClass(true);
             setSelectedClass("verified_human");
           }}
-          className={`min-h-[44px] rounded-full border px-3 text-xs font-medium transition-colors ${
+          className={`h-[34px] min-h-[34px] rounded-full border px-3 text-xs font-medium transition-colors ${
             effectiveClass === "verified_human"
-              ? "border-[#1E6FD9] bg-[#1E6FD9]/20 text-sky-200"
+              ? "border-[#38BDF8] bg-[#38BDF8]/20 text-[#38BDF8]"
               : "border-neutral-700 bg-neutral-950/60 text-neutral-300"
           }`}
         >
@@ -570,15 +571,16 @@ export function HbsTrustCard({
         </button>
         <button
           type="button"
+          data-tap-tight
           data-testid="hbs-class-guest"
           aria-pressed={effectiveClass === "guest_bistander"}
           onClick={() => {
             setUserPickedClass(true);
             setSelectedClass("guest_bistander");
           }}
-          className={`min-h-[44px] rounded-full border px-3 text-xs font-medium transition-colors ${
+          className={`h-[34px] min-h-[34px] rounded-full border px-3 text-xs font-medium transition-colors ${
             effectiveClass === "guest_bistander"
-              ? "border-[#1E6FD9] bg-[#1E6FD9]/20 text-sky-200"
+              ? "border-[#38BDF8] bg-[#38BDF8]/20 text-[#38BDF8]"
               : "border-neutral-700 bg-neutral-950/60 text-neutral-300"
           }`}
         >
@@ -586,6 +588,7 @@ export function HbsTrustCard({
         </button>
         <button
           type="button"
+          data-tap-tight
           data-testid="hbs-class-hba"
           aria-pressed={effectiveClass === "hba_sponsored"}
           onClick={() => {
@@ -593,9 +596,9 @@ export function HbsTrustCard({
             setHbaRevoked(false);
             setSelectedClass("hba_sponsored");
           }}
-          className={`min-h-[44px] rounded-full border px-3 text-xs font-medium transition-colors ${
+          className={`h-[34px] min-h-[34px] rounded-full border px-3 text-xs font-medium transition-colors ${
             effectiveClass === "hba_sponsored"
-              ? "border-[#1E6FD9] bg-[#1E6FD9]/20 text-sky-200"
+              ? "border-[#38BDF8] bg-[#38BDF8]/20 text-[#38BDF8]"
               : "border-neutral-700 bg-neutral-950/60 text-neutral-300"
           }`}
         >

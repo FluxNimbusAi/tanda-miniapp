@@ -37,7 +37,7 @@ export function RecentVerifiedSplits() {
 
   return (
     <section data-testid="create-recent-verified-splits" className="flex flex-col gap-2">
-      <h2 className="text-sm font-bold text-foreground">Recent verified splits</h2>
+      <h2 className="text-sm font-bold text-[#F7931A]">Your Recent Splits</h2>
       <ul className="flex flex-col gap-1.5">
         {rows.map((s, i) => {
           const decimals = billDecimals({ token: s.token });

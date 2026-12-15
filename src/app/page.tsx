@@ -95,9 +95,9 @@ export default async function Home({
       </Page.Header>
       <Page.Main className="flex w-full max-w-md flex-col items-center justify-start gap-2.5 mb-24 px-4 overscroll-none">
         {session && (
-          <div className="flex w-full flex-wrap items-center justify-between gap-2">
+          <div className="flex w-full flex-nowrap items-center justify-between gap-2">
             {greeting && (
-              <p data-testid="home-greeting" className="text-sm font-medium text-slate-300">@{greeting} ✓</p>
+              <p data-testid="home-greeting" className="min-w-0 truncate text-sm font-medium text-slate-300">@{greeting} ✓</p>
             )}
             <HeaderAccountPill hideUsername={Boolean(greeting)} />
           </div>
@@ -144,14 +144,14 @@ export default async function Home({
           <Link
             href="/circles"
             data-testid="home-door-circles"
-            className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-line bg-surface px-3 py-3 text-center text-sm font-bold text-sky-300 hover:border-sky-400/50"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-line bg-surface px-3 py-3 text-center text-sm font-bold text-[#38BDF8] hover:border-[#38BDF8]/50"
           >
             Circles →
           </Link>
           <Link
             href="/create#live-proofs"
             data-testid="home-door-proofs"
-            className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-line bg-surface px-3 py-3 text-center text-sm font-bold text-emerald-300 hover:border-emerald-400/50"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-line bg-surface px-3 py-3 text-center text-sm font-bold text-[#38BDF8] hover:border-[#38BDF8]/50"
           >
             Proofs →
           </Link>

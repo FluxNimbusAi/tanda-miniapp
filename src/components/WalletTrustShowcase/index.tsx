@@ -485,9 +485,11 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
         <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-sky-500/35 bg-sky-500/10 px-2 py-0.5 text-[10px] font-semibold text-sky-300">
           $0 · 6-Chain
         </span>
+        {/* WAVE V1-C: the shield chip hides below sm — it was the 390px
+            title-truncation culprit ("TandaHBS Wallet Tr..."). */}
         <span
           data-testid="showcase-privacy-shield"
-          className="inline-flex items-center rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-300"
+          className="hidden items-center rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-300 sm:inline-flex"
         >
           Balances Private · Comfort Verified
         </span>
@@ -1127,7 +1129,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
               href={bureauHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-line bg-surface-2 px-4 text-xs font-semibold text-sky-400 hover:border-sky-500"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[#60A5FA]/60 bg-[#172554] px-4 text-xs font-semibold text-[#93C5FD] hover:border-[#60A5FA]"
             >
               Open Shareable Bureau Report ↗
             </a>

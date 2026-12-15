@@ -52,7 +52,7 @@ export function PillarStrip() {
           <p className="text-xs leading-relaxed text-slate-300">{p.line}</p>
           <Link
             href={p.href}
-            className="whitespace-nowrap mt-auto inline-flex min-h-[36px] w-fit items-center justify-center rounded-full border border-sky-500/50 bg-sky-500/10 px-3 text-xs font-semibold text-sky-300"
+            className="whitespace-nowrap mt-auto inline-flex min-h-[36px] w-fit items-center justify-center rounded-full border border-[#38BDF8]/50 bg-[#38BDF8]/10 px-3 text-xs font-semibold text-[#38BDF8]"
           >
             {p.cta} →
           </Link>
