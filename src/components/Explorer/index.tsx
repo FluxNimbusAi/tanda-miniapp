@@ -585,9 +585,10 @@ export const LiveExplorer = ({
   }, [defaultRecent, filter, seedMetaByBill, seedRows, settledAmountByBill, showAllBills, viewerLower]);
 
   const quickPicks = useMemo(() => {
-    const picks: Array<{ label: string; query: string }> = [];
+    const picks: Array<{ label: string; query: string; group: "wallet" | "escrow" }> = [];
     if (viewerAddress) {
       picks.push({
+        group: "wallet",
         label: "My Standing & Splits",
         query: viewerUsername ? `@${viewerUsername.replace(/^@+/, "")}` : viewerAddress,
       });
@@ -598,7 +599,7 @@ export const LiveExplorer = ({
         (r) => r.status === "executed" && (settledAmountByBill.get(r.bill_id) ?? 0) > 0,
       );
       if (latestPaidOut) {
-        picks.push({ label: "Latest Paid Out", query: latestPaidOut.bill_id });
+        picks.push({ group: "escrow", label: "Latest Paid Out", query: latestPaidOut.bill_id });
       }
       const wldSplit = ordered.find((r) => {
         const settledAmt = settledAmountByBill.get(r.bill_id) ?? 0;
@@ -610,13 +611,13 @@ export const LiveExplorer = ({
         return billTokenLabel(tok ? { token: tok } : null) !== "USDC";
       });
       if (wldSplit && wldSplit.bill_id !== latestPaidOut?.bill_id) {
-        picks.push({ label: "WLD Split", query: wldSplit.bill_id });
+        picks.push({ group: "escrow", label: "WLD Split", query: wldSplit.bill_id });
       } else if (wldSplit && !picks.some((p) => p.label === "WLD Split")) {
-        picks.push({ label: "WLD Split", query: wldSplit.bill_id });
+        picks.push({ group: "escrow", label: "WLD Split", query: wldSplit.bill_id });
       }
       const refundedBill = ordered.find((r) => r.status === "refunded");
       if (refundedBill) {
-        picks.push({ label: "72h Self-Rescue", query: refundedBill.bill_id });
+        picks.push({ group: "escrow", label: "72h Self-Rescue", query: refundedBill.bill_id });
       }
     }
     return picks;
@@ -684,31 +685,46 @@ export const LiveExplorer = ({
 
       <search
         aria-label="Search bills, wallets, or World usernames"
-        className="grid gap-2"
+        data-testid="explorer-quick-card"
+        className="grid gap-2 rounded-xl border border-slate-800 bg-[#0F172A] p-3 sm:p-4"
       >
+        <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+          Quick inspect · public chain reads
+        </p>
+        <p className="text-xs leading-relaxed text-slate-400">
+          Looks up public World Chain wallets & escrow contracts — never &quot;My Transactions&quot;.
+        </p>
         {quickPicks.length > 0 && (
           <div
             data-testid="explorer-quick-picks"
-            className="flex flex-wrap items-center gap-2"
+            className="mt-1 flex flex-col gap-2"
           >
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-              Quick inspect:
-            </span>
-            {quickPicks.map((p) => (
-              <button
-                key={p.label}
-                type="button"
-                data-tap-tight
-                disabled={pending}
-                onClick={() => {
-                  setBill(p.query);
-                  void lookup(p.query);
-                }}
-                className="min-h-[36px] rounded-full px-3 text-xs font-medium disabled:opacity-40"
-              >
-                {p.label}
-              </button>
-            ))}
+            {(["wallet", "escrow"] as const).map((g) => {
+              const groupPicks = quickPicks.filter((p) => p.group === g);
+              if (groupPicks.length === 0) return null;
+              return (
+                <div key={g} className="flex flex-wrap items-center gap-2">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                    {g === "wallet" ? "Wallet" : "Escrow Bill Contract"}
+                  </span>
+                  {groupPicks.map((p) => (
+                    <button
+                      key={p.label}
+                      type="button"
+                      data-tap-tight
+                      disabled={pending}
+                      onClick={() => {
+                        setBill(p.query);
+                        void lookup(p.query);
+                      }}
+                      className="min-h-[36px] rounded-full border border-slate-700/70 bg-slate-900/70 px-3 text-xs font-medium text-slate-200 disabled:opacity-40"
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+              );
+            })}
           </div>
         )}
         <form
