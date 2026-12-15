@@ -49,11 +49,13 @@ describe("M-2 /profile glass & copy polish", () => {
     expect(hbs).toContain("h-[34px] min-h-[34px]");
     expect(hbs).toContain('aria-pressed={activeLookup === "@samaltman"}');
     expect(globals).toContain('[data-testid="profile-community"] a');
-    // M-2 re-gate fix (Harley 12-15): community anchors opt out of the :605
-    // sky-300 guard via data-community-link; dead bare hbs-trust-card testid
-    // retargeted to the shipped -profile/-create census values.
-    expect(rd("src/components/CommunityCard/index.tsx")).toContain("data-community-link");
-    expect(globals).toContain(":not([data-community-link])");
+    // M-2 re-gate (Flux ruling): :605 guard untouched, CommunityCard untouched;
+    // community rule out-specified to (0,5,1); dead bare testid retargeted to
+    // the shipped census values; source-presence proves SHIPPED only — the
+    // computed-style glass leg (Harley) proves APPLIED.
+    expect(globals).not.toContain(":not([data-community-link])");
+    expect(rd("src/components/CommunityCard/index.tsx")).not.toContain("data-community-link");
+    expect(globals).toContain('[data-testid="profile-community"] a.text-sky-300:not(.text-slate-950):not([data-cta]):not([data-btn-tone])');
     expect(globals).not.toContain('[data-testid="hbs-trust-card"]');
   });
 

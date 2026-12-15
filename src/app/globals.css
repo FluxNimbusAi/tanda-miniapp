@@ -602,7 +602,7 @@ a.text-sky-500:not(.text-slate-950):not([data-cta]):not([data-btn-tone]) {
 a.text-sky-400:not(.text-slate-950):not([data-cta]):not([data-btn-tone]) {
   color: var(--color-sky-400);
 }
-a.text-sky-300:not(.text-slate-950):not([data-cta]):not([data-btn-tone]):not([data-community-link]) {
+a.text-sky-300:not(.text-slate-950):not([data-cta]):not([data-btn-tone]) {
   color: var(--color-sky-300);
 }
 a.text-emerald-400:not(.text-slate-950):not([data-cta]):not([data-btn-tone]) {
@@ -681,6 +681,15 @@ button[data-testid="header-sign-out"] {
   background-color: #38BDF8;
   border-color: transparent;
   color: #0F172A;
+}
+/* M-2 re-gate (Flux ruling 12-15): out-specify the :605 guard instead of editing
+   it — [data-testid] (0,1,0) + a.text-sky-300 (0,1,1) + three :not() class-level
+   exclusions (0,3,0) = (0,5,1), beating the guard's (0,4,1). CommunityCard
+   classes and the :605 guard both stay untouched. */
+[data-testid="profile-community"] a.text-sky-300:not(.text-slate-950):not([data-cta]):not([data-btn-tone]) {
+  background-color: rgba(23, 37, 84, 0.55);
+  border-color: rgba(96, 165, 250, 0.45);
+  color: #93C5FD;
 }
 [data-testid="profile-community"] a {
   background-color: rgba(23, 37, 84, 0.55);

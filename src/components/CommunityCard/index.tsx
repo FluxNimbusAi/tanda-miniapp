@@ -62,7 +62,6 @@ export const CommunityCard = ({
           target="_blank"
           rel="noreferrer"
           data-testid="community-x"
-          data-community-link
           className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-sky-500/40 bg-sky-500/10 px-3.5 font-medium text-sky-300 active:bg-sky-500/20"
         >
           <span aria-hidden>𝕏</span> Twitter
@@ -74,7 +73,6 @@ export const CommunityCard = ({
           href={`mailto:${CONFIG.social.email}`}
           title={CONFIG.social.email}
           data-testid="community-email"
-          data-community-link
           className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-sky-500/40 bg-sky-500/10 px-3.5 font-medium text-sky-300 active:bg-sky-500/20"
         >
           <span aria-hidden>✉</span> Email
@@ -89,7 +87,6 @@ export const CommunityCard = ({
           target="_blank"
           rel="noreferrer"
           data-testid="community-rewards-guide"
-          data-community-link
           className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-sky-500/40 bg-sky-500/10 px-3.5 font-medium text-sky-300 active:bg-sky-500/20"
         >
           <span aria-hidden>★</span> $TANDA Rewards Guide
@@ -99,7 +96,6 @@ export const CommunityCard = ({
           target="_blank"
           rel="noreferrer"
           data-testid="community-support"
-          data-community-link
           className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-sky-500/40 bg-sky-500/10 px-3.5 font-medium text-sky-300 active:bg-sky-500/20"
         >
           <span aria-hidden>?</span> Support Center
