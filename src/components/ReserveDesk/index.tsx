@@ -39,7 +39,6 @@ import {
   type SaveAssetSymbol,
   type SaveVaultPosition,
   readChain480Erc20Allowance,
-  waitForChain480Receipt,
   USDC_480,
   WLD_480,
 } from "@/lib/morphoSaveWrite";
@@ -1476,7 +1475,7 @@ export function ReserveDesk({ address }: { address?: string | null }) {
                     }
                   />
                   <span className="font-mono text-[10px]" style={{ color: SLATE_TEXT }}>
-                    {b.bill_id.slice(0, 6)}…{b.bill_id.slice(-4)}
+                    Bill {b.bill_id.slice(0, 6)}…{b.bill_id.slice(-4)}
                   </span>
                   {b.status === "executed" ? (
                     <span
@@ -1490,7 +1489,10 @@ export function ReserveDesk({ address }: { address?: string | null }) {
                   )}
                   {b.amount_units != null && (
                     <span style={{ color: ORANGE }}>
-                      {fixedAmount(b.amount_units, billDecimals(b))} {billTokenLabel(b)}
+                      {billTokenLabel(b) === "USDC"
+                        ? `$${fixedAmount(b.amount_units, billDecimals(b))}`
+                        : fixedAmount(b.amount_units, billDecimals(b))}{" "}
+                      {billTokenLabel(b)}
                     </span>
                   )}
                 </label>
