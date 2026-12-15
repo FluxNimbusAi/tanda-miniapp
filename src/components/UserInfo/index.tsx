@@ -190,9 +190,16 @@ export const UserInfo = () => {
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5">
+              {!username && (
+                <span className="text-[10px] font-medium text-neutral-400">Wallet session</span>
+              )}
               <span
                 data-testid="userinfo-identity"
-                className="truncate text-base font-semibold text-foreground"
+                className={
+                  username
+                    ? "max-w-[210px] truncate text-xs font-semibold text-[#38BDF8] sm:text-sm"
+                    : "truncate text-xs font-semibold text-foreground sm:text-sm"
+                }
               >
                 {displayName}
               </span>
@@ -220,7 +227,7 @@ export const UserInfo = () => {
             type="button"
             data-testid="userinfo-copy-handle"
             onClick={() => void copyText(username, '@handle copied')}
-            className="inline-flex min-h-[44px] items-center rounded-full border border-neutral-700 bg-neutral-900/70 px-3 text-xs font-semibold text-neutral-200 hover:border-sky-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+            className="inline-flex min-h-[44px] items-center rounded-lg border border-neutral-700 bg-neutral-900/70 px-3 text-xs font-semibold text-neutral-200 hover:border-sky-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
           >
             Copy @handle
           </button>
@@ -230,7 +237,7 @@ export const UserInfo = () => {
             type="button"
             data-testid="userinfo-copy-wallet"
             onClick={() => void copyText(walletAddress, 'Address copied')}
-            className="inline-flex min-h-[44px] items-center rounded-full border border-neutral-700 bg-neutral-900/70 px-3 text-xs font-semibold text-neutral-200 hover:border-sky-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+            className="inline-flex min-h-[44px] items-center rounded-lg border border-neutral-700 bg-neutral-900/70 px-3 text-xs font-semibold text-neutral-200 hover:border-sky-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
           >
             Copy address
           </button>
@@ -241,7 +248,7 @@ export const UserInfo = () => {
           data-testid="userinfo-split-pass-toggle"
           aria-expanded={passOpen}
           onClick={() => setPassOpen((prev) => !prev)}
-          className="ml-auto inline-flex min-h-[48px] items-center rounded-full bg-[#56CCF2]/15 px-4 text-xs font-bold text-[#56CCF2] ring-1 ring-inset ring-[#56CCF2]/50 hover:bg-[#56CCF2]/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+          className="ml-auto inline-flex min-h-[48px] items-center rounded-lg bg-[#56CCF2]/15 px-4 text-xs font-bold text-[#56CCF2] ring-1 ring-inset ring-[#56CCF2]/50 hover:bg-[#56CCF2]/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
         >
           {passOpen ? 'Hide split QR' : 'Split with me QR'}
         </button>

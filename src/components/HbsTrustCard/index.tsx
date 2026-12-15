@@ -501,6 +501,15 @@ export function HbsTrustCard({
   }));
   const nextSteps = liveStanding?.nextSteps ?? DEFAULT_NEXT_STEPS;
   const bandProgressPct = liveStanding?.band?.progressPct ?? null;
+  // M-P1N2 (owner t_9d121122): bar grading — Emerald >=70, Zima 45-69, Amber <45.
+  const meterGrade =
+    bandProgressPct == null
+      ? undefined
+      : bandProgressPct >= 70
+        ? "#10B981"
+        : bandProgressPct >= 45
+          ? "#38BDF8"
+          : "#F59E0B";
   const nextBandSpec = HBS_BANDS[Math.min(HBS_BANDS.length - 1, profile.band.order)] ?? profile.band;
   const displayAddr =
     activeLookup && liveStanding?.address
@@ -530,7 +539,7 @@ export function HbsTrustCard({
   return (
     <article
       data-testid={rootTestId}
-      className="shield-rim overflow-hidden rounded-2xl border border-slate-800 bg-[#0F172A] p-4 text-neutral-200"
+      className="shield-rim overflow-hidden rounded-2xl border border-slate-800 bg-[#0F172A] p-4 text-neutral-200 shrink-0 h-auto min-h-fit"
     >
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0 max-w-full flex-1">
@@ -552,7 +561,7 @@ export function HbsTrustCard({
                     ? `${displayAddr.slice(0, 6)}\u2026${displayAddr.slice(-4)}`
                     : displayAddr}
                 </span>
-              ) : ""} · Proprietary AI Calibration
+              ) : ""} Proprietary AI Calibration
             </p>
           )}
           {variant === "profile" && !displayAddr && !displayHandle && (
@@ -584,7 +593,7 @@ export function HbsTrustCard({
             setUserPickedClass(true);
             setSelectedClass("verified_human");
           }}
-          className={`h-[34px] min-h-[34px] rounded-full border px-3 text-xs font-medium transition-colors ${
+          className={`h-[34px] min-h-[34px] rounded-lg border px-3 text-xs font-medium transition-colors ${
             effectiveClass === "verified_human"
               ? "border-[#38BDF8] bg-[#38BDF8]/20 text-[#38BDF8]"
               : "border-neutral-700 bg-neutral-950/60 text-neutral-300"
@@ -601,7 +610,7 @@ export function HbsTrustCard({
             setUserPickedClass(true);
             setSelectedClass("guest_bistander");
           }}
-          className={`h-[34px] min-h-[34px] rounded-full border px-3 text-xs font-medium transition-colors ${
+          className={`h-[34px] min-h-[34px] rounded-lg border px-3 text-xs font-medium transition-colors ${
             effectiveClass === "guest_bistander"
               ? "border-[#38BDF8] bg-[#38BDF8]/20 text-[#38BDF8]"
               : "border-neutral-700 bg-neutral-950/60 text-neutral-300"
@@ -619,7 +628,7 @@ export function HbsTrustCard({
             setHbaRevoked(false);
             setSelectedClass("hba_sponsored");
           }}
-          className={`h-[34px] min-h-[34px] rounded-full border px-3 text-xs font-medium transition-colors ${
+          className={`h-[34px] min-h-[34px] rounded-lg border px-3 text-xs font-medium transition-colors ${
             effectiveClass === "hba_sponsored"
               ? "border-[#38BDF8] bg-[#38BDF8]/20 text-[#38BDF8]"
               : "border-neutral-700 bg-neutral-950/60 text-neutral-300"
@@ -661,7 +670,7 @@ export function HbsTrustCard({
             data-testid="hbs-hba-revoke-toggle"
             aria-pressed={hbaRevoked}
             onClick={() => setHbaRevoked((prev) => !prev)}
-            className="min-h-[44px] rounded-full border border-neutral-700 bg-neutral-950/70 px-3 text-xs font-medium text-neutral-200"
+            className="min-h-[44px] rounded-lg border border-neutral-700 bg-neutral-950/70 px-3 text-xs font-medium text-neutral-200"
           >
             {hbaRevoked ? "Restore sample mandate" : "Simulate instant revoke ($0)"}
           </button>
@@ -812,6 +821,7 @@ export function HbsTrustCard({
             </div>
             <progress
               className="hbs-meter"
+              style={{ accentColor: meterGrade }}
               max={100}
               value={bandProgressPct ?? 0}
               aria-label="Standing progress toward next TandaHBS trust band"
@@ -1021,9 +1031,11 @@ export function HbsTrustCard({
                   )}
                   <details
                     data-testid="hbs-debox-row-wallet-trust"
-                    className="border-t border-slate-800/80"
+                    className="group border-t border-slate-800/80"
                   >
                     <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between px-3 text-[11px] font-semibold text-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
+                      <span className="group-open:hidden">+</span>
+                      <span className="hidden group-open:inline">−</span>
                       <span>
                         6-Chain Wallet Trust ·{" "}
                         <span className="font-mono text-neutral-300">
@@ -1046,9 +1058,11 @@ export function HbsTrustCard({
                   </details>
                   <details
                     data-testid="hbs-debox-row-coop-usage"
-                    className="border-t border-slate-800/80"
+                    className="group border-t border-slate-800/80"
                   >
                     <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between px-3 text-[11px] font-semibold text-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
+                      <span className="group-open:hidden">+</span>
+                      <span className="hidden group-open:inline">−</span>
                       <span>
                         TandaBill Cooperative Usage ·{" "}
                         <span className="font-mono text-neutral-300">
@@ -1090,9 +1104,11 @@ export function HbsTrustCard({
                   {liveStanding.historicInsights && (
                     <details
                       data-testid="hbs-debox-row-historic"
-                      className="border-t border-slate-800/80"
+                      className="group border-t border-slate-800/80"
                     >
                       <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between px-3 text-[11px] font-semibold text-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
+                      <span className="group-open:hidden">+</span>
+                      <span className="hidden group-open:inline">−</span>
                         <span>Historic 4-Horizon Behavior & Permit2 Hygiene</span>
                         <span className="flex items-center gap-2 text-[10px] font-normal text-neutral-400">
                           {liveStanding.historicInsights.steadinessLabel}
@@ -1150,9 +1166,11 @@ export function HbsTrustCard({
                   {(liveStanding.fairnessAudit || liveStanding.trustAttestation) && (
                     <details
                       data-testid="hbs-debox-row-fairness"
-                      className="border-t border-slate-800/80"
+                      className="group border-t border-slate-800/80"
                     >
                       <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between px-3 text-[11px] font-semibold text-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
+                      <span className="group-open:hidden">+</span>
+                      <span className="hidden group-open:inline">−</span>
                         <span>Fairness Guarantees & Signed Receipt</span>
                         <span className="flex items-center gap-2 text-[10px] font-normal text-neutral-400">
                           {liveStanding.fairnessAudit
@@ -1358,6 +1376,14 @@ export function HbsTrustCard({
                     </div>
                     <progress
                       className="hbs-meter"
+                      style={{
+                        accentColor:
+                          p.fillPct >= 70
+                            ? "#10B981"
+                            : p.fillPct >= 45
+                              ? "#38BDF8"
+                              : "#F59E0B",
+                      }}
                       max={100}
                       value={p.fillPct}
                       aria-label={`${p.label} standing level`}
