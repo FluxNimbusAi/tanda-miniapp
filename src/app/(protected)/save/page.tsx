@@ -40,7 +40,7 @@ export default async function SavePage() {
         <div className="flex items-center gap-2">
           <span
             data-testid="save-chain-badge"
-            className="shrink-0 rounded-full border border-sky-500/50 px-2 py-0.5 text-[11px] font-medium text-sky-500"
+            className="shrink-0 rounded-full border border-[#F7931A]/60 px-2 py-0.5 text-[11px] font-medium text-[#F7931A]"
           >
             World Chain · 480
           </span>

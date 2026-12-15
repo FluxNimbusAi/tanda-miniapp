@@ -35,10 +35,14 @@ import {
   buildMorphoDepositOps,
   buildMorphoRedeemOps,
   buildMorphoWithdrawOps,
+  executeSaveOpsViaBrowserWallet,
   fetchMerklRewards480,
+  isBrowserWritesReady,
+  isInsideWorldAppMiniKit,
   isPinnedSaveVault,
   isSaveWritesLive,
   readSaveVaultPositions,
+  resolveBrowserWalletAccount,
   type ReadClientLike,
 } from '@/lib/morphoSaveWrite';
 import {
@@ -484,5 +488,191 @@ describe('ReserveDesk UI — No Stubs, Withdraw Flow & Honest Error vs 0.00', ()
     expect(json.ok).toBe(true);
     expect(json.rewards).toHaveLength(1);
     expect(json.rewards[0].claimableAmount).toBe('1500000000000000000');
+  });
+});
+
+describe('Wave V1-C — portal-safe hybrid browser writes + sovereign auto-fill (t_9d121052)', () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    delete process.env.NEXT_PUBLIC_SAVE_BROWSER_WRITES_LIVE;
+  });
+
+  const vaultFeed = () =>
+    new Response(
+      JSON.stringify({
+        ok: true,
+        rate: 'live',
+        vaults: [
+          { id: RE7_USDC_VAULT_480, assetSymbol: 'USDC', apy: 5.4, decimals: 6 },
+          { id: RE7_WLD_VAULT_480, assetSymbol: 'WLD', apy: 2.1, decimals: 18 },
+        ],
+      }),
+      { status: 200 },
+    );
+
+  it('gating matrix: MiniKit protection holds; browser lane needs injected wallet + env flag not "false"', () => {
+    // jsdom baseline: no window.MiniKit, no window.ethereum
+    expect(isInsideWorldAppMiniKit()).toBe(false);
+    expect(isBrowserWritesReady()).toBe(false);
+
+    // injected EIP-1193 wallet flips the lane on
+    vi.stubGlobal('ethereum', { request: vi.fn(async () => null) });
+    expect(isBrowserWritesReady()).toBe(true);
+
+    // inside World App MiniKit the browser lane stays OFF even with a wallet
+    (globalThis as Record<string, unknown>).MiniKit = { isInstalled: () => true };
+    expect(isInsideWorldAppMiniKit()).toBe(true);
+    expect(isBrowserWritesReady()).toBe(false);
+
+    // env kill-switch disables the lane outside MiniKit too
+    delete (globalThis as Record<string, unknown>).MiniKit;
+    process.env.NEXT_PUBLIC_SAVE_BROWSER_WRITES_LIVE = 'false';
+    expect(isBrowserWritesReady()).toBe(false);
+    delete process.env.NEXT_PUBLIC_SAVE_BROWSER_WRITES_LIVE;
+    expect(isBrowserWritesReady()).toBe(true);
+  });
+
+  it('executeSaveOpsViaBrowserWallet verifies chain 0x1e0 before value and sends exact approve + deposit (never MAX_UINT256)', async () => {
+    const calls: Array<{ method: string; params?: unknown[] }> = [];
+    vi.stubGlobal(
+      'ethereum',
+      {
+        request: vi.fn(async (args: { method: string; params?: unknown[] }) => {
+          calls.push(args);
+          if (args.method === 'eth_requestAccounts') return [WALLET];
+          if (args.method === 'eth_chainId') return '0x1e0';
+          if (args.method === 'eth_sendTransaction') return `0x${'ab'.repeat(32)}`;
+          return null;
+        }),
+      },
+    );
+
+    const acct = await resolveBrowserWalletAccount();
+    expect(acct.ok).toBe(true);
+
+    const built = buildMorphoDepositOps({
+      asset: 'USDC',
+      exactAssets: BigInt(25_000_000),
+      receiver: WALLET,
+      currentAllowance: null,
+    });
+    expect(built.requiresApprove).toBe(true);
+    expect(built.ops).toHaveLength(2);
+
+    const res = await executeSaveOpsViaBrowserWallet({ ops: built.ops, from: WALLET });
+    expect(res.ok).toBe(true);
+
+    const methods = calls.map((c) => c.method);
+    expect(methods).toContain('wallet_switchEthereumChain');
+    expect(methods.indexOf('wallet_switchEthereumChain')).toBeLessThan(
+      methods.indexOf('eth_sendTransaction'),
+    );
+    expect(methods.filter((m) => m === 'eth_sendTransaction')).toHaveLength(2);
+
+    const sentData = calls
+      .filter((c) => c.method === 'eth_sendTransaction')
+      .flatMap((c) => (c.params as Array<{ data: string }>).map((p) => p.data));
+    expect(sentData.some((d) => d.includes('f'.repeat(64)))).toBe(false);
+  });
+
+  it('wrong chain refuses to move value', async () => {
+    vi.stubGlobal(
+      'ethereum',
+      {
+        request: vi.fn(async (args: { method: string }) => {
+          if (args.method === 'eth_chainId') return '0x1';
+          return null;
+        }),
+      },
+    );
+    const res = await executeSaveOpsViaBrowserWallet({
+      ops: [{ to: RE7_USDC_VAULT_480, data: '0xdeadbeef' }],
+      from: WALLET,
+    });
+    expect(res.ok).toBe(false);
+    if (!res.ok) expect(res.reason).toBe('wrong_chain');
+  });
+
+  it('sovereign auto-fill renders checked claimable/refundable checkboxes and excludes refunded', async () => {
+    const billsUrls: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes('/api/bills-for')) {
+          billsUrls.push(url);
+          return new Response(
+            JSON.stringify({
+              address: WALLET,
+              count: 3,
+              via: 'local',
+              bills: [
+                { bill_id: BILL_SETTLED, status: 'executed', amount_units: 500, tx_hash: null, token: 'USDC' },
+                { bill_id: BILL_EXPIRED, status: 'initiated', amount_units: 250, tx_hash: null, token: 'USDC' },
+                { bill_id: '0x9999999999999999999999999999999999999999', status: 'refunded', amount_units: 100, tx_hash: null, token: 'USDC' },
+              ],
+            }),
+            { status: 200 },
+          );
+        }
+        if (url.includes('/api/morpho-save')) return vaultFeed();
+        if (url.includes('/api/merkl-rewards')) {
+          return new Response(JSON.stringify({ ok: true, chainId: 480, rewards: [] }), { status: 200 });
+        }
+        return new Response(JSON.stringify([]), { status: 200 });
+      }),
+    );
+
+    render(<ReserveDesk address={WALLET} />);
+    await waitFor(() => expect(screen.getByTestId('save-dashboard')).toBeInTheDocument());
+
+    await waitFor(() => {
+      const boxes = screen
+        .getByTestId('save-sweep-auto-bills')
+        .querySelectorAll('input[type="checkbox"]');
+      expect(boxes).toHaveLength(2);
+    });
+    expect(
+      screen.getByTestId(`save-sweep-auto-bill-${BILL_SETTLED.slice(0, 10)}`),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByTestId(`save-sweep-auto-bill-${BILL_EXPIRED.slice(0, 10)}`),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId('save-sweep-auto-empty')).not.toBeInTheDocument();
+    expect(billsUrls[0]).toContain('live=1');
+
+    // custom 0x lives in a collapsed-by-default details
+    const custom = screen.getByTestId('save-sweep-custom-bills') as HTMLDetailsElement;
+    expect(custom.open).toBe(false);
+  });
+
+  it('empty bill trail shows the 0-unclaimed-escrow-bills state', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes('/api/bills-for')) {
+          return new Response(
+            JSON.stringify({ address: WALLET, count: 0, via: 'local', bills: [] }),
+            { status: 200 },
+          );
+        }
+        if (url.includes('/api/morpho-save')) return vaultFeed();
+        if (url.includes('/api/merkl-rewards')) {
+          return new Response(JSON.stringify({ ok: true, chainId: 480, rewards: [] }), { status: 200 });
+        }
+        return new Response(JSON.stringify([]), { status: 200 });
+      }),
+    );
+
+    render(<ReserveDesk address={WALLET} />);
+    await waitFor(() => expect(screen.getByTestId('save-dashboard')).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByTestId('save-sweep-auto-empty')).toBeInTheDocument(),
+    );
+    expect(screen.getByTestId('save-sweep-auto-empty').textContent).toContain(
+      '0 unclaimed escrow bills',
+    );
   });
 });

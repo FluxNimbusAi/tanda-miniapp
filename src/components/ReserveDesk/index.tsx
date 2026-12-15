@@ -20,7 +20,6 @@
 //   * Sovereign Exit Drawer enforces EXIT_TRUST_GATE_EXEMPT = true (zero trust gate).
 
 import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { isAddress } from "viem";
 import {
   PINNED_SAVE_VAULTS_480,
@@ -28,10 +27,14 @@ import {
   buildMorphoDepositOps,
   buildMorphoRedeemOps,
   buildMorphoWithdrawOps,
+  executeSaveOpsViaBrowserWallet,
   fetchMerklRewardsViaProxy,
   findPinnedSaveVault,
+  isBrowserWritesReady,
   isSaveWritesLive,
   readSaveVaultPositions,
+  resolveBrowserWalletAccount,
+  saveVaultExplorerUrl,
   type MerklClaimItem,
   type SaveAssetSymbol,
   type SaveVaultPosition,
@@ -53,6 +56,22 @@ const WRITES_LIVE = isSaveWritesLive();
 const PINK = "#FF3B9A";
 const BABY_BLUE = "#8FD0FF";
 const ORANGE = "#F7931A";
+// V1-C (t_9d121052): Zima Blue action system + dark-blue outbound links +
+// Neutral Slate inactive chrome.
+const ZIMA = "#38BDF8";
+const DARK_BLUE_FILL = "#172554";
+const DARK_BLUE_BORDER = "#60A5FA";
+const DARK_BLUE_TEXT = "#93C5FD";
+const SLATE_BORDER = "#26262e";
+const SLATE_BG = "#141419";
+const SLATE_TEXT = "#8a8a93";
+
+type AutoEscrowBill = {
+  bill_id: string;
+  status: string;
+  amount_units: string | number | null;
+  token?: string | null;
+};
 
 type MorphoVault = {
   id?: string;
@@ -101,7 +120,6 @@ function estimateYearlyYieldText(
 }
 
 export function ReserveDesk({ address }: { address?: string | null }) {
-  const router = useRouter();
   const [tab, setTab] = useState<"deposit" | "withdraw" | "claim">("deposit");
   const [morpho, setMorpho] = useState<MorphoResp | null>(null);
   const [lookup, setLookup] = useState("");
@@ -147,6 +165,13 @@ export function ReserveDesk({ address }: { address?: string | null }) {
   const [sweepPlan, setSweepPlan] = useState<CashOutSweepPlan | null>(null);
   const [sweepMsg, setSweepMsg] = useState<string | null>(null);
   const [sweepExecuting, setSweepExecuting] = useState(false);
+
+  // V1-C (t_9d121052): browser-writes capability (post-mount probe) +
+  // Sovereign Exit auto-populated bill checklist.
+  const [browserWritesReady, setBrowserWritesReady] = useState(false);
+  const [autoBills, setAutoBills] = useState<AutoEscrowBill[]>([]);
+  const [autoBillsState, setAutoBillsState] = useState<"idle" | "loading" | "ok" | "error">("idle");
+  const [selectedAutoBills, setSelectedAutoBills] = useState<Record<string, boolean>>({});
 
   const activeAddress =
     address && isAddress(address)
@@ -209,6 +234,53 @@ export function ReserveDesk({ address }: { address?: string | null }) {
       cancelled = true;
     };
   }, []);
+
+  // V1-C: browser-writes capability is a post-mount probe — first render stays
+  // hydration-stable (false); handlers re-probe directly before any value move.
+  useEffect(() => {
+    setBrowserWritesReady(isBrowserWritesReady());
+  }, []);
+
+  // V1-C Sovereign Exit auto-fill: claimable / refundable-candidate bills for
+  // the active address come from the same-origin /api/bills-for trail; the
+  // on-chain sweep still verifies settled status + >=72h expiry per bill.
+  useEffect(() => {
+    if (!activeAddress) {
+      setAutoBills([]);
+      setAutoBillsState("idle");
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      setAutoBillsState("loading");
+      try {
+        const r = await fetch(
+          `/api/bills-for?address=${encodeURIComponent(activeAddress)}&live=1`,
+          { cache: "no-store" },
+        );
+        const payload = (await r.json()) as { bills?: AutoEscrowBill[] } | AutoEscrowBill[];
+        const bills = Array.isArray(payload) ? payload : (payload.bills ?? []);
+        if (cancelled) return;
+        // executed/fully_confirmed = settled & claimable; initiated = refundable
+        // candidate (the sweep verifies the >=72h expiry on-chain). refunded /
+        // created / joined are excluded — nothing to claim or rescue there.
+        const candidates = bills.filter((b) =>
+          ["executed", "fully_confirmed", "initiated"].includes(b.status),
+        );
+        setAutoBills(candidates);
+        setSelectedAutoBills(Object.fromEntries(candidates.map((b) => [b.bill_id, true])));
+        setAutoBillsState("ok");
+      } catch {
+        if (!cancelled) {
+          setAutoBills([]);
+          setAutoBillsState("error");
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [activeAddress]);
 
   const usdcVaultMeta = morpho?.vaults?.find((v) =>
     (v.assetSymbol ?? "").toUpperCase().includes("USDC"),
@@ -299,35 +371,64 @@ export function ReserveDesk({ address }: { address?: string | null }) {
       setDepositMsg(`Enter a valid ${selectedToken} amount above zero.`);
       return;
     }
-    if (!WRITES_LIVE) {
+    if (!WRITES_LIVE && !isBrowserWritesReady()) {
       setReceiptOpen(true);
-      return;
-    }
-    if (!activeAddress) {
-      setDepositMsg("Connect your wallet to sign this vault deposit.");
       return;
     }
     setDepositPending(true);
     try {
-      const currentAllowance =
-        selectedToken === "USDC"
-          ? positions?.usdc.vaultAllowance ?? null
-          : positions?.wld.vaultAllowance ?? null;
-      const built = buildMorphoDepositOps({
-        asset: selectedToken,
-        vault: pinnedDepositVault.id,
-        exactAssets: parsed,
-        receiver: activeAddress,
-        currentAllowance,
-      });
-      const res = await sendOps(built.ops, 480);
-      if (res.ok) {
-        setDepositMsg(
-          `Deposited ${amount.trim()} ${selectedToken} into ${pinnedDepositVault.name}. Nothing left pending.`,
-        );
-        void loadBalancesAndPositions(activeAddress);
+      if (WRITES_LIVE) {
+        // MiniKit lane (World App): portal-review protection holds — env-gated
+        // live writes only, sendOps path unchanged.
+        if (!activeAddress) {
+          setDepositMsg("Connect your wallet to sign this vault deposit.");
+          return;
+        }
+        const currentAllowance =
+          selectedToken === "USDC"
+            ? positions?.usdc.vaultAllowance ?? null
+            : positions?.wld.vaultAllowance ?? null;
+        const built = buildMorphoDepositOps({
+          asset: selectedToken,
+          vault: pinnedDepositVault.id,
+          exactAssets: parsed,
+          receiver: activeAddress,
+          currentAllowance,
+        });
+        const res = await sendOps(built.ops, 480);
+        if (res.ok) {
+          setDepositMsg(
+            `Deposited ${amount.trim()} ${selectedToken} into ${pinnedDepositVault.name}. Nothing left pending.`,
+          );
+          void loadBalancesAndPositions(activeAddress);
+        } else {
+          setDepositMsg(narrateTxError(`${res.reason}: ${res.detail}`));
+        }
       } else {
-        setDepositMsg(narrateTxError(`${res.reason}: ${res.detail}`));
+        // V1-C browser lane (outside MiniKit): sign from the connected EIP-1193
+        // account itself — exact-amount approve always re-sent (the allowance
+        // read belongs to the looked-up address, not necessarily the signer).
+        const acct = await resolveBrowserWalletAccount();
+        if (!acct.ok) {
+          setDepositMsg(acct.detail ?? "Connect a browser wallet to sign this deposit.");
+          return;
+        }
+        const built = buildMorphoDepositOps({
+          asset: selectedToken,
+          vault: pinnedDepositVault.id,
+          exactAssets: parsed,
+          receiver: acct.address,
+          currentAllowance: null,
+        });
+        const res = await executeSaveOpsViaBrowserWallet({ ops: built.ops, from: acct.address });
+        if (res.ok) {
+          setDepositMsg(
+            `Deposited ${amount.trim()} ${selectedToken} into ${built.vault.name} via your browser wallet.`,
+          );
+          if (activeAddress) void loadBalancesAndPositions(activeAddress);
+        } else {
+          setDepositMsg(narrateTxError(`${res.reason}: ${res.detail ?? ""}`));
+        }
       }
     } catch (err) {
       setDepositMsg(
@@ -375,44 +476,85 @@ export function ReserveDesk({ address }: { address?: string | null }) {
       );
       return;
     }
-    if (!WRITES_LIVE) {
+    if (!WRITES_LIVE && !isBrowserWritesReady()) {
       setWithdrawPreviewOpen(true);
-      return;
-    }
-    if (!activeAddress) {
-      setWithdrawMsg("Connect your wallet to sign this vault withdrawal.");
       return;
     }
     setWithdrawPending(true);
     try {
-      const built =
-        withdrawUseMaxShares &&
-        activeWithdrawPos &&
-        activeWithdrawPos.maxRedeemShares > BigInt(0)
-          ? buildMorphoRedeemOps({
-              asset: withdrawToken,
-              vault: pinnedWithdrawVault.id,
-              shares: activeWithdrawPos.maxRedeemShares,
-              owner: activeAddress,
-              receiver: activeAddress,
-              maxRedeemShares: activeWithdrawPos.maxRedeemShares,
-            })
-          : buildMorphoWithdrawOps({
-              asset: withdrawToken,
-              vault: pinnedWithdrawVault.id,
-              assets: parsed,
-              owner: activeAddress,
-              receiver: activeAddress,
-              maxWithdrawAssets: activeWithdrawPos?.maxWithdrawAssets ?? null,
-            });
-      const res = await sendOps(built.ops, 480);
-      if (res.ok) {
-        setWithdrawMsg(
-          `Withdrew ${withdrawAmount.trim()} ${withdrawToken} back to your wallet.`,
-        );
-        void loadBalancesAndPositions(activeAddress);
+      if (WRITES_LIVE) {
+        // MiniKit lane (World App): env-gated live writes, sendOps unchanged.
+        if (!activeAddress) {
+          setWithdrawMsg("Connect your wallet to sign this vault withdrawal.");
+          return;
+        }
+        const built =
+          withdrawUseMaxShares &&
+          activeWithdrawPos &&
+          activeWithdrawPos.maxRedeemShares > BigInt(0)
+            ? buildMorphoRedeemOps({
+                asset: withdrawToken,
+                vault: pinnedWithdrawVault.id,
+                shares: activeWithdrawPos.maxRedeemShares,
+                owner: activeAddress,
+                receiver: activeAddress,
+                maxRedeemShares: activeWithdrawPos.maxRedeemShares,
+              })
+            : buildMorphoWithdrawOps({
+                asset: withdrawToken,
+                vault: pinnedWithdrawVault.id,
+                assets: parsed,
+                owner: activeAddress,
+                receiver: activeAddress,
+                maxWithdrawAssets: activeWithdrawPos?.maxWithdrawAssets ?? null,
+              });
+        const res = await sendOps(built.ops, 480);
+        if (res.ok) {
+          setWithdrawMsg(
+            `Withdrew ${withdrawAmount.trim()} ${withdrawToken} back to your wallet.`,
+          );
+          void loadBalancesAndPositions(activeAddress);
+        } else {
+          setWithdrawMsg(narrateTxError(`${res.reason}: ${res.detail}`));
+        }
       } else {
-        setWithdrawMsg(narrateTxError(`${res.reason}: ${res.detail}`));
+        // V1-C browser lane (outside MiniKit): owner + receiver are the
+        // connected EIP-1193 account; liquidity pre-check stays best-effort
+        // against the looked-up position — the chain is the final arbiter.
+        const acct = await resolveBrowserWalletAccount();
+        if (!acct.ok) {
+          setWithdrawMsg(acct.detail ?? "Connect a browser wallet to sign this withdrawal.");
+          return;
+        }
+        const built =
+          withdrawUseMaxShares &&
+          activeWithdrawPos &&
+          activeWithdrawPos.maxRedeemShares > BigInt(0)
+            ? buildMorphoRedeemOps({
+                asset: withdrawToken,
+                vault: pinnedWithdrawVault.id,
+                shares: activeWithdrawPos.maxRedeemShares,
+                owner: acct.address,
+                receiver: acct.address,
+                maxRedeemShares: activeWithdrawPos.maxRedeemShares,
+              })
+            : buildMorphoWithdrawOps({
+                asset: withdrawToken,
+                vault: pinnedWithdrawVault.id,
+                assets: parsed,
+                owner: acct.address,
+                receiver: acct.address,
+                maxWithdrawAssets: activeWithdrawPos?.maxWithdrawAssets ?? null,
+              });
+        const res = await executeSaveOpsViaBrowserWallet({ ops: built.ops, from: acct.address });
+        if (res.ok) {
+          setWithdrawMsg(
+            `Withdrew ${withdrawAmount.trim()} ${withdrawToken} back to your wallet via your browser wallet.`,
+          );
+          if (activeAddress) void loadBalancesAndPositions(activeAddress);
+        } else {
+          setWithdrawMsg(narrateTxError(`${res.reason}: ${res.detail ?? ""}`));
+        }
       }
     } catch (err) {
       setWithdrawMsg(
@@ -467,10 +609,18 @@ export function ReserveDesk({ address }: { address?: string | null }) {
     setSweepScanning(true);
     setSweepMsg(null);
     try {
-      const billAddresses = sweepBillsInput
+      // V1-C: sovereign sweep bills = auto-populated checked bills (from
+      // /api/bills-for) UNION the manual custom-0x input, deduped.
+      const autoSelected = autoBills
+        .filter((b) => selectedAutoBills[b.bill_id] ?? true)
+        .map((b) => b.bill_id);
+      const manual = sweepBillsInput
         .split(/[\s,]+/)
         .map((s) => s.trim())
         .filter((s) => isAddress(s));
+      const billAddresses = Array.from(new Set([...autoSelected, ...manual])).filter(
+        (s) => isAddress(s),
+      );
       const plan = await scanCashOutSweep({
         wallet: activeAddress,
         billAddresses,
@@ -599,9 +749,20 @@ export function ReserveDesk({ address }: { address?: string | null }) {
                   Syncing on-chain…
                 </p>
               ) : (
-                <p className="mt-1 text-base font-bold" style={{ color: "#F5F5F7" }}>
-                  {fmt(usdcWalletBal, 6)} USDC · {fmt(wldWalletBal, 18)} WLD
-                </p>
+                <div className="mt-1 space-y-0.5 tabular-nums">
+                  <p className="text-base font-bold" style={{ color: ORANGE }}>
+                    {fmt(usdcWalletBal, 6)}{" "}
+                    <span className="text-[10px] font-semibold" style={{ color: SLATE_TEXT }}>
+                      USDC
+                    </span>
+                  </p>
+                  <p className="text-base font-bold" style={{ color: ORANGE }}>
+                    {fmt(wldWalletBal, 18)}{" "}
+                    <span className="text-[10px] font-semibold" style={{ color: SLATE_TEXT }}>
+                      WLD
+                    </span>
+                  </p>
+                </div>
               )
             ) : (
               <div className="mt-1 space-y-1">
@@ -656,21 +817,34 @@ export function ReserveDesk({ address }: { address?: string | null }) {
               <button
                 type="button"
                 data-testid="save-apy-info"
+                data-tap-tight=""
                 aria-expanded={apyOpen}
                 onClick={() => setApyOpen((v) => !v)}
-                className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px]"
-                style={{ border: `1px solid ${BABY_BLUE}80`, color: BABY_BLUE }}
+                className="relative inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full !p-0 !px-0 p-0! px-0! text-[10px] after:absolute after:-inset-2 after:rounded-full after:content-['']"
+                style={{
+                  border: `1px solid ${ZIMA}`,
+                  color: ZIMA,
+                  background: "rgba(56,189,248,0.08)",
+                  padding: 0,
+                }}
               >
                 i
               </button>
             </p>
-            <p className="mt-1 text-base font-bold" style={{ color: BABY_BLUE }}>
-              {usdcApy === null && wldApy === null
-                ? "Live rate syncing"
-                : usdcApy !== null && wldApy !== null
-                  ? `USDC ${usdcApy.toFixed(2)}% · WLD ${wldApy.toFixed(2)}%`
-                  : `${(usdcApy ?? wldApy ?? 0).toFixed(2)}%`}
-            </p>
+            <div className="mt-1 space-y-0.5 tabular-nums">
+              <p className="text-base font-bold" style={{ color: ZIMA }}>
+                {rateLabel(usdcApy)}{" "}
+                <span className="text-[10px] font-semibold" style={{ color: SLATE_TEXT }}>
+                  USDC APY
+                </span>
+              </p>
+              <p className="text-base font-bold" style={{ color: ZIMA }}>
+                {rateLabel(wldApy)}{" "}
+                <span className="text-[10px] font-semibold" style={{ color: SLATE_TEXT }}>
+                  WLD APY
+                </span>
+              </p>
+            </div>
             {apyOpen && (
               <p
                 data-testid="save-apy-tooltip"
@@ -694,19 +868,36 @@ export function ReserveDesk({ address }: { address?: string | null }) {
             >
               Vault Position (Morpho)
             </p>
-            <p
-              className="mt-1 text-sm font-bold"
-              style={{ color: ORANGE }}
-              data-testid="save-morpho-earnings"
-            >
-              {readState === "error"
-                ? readErr ?? "Network read failed — tap Retry sync"
-                : readState === "loading" && !positions
-                  ? "Syncing vault shares…"
-                  : activeAddress && positions
-                    ? `${fmt(usdcVaultAssets, 6)} USDC · ${fmt(wldVaultAssets, 18)} WLD`
-                    : "Connect wallet to read vaults"}
-            </p>
+            <div className="mt-1 tabular-nums" data-testid="save-morpho-earnings">
+              {readState === "error" ? (
+                <p className="text-sm font-bold" style={{ color: ORANGE }}>
+                  {readErr ?? "Network read failed — tap Retry sync"}
+                </p>
+              ) : readState === "loading" && !positions ? (
+                <p className="text-sm font-bold" style={{ color: SLATE_TEXT }}>
+                  Syncing vault shares…
+                </p>
+              ) : activeAddress && positions ? (
+                <div className="space-y-0.5">
+                  <p className="text-sm font-bold" style={{ color: ORANGE }}>
+                    {fmt(usdcVaultAssets, 6)}{" "}
+                    <span className="text-[10px] font-semibold" style={{ color: SLATE_TEXT }}>
+                      USDC
+                    </span>
+                  </p>
+                  <p className="text-sm font-bold" style={{ color: ORANGE }}>
+                    {fmt(wldVaultAssets, 18)}{" "}
+                    <span className="text-[10px] font-semibold" style={{ color: SLATE_TEXT }}>
+                      WLD
+                    </span>
+                  </p>
+                </div>
+              ) : (
+                <p className="text-sm font-bold" style={{ color: SLATE_TEXT }}>
+                  Connect wallet to read vaults
+                </p>
+              )}
+            </div>
           </div>
           <div
             className="rounded-xl p-3"
@@ -744,15 +935,21 @@ export function ReserveDesk({ address }: { address?: string | null }) {
             role="tab"
             aria-selected={tab === k}
             data-testid={`save-tab-${k}`}
+            data-tap-tight=""
             onClick={() => setTab(k)}
-            className="min-h-[44px] flex-1 rounded-full px-3 text-xs font-bold"
+            className="h-[34px] flex-1 rounded-full px-3 text-xs font-bold"
             style={
               tab === k
-                ? { background: PINK, color: "#0B0B0F" }
+                ? {
+                    background: "rgba(56,189,248,0.16)",
+                    border: `1px solid ${ZIMA}`,
+                    color: ZIMA,
+                    boxShadow: "0 0 0 1px rgba(56,189,248,0.22)",
+                  }
                 : {
-                    border: "1px solid #26262e",
-                    background: "#141419",
-                    color: "#8a8a93",
+                    border: `1px solid ${SLATE_BORDER}`,
+                    background: SLATE_BG,
+                    color: SLATE_TEXT,
                   }
             }
           >
@@ -777,20 +974,26 @@ export function ReserveDesk({ address }: { address?: string | null }) {
                   key={t}
                   type="button"
                   data-testid={`save-token-${t.toLowerCase()}`}
+                  data-tap-tight=""
                   aria-pressed={selectedToken === t}
                   onClick={() => {
                     setSelectedToken(t);
                     setReceiptOpen(false);
                     setDepositMsg(null);
                   }}
-                  className="min-h-[36px] flex-1 rounded-lg text-xs font-bold"
+                  className="h-[34px] flex-1 rounded-lg text-xs font-bold"
                   style={
                     selectedToken === t
-                      ? { background: PINK, color: "#0B0B0F" }
+                      ? {
+                          background: "rgba(56,189,248,0.16)",
+                          border: `1px solid ${ZIMA}`,
+                          color: ZIMA,
+                          boxShadow: "0 0 0 1px rgba(56,189,248,0.22)",
+                        }
                       : {
-                          border: "1px solid #26262e",
-                          background: "#141419",
-                          color: "#8a8a93",
+                          border: `1px solid ${SLATE_BORDER}`,
+                          background: SLATE_BG,
+                          color: SLATE_TEXT,
                         }
                   }
                 >
@@ -820,6 +1023,7 @@ export function ReserveDesk({ address }: { address?: string | null }) {
               <button
                 type="button"
                 data-testid="save-use-max"
+                data-tap-tight=""
                 onClick={() => {
                   const bal =
                     selectedToken === "USDC" ? usdcWalletBal : wldWalletBal;
@@ -829,8 +1033,8 @@ export function ReserveDesk({ address }: { address?: string | null }) {
                   setReceiptOpen(false);
                   setDepositMsg(null);
                 }}
-                className="min-h-[44px] rounded-lg px-3 text-xs font-bold"
-                style={{ border: `1px solid ${ORANGE}`, color: ORANGE }}
+                className="h-[34px] rounded-lg px-3 text-xs font-bold"
+                style={{ border: `1px solid ${ORANGE}`, background: SLATE_BG, color: ORANGE }}
               >
                 Use Max
               </button>
@@ -852,17 +1056,13 @@ export function ReserveDesk({ address }: { address?: string | null }) {
               data-testid="save-deposit-cta"
               disabled={depositPending}
               onClick={() => void handleDepositAction()}
-              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full text-sm font-bold disabled:opacity-50"
-              style={
-                WRITES_LIVE
-                  ? { background: PINK, color: "#0B0B0F" }
-                  : { background: "#26262e", color: "#F5F5F7" }
-              }
+              className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full text-sm font-bold disabled:opacity-50"
+              style={{ background: PINK, color: "#0B0B0F" }}
             >
               {depositPending
                 ? "Submitting Deposit…"
-                : WRITES_LIVE
-                  ? `Deposit ${selectedToken} →`
+                : WRITES_LIVE || browserWritesReady
+                  ? `Deposit ${selectedToken}`
                   : "Preview Vault Deposit"}
             </button>
             {depositMsg && (
@@ -910,6 +1110,7 @@ export function ReserveDesk({ address }: { address?: string | null }) {
                   key={t}
                   type="button"
                   data-testid={`save-withdraw-token-${t.toLowerCase()}`}
+                  data-tap-tight=""
                   aria-pressed={withdrawToken === t}
                   onClick={() => {
                     setWithdrawToken(t);
@@ -918,14 +1119,19 @@ export function ReserveDesk({ address }: { address?: string | null }) {
                     setWithdrawPreviewOpen(false);
                     setWithdrawMsg(null);
                   }}
-                  className="min-h-[36px] flex-1 rounded-lg text-xs font-bold"
+                  className="h-[34px] flex-1 rounded-lg text-xs font-bold"
                   style={
                     withdrawToken === t
-                      ? { background: PINK, color: "#0B0B0F" }
+                      ? {
+                          background: "rgba(56,189,248,0.16)",
+                          border: `1px solid ${ZIMA}`,
+                          color: ZIMA,
+                          boxShadow: "0 0 0 1px rgba(56,189,248,0.22)",
+                        }
                       : {
-                          border: "1px solid #26262e",
-                          background: "#141419",
-                          color: "#8a8a93",
+                          border: `1px solid ${SLATE_BORDER}`,
+                          background: SLATE_BG,
+                          color: SLATE_TEXT,
                         }
                   }
                 >
@@ -956,13 +1162,14 @@ export function ReserveDesk({ address }: { address?: string | null }) {
               <button
                 type="button"
                 data-testid="save-withdraw-max"
+                data-tap-tight=""
                 disabled={readState !== "ok"}
                 onClick={handleWithdrawUseMax}
-                className="min-h-[44px] rounded-lg px-3 text-xs font-bold disabled:opacity-40"
+                className="h-[34px] rounded-lg px-3 text-xs font-bold disabled:opacity-40"
                 style={
                   readState === "ok"
-                    ? { border: `1px solid ${ORANGE}`, color: ORANGE }
-                    : { border: "1px solid #26262e", color: "#8a8a93" }
+                    ? { border: `1px solid ${ORANGE}`, background: SLATE_BG, color: ORANGE }
+                    : { border: `1px solid ${SLATE_BORDER}`, background: SLATE_BG, color: SLATE_TEXT }
                 }
               >
                 Use Max
@@ -1120,6 +1327,23 @@ export function ReserveDesk({ address }: { address?: string | null }) {
               {rateLabel(usdcApy)}
             </span>
           </p>
+          {/* V1-C: dark-blue outbound ↗ link (owner spec #172554/#60A5FA/#93C5FD)
+              — pinned vault on the configured Chain-480 explorer, no third-party
+              URL schemes. */}
+          <a
+            href={saveVaultExplorerUrl(PINNED_SAVE_VAULTS_480.USDC.id)}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="save-program-usdc-link"
+            className="mt-1.5 inline-flex min-h-[32px] items-center gap-1 rounded-lg px-2.5 text-[11px] font-bold"
+            style={{
+              background: DARK_BLUE_FILL,
+              border: `1px solid ${DARK_BLUE_BORDER}`,
+              color: DARK_BLUE_TEXT,
+            }}
+          >
+            View vault on Worldscan ↗
+          </a>
         </div>
         <div
           data-testid="save-program-wld"
@@ -1135,6 +1359,20 @@ export function ReserveDesk({ address }: { address?: string | null }) {
               {rateLabel(wldApy)}
             </span>
           </p>
+          <a
+            href={saveVaultExplorerUrl(PINNED_SAVE_VAULTS_480.WLD.id)}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="save-program-wld-link"
+            className="mt-1.5 inline-flex min-h-[32px] items-center gap-1 rounded-lg px-2.5 text-[11px] font-bold"
+            style={{
+              background: DARK_BLUE_FILL,
+              border: `1px solid ${DARK_BLUE_BORDER}`,
+              color: DARK_BLUE_TEXT,
+            }}
+          >
+            View vault on Worldscan ↗
+          </a>
         </div>
       </div>
 
@@ -1151,19 +1389,83 @@ export function ReserveDesk({ address }: { address?: string | null }) {
           <p className="text-[11px]" style={{ color: "#8a8a93" }}>
             Batches liquid Morpho exits, settled bill claims, ≥72h expired self-rescues, and Permit2 permission lockdown. Unconditional access — never gated by reputation score or identity checks.
           </p>
-          <input
-            data-testid="save-sweep-bills-input"
-            value={sweepBillsInput}
-            onChange={(e) => setSweepBillsInput(e.target.value)}
-            placeholder="Optional bill addresses to include (0x..., 0x...)"
-            aria-label="Bill addresses for sovereign sweep"
-            className="min-h-[40px] w-full rounded-lg px-2.5 text-xs"
-            style={{
-              border: "1px solid #26262e",
-              background: "#0B0B0F",
-              color: "#F5F5F7",
-            }}
-          />
+          {activeAddress && (
+            <div data-testid="save-sweep-auto-bills" className="space-y-1.5">
+              <p className="text-[11px] font-semibold" style={{ color: "#F5F5F7" }}>
+                {autoBillsState === "loading"
+                  ? "Loading your escrow bills…"
+                  : autoBillsState === "error"
+                    ? "Bill trail unavailable — add custom 0x below"
+                    : autoBills.length > 0
+                      ? `Your escrow bills (${autoBills.length}) — claimable or ≥72h refundable`
+                      : ""}
+              </p>
+              {autoBillsState === "ok" && autoBills.length === 0 && (
+                <p
+                  data-testid="save-sweep-auto-empty"
+                  className="text-[11px]"
+                  style={{ color: SLATE_TEXT }}
+                >
+                  0 unclaimed escrow bills
+                </p>
+              )}
+              {autoBills.map((b) => (
+                <label
+                  key={b.bill_id}
+                  className="flex items-center gap-2 text-[11px]"
+                  style={{ color: "#c9c9d1" }}
+                >
+                  <input
+                    type="checkbox"
+                    data-testid={`save-sweep-auto-bill-${b.bill_id.slice(0, 10)}`}
+                    checked={selectedAutoBills[b.bill_id] ?? true}
+                    onChange={(e) =>
+                      setSelectedAutoBills((prev) => ({
+                        ...prev,
+                        [b.bill_id]: e.target.checked,
+                      }))
+                    }
+                  />
+                  <span className="font-mono text-[10px]" style={{ color: SLATE_TEXT }}>
+                    {b.bill_id.slice(0, 10)}…
+                  </span>
+                  <span>{b.status}</span>
+                  {b.amount_units != null && (
+                    <span style={{ color: ORANGE }}>
+                      {b.amount_units} {b.token ?? ""}
+                    </span>
+                  )}
+                </label>
+              ))}
+            </div>
+          )}
+          <details
+            data-testid="save-sweep-custom-bills"
+            className="rounded-lg"
+            style={{ border: `1px solid ${SLATE_BORDER}` }}
+          >
+            <summary
+              className="cursor-pointer list-none px-2.5 py-1.5 text-[11px] font-semibold"
+              style={{ color: BABY_BLUE }}
+            >
+              + Add custom 0x
+            </summary>
+            <div className="px-2.5 pb-2.5">
+              <input
+                data-testid="save-sweep-bills-input"
+                value={sweepBillsInput}
+                onChange={(e) => setSweepBillsInput(e.target.value)}
+                placeholder="Optional bill addresses to include (0x..., 0x...)"
+                aria-label="Bill addresses for sovereign sweep"
+                className="min-h-[40px] w-full rounded-lg px-2.5 text-xs"
+                style={{
+                  border: "1px solid #26262e",
+                  background: "#0B0B0F",
+                  color: "#F5F5F7",
+                }}
+              />
+            </div>
+          </details>
           <label className="flex items-center gap-2 text-[11px]" style={{ color: "#c9c9d1" }}>
             <input
               type="checkbox"
@@ -1270,16 +1572,10 @@ export function ReserveDesk({ address }: { address?: string | null }) {
         Variable APY · non-custodial vaults · your funds stay under your control; nothing is a guaranteed yield.
       </p>
 
-      {/* Subtle footer link — demoted escrow-split path */}
-      <button
-        type="button"
-        data-testid="save-escrow-footer"
-        onClick={() => router.push(`/create?amount=25&token=USDC`)}
-        className="mt-3 inline-flex min-h-[36px] items-center text-[11px]"
-        style={{ color: "#6a6a73" }}
-      >
-        Use funds for an escrow split →
-      </button>
+      {/* V1-C (t_9d121052): save-escrow-footer REMOVED per owner directive —
+          it routed via the deleted useRouter lane and deep-linked /create with
+          desk context unwired. The Sovereign Exit drawer above owns the
+          escrow-rescue path (auto-populated checklist + custom 0x). */}
     </section>
   );
 }
