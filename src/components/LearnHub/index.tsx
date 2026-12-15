@@ -8,8 +8,8 @@ import { splitEvenly } from "@/lib/splitMath";
 /**
  * U6-F + PhD HCI/Web3 craft (card t_9d121040): the TON.org-inspired
  * interactive Learn hub — TWO sleek cards, clean & uncluttered:
- *   Card 1 · CYOA Split & 72h Rescue Sandbox (role x outcome pills, $25/$85/
- *           $250/$500 chips + 2-4 seats, BigInt micro-USDC split determinism,
+ *   Card 1 · CYOA Split & 72h Rescue Sandbox (role x outcome pills, $20/$50/
+ *           $100/$500 chips + 2-4 seats, BigInt micro-USDC split determinism,
  *           01->04 step preview, $500+ 1.2s Hold-to-Confirm rehearsal, 48px CTA).
  *   Card 2 · TON-style horizontal pill switcher across the 4-product suite:
  *           one high-contrast spotlight card swaps in place (3 bullets +
@@ -30,7 +30,7 @@ const SCENARIOS = [
   { id: "shield", label: "Cap Shield", step: "Cap check runs first — oversized splits Auto-Fit under your band ceiling." },
 ] as const;
 
-const PRESETS = [25, 85, 250, 500] as const;
+const PRESETS = [20, 50, 100, 500] as const;
 const SEAT_OPTIONS = [2, 3, 4] as const;
 const HOLD_MS = 1200;
 
@@ -160,7 +160,7 @@ export function LearnHub({
       : 0;
   const [role, setRole] = useState<LearnRoleId>(initialRole);
   const [scenario, setScenario] = useState<ScenarioId>("happy");
-  const [preset, setPreset] = useState<number>(85);
+  const [preset, setPreset] = useState<number>(20);
   const [seats, setSeats] = useState<number>(3);
   const [pillar, setPillar] = useState<number>(safeInitialPillar);
   const [holding, setHolding] = useState<boolean>(false);
