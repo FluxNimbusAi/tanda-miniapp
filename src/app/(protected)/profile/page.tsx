@@ -7,7 +7,6 @@ import { ViewPermissions } from "@/components/ViewPermissions";
 import { CommunityCard } from "@/components/CommunityCard";
 import { Page } from "@/components/PageLayout";
 import { UserInfo } from "@/components/UserInfo";
-import { AddressVerifiedBadge } from "@/components/AddressVerifiedBadge";
 import { PersonalDossierDrawer } from "@/components/UserInfo/PersonalDossierDrawer";
 import { NotificationConsent } from "@/components/NotificationConsent";
 import { AuthButton } from "@/components/AuthButton";
@@ -84,7 +83,7 @@ export default function ProfilePage() {
   return (
     <Page>
       <Page.Header className="p-0">
-        <TopBar title="Passport"
+        <TopBar title="Profile"
           startAdornment={
             <Image src="/brand/navbar-mark.png" alt="TandaBill brand mark" width={36} height={36} unoptimized className="object-contain" data-testid="navbar-brand-mark" />
           }
@@ -98,38 +97,22 @@ export default function ProfilePage() {
             {/* Owner directive 12-14 (World ID V4, 1c-i): top upgrade card —
                 the one-tap Human verification that unlocks band caps. */}
             <WorldIdVerifyCard />
-            {/* N-1 (t_9d121052 decree): profile shield section — verification
-                shield status above the passport body; the standing-statement
-                anchor and dossier hydration + JSON export ship via UserInfo +
-                PersonalDossierDrawer respectively. */}
-            <section
-              data-testid="profile-shield"
-              aria-labelledby="profile-shield-heading"
-              className="grid gap-2 rounded-2xl border border-neutral-800 bg-neutral-900/60 p-5"
-            >
-              <h2
-                id="profile-shield-heading"
-                className="text-sm font-semibold text-neutral-100"
-              >
-                Verification shield
-              </h2>
-              <AddressVerifiedBadge wallet={myWallet} />
-              <p className="text-xs text-neutral-400">
-                Shield status reflects verified passport attestations; dossier
-                hydration and JSON export live in the passport dossier drawer.
-              </p>
-            </section>
             <UserInfo />
-            <PersonalDossierDrawer
-              walletAddress={myWallet}
-              username={user?.username ?? null}
-            />
           </>
         ) : (
           <div
             className="grid gap-3 rounded-2xl border border-neutral-800 bg-neutral-900/60 p-5"
             data-testid="profile-signed-out"
           >
+            <Image
+              src="/brand/navbar-mark.png"
+              alt=""
+              width={44}
+              height={44}
+              unoptimized
+              className="mx-auto h-11 w-11 object-contain opacity-60 grayscale"
+              data-testid="profile-shield-grayscale"
+            />
             <section
               id="worldid-verify"
               data-testid="profile-worldid-verify"
@@ -223,6 +206,12 @@ export default function ProfilePage() {
             walletAddress={myWallet}
           />
         </div>
+        {/* N-1 finish (t_9d121072): dossier drawer sits BELOW the standing
+            statement per owner spec — statement first, receipts drawer after. */}
+        <PersonalDossierDrawer
+          walletAddress={myWallet}
+          username={user?.username ?? null}
+        />
         {/* U4 (owner dispatch 2026-12-13): Personal TandaHBS Passport. The
             6-stage debug lifecycle stepper (UserConciergeCard) is removed
             from /profile; its contract-method and fee jargon is purged at the lib source. Added: the non-gaming

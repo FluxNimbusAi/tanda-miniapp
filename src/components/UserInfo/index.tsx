@@ -1,6 +1,7 @@
 'use client';
 import { CircularIcon } from '@worldcoin/mini-apps-ui-kit-react';
 import { CheckCircleSolid } from 'iconoir-react';
+import Image from 'next/image';
 import { signOut, useSession } from 'next-auth/react';
 import QRCode from 'qrcode';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -181,7 +182,15 @@ export const UserInfo = () => {
             aria-hidden
             className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-sky-500/30 to-fuchsia-500/30 text-lg font-bold uppercase text-foreground ring-1 ring-white/15"
           >
-            {(username || shortWallet || '?').replace(/^@/, '').slice(0, 1).toUpperCase()}
+            <Image
+              src="/brand/navbar-mark.png"
+              alt=""
+              width={48}
+              height={48}
+              unoptimized
+              className="h-12 w-12 rounded-full object-contain"
+              data-testid="profile-brand-shield"
+            />
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5">

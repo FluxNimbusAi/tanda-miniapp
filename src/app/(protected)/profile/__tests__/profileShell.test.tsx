@@ -15,20 +15,38 @@ const DRAWER = join(
   "UserInfo",
   "PersonalDossierDrawer.tsx",
 );
+const USERINFO = join(
+  __dirname,
+  "..",
+  "..",
+  "..",
+  "..",
+  "components",
+  "UserInfo",
+  "index.tsx",
+);
 
 describe("N-1 profile shell (t_9d121052)", () => {
   const src = readFileSync(PAGE, "utf8");
-  it("renders the shield section with the verified badge", () => {
-    expect(src).toContain('data-testid="profile-shield"');
-    expect(src).toContain("<AddressVerifiedBadge wallet={myWallet} />");
+  it("renders the grayscale brand shield and Profile TopBar", () => {
+    expect(src).toContain('data-testid="profile-shield-grayscale"');
+    expect(src).toContain('title="Profile"');
+    expect(src).not.toContain('data-testid="profile-shield"');
   });
-  it("keeps the standing-statement anchor", () => {
+  it("keeps the standing-statement anchor above the dossier drawer", () => {
     expect(src).toContain('id="standing-statement"');
+    expect(src.indexOf('id="standing-statement"')).toBeLessThan(
+      src.indexOf("<PersonalDossierDrawer"),
+    );
   });
   it("ships dossier hydration + JSON export via the drawer", () => {
     expect(src).toContain("<PersonalDossierDrawer");
     const drawer = readFileSync(DRAWER, "utf8");
     expect(drawer).toContain("handleDownloadJson");
     expect(drawer).toContain("buildPassportDossier");
+    expect(drawer).toContain("/api/bills-for?live=1");
+    const ui = readFileSync(USERINFO, "utf8");
+    expect(ui).toContain('data-testid="profile-brand-shield"');
+    expect(ui).toContain('data-testid="sign-out"');
   });
 });

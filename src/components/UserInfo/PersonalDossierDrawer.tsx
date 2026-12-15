@@ -87,10 +87,41 @@ export function PersonalDossierDrawer({
 
   useEffect(() => {
     setLocalBills(readRecentBills());
+    let cancelled = false;
+    const hydrateLive = async () => {
+      if (!walletAddress) return;
+      try {
+        const res = await fetch(
+          `/api/bills-for?live=1&address=${encodeURIComponent(walletAddress)}`,
+        );
+        if (!res.ok) return;
+        const j = (await res.json()) as { bills?: unknown[] };
+        if (cancelled || !Array.isArray(j.bills)) return;
+        setLocalBills((prev) => {
+          const seen = new Set(prev.map((b) => b.bill_id));
+          const extra = (j.bills as Array<Record<string, unknown>>)
+            .map((r) => ({
+              bill_id: String(r.bill_id ?? r.user_op_hash ?? r.tx_hash ?? ""),
+              creator: String(r.creator ?? ""),
+              seats: Array.isArray(r.seats) ? (r.seats as string[]) : [],
+              token: String(r.token ?? "USDC"),
+              amount: String(r.amount ?? "0"),
+              decimals: typeof r.decimals === "number" ? r.decimals : 6,
+              created_at: String(r.created_at ?? ""),
+            }))
+            .filter((b) => b.bill_id && !seen.has(b.bill_id));
+          return extra.length ? [...extra, ...prev] : prev;
+        });
+      } catch {
+        /* live hydration is best-effort; local receipts stay authoritative */
+      }
+    };
+    void hydrateLive();
     return () => {
+      cancelled = true;
       if (timerRef.current) clearTimeout(timerRef.current);
     };
-  }, []);
+  }, [walletAddress]);
 
   const announce = useCallback((msg: string) => {
     if (timerRef.current) clearTimeout(timerRef.current);
