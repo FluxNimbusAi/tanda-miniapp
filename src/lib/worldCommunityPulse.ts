@@ -263,7 +263,7 @@ const SKEPTIC_CHALLENGES: Record<SkepticChallengeId, SkepticChallengeReport> = {
     extractableAdvantageUsdc: 0,
     roiRatio: 0.0,
     explanation:
-      "TandaHBS bands unlock strictly from verified World Chain settlements, distinct peers, and clean epochs (3/10/25/60). Paid boosts do not exist; burns only extend high-volume API quotas.",
+      "TandaHBS bands unlock strictly from verified World Chain settlements, distinct peers, and clean epochs. Paid boosts do not exist; burns only extend high-volume API quotas.",
   },
 };
 

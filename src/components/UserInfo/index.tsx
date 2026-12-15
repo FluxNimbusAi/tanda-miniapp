@@ -175,16 +175,16 @@ export const UserInfo = () => {
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <span
             data-testid="user-avatar"
-            aria-hidden
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-sky-500/30 to-fuchsia-500/30 text-lg font-bold uppercase text-foreground ring-1 ring-white/15"
+            className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-sky-400/30 bg-[#111520]"
           >
             <Image
               src="/brand/navbar-mark.png"
-              alt=""
-              width={48}
-              height={48}
+              alt="TandaBill Shield"
+              width={40}
+              height={40}
+              priority
               unoptimized
-              className="h-12 w-12 rounded-full object-contain"
+              className="h-10 w-10 shrink-0 object-contain"
               data-testid="profile-brand-shield"
             />
           </span>

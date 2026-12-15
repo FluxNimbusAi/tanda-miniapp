@@ -83,9 +83,9 @@ export default function ProfilePage() {
   return (
     <Page>
       <Page.Header className="p-0">
-        <TopBar title="Profile"
+        <TopBar title="Profile" className="max-phone:gap-4!"
           startAdornment={
-            <Image src="/brand/navbar-mark.png" alt="TandaBill brand mark" width={36} height={36} unoptimized className="object-contain" data-testid="navbar-brand-mark" />
+            <Image src="/brand/navbar-mark.png" alt="TandaBill brand mark" width={36} height={36} priority unoptimized className="h-9 w-9 shrink-0 object-contain" data-testid="navbar-brand-mark" />
           }
           endAdornment={<HeaderAccountPill />}
         />
@@ -133,6 +133,7 @@ export default function ProfilePage() {
               <button
                 type="button"
                 data-testid="profile-worldid-verify-cta"
+                data-cta
                 onClick={() => {
                   const signInEl = document.querySelector<HTMLElement>(
                     '[data-testid="profile-signed-out"] button:not([data-testid="profile-worldid-verify-cta"])',
@@ -140,7 +141,7 @@ export default function ProfilePage() {
                   signInEl?.focus();
                   signInEl?.scrollIntoView({ behavior: "smooth", block: "center" });
                 }}
-                className="inline-flex min-h-[48px] w-full items-center justify-center whitespace-nowrap rounded-xl border border-[#38BDF8]/60 bg-[#38BDF8]/15 px-4 text-sm font-bold text-[#38BDF8] transition hover:bg-[#38BDF8]/25"
+                className="inline-flex min-h-[48px] w-full items-center justify-center whitespace-nowrap rounded-xl border border-transparent bg-rose-500 px-4 text-sm font-bold text-background transition hover:bg-rose-600"
               >
                 Verify Human Standing →
               </button>

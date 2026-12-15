@@ -18,10 +18,27 @@ export function HeaderAccountPill({ hideUsername = true }: { hideUsername?: bool
   const [score, setScore] = useState<number | null>(null);
   const [band, setBand] = useState<string | null>(null);
 
+  // M-2 (owner 12-15, t_9d121112): listen for the card's own-standing broadcast so
+  // the header hydrates without a second throttled /api/hbs-standing call. No
+  // module-state persistence (passportHciCraft:115-117 re-mounts with throwing fetch).
+  useEffect(() => {
+    if (!wallet) return;
+    const onSelfStanding = (ev: Event) => {
+      const detail = (ev as CustomEvent).detail as
+        | { address?: string; score100?: number; bandId?: string }
+        | undefined;
+      if (!detail?.address || detail.address.toLowerCase() !== wallet.toLowerCase()) return;
+      if (typeof detail.score100 === "number") setScore(detail.score100);
+      if (typeof detail.bandId === "string" && detail.bandId.trim()) setBand(detail.bandId);
+    };
+    window.addEventListener("tandahbs:self-standing", onSelfStanding);
+    return () => window.removeEventListener("tandahbs:self-standing", onSelfStanding);
+  }, [wallet]);
+
   useEffect(() => {
     if (!wallet) return;
     let alive = true;
-    fetch(`/api/hbs-standing?address=${encodeURIComponent(wallet)}`, { cache: "no-store" })
+    fetch(`/api/hbs-standing?address=${encodeURIComponent(wallet)}&verified=1&requester=${encodeURIComponent(wallet)}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (!alive || !d) return;
