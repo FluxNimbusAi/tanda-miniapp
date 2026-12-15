@@ -517,7 +517,7 @@ export function HbsTrustCard({
   return (
     <article
       data-testid={rootTestId}
-      className="shield-rim rounded-2xl bg-neutral-900/60 p-4 text-neutral-200"
+      className="shield-rim rounded-2xl border border-slate-800 bg-[#0F172A] p-4 text-neutral-200"
     >
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -654,7 +654,7 @@ export function HbsTrustCard({
       {variant === "profile" && (
         <div
           data-testid="hbs-standing-report"
-          className="mt-3 flex flex-col gap-3 rounded-xl border border-neutral-800 bg-neutral-950/65 p-3.5"
+          className="mt-3 flex flex-col gap-3 border-t border-slate-800/80 pt-3"
         >
           <form
             data-testid="hbs-lookup-form"
@@ -813,25 +813,25 @@ export function HbsTrustCard({
                   </div>
                 )}
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                <div className="rounded-lg border border-neutral-800 bg-neutral-900/70 px-2.5 py-2">
+                <div className="rounded-lg bg-slate-900/55 px-2.5 py-2">
                   <span className="block text-[10px] uppercase tracking-wider text-neutral-400">Settled</span>
                   <span className="text-sm font-semibold text-neutral-100 tabular-nums">
                     {liveStanding.metrics.settledBills}
                   </span>
                 </div>
-                <div className="rounded-lg border border-neutral-800 bg-neutral-900/70 px-2.5 py-2">
+                <div className="rounded-lg bg-slate-900/55 px-2.5 py-2">
                   <span className="block text-[10px] uppercase tracking-wider text-neutral-400">Peers</span>
                   <span className="text-sm font-semibold text-neutral-100 tabular-nums">
                     {liveStanding.metrics.distinctCounterparties}
                   </span>
                 </div>
-                <div className="rounded-lg border border-neutral-800 bg-neutral-900/70 px-2.5 py-2">
+                <div className="rounded-lg bg-slate-900/55 px-2.5 py-2">
                   <span className="block text-[10px] uppercase tracking-wider text-neutral-400">72h Rescues</span>
                   <span className="text-sm font-semibold text-emerald-300 tabular-nums">
                     {liveStanding.metrics.refundedSelfRescues} (0 pen.)
                   </span>
                 </div>
-                <div className="rounded-lg border border-neutral-800 bg-neutral-900/70 px-2.5 py-2">
+                <div className="rounded-lg bg-slate-900/55 px-2.5 py-2">
                   <span className="block text-[10px] uppercase tracking-wider text-neutral-400">480 Tx</span>
                   <span className="text-sm font-semibold text-neutral-100 tabular-nums">
                     {liveStanding.txCount480 ?? "—"}
@@ -841,7 +841,7 @@ export function HbsTrustCard({
 
               <div
                 data-testid="hbs-bureau-summary"
-                className="rounded-lg border border-[#1E6FD9]/35 bg-[#1E6FD9]/10 p-2.5"
+                className="border-t border-slate-800/80 pt-2.5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -959,7 +959,7 @@ export function HbsTrustCard({
               {liveStanding.twoPartScore && (
                 <div
                   data-testid="hbs-twopart-panel"
-                  className="overflow-hidden rounded-lg border border-neutral-800 bg-[#0F172A]"
+                  className="border-t border-slate-800/80 pt-2"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 px-3 pb-2 pt-3">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-300">
@@ -1081,25 +1081,25 @@ export function HbsTrustCard({
                         </p>
                         {liveStanding.historicInsights.cadence480.available && (
                           <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
-                            <div className="rounded border border-neutral-800 bg-neutral-950/70 px-2 py-1">
+                            <div className="rounded bg-slate-900/55 px-2 py-1">
                               <div className="text-[10px] text-neutral-400">1y+ Prior</div>
                               <div className="font-mono text-xs font-bold tabular-nums text-neutral-100">
                                 {liveStanding.historicInsights.cadence480.prior1y}
                               </div>
                             </div>
-                            <div className="rounded border border-neutral-800 bg-neutral-950/70 px-2 py-1">
+                            <div className="rounded bg-slate-900/55 px-2 py-1">
                               <div className="text-[10px] text-neutral-400">90d-1y</div>
                               <div className="font-mono text-xs font-bold tabular-nums text-neutral-100">
                                 {liveStanding.historicInsights.cadence480.window90_365d}
                               </div>
                             </div>
-                            <div className="rounded border border-neutral-800 bg-neutral-950/70 px-2 py-1">
+                            <div className="rounded bg-slate-900/55 px-2 py-1">
                               <div className="text-[10px] text-neutral-400">30d-90d</div>
                               <div className="font-mono text-xs font-bold tabular-nums text-neutral-100">
                                 {liveStanding.historicInsights.cadence480.window30_90d}
                               </div>
                             </div>
-                            <div className="rounded border border-neutral-800 bg-neutral-950/70 px-2 py-1">
+                            <div className="rounded bg-slate-900/55 px-2 py-1">
                               <div className="text-[10px] text-neutral-400">Last 30d</div>
                               <div className="font-mono text-xs font-bold tabular-nums text-sky-300">
                                 {liveStanding.historicInsights.cadence480.window0_30d}
@@ -1141,14 +1141,11 @@ export function HbsTrustCard({
                               {liveStanding.fairnessAudit.nextBandUnlock.summary}
                             </p>
                             <div className="text-[10px] font-semibold text-neutral-400">Zero human overrides</div>
-                            <details className="rounded border border-neutral-800 bg-neutral-950/70 px-2.5 py-0.5">
-                              <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between rounded text-[11px] font-semibold text-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
-                                <span>
-                                  Fair Evaluation Guarantees ({liveStanding.fairnessAudit.activeProtections.filter((p) => p.applied).length}/{liveStanding.fairnessAudit.activeProtections.length} active)
-                                </span>
-                                <span aria-hidden="true">+</span>
-                              </summary>
-                              <ul className="space-y-1 pb-2 text-[10px] text-neutral-300">
+                            <div className="border-t border-slate-800/60 pt-2">
+                              <p className="mb-1 text-[11px] font-semibold text-emerald-300">
+                                Fair Evaluation Guarantees ({liveStanding.fairnessAudit.activeProtections.filter((p) => p.applied).length}/{liveStanding.fairnessAudit.activeProtections.length} active)
+                              </p>
+                              <ul className="space-y-1 pb-1 text-[10px] text-neutral-300">
                                 {liveStanding.fairnessAudit.activeProtections.map((prot) => (
                                   <li key={prot.id} className="flex items-start justify-between gap-2">
                                     <div>
@@ -1161,7 +1158,7 @@ export function HbsTrustCard({
                                   </li>
                                 ))}
                               </ul>
-                            </details>
+                            </div>
                           </>
                         )}
                         {liveStanding.trustAttestation && (
@@ -1195,7 +1192,7 @@ export function HbsTrustCard({
             </>
           )}
 
-          <details data-testid="hbs-river-utility-passport" className="rounded-lg border border-neutral-800/80 bg-neutral-900/50 px-3 py-1">
+          <details data-testid="hbs-river-utility-passport" className="border-t border-slate-800/80 py-1">
             <summary className="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 text-xs font-semibold text-amber-300">
               <span>$TANDA River &amp; HBS Utility Passport</span>
               <span className="font-mono text-[10px] text-neutral-300 tabular-nums">
@@ -1203,7 +1200,7 @@ export function HbsTrustCard({
               </span>
             </summary>
             <div className="flex flex-col gap-2.5 pb-2.5 pt-1 text-[11px] text-neutral-300">
-              <div className="flex flex-wrap items-center justify-between gap-1 rounded border border-neutral-800 bg-neutral-950/70 px-2.5 py-2">
+              <div className="flex flex-wrap items-center justify-between gap-1 border-b border-slate-800/60 pb-2">
                 <span className="font-medium text-neutral-200">
                   Checkout settles in USDC or WLD — 0 $TANDA required
                 </span>
@@ -1218,7 +1215,7 @@ export function HbsTrustCard({
 
               <div data-testid="hbs-river-pools" className="grid grid-cols-3 gap-1.5">
                 {riverPassport.springs.map((s) => (
-                  <div key={s.id} className="rounded-md border border-neutral-800 bg-neutral-900/60 px-2 py-1.5 text-center">
+                  <div key={s.id} className="rounded-md bg-slate-900/55 px-2 py-1.5 text-center">
                     <div className="text-[10px] text-neutral-400">{s.label}</div>
                     <div className="font-mono text-xs font-bold tabular-nums text-neutral-100">{s.sharePct}%</div>
                   </div>
@@ -1230,7 +1227,7 @@ export function HbsTrustCard({
                   <div
                     key={m.bandId}
                     data-testid={`hbs-ascent-milestone-${m.bandId}`}
-                    className="rounded border border-neutral-800 bg-neutral-950/70 px-2 py-1.5"
+                    className="rounded bg-slate-900/55 px-2 py-1.5"
                   >
                     <div className="flex items-center justify-between gap-1 font-semibold">
                       <span className="text-neutral-100">{m.bandId}</span>
@@ -1243,7 +1240,7 @@ export function HbsTrustCard({
                 ))}
               </div>
 
-              <div className="rounded border border-sky-500/30 bg-sky-950/20 p-2.5">
+              <div className="border-t border-slate-800/60 pt-2.5">
                 <p className="text-[11px] font-semibold text-sky-200">Interactive What-If Standing Planner</p>
                 <div className="mt-1.5 flex flex-wrap gap-2">
                   <button
@@ -1309,7 +1306,7 @@ export function HbsTrustCard({
             </div>
           </details>
 
-          <details data-testid="hbs-standing-pillars" className="rounded-lg border border-neutral-800/80 bg-neutral-900/50 px-3 py-1">
+          <details data-testid="hbs-standing-pillars" className="border-t border-slate-800/80 py-1">
             <summary className="flex min-h-[44px] cursor-pointer items-center justify-between text-xs font-semibold text-sky-300">
               <span>Inspect your 5 Standing Factors &amp; Next Steps</span>
               <span aria-hidden className="text-neutral-500">↓</span>
@@ -1325,7 +1322,7 @@ export function HbsTrustCard({
                         ? "border-amber-500/40 bg-amber-500/10 text-amber-300"
                         : "border-neutral-700 bg-neutral-950 text-neutral-300";
                 return (
-                  <div key={p.id} className="rounded-lg border border-neutral-800 bg-neutral-950/70 p-2.5">
+                  <div key={p.id} className="border-t border-slate-800/60 pt-2 first:border-t-0 first:pt-0">
                     <div className="mb-1 flex items-center justify-between gap-2 text-xs">
                       <span className="font-semibold text-neutral-100">{p.label}</span>
                       <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${badgeCls}`}>
@@ -1343,7 +1340,7 @@ export function HbsTrustCard({
                 );
               })}
 
-              <div data-testid="hbs-next-steps" className="rounded-lg border border-sky-500/30 bg-sky-950/25 p-2.5">
+              <div data-testid="hbs-next-steps" className="border-t border-slate-800/60 pt-2.5">
                 <p className="text-xs font-semibold text-sky-200">How to strengthen your standing next</p>
                 <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[11px] leading-relaxed text-neutral-300">
                   {nextSteps.map((step, i) => (
@@ -1383,7 +1380,7 @@ export function HbsTrustCard({
 
           <details
             data-testid="hbs-code-and-agent"
-            className="rounded-lg border border-neutral-800/80 bg-neutral-900/50 px-3 py-1"
+            className="border-t border-slate-800/80 py-1"
           >
             <summary className="flex min-h-[44px] cursor-pointer items-center justify-between text-xs font-semibold text-sky-300">
               <span>Code is Code &amp; Connect Your AI Agent (MCP)</span>
@@ -1449,7 +1446,7 @@ export function HbsTrustCard({
 
       <details
         data-testid="hbs-band-details"
-        className="mt-3 rounded-xl border border-neutral-800 bg-neutral-950/60 px-3 py-1"
+        className="mt-3 border-t border-slate-800/80 py-1"
       >
         <summary className="flex min-h-[44px] cursor-pointer items-center justify-between text-xs font-semibold text-sky-300">
           <span>Compare B1–B5 TandaHBS caps across all 3 classes</span>

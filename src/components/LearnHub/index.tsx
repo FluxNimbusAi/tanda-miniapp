@@ -303,7 +303,7 @@ export function LearnHub({
                     {p.appLabel} →
                   </a>
                   <a href={p.deepDive} target="_blank" rel="noopener noreferrer"
-                    className="inline-flex min-h-[34px] items-center rounded-full border border-sky-400/60 px-2.5 text-[11px] font-semibold text-sky-300">
+                    className="inline-flex min-h-[34px] items-center rounded-full border border-[#60A5FA]/60 bg-[#172554] px-2.5 text-[11px] font-semibold text-[#93C5FD] hover:bg-[#1E3A8A]">
                     Read Guide ↗
                   </a>
                 </span>
@@ -328,8 +328,8 @@ export function LearnHub({
             <span className="mx-1.5 text-neutral-600">|</span>{active.proof}
           </p>
           <a href={active.deepDive} target="_blank" rel="noopener noreferrer" data-testid="learn-deep-dive"
-            className="mt-3 inline-flex min-h-[44px] items-center rounded-full border border-sky-400/60 px-3 text-xs font-semibold text-sky-300">
-            Deep Dive ↗️
+            className="mt-3 inline-flex min-h-[44px] items-center rounded-full border border-[#60A5FA]/60 bg-[#172554] px-3 text-xs font-semibold text-[#93C5FD] hover:bg-[#1E3A8A]">
+            Deep Dive ↗
           </a>
         </div>
       </div>

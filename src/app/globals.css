@@ -614,3 +614,9 @@ a.text-emerald-300:not(.text-slate-950):not([data-cta]):not([data-btn-tone]) {
 a.text-rose-300:not(.text-slate-950):not([data-cta]):not([data-btn-tone]) {
   color: var(--color-rose-300);
 }
+a.text-\[\#93C5FD\]:not(.text-slate-950):not([data-cta]):not([data-btn-tone]) {
+  color: #93C5FD;
+}
+a.text-\[\#38BDF8\]:not(.text-slate-950):not([data-cta]):not([data-btn-tone]) {
+  color: #38BDF8;
+}

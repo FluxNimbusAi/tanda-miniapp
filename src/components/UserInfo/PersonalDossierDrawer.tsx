@@ -98,7 +98,7 @@ export function PersonalDossierDrawer({
         const j = (await res.json()) as { bills?: unknown[] };
         if (cancelled || !Array.isArray(j.bills)) return;
         setLocalBills((prev) => {
-          const seen = new Set(prev.map((b) => b.bill_id));
+          const seen = new Set(prev.map((b) => b.bill_id.toLowerCase()));
           const extra = (j.bills as Array<Record<string, unknown>>)
             .map((r) => ({
               bill_id: String(r.bill_id ?? r.user_op_hash ?? r.tx_hash ?? ""),
@@ -109,7 +109,7 @@ export function PersonalDossierDrawer({
               decimals: typeof r.decimals === "number" ? r.decimals : 6,
               created_at: String(r.created_at ?? ""),
             }))
-            .filter((b) => b.bill_id && !seen.has(b.bill_id));
+            .filter((b) => b.bill_id && !seen.has(b.bill_id.toLowerCase()));
           return extra.length ? [...extra, ...prev] : prev;
         });
       } catch {
@@ -204,8 +204,9 @@ export function PersonalDossierDrawer({
       </summary>
       <div className="mt-2 flex flex-col gap-3 text-xs text-slate-300">
         <p className="leading-relaxed text-slate-400">
-          Stored only on this device — split amounts stay private to circle
-          participants. Export your own record anytime.
+          Verified World Chain (480) splits sync automatically across any device
+          (50 → 500,000+ scale); private split notes stay local to this device
+          and participants only. Export your own record anytime.
         </p>
         <div className="flex flex-wrap gap-2">
           <button
