@@ -1185,9 +1185,109 @@ export type BrowserWriteResult =
  *  wallet: chain switch/add to 0x1e0 with eth_chainId verification BEFORE any
  *  value move, then one eth_sendTransaction per op. MiniKit lanes keep
  *  using sendOps() — this function never runs inside World App. */
+/** M-P1N1 (owner t_9d121122): human-readable wallet error detail — never "[object Object]". */
+export function extractWalletErrorDetail(err: unknown): string {
+  const e = err as {
+    details?: { simulationError?: string; message?: string };
+    shortMessage?: string;
+    data?: { message?: string };
+    message?: string;
+  };
+  const direct =
+    e?.details?.simulationError ||
+    e?.details?.message ||
+    e?.shortMessage ||
+    e?.data?.message ||
+    e?.message;
+  if (direct && direct.trim()) return direct;
+  try {
+    const s = JSON.stringify(err);
+    if (s && s !== "{}" && s !== "null") return s.slice(0, 180);
+  } catch {
+    /* JSON-safe fallback only */
+  }
+  return "wallet request failed";
+}
+
+const ERC20_ALLOWANCE_SELECTOR = "0xdd62ed3e";
+
+/** M-P1N1: allowance read through the chain-read proxy; null only when the read fails. */
+export async function readChain480Erc20Allowance(params: {
+  token: Address;
+  owner: Address;
+  spender: Address;
+}): Promise<bigint | null> {
+  const data = `${ERC20_ALLOWANCE_SELECTOR}${params.owner
+    .slice(2)
+    .padStart(64, "0")}${params.spender.slice(2).padStart(64, "0")}`;
+  try {
+    const res = await fetch("/api/chain-read", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        method: "eth_call",
+        params: [{ to: params.token, data }, "latest"],
+      }),
+    });
+    if (!res.ok) return null;
+    const body = (await res.json()) as { result?: string };
+    return body.result ? BigInt(body.result) : null;
+  } catch {
+    return null;
+  }
+}
+
+export type Chain480ReceiptState = "mined" | "approval_reverted" | "timeout";
+
+/** M-P1N1: poll eth_getTransactionReceipt until mined; fail-closed on revert/timeout. */
+export async function waitForChain480Receipt(
+  provider: { request: (args: { method: string; params?: unknown[] }) => Promise<unknown> },
+  txHash: string,
+  opts?: { pollIntervalMs?: number; timeoutMs?: number },
+): Promise<Chain480ReceiptState> {
+  const pollIntervalMs = opts?.pollIntervalMs ?? 1000;
+  const timeoutMs = opts?.timeoutMs ?? 60000;
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    try {
+      let receipt: { status?: string } | null = null;
+      try {
+        const res = await fetch("/api/chain-read", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            method: "eth_getTransactionReceipt",
+            params: [txHash],
+          }),
+        });
+        if (res.ok) {
+          receipt =
+            ((await res.json()) as { result?: { status?: string } | null }).result ?? null;
+        }
+      } catch {
+        receipt = null;
+      }
+      if (!receipt) {
+        receipt = (await provider.request({
+          method: "eth_getTransactionReceipt",
+          params: [txHash],
+        })) as { status?: string } | null;
+      }
+      if (receipt?.status === "0x1") return "mined";
+      if (receipt?.status === "0x0") return "approval_reverted";
+    } catch {
+      /* keep polling until deadline */
+    }
+    if (Date.now() > deadline) return "timeout";
+    await new Promise((r) => setTimeout(r, pollIntervalMs));
+  }
+}
+
 export async function executeSaveOpsViaBrowserWallet(params: {
   ops: readonly WriteOp[];
   from: Address;
+  onStep?: (step: number, total: number, phase: "signing" | "confirming") => void;
+  receiptPollMs?: number;
 }): Promise<BrowserWriteResult> {
   if (params.ops.length === 0) {
     return { ok: false, reason: "no_ops", detail: "Nothing to send." };
@@ -1204,7 +1304,7 @@ export async function executeSaveOpsViaBrowserWallet(params: {
     return {
       ok: false,
       reason: "chain_switch_failed",
-      detail: err instanceof Error ? err.message : String(err ?? ""),
+      detail: extractWalletErrorDetail(err),
     };
   }
   if (chainId !== WORLD_CHAIN_ID) {
@@ -1215,19 +1315,34 @@ export async function executeSaveOpsViaBrowserWallet(params: {
     };
   }
   const txHashes: string[] = [];
-  for (const op of params.ops) {
+  for (let i = 0; i < params.ops.length; i += 1) {
+    const op = params.ops[i];
     try {
+      params.onStep?.(i + 1, params.ops.length, "signing");
       const hash = (await provider.request({
         method: "eth_sendTransaction",
         params: [{ from: params.from, to: op.to, data: op.data, value: "0x0" }],
       })) as string;
       txHashes.push(hash);
+      if (i < params.ops.length - 1) {
+        params.onStep?.(i + 1, params.ops.length, "confirming");
+        const rec = await waitForChain480Receipt(provider, hash, {
+          pollIntervalMs: params.receiptPollMs,
+        });
+        if (rec !== "mined") {
+          return {
+            ok: false,
+            reason: rec === "approval_reverted" ? "approval_reverted" : "receipt_timeout",
+            detail: `Op ${i + 1}/${params.ops.length} did not mine (${rec}).`,
+          };
+        }
+      }
     } catch (err) {
       const code = (err as { code?: number })?.code;
       return {
         ok: false,
         reason: code === 4001 ? "user_rejected" : "send_failed",
-        detail: err instanceof Error ? err.message : String(err ?? ""),
+        detail: extractWalletErrorDetail(err),
       };
     }
   }
