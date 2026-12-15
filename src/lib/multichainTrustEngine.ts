@@ -1027,7 +1027,7 @@ function buildFairnessAudit(params: {
       label: "Dust-Poke Immunity",
       applied: chainsActive >= 1,
       constitutionallyGuaranteed: true,
-      detail: "1-tx sidechain spam pokes shift Hill Effective Chain Diversity by under 0.02 alongside mature usage.",
+      detail: "1-tx sidechain spam cannot inflate multi-chain trust.",
     },
     {
       id: "a1_wash_cycle_netting",

@@ -119,7 +119,7 @@ describe("$TANDA River Utility Passport & Gasless ERC-4337 AA Parity", () => {
     expect(json.isContract).toBe(true);
     expect(json.riverUtility.schema).toBe("tanda-river-utility/v1");
     expect(json.riverUtility.sacredCheckoutTandaRequired).toBe(0);
-    expect(json.riverUtility.totalPossibleAscentTanda).toBe(480);
+    expect(json.riverUtility.springs.map((s: { sharePct: number }) => s.sharePct)).toEqual([40, 35, 25]);
   });
 
   it("enforces founder exclusion, BiStander provisional hold, Verified Human Ascent, and 0-gain anti-wash defense", () => {
@@ -134,8 +134,7 @@ describe("$TANDA River Utility Passport & Gasless ERC-4337 AA Parity", () => {
     });
     expect(founder.founderExcluded).toBe(true);
     expect(founder.bandId).toBe("B1");
-    expect(founder.ascentUnlockedTanda).toBe(0);
-    expect(founder.ascentRemainingTanda).toBe(0);
+    expect(founder.milestones.every((m) => m.status === "founder_excluded")).toBe(true);
 
     const guest = buildRiverUtilityPassport({
       actorClass: "guest_bistander",
@@ -147,7 +146,7 @@ describe("$TANDA River Utility Passport & Gasless ERC-4337 AA Parity", () => {
     });
     expect(guest.bandId).toBe("B3");
     expect(guest.provisionalHoldActive).toBe(true);
-    expect(guest.ascentUnlockedTanda).toBe(0);
+    expect(guest.milestones.filter((m) => m.status === "unlocked")).toHaveLength(0);
     expect(guest.milestones.find((m) => m.bandId === "B2")?.status).toBe("provisional_ready");
 
     const verifyLift = simulateRiverWhatIf(
@@ -163,7 +162,6 @@ describe("$TANDA River Utility Passport & Gasless ERC-4337 AA Parity", () => {
     );
     expect(verifyLift.after.bandId).toBe("B3");
     expect(verifyLift.capDeltaUsdc).toBe(1200);
-    expect(verifyLift.ascentDeltaTanda).toBe(60); // B2 (15) + B3 (45)
 
     const rescueLift = simulateRiverWhatIf(
       {
@@ -195,7 +193,6 @@ describe("$TANDA River Utility Passport & Gasless ERC-4337 AA Parity", () => {
     expect(wash.standingGainUsdc).toBe(0);
     expect(wash.capDeltaUsdc).toBe(0);
     expect(wash.quotaDelta).toBe(0);
-    expect(wash.ascentDeltaTanda).toBe(0);
   });
 
   it("renders interactive River Utility Passport & What-If scenario switching on profile variant of HbsTrustCard", () => {
@@ -217,10 +214,10 @@ describe("$TANDA River Utility Passport & Gasless ERC-4337 AA Parity", () => {
     expect(passport).toHaveTextContent("Checkout settles in USDC or WLD"); // U6-B owner copy law, mail gm_20261214_flux_0342
 
     fireEvent.click(screen.getByTestId("hbs-whatif-verify"));
-    expect(screen.getByTestId("hbs-whatif-result")).toHaveTextContent("+60 $TANDA Ascent");
+    expect(screen.getByTestId("hbs-whatif-result")).toHaveTextContent("+$1200 USDC cap");
 
     fireEvent.click(screen.getByTestId("hbs-whatif-wash"));
     expect(screen.getByTestId("hbs-whatif-result")).toHaveTextContent("cancels all 10 self-loop");
-    expect(screen.getByTestId("hbs-whatif-result")).toHaveTextContent("+0 $TANDA Ascent");
+    expect(screen.getByTestId("hbs-whatif-result")).toHaveTextContent("+$0 USDC cap");
   });
 });

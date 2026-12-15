@@ -959,10 +959,10 @@ export function HbsTrustCard({
               {liveStanding.twoPartScore && (
                 <div
                   data-testid="hbs-twopart-panel"
-                  className="space-y-2.5 rounded-lg border border-sky-500/30 bg-neutral-950/80 p-3"
+                  className="overflow-hidden rounded-lg border border-neutral-800 bg-[#0F172A]"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-sky-300">
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-3 pb-2 pt-3">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-300">
                       Two-Part TandaHBS Engine · {liveStanding.multichainScan ? `${liveStanding.multichainScan.chainsActive}/${liveStanding.multichainScan.chainsScanned} Chains Active` : "6 Chains"}
                     </span>
                     <span className="font-mono text-xs font-extrabold text-neutral-100">
@@ -971,7 +971,7 @@ export function HbsTrustCard({
                   </div>
                   {(liveStanding.historicInsights ||
                     liveStanding.trustScore?.assurance01 !== undefined) && (
-                    <div className="flex flex-wrap items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5 px-3 pb-2.5">
                       {liveStanding.historicInsights && (
                         <span
                           data-testid="hbs-archetype-pill"
@@ -992,181 +992,203 @@ export function HbsTrustCard({
                       )}
                     </div>
                   )}
-                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                    <div className="rounded-lg border border-neutral-800 bg-neutral-900/60 p-2.5">
-                      <div className="mb-1.5 flex items-center justify-between text-[11px]">
-                        <span className="font-semibold text-sky-300">Part I · All-Time Wallet</span>
-                        <span className="font-mono font-bold text-neutral-100">
+                  <details
+                    data-testid="hbs-debox-row-wallet-trust"
+                    className="border-t border-slate-800/80"
+                  >
+                    <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between px-3 text-[11px] font-semibold text-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
+                      <span>
+                        6-Chain Wallet Trust ·{" "}
+                        <span className="font-mono text-neutral-300">
                           {liveStanding.twoPartScore.part1WalletUsage.score100}/100
                         </span>
-                      </div>
-                      <div className="space-y-1.5">
-                        {liveStanding.twoPartScore.part1WalletUsage.subcategories.map((sub) => (
-                          <div key={sub.id}>
-                            <div className="flex items-center justify-between text-[10px] text-neutral-300">
-                              <span>{sub.label}</span>
-                              <span className="font-mono">{sub.score100}</span>
-                            </div>
-                            <progress className="hbs-meter" max={100} value={sub.score100} aria-label={sub.label} />
+                      </span>
+                      <span aria-hidden="true" className="text-neutral-400">+</span>
+                    </summary>
+                    <div className="space-y-1.5 px-3 pb-3">
+                      {liveStanding.twoPartScore.part1WalletUsage.subcategories.map((sub) => (
+                        <div key={sub.id}>
+                          <div className="flex items-center justify-between text-[10px] text-neutral-300">
+                            <span>{sub.label}</span>
+                            <span className="font-mono">{sub.score100}</span>
                           </div>
-                        ))}
-                      </div>
+                          <progress className="hbs-meter" max={100} value={sub.score100} aria-label={sub.label} />
+                        </div>
+                      ))}
                     </div>
-                    <div className="rounded-lg border border-neutral-800 bg-neutral-900/60 p-2.5">
-                      <div className="mb-1.5 flex items-center justify-between text-[11px]">
-                        <span className="font-semibold text-emerald-300">Part II · TandaBill Coop</span>
-                        <span className="font-mono font-bold text-neutral-100">
+                  </details>
+                  <details
+                    data-testid="hbs-debox-row-coop-usage"
+                    className="border-t border-slate-800/80"
+                  >
+                    <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between px-3 text-[11px] font-semibold text-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
+                      <span>
+                        TandaBill Cooperative Usage ·{" "}
+                        <span className="font-mono text-neutral-300">
                           {liveStanding.twoPartScore.part2TandaBillUsage.score100}/100
                         </span>
-                      </div>
-                      <div className="space-y-1.5">
-                        {liveStanding.twoPartScore.part2TandaBillUsage.subcategories.map((sub) => (
-                          <div key={sub.id}>
-                            <div className="flex items-center justify-between text-[10px] text-neutral-300">
-                              <span>{sub.label}</span>
-                              <span className="font-mono">{sub.score100}</span>
-                            </div>
-                            <progress className="hbs-meter" max={100} value={sub.score100} aria-label={sub.label} />
+                      </span>
+                      <span aria-hidden="true" className="text-neutral-400">+</span>
+                    </summary>
+                    <div className="space-y-1.5 px-3 pb-3">
+                      {liveStanding.twoPartScore.part2TandaBillUsage.subcategories.map((sub) => (
+                        <div key={sub.id}>
+                          <div className="flex items-center justify-between text-[10px] text-neutral-300">
+                            <span>{sub.label}</span>
+                            <span className="font-mono">{sub.score100}</span>
                           </div>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                  {liveStanding.internalRewards && (
-                    <div
-                      data-testid="hbs-internal-rewards-line"
-                      className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-2 text-[11px] text-amber-100"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-1 font-semibold text-amber-300">
-                        <span>
-                          Internal $TANDA HBS: {liveStanding.internalRewards.compositeScore100}/100 ({liveStanding.internalRewards.internalBand})
-                        </span>
-                        <span className="font-mono text-[10px]">
-                          Value Out &lt; Value In (Sustainable Pool)
-                        </span>
-                      </div>
-                      <p className="mt-1 text-[10px] leading-relaxed text-neutral-300">
-                        {liveStanding.internalRewards.synthesisNote}
-                      </p>
-                    </div>
-                  )}
-                  {liveStanding.historicInsights && (
-                    <div
-                      data-testid="hbs-historic-insights"
-                      className="space-y-2 rounded-md border border-sky-500/30 bg-neutral-900/75 p-2.5 text-[11px]"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-1.5">
-                        <span className="font-bold uppercase tracking-wider text-sky-300">
-                          Historic Behavior Insights · {liveStanding.historicInsights.steadinessLabel}
-                        </span>
-                        <span className="font-mono text-[10px] tabular-nums text-neutral-300">
-                          Effective chains {liveStanding.historicInsights.hillEffectiveChains.toFixed(2)} · {liveStanding.historicInsights.accountArchitecture}
-                        </span>
-                      </div>
-                      <p className="text-[11px] leading-relaxed text-neutral-200">
-                        {liveStanding.historicInsights.narrative}
-                      </p>
-                      {liveStanding.historicInsights.cadence480.available && (
-                        <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
-                          <div className="rounded border border-neutral-800 bg-neutral-950/70 px-2 py-1">
-                            <div className="text-[10px] text-neutral-400">1y+ Prior</div>
-                            <div className="font-mono text-xs font-bold tabular-nums text-neutral-100">
-                              {liveStanding.historicInsights.cadence480.prior1y}
-                            </div>
+                          <progress className="hbs-meter" max={100} value={sub.score100} aria-label={sub.label} />
+                        </div>
+                      ))}
+                      {liveStanding.internalRewards && (
+                        <div
+                          data-testid="hbs-internal-rewards-line"
+                          className="mt-2 space-y-1 border-t border-slate-800/60 pt-2 text-[11px]"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-1 font-semibold text-neutral-200">
+                            <span>
+                              Internal $TANDA HBS: {liveStanding.internalRewards.compositeScore100}/100 ({liveStanding.internalRewards.internalBand})
+                            </span>
+                            <span className="font-mono text-[10px] text-neutral-400">
+                              Sustainable Pool · Verified Usage Funded
+                            </span>
                           </div>
-                          <div className="rounded border border-neutral-800 bg-neutral-950/70 px-2 py-1">
-                            <div className="text-[10px] text-neutral-400">90d-1y</div>
-                            <div className="font-mono text-xs font-bold tabular-nums text-neutral-100">
-                              {liveStanding.historicInsights.cadence480.window90_365d}
-                            </div>
-                          </div>
-                          <div className="rounded border border-neutral-800 bg-neutral-950/70 px-2 py-1">
-                            <div className="text-[10px] text-neutral-400">30d-90d</div>
-                            <div className="font-mono text-xs font-bold tabular-nums text-neutral-100">
-                              {liveStanding.historicInsights.cadence480.window30_90d}
-                            </div>
-                          </div>
-                          <div className="rounded border border-neutral-800 bg-neutral-950/70 px-2 py-1">
-                            <div className="text-[10px] text-neutral-400">Last 30d</div>
-                            <div className="font-mono text-xs font-bold tabular-nums text-sky-300">
-                              {liveStanding.historicInsights.cadence480.window0_30d}
-                            </div>
-                          </div>
+                          <p className="text-[10px] leading-relaxed text-neutral-400">
+                            {liveStanding.internalRewards.synthesisNote}
+                          </p>
                         </div>
                       )}
-                      <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-neutral-300">
-                        <span className="rounded-full border border-neutral-700 bg-neutral-950 px-2 py-0.5">
-                          Permit2: {liveStanding.historicInsights.permit2Hygiene.label} · 0 penalty
+                    </div>
+                  </details>
+                  {liveStanding.historicInsights && (
+                    <details
+                      data-testid="hbs-debox-row-historic"
+                      className="border-t border-slate-800/80"
+                    >
+                      <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between px-3 text-[11px] font-semibold text-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
+                        <span>Historic 4-Horizon Behavior & Permit2 Hygiene</span>
+                        <span className="flex items-center gap-2 text-[10px] font-normal text-neutral-400">
+                          {liveStanding.historicInsights.steadinessLabel}
+                          <span aria-hidden="true">+</span>
                         </span>
-                        {liveStanding.historicInsights.dominantChain && (
-                          <span className="rounded-full border border-neutral-700 bg-neutral-950 px-2 py-0.5 tabular-nums">
-                            Primary: {liveStanding.historicInsights.dominantChain.name} ({liveStanding.historicInsights.dominantChain.txCount} txs)
+                      </summary>
+                      <div data-testid="hbs-historic-insights" className="space-y-2 px-3 pb-3 text-[11px]">
+                        <div className="font-mono text-[10px] tabular-nums text-neutral-300">
+                          Effective chains {liveStanding.historicInsights.hillEffectiveChains.toFixed(2)} · {liveStanding.historicInsights.accountArchitecture}
+                        </div>
+                        <p className="text-[11px] leading-relaxed text-neutral-200">
+                          {liveStanding.historicInsights.narrative}
+                        </p>
+                        {liveStanding.historicInsights.cadence480.available && (
+                          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+                            <div className="rounded border border-neutral-800 bg-neutral-950/70 px-2 py-1">
+                              <div className="text-[10px] text-neutral-400">1y+ Prior</div>
+                              <div className="font-mono text-xs font-bold tabular-nums text-neutral-100">
+                                {liveStanding.historicInsights.cadence480.prior1y}
+                              </div>
+                            </div>
+                            <div className="rounded border border-neutral-800 bg-neutral-950/70 px-2 py-1">
+                              <div className="text-[10px] text-neutral-400">90d-1y</div>
+                              <div className="font-mono text-xs font-bold tabular-nums text-neutral-100">
+                                {liveStanding.historicInsights.cadence480.window90_365d}
+                              </div>
+                            </div>
+                            <div className="rounded border border-neutral-800 bg-neutral-950/70 px-2 py-1">
+                              <div className="text-[10px] text-neutral-400">30d-90d</div>
+                              <div className="font-mono text-xs font-bold tabular-nums text-neutral-100">
+                                {liveStanding.historicInsights.cadence480.window30_90d}
+                              </div>
+                            </div>
+                            <div className="rounded border border-neutral-800 bg-neutral-950/70 px-2 py-1">
+                              <div className="text-[10px] text-neutral-400">Last 30d</div>
+                              <div className="font-mono text-xs font-bold tabular-nums text-sky-300">
+                                {liveStanding.historicInsights.cadence480.window0_30d}
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                        <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-neutral-300">
+                          <span className="rounded-full border border-neutral-700 bg-neutral-950 px-2 py-0.5">
+                            Permit2: {liveStanding.historicInsights.permit2Hygiene.label} · 0 penalty
                           </span>
+                          {liveStanding.historicInsights.dominantChain && (
+                            <span className="rounded-full border border-neutral-700 bg-neutral-950 px-2 py-0.5 tabular-nums">
+                              Primary: {liveStanding.historicInsights.dominantChain.name} ({liveStanding.historicInsights.dominantChain.txCount} txs)
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </details>
+                  )}
+                  {(liveStanding.fairnessAudit || liveStanding.trustAttestation) && (
+                    <details
+                      data-testid="hbs-debox-row-fairness"
+                      className="border-t border-slate-800/80"
+                    >
+                      <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between px-3 text-[11px] font-semibold text-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
+                        <span>Fairness Guarantees & Signed Receipt</span>
+                        <span className="flex items-center gap-2 text-[10px] font-normal text-neutral-400">
+                          {liveStanding.fairnessAudit
+                            ? `Dignity Floor ${liveStanding.fairnessAudit.dignityFloorScore}/100`
+                            : "Signed Receipt"}
+                          <span aria-hidden="true">+</span>
+                        </span>
+                      </summary>
+                      <div data-testid="hbs-fairness-audit" className="space-y-1.5 px-3 pb-3 text-[11px]">
+                        {liveStanding.fairnessAudit && (
+                          <>
+                            <p className="text-[11px] leading-relaxed text-neutral-200">
+                              {liveStanding.fairnessAudit.nextBandUnlock.summary}
+                            </p>
+                            <div className="text-[10px] font-semibold text-neutral-400">Zero human overrides</div>
+                            <details className="rounded border border-neutral-800 bg-neutral-950/70 px-2.5 py-0.5">
+                              <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between rounded text-[11px] font-semibold text-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
+                                <span>
+                                  Fair Evaluation Guarantees ({liveStanding.fairnessAudit.activeProtections.filter((p) => p.applied).length}/{liveStanding.fairnessAudit.activeProtections.length} active)
+                                </span>
+                                <span aria-hidden="true">+</span>
+                              </summary>
+                              <ul className="space-y-1 pb-2 text-[10px] text-neutral-300">
+                                {liveStanding.fairnessAudit.activeProtections.map((prot) => (
+                                  <li key={prot.id} className="flex items-start justify-between gap-2">
+                                    <div>
+                                      <span className="font-semibold text-neutral-100">{prot.label}: </span>
+                                      <span>{prot.detail}</span>
+                                    </div>
+                                    <span className="shrink-0 rounded-full border border-emerald-500/30 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-300">
+                                      {prot.applied ? "Active" : "Ready"}
+                                    </span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </details>
+                          </>
+                        )}
+                        {liveStanding.trustAttestation && (
+                          <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                            <button
+                              type="button"
+                              data-testid="hbs-copy-attestation"
+                              onClick={() => void handleCopyAttestation()}
+                              className="inline-flex min-h-[44px] items-center rounded-full border border-sky-500/40 bg-neutral-900 px-3.5 text-[11px] font-semibold text-sky-200 hover:border-sky-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                            >
+                              Copy EIP-712 Receipt
+                            </button>
+                            <span
+                              role="status"
+                              className={`text-[11px] font-semibold transition-opacity ${
+                                copiedAttestation ? "opacity-100 text-emerald-300" : "opacity-0"
+                              }`}
+                            >
+                              {copiedAttestation}
+                            </span>
+                            <span className="font-mono text-[10px] text-neutral-400">
+                              SHA256 {liveStanding.trustAttestation.digestSha256.slice(0, 12)}…
+                            </span>
+                          </div>
                         )}
                       </div>
-                    </div>
-                  )}
-                  {liveStanding.fairnessAudit && (
-                    <div
-                      data-testid="hbs-fairness-audit"
-                      className="space-y-1.5 rounded-md border border-emerald-500/30 bg-emerald-500/5 p-2.5 text-[11px]"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-1.5">
-                        <span className="font-bold uppercase tracking-wider text-emerald-300">
-                          Fairness Shields · Dignity Floor {liveStanding.fairnessAudit.dignityFloorScore}/100
-                        </span>
-                        <span className="text-[10px] font-semibold text-neutral-300">
-                          Zero human overrides
-                        </span>
-                      </div>
-                      <p className="text-[11px] leading-relaxed text-neutral-200">
-                        {liveStanding.fairnessAudit.nextBandUnlock.summary}
-                      </p>
-                      <details className="rounded border border-neutral-800 bg-neutral-950/70 px-2.5 py-0.5">
-                        <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between rounded text-[11px] font-semibold text-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
-                          <span>
-                            Fair Evaluation Guarantees ({liveStanding.fairnessAudit.activeProtections.filter((p) => p.applied).length}/{liveStanding.fairnessAudit.activeProtections.length} active)
-                          </span>
-                          <span aria-hidden="true">+</span>
-                        </summary>
-                        <ul className="space-y-1 pb-2 text-[10px] text-neutral-300">
-                          {liveStanding.fairnessAudit.activeProtections.map((prot) => (
-                            <li key={prot.id} className="flex items-start justify-between gap-2">
-                              <div>
-                                <span className="font-semibold text-neutral-100">{prot.label}: </span>
-                                <span>{prot.detail}</span>
-                              </div>
-                              <span className="shrink-0 rounded-full border border-emerald-500/30 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-300">
-                                {prot.applied ? "Active" : "Ready"}
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
-                      </details>
-                    </div>
-                  )}
-                  {liveStanding.trustAttestation && (
-                    <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                      <button
-                        type="button"
-                        data-testid="hbs-copy-attestation"
-                        onClick={() => void handleCopyAttestation()}
-                        className="inline-flex min-h-[44px] items-center rounded-full border border-sky-500/40 bg-neutral-900 px-3.5 text-[11px] font-semibold text-sky-200 hover:border-sky-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
-                      >
-                        Copy EIP-712 Receipt
-                      </button>
-                      <span
-                        role="status"
-                        className={`text-[11px] font-semibold transition-opacity ${
-                          copiedAttestation ? "opacity-100 text-emerald-300" : "opacity-0"
-                        }`}
-                      >
-                        {copiedAttestation}
-                      </span>
-                      <span className="font-mono text-[10px] text-neutral-400">
-                        SHA256 {liveStanding.trustAttestation.digestSha256.slice(0, 12)}…
-                      </span>
-                    </div>
+                    </details>
                   )}
                 </div>
               )}
@@ -1177,7 +1199,7 @@ export function HbsTrustCard({
             <summary className="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 text-xs font-semibold text-amber-300">
               <span>$TANDA River &amp; HBS Utility Passport</span>
               <span className="font-mono text-[10px] text-neutral-300 tabular-nums">
-                {riverPassport.ascentUnlockedTanda}/{riverPassport.totalPossibleAscentTanda} $TANDA · {riverPassport.dailyLookupAllowance}/day
+                {riverPassport.dailyLookupAllowance}/day lookups · Effort-fair pools
               </span>
             </summary>
             <div className="flex flex-col gap-2.5 pb-2.5 pt-1 text-[11px] text-neutral-300">
@@ -1187,11 +1209,20 @@ export function HbsTrustCard({
                 </span>
                 <span className="font-mono text-[10px] text-emerald-300">
                   {riverPassport.founderExcluded
-                    ? "Founder Pinned B1 (0 $TANDA)"
+                    ? "Founder Pinned B1 (neutral)"
                     : riverPassport.provisionalHoldActive
                       ? "Guest Provisional Tree"
                       : `Verified Human Tree (${riverPassport.validAscentMaskHex})`}
                 </span>
+              </div>
+
+              <div data-testid="hbs-river-pools" className="grid grid-cols-3 gap-1.5">
+                {riverPassport.springs.map((s) => (
+                  <div key={s.id} className="rounded-md border border-neutral-800 bg-neutral-900/60 px-2 py-1.5 text-center">
+                    <div className="text-[10px] text-neutral-400">{s.label}</div>
+                    <div className="font-mono text-xs font-bold tabular-nums text-neutral-100">{s.sharePct}%</div>
+                  </div>
+                ))}
               </div>
 
               <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
@@ -1203,7 +1234,7 @@ export function HbsTrustCard({
                   >
                     <div className="flex items-center justify-between gap-1 font-semibold">
                       <span className="text-neutral-100">{m.bandId}</span>
-                      <span className="text-amber-300">{m.tandaAward} $TANDA</span>
+                      <span className="text-amber-300">+{m.dailyLookupAllowance}/day</span>
                     </div>
                     <p className="mt-0.5 text-[10px] text-neutral-400">
                       ${m.trustCeilingUsdc.toLocaleString("en-US")} cap · {m.status === "unlocked" ? "Unlocked" : m.status === "provisional_ready" ? "Ready upon ID" : m.status === "founder_excluded" ? "Excluded" : "Next milestone"}
@@ -1271,7 +1302,7 @@ export function HbsTrustCard({
                 <div data-testid="hbs-whatif-result" className="mt-2 space-y-1 text-[10px] text-neutral-200">
                   <p>{whatIfPreview.summary}</p>
                   <p className="font-mono text-neutral-400">
-                    Delta: +${whatIfPreview.capDeltaUsdc} USDC cap · +{whatIfPreview.quotaDelta}/day checks · +{whatIfPreview.ascentDeltaTanda} $TANDA Ascent
+                    Delta: +${whatIfPreview.capDeltaUsdc} USDC cap · +{whatIfPreview.quotaDelta}/day checks
                   </p>
                 </div>
               </div>

@@ -68,7 +68,7 @@ export const SHIPPED_CE_LOOPS: readonly ShippedCeLoop[] = [
   {
     id: "KZ-SHIPPED-06",
     title: "Interactive TandaHBS Growth & Contribution Lab + /try Share Card",
-    summary: "Added live B1-B5 (3/10/25/60) & [A4] zero-penalty simulator, 4 contribution lanes, copyable KZ receipt passport, and 1200x630 /try OG card.",
+    summary: "Added live B1-B5 (3/10/25/60) zero-penalty simulator, 4 contribution lanes, copyable KZ receipt passport, and 1200x630 /try OG card.",
     source: "Swarm-Card t_9cf50102 · VPG-Try-TandaBill",
   },
 ] as const;
@@ -211,7 +211,7 @@ function mapSymbioticSurface(key: string): { targetAppSurface: string; symbiotic
       return {
         targetAppSurface: "/profile, HbsTrustCard & /try HbsContributionLab",
         symbioticAction:
-          "Clarify B1-B5 (3/10/25/60) unlock thresholds, [A4] zero-penalty 72h self-rescue, and PR-eligible contribution paths.",
+          "Clarify B1-B5 (3/10/25/60) unlock thresholds, zero-penalty 72h self-rescue, and PR-eligible contribution paths.",
       };
     case "agent-json":
     default:

@@ -89,7 +89,7 @@ export const CULTURAL_CIRCLE_PRESETS: Record<CirclePresetId, CulturalCirclePrese
     defaultVerifiedSeats: 1,
     defaultGuestSeats: 4,
     localizedSummary:
-      "Patungan selesai lewat penarikan sekali ketuk tanpa biaya protokol ($0.00) dan tanpa penalti [A4] pada pengembalian otomatis 72 jam.",
+      "Patungan selesai lewat penarikan sekali ketuk tanpa biaya protokol ($0.00) dan tanpa penalti pada pengembalian otomatis 72 jam.",
   },
 };
 
@@ -179,7 +179,7 @@ export function evaluateCircleHarmony(
   let comfortVerdict: string;
   if (input.simulateRescue72h) {
     comfortVerdict =
-      "Bad Day Dignity active [A4]: any participant triggers the automatic refund after 72h for 100% principal return with 0 TandaHBS standing or epoch penalty.";
+      "Bad Day Dignity active: any participant triggers the automatic refund after 72h for 100% principal return with 0 TandaHBS standing or epoch penalty.";
   } else if (withinComfortCap) {
     comfortVerdict = `Within ${band.id} (${band.label}) total ceiling of ${effectiveCircleCapUsdc.toLocaleString("en-US")} USDC. Settles with one-tap claims at $0.00 fee and 0 $TANDA required.`;
   } else {
