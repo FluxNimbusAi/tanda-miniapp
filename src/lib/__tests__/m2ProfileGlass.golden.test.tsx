@@ -49,6 +49,12 @@ describe("M-2 /profile glass & copy polish", () => {
     expect(hbs).toContain("h-[34px] min-h-[34px]");
     expect(hbs).toContain('aria-pressed={activeLookup === "@samaltman"}');
     expect(globals).toContain('[data-testid="profile-community"] a');
+    // M-2 re-gate fix (Harley 12-15): community anchors opt out of the :605
+    // sky-300 guard via data-community-link; dead bare hbs-trust-card testid
+    // retargeted to the shipped -profile/-create census values.
+    expect(rd("src/components/CommunityCard/index.tsx")).toContain("data-community-link");
+    expect(globals).toContain(":not([data-community-link])");
+    expect(globals).not.toContain('[data-testid="hbs-trust-card"]');
   });
 
   it("BUG5: zero internal tokens in shipped copy", () => {
