@@ -2,7 +2,7 @@
 import { CircularIcon } from '@worldcoin/mini-apps-ui-kit-react';
 import { CheckCircleSolid } from 'iconoir-react';
 import Image from 'next/image';
-import { signOut, useSession } from 'next-auth/react';
+import { useSession } from 'next-auth/react';
 import QRCode from 'qrcode';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -145,10 +145,6 @@ export const UserInfo = () => {
   // S-29-D: signed-out must not claim a signed-in card next to the connect affordance.
   if (!username && !walletAddress) return null;
 
-  const onSignOut = () => {
-    void signOut({ callbackUrl: '/' });
-  };
-
   const handleSharePass = async () => {
     if (!passUrl) return;
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
@@ -216,14 +212,6 @@ export const UserInfo = () => {
             )}
           </div>
         </div>
-        <button
-          type="button"
-          data-testid="sign-out"
-          onClick={onSignOut}
-          className="inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-full bg-[#38BDF8]/15 px-3.5 text-sm font-semibold text-[#38BDF8] ring-1 ring-inset ring-[#38BDF8]/50 hover:bg-[#38BDF8]/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
-        >
-          Sign out
-        </button>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">

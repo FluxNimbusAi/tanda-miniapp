@@ -138,9 +138,7 @@ describe("VPGPS v5 Scientific HCI Passport", () => {
     expect(identity.textContent).toBe("@AliceMixed");
     expect(identity.className).not.toContain("capitalize");
 
-    const signOutBtn = screen.getByTestId("sign-out");
-    expect(signOutBtn.className).toContain("whitespace-nowrap");
-    expect(signOutBtn.className).toContain("min-h-[44px]");
+    expect(screen.queryByTestId("sign-out")).toBeNull();
 
     fireEvent.click(screen.getByTestId("userinfo-copy-handle"));
     await waitFor(() => {
