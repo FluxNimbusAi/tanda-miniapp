@@ -893,7 +893,7 @@ const WLD_USD_REFERENCE = 0.4;
   }
 
   return (
-    <div className="flex flex-col gap-4" data-testid="create-form">
+    <div className="flex flex-col gap-4" data-testid="create-form" style={{ borderTop: "2px solid #FF3B9A" }}>
       {/* P2A-DEVICE-4 (owner phone catch 12-15): the two-paragraph intro is ONE
           crisp line so Amount + the USDC/WLD picker sit above the fold; the
           hold duration is derived from the contract constant, never typed in. */}
@@ -908,14 +908,15 @@ const WLD_USD_REFERENCE = 0.4;
         className="grid grid-cols-3 gap-1.5 rounded-xl border border-neutral-800 bg-neutral-900/70 p-2 text-xs"
       >
         {[
-          { label: '1. Circle', done: seatsView > 0 },
-          { label: '2. Amount', done: seatsView > 0 && amountOk },
-          { label: '3. Share link', done: created !== null },
+          { label: '1. Circle', accent: '#38BDF8', done: seatsView > 0 },
+          { label: '2. Amount', accent: '#F7931A', done: seatsView > 0 && amountOk },
+          { label: '3. Share link', accent: '#10B981', done: created !== null },
         ].map((step) => (
           <div
             key={step.label}
             role="listitem"
             data-done={step.done ? 'yes' : 'no'}
+            style={{ borderColor: step.accent }}
             className={`rounded-lg border px-2 py-1 text-center font-semibold ${
               step.done
                 ? 'border-sky-500/40 bg-sky-500/15 text-sky-200'

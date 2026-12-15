@@ -37,7 +37,7 @@ test("M55-3 Home state-aware: status bar for open bills, live proof bar otherwis
 
 test("M55-4 [UX-TRUST fold] safe zone on the ONE Home; sign-in is the hero CTA at intent, not a pill + capsule stack", () => {
   const home = src("app/page.tsx");
-  assert.match(home, /endAdornment=\{null/, "TopBar corner yielded to World App native controls");
+  assert.match(home, /endAdornment=\{[\s\S]{0,400}<HeaderAccountPill/, "TopBar corner carries the HBS identity pill (owner decree gm_20261215_flux_2123 supersedes the 12-02 corner yield)");
   assert.ok(!home.includes("Marble"), "Marble avatar button out of the corner");
   assert.ok(!home.includes("home-connect-pill"), "the sign-in pill/capsule stack is dead (§1.1)");
   assert.match(home, /<HomeHero signedIn=\{!!session\}/, "hero carries the clean at-intent sign-in CTA");

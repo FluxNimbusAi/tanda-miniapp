@@ -717,7 +717,7 @@ export const LiveExplorer = ({
                         setBill(p.query);
                         void lookup(p.query);
                       }}
-                      className="min-h-[36px] rounded-full border border-slate-700/70 bg-slate-900/70 px-3 text-xs font-medium text-slate-200 disabled:opacity-40"
+                      className="min-h-[36px] rounded-lg border border-slate-700/70 bg-slate-900/70 px-3 text-xs font-medium text-slate-200 disabled:opacity-40"
                     >
                       {p.label}
                     </button>
@@ -1138,7 +1138,7 @@ export const LiveExplorer = ({
                 data-tap-tight
                 aria-pressed={filter === opt.key}
                 onClick={() => setFilter(opt.key)}
-                className="min-h-[36px] rounded-full px-3 text-xs font-semibold"
+                className="min-h-[36px] rounded-lg px-3 text-xs font-semibold"
               >
                 {opt.label}
               </button>
