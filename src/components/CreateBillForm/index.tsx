@@ -1221,6 +1221,18 @@ const WLD_USD_REFERENCE = 0.4;
           {seatMode ? "On" : "Off"}
         </button>
       </div>
+      {/* Owner V1-C 12-14: Open share-link seats moved into the Seat Mode area. */}
+      <div data-testid="create-scenarios" className="flex flex-wrap items-center gap-1.5 pb-1">
+        <button
+          type="button"
+          data-tap-tight
+          data-testid="create-open-share-seats"
+          onClick={openShareSeats}
+          className="min-h-[44px] rounded-full border border-sky-400/50 bg-sky-400/10 px-3.5 text-xs font-semibold text-sky-300"
+        >
+          Open share-link seats
+        </button>
+      </div>
       {seatMode && (
         <ul data-testid="create-seat-mode-list" className="flex flex-col gap-1.5">
           {seatAddrs.map((addr, i) => (
@@ -1312,11 +1324,11 @@ const WLD_USD_REFERENCE = 0.4;
             )}
           </div>
         )}
-        {/* Owner V1-C 12-14: 6 symmetric chips $5/$20/$50/$100/$200/$500
+        {/* Owner V1-C 12-14: 6 symmetric chips $5/$25/$50/$100/$200/$500
             spanning $5-$500 in a deterministic 3x2 grid — zero orphan wraps.
             ($85 scenario chip deleted per decree; 34px data-tap-tight.) */}
         <div data-testid="create-quick-chips" className="grid grid-cols-3 gap-1.5 pb-1">
-          {[5, 20, 50, 100, 200, 500].map((q) => (
+          {[5, 25, 50, 100, 200, 500].map((q) => (
             <button
               key={q}
               type="button"
@@ -1333,17 +1345,6 @@ const WLD_USD_REFERENCE = 0.4;
               {tokenInfo.symbol === 'USDC' ? `$${q}` : `${q} WLD`}
             </button>
           ))}
-        </div>
-        <div data-testid="create-scenarios" className="flex flex-wrap items-center gap-1.5 pb-1">
-          <button
-            type="button"
-            data-tap-tight
-            data-testid="create-open-share-seats"
-            onClick={openShareSeats}
-            className="min-h-[44px] rounded-full border border-sky-400/50 bg-sky-400/10 px-3.5 text-xs font-semibold text-sky-300"
-          >
-            Open share-link seats
-          </button>
         </div>
         <input
           data-testid="create-amount"
