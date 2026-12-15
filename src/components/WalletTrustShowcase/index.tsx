@@ -551,7 +551,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
       </p>
       <div
         data-testid="showcase-presets-strip"
-        className="mt-1 flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>button]:shrink-0 [&>button]:whitespace-nowrap"
+        className="mt-1 flex flex-wrap items-center gap-1.5 pb-0 [&>button]:whitespace-nowrap"
         aria-label="Sample wallet presets"
       >
         {presets.map((p) => (
@@ -566,7 +566,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
               setScanSource(p.source);
               void runScan(p.target, { preferCache: true });
             }}
-            className="min-h-[44px] rounded-full px-3 text-xs font-semibold transition"
+            className="h-[34px] min-h-[34px] rounded-lg !px-2.5 text-[11px] font-semibold transition"
           >
             {p.label}
           </button>

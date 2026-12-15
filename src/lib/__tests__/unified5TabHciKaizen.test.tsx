@@ -329,8 +329,8 @@ describe("Deliverables A, B, C, D unified 5-tab UX contracts", () => {
     );
     render(<WalletTrustShowcase signedIn={false} walletAddress={null} />);
     const strip = screen.getByTestId("showcase-presets-strip");
-    expect(strip.className).toContain("flex-nowrap");
-    expect(strip.className).toContain("overflow-x-auto");
+    expect(strip.className).toContain("flex-wrap");
+    expect(strip.className).not.toContain("overflow-x-auto");
 
     await waitFor(() => {
       expect(screen.getByTestId("showcase-wiifm-strip")).toBeInTheDocument();
