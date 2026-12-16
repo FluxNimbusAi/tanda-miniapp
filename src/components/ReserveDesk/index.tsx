@@ -1024,7 +1024,7 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
             </p>
             <p
               className="mt-1 text-sm font-bold"
-              style={{ color: PINK }}
+              style={{ color: "#34D399" }}
               data-testid="save-tanda-earnings"
             >
               0 $TANDA
