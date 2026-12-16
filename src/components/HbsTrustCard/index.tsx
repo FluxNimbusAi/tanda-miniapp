@@ -541,7 +541,7 @@ export function HbsTrustCard({
       data-testid={rootTestId}
       className="shield-rim overflow-hidden rounded-2xl border border-slate-800 bg-[#0F172A] p-4 text-neutral-200 shrink-0 h-auto min-h-fit"
     >
-      <header className="flex flex-wrap items-center justify-between gap-2">
+      <header className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0 max-w-full flex-1">
           <h2 className="text-sm font-semibold text-neutral-100">
             {variant === "profile"
@@ -725,7 +725,7 @@ export function HbsTrustCard({
                     setLookupErr(null);
                     setActiveLookup(walletAddress);
                   }}
-                  className="h-[34px] min-h-[34px] rounded-full border border-[#FF3B9A]/50 bg-[#FF3B9A]/15 px-3 text-[11px] font-bold text-[#FF3B9A] hover:border-[#FF3B9A]"
+                  className="h-[34px] min-h-[34px] rounded-lg border border-[#FF3B9A]/50 bg-[#FF3B9A]/15 px-3 text-[11px] font-bold text-[#FF3B9A] hover:border-[#FF3B9A]"
                 >
                   My Wallet
                 </button>
