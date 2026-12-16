@@ -4,6 +4,8 @@ import { TopBar } from '@worldcoin/mini-apps-ui-kit-react';
 import { HeaderAccountPill } from "@/components/HeaderAccountPill";
 import { auth } from '@/auth';
 import { ReserveDesk } from '@/components/ReserveDesk';
+import type { MorphoResp } from '@/components/ReserveDesk';
+import { GET as getMorphoSave } from '@/app/api/morpho-save/route';
 import { TandaRiverShowcase } from '@/components/TandaRiverShowcase';
 import type { Metadata } from "next";
 
@@ -29,6 +31,13 @@ export const metadata: Metadata = {
 // inside /bills: Morpho variable protocol reserves, $0 principal fee,
 // 0 paid boosts (World App policy).
 export default async function SavePage() {
+  // O2-N1a / B: 60s-cached server seed eliminates the 4x "Live rate syncing" hydration flash.
+  let initialMorpho: MorphoResp | null = null;
+  try {
+    initialMorpho = (await (await getMorphoSave()).json()) as MorphoResp;
+  } catch {
+    initialMorpho = null;
+  }
   const session = await auth();
   const address = session?.user?.walletAddress ?? null;
   return (
@@ -53,7 +62,10 @@ export default async function SavePage() {
         <h1 className="text-lg font-bold tracking-tight text-foreground">
           TandaSave Reserves
         </h1>
-        <ReserveDesk address={address} />
+        <p className="text-[10px] uppercase tracking-wider text-[#8a8a93]">
+          PART 2 · COMMUNITY RECOGNITION ($TANDA)
+        </p>
+        <ReserveDesk address={address} initialMorpho={initialMorpho} />
         <TandaRiverShowcase address={address} />
       </Page.Main>
     </Page>
