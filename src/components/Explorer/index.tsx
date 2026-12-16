@@ -228,7 +228,7 @@ const statusBadgeTone = (st: string): string => {
 };
 
 const Chip = ({ label, value }: { label: string; value: string }) => (
-  <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1 text-slate-300">
+  <span className="inline-flex items-center gap-1.5 text-slate-300">
     <span>{label}:</span>
     <strong className="font-semibold text-sky-400 tabular-nums">{value}</strong>
   </span>
@@ -756,13 +756,13 @@ export const LiveExplorer = ({
             enterKeyHint="search"
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? searchErrorId : undefined}
-            className="w-full rounded-lg border px-3 py-2 text-base sm:text-sm"
+            className="tb-input w-full rounded-lg border px-3 py-2 text-base sm:text-sm"
           />
           <button
             type="submit"
             disabled={pending}
-            data-cta
-            className="whitespace-nowrap rounded-lg bg-rose-500 px-4 py-2 text-sm font-semibold text-[#0a0b10] disabled:opacity-40"
+            data-tb-zima
+            className="whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold text-[#0a0b10] disabled:opacity-40"
           >
             {pending ? "Searching…" : "Search"}
           </button>
