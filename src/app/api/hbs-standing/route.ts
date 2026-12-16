@@ -181,6 +181,7 @@ async function fetchChainMetrics(lower: string): Promise<{
 export async function GET(req: NextRequest) {
   const raw = (
     req.nextUrl.searchParams.get("address") ??
+    req.nextUrl.searchParams.get("wallet") ??
     req.nextUrl.searchParams.get("username") ??
     req.nextUrl.searchParams.get("handle") ??
     req.nextUrl.searchParams.get("q") ??
@@ -391,10 +392,7 @@ export async function GET(req: NextRequest) {
   const quarantinedTarget = isQuarantinedAddress(lower);
   const clampBandToB1 = founderExcluded || quarantinedTarget;
   const cleanEpochs = settledBills >= 3 ? Math.min(16, Math.max(2, settledBills)) : settledBills;
-  const syntheticStandingUsdc =
-    clampBandToB1
-      ? 0
-      : Math.max(Math.round(snapSettledUsdc), settledBills * 180 + distinctCounterparties * 60);
+  const syntheticStandingUsdc = clampBandToB1 ? 0 : Math.max(0, Math.round(snapSettledUsdc));
 
   const actorClass = verified ? "verified_human" : "guest_bistander";
   const derived = deriveHbsProfile({
@@ -501,7 +499,7 @@ export async function GET(req: NextRequest) {
         settledBills: reqSettled,
         cleanEpochs: reqSettled >= 3 ? Math.min(16, Math.max(2, reqSettled)) : reqSettled,
         distinctCounterparties: reqPeers.size,
-        earnedStandingUsdc: reqSettled * 180 + reqPeers.size * 60,
+        earnedStandingUsdc: 0, // N2b: synthetic inflation removed — real settled USDC aligns V9 / B1 PSTI
         victimSelfRescueRefunds: 0,
       });
       requesterTier = reqDerived.band.id;
