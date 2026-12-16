@@ -25,7 +25,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { billsForPayee, billsForUser } from "../../../lib/snapshot-view";
-import { factoryRecentBillsForCreator, loadSnapshot, type Snapshot } from "../../../lib/snapshot";
+import { loadSnapshot, type Snapshot } from "../../../lib/snapshot";
+import { CHAIN } from "../../../config/chainProfile";
+import { DEPLOY_STATE } from "../../../config/deployState";
+import { BILLCREATED_TOPIC0 } from "../../../lib/chainBillCreated";
 
 const INDEX_URL = (process.env.BILL_INDEX_URL ?? "").replace(/\/+$/, "");
 const PROXY_TIMEOUT_MS = 4000;
@@ -96,6 +99,88 @@ function statusOf(r: Row): string {
 // <= 2,000 blocks of Factory BillCreated logs for fresh creates. Chain RPC
 // only — the frozen :8096 indexer lane is never touched. RPC failure
 // degrades to the honest empty list (house posture), never an error state.
+// O3-N1b: bounded Chain-480 Factory fallback scan — ROUTE-LOCAL on purpose.
+// snapshot.ts stays in the bill-scoped BillInitialized lane; snapshot.golden
+// pins out the factory BillCreated topic0 there (issue #152 law). The
+// factory-scoped scan belongs HERE: the Factory emits BillCreated at bill
+// creation, so a creator-keyed eth_getLogs window over DEPLOY_STATE.factory
+// answers fresh creates when every prior rung is empty. Topic0 single-sourced
+// from lib/chainBillCreated.ts (viem-computed, pinned by its test — never
+// hand-typed). null = RPC unavailable (honest degrade); [] = clean window.
+const FALLBACK_MAX_BLOCKS = 2000;
+const fallbackRpcUrl = (): string => process.env.WORLDCHAIN_RPC_URL ?? CHAIN.rpcUrl;
+
+type FactoryBillHit = {
+  bill_address: string;
+  creator: string;
+  token: string | null;
+  tx_hash: string;
+  block_number: number;
+};
+
+/** BillCreated(bill indexed, creator indexed, token indexed, seatCount):
+ *  topics = [sig, bill, creator, token]. Creator is a topic slot, so the
+ *  window filter runs server-side - never a client-side decode scan. */
+async function factoryRecentBillsForCreator(
+  want: string,
+  maxBlocks = FALLBACK_MAX_BLOCKS,
+): Promise<FactoryBillHit[] | null> {
+  const lower = want.toLowerCase();
+  const paddedCreator = `0x${"0".repeat(24)}${lower.slice(2)}`;
+  const signal = AbortSignal.timeout(6000);
+  const jsonRpc = async (method: string, params: unknown[]): Promise<unknown> => {
+    const res = await fetch(fallbackRpcUrl(), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+      cache: "no-store",
+      signal,
+    });
+    if (!res.ok) throw new Error(`rpc HTTP ${res.status}`);
+    const j = (await res.json()) as { result?: unknown };
+    return j.result ?? null;
+  };
+  try {
+    const bounded = Math.max(1, Math.min(maxBlocks, FALLBACK_MAX_BLOCKS));
+    const headRaw = await jsonRpc("eth_blockNumber", []);
+    const head = parseInt(String(headRaw ?? "0"), 16);
+    if (!Number.isFinite(head) || head <= 0) return null;
+    const from = Math.max(0, head - bounded + 1);
+    const logsRaw = await jsonRpc("eth_getLogs", [
+      {
+        fromBlock: `0x${from.toString(16)}`,
+        toBlock: `0x${head.toString(16)}`,
+        address: DEPLOY_STATE.factory,
+        topics: [BILLCREATED_TOPIC0, null, paddedCreator],
+      },
+    ]);
+    const logs = Array.isArray(logsRaw) ? logsRaw : [];
+    const hits: FactoryBillHit[] = [];
+    for (const log of logs as Array<Record<string, unknown>>) {
+      const t = log.topics as string[] | undefined;
+      if (!t || t.length < 4) continue;
+      if (String(t[2]).toLowerCase() !== paddedCreator) continue; // defensive
+      if (!/^0x0{24}[0-9a-fA-F]{40}$/.test(String(t[1]))) continue;
+      const tokenRaw = String(t[3] ?? "");
+      hits.push({
+        bill_address: `0x${String(t[1]).slice(-40).toLowerCase()}`,
+        creator: lower,
+        token: /^0x0{24}[0-9a-fA-F]{40}$/.test(tokenRaw)
+          ? `0x${tokenRaw.slice(-40).toLowerCase()}`
+          : null,
+        tx_hash: String(log.transactionHash ?? ""),
+        block_number:
+          typeof log.block_number === "number"
+            ? (log.block_number as number)
+            : parseInt(String(log.blockNumber ?? "0x0"), 16),
+      });
+    }
+    return hits;
+  } catch {
+    return null;
+  }
+}
+
 async function factoryFallbackRows(want: string) {
   const hits = await factoryRecentBillsForCreator(want);
   if (!hits || hits.length === 0) return null;
