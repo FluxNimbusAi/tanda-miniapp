@@ -55,21 +55,21 @@ describe("LearnHub Scientific HCI, BigInt Math & Calibrated Web3 UX", () => {
     expect(s20x3.exact).toBe(false);
     expect(s20x3.sumVerified).toBe(true);
     expect(s20x3.summary).toBe(
-      "Seats 1–2: $6.666667 · Seat 3: $6.666666 · exact $20.00 sum, zero rounding drift",
+      "Seats 1–2: $6.67 · Seat 3: $6.66 · exact $20.00 sum, zero rounding drift",
     );
 
     const s100x3 = formatExactLearnSplit(100, 3);
     expect(s100x3.exact).toBe(false);
     expect(s100x3.sumVerified).toBe(true);
     expect(s100x3.summary).toBe(
-      "Seat 1: $33.333334 · Seats 2–3: $33.333333 · exact $100.00 sum, zero rounding drift",
+      "Seat 1: $33.33 · Seats 2–3: $33.33 · exact $100.00 sum, zero rounding drift",
     );
 
     const s500x3 = formatExactLearnSplit(500, 3);
     expect(s500x3.exact).toBe(false);
     expect(s500x3.sumVerified).toBe(true);
     expect(s500x3.summary).toBe(
-      "Seats 1–2: $166.666667 · Seat 3: $166.666666 · exact $500.00 sum, zero rounding drift",
+      "Seats 1–2: $166.67 · Seat 3: $166.66 · exact $500.00 sum, zero rounding drift",
     );
 
     const s500x4 = formatExactLearnSplit(500, 4);
@@ -82,7 +82,7 @@ describe("LearnHub Scientific HCI, BigInt Math & Calibrated Web3 UX", () => {
     render(<LearnHub lang="en" initialLocale="en" />);
 
     expect(screen.getByTestId("learn-split-exact")).toHaveTextContent(
-      "Seats 1–2: $6.666667 · Seat 3: $6.666666",
+      "Seats 1–2: $6.67 · Seat 3: $6.66",
     );
 
     fireEvent.click(screen.getByTestId("learn-role-freelance"));
