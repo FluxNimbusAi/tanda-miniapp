@@ -222,7 +222,15 @@ describe("findExpiredRescueOnChain + self-rescue parity (tanda#366)", () => {
 
     escrowVal = "50000";
     settlementsVal = [];
-    const rFunded = await GET({
+    // O3-N1b lockstep (t_9d121171): the terminal-receipt memo is module state
+    // and scenario 1 memoized BILL_CD as refunded (contract-terminal); this
+    // scenario re-derives the SAME bill under mutated chain inputs, so re-import
+    // the route cold (fresh memo) - the bill-status golden lane resetModules
+    // discipline. Production law unchanged: terminal states never regress, so
+    // the memo never serves stale truth.
+    vi.resetModules();
+    const { GET: GET3 } = await import("../../app/api/bill-status/route");
+    const rFunded = await GET3({
       nextUrl: { searchParams: new URLSearchParams(`bill=${BILL_CD}`) },
     } as unknown as NextRequest);
     const bodyFunded = (await rFunded.json()) as Record<string, unknown>;
