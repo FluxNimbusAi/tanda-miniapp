@@ -265,13 +265,21 @@ export const HowItWorks = () => (
           <details
             key={f.q}
             data-testid={`hiw-faq-${f.q.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/-+$/, "")}`}
-            className="tb-disclosure px-4 py-1"
+            className="tb-disclosure group px-4 py-1"
           >
-            {/* O3-F1a (t_9d121172): .tb-disclosure owns the tint, border,
-                radius and the rotating ▸ chevron (summary::after) — the
-                manual chevron span is gone; min-h-[44px] stays (touch law). */}
-            <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between text-sm font-semibold text-neutral-100">
-              {f.q}
+            {/* MC-F1 (t_9d121182): pulse-140 fix — explicit chevron span with
+                inline #38BDF8 (beats kit tint + UA marker), group-open rotation,
+                after:hidden suppresses the double triangle; min-h-[44px] stays
+                (touch law). */}
+            <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-neutral-100 after:hidden">
+              <span>{f.q}</span>
+              <span
+                aria-hidden="true"
+                className="shrink-0 font-bold text-[#38BDF8] transition-transform duration-150 group-open:rotate-90"
+                style={{ color: "#38BDF8" }}
+              >
+                &#9656;
+              </span>
             </summary>
             <p className="mt-1 text-xs leading-relaxed text-slate-400">{f.a}</p>
           </details>
@@ -295,9 +303,10 @@ export const HowItWorks = () => (
         target="_blank"
         rel="noreferrer"
         data-testid="hiw-cta-faq"
-        className="tb-outbound inline-flex min-h-[44px] w-full items-center justify-center px-4 text-sm font-medium"
+        className="tb-outbound after:hidden inline-flex min-h-[44px] w-full items-center justify-center px-4 text-sm font-medium"
+        style={{ backgroundColor: "#172554", borderColor: "#3B82F6", color: "#93C5FD" }}
       >
-        Security &amp; Technical FAQ
+        Security &amp; Technical FAQ ↗
       </a>
       <Link
         href="/learn"
@@ -311,9 +320,10 @@ export const HowItWorks = () => (
         target="_blank"
         rel="noreferrer"
         data-testid="hiw-cta-hub"
-        className="tb-outbound inline-flex min-h-[44px] w-full items-center justify-center px-4 text-sm font-medium"
+        className="tb-outbound after:hidden inline-flex min-h-[44px] w-full items-center justify-center px-4 text-sm font-medium"
+        style={{ backgroundColor: "#172554", borderColor: "#3B82F6", color: "#93C5FD" }}
       >
-        TandaBill Hub &amp; Trust Guides
+        TandaBill Hub &amp; Trust Guides ↗
       </a>
       <div
         data-testid="hiw-containment-links"
@@ -323,9 +333,10 @@ export const HowItWorks = () => (
           href="https://tandabill.world"
           target="_blank"
           rel="noreferrer"
-          className="tb-outbound inline-flex min-h-[44px] items-center justify-center whitespace-nowrap px-1.5 text-[11px] font-medium"
+          className="tb-outbound after:hidden inline-flex min-h-[44px] items-center justify-center whitespace-nowrap px-1.5 text-[11px] font-medium"
+          style={{ backgroundColor: "#172554", borderColor: "#3B82F6", color: "#93C5FD" }}
         >
-          tandabill.world
+          tandabill.world ↗
         </a>
         <Link
           href="/privacy"
