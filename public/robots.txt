@@ -1,9 +1,10 @@
 User-agent: *
 Allow: /
 Allow: /create
-Allow: /try
-Allow: /proofs
-Allow: /guide
+Allow: /learn
+Allow: /save
+Allow: /profile
+Allow: /agents.md
 Allow: /privacy
 Allow: /terms
 Disallow: /api/

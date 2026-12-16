@@ -6,19 +6,24 @@
     <priority>1.0</priority>
   </url>
   <url>
+    <loc>https://app.tandabill.world/learn</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.95</priority>
+  </url>
+  <url>
     <loc>https://app.tandabill.world/create</loc>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://app.tandabill.world/try</loc>
+    <loc>https://app.tandabill.world/save</loc>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://app.tandabill.world/trust</loc>
-    <changefreq>daily</changefreq>
-    <priority>0.9</priority>
+    <loc>https://app.tandabill.world/profile</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
   </url>
   <url>
     <loc>https://app.tandabill.world/circles</loc>
@@ -26,13 +31,8 @@
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://app.tandabill.world/proofs</loc>
-    <changefreq>daily</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://app.tandabill.world/guide</loc>
-    <changefreq>monthly</changefreq>
+    <loc>https://app.tandabill.world/agents.md</loc>
+    <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
