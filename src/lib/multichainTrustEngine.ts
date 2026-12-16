@@ -1933,7 +1933,10 @@ export async function evaluateMultichainAndTwoPart(input: {
   // (quarantine -> 0, never additive; constitution: band cap $0 only — settlement and
   // 72h self-rescue rights untouched). Legacy isQuarantined path preserved byte-identical.
   const independentScore = multiplicativeVeto(Math.round(indepRaw), wtsTerm.quarantined);
-  const part1Int = isQuarantined ? 10 : Math.round(clampScore(part1Raw, 5.0, 99.0));
+  const part1Int = multiplicativeVeto(
+    isQuarantined ? 10 : Math.round(clampScore(part1Raw, 5.0, 99.0)),
+    wtsTerm.quarantined,
+  );
   const part2Int = isQuarantined ? 10 : Math.round(part2Score);
 
   let compositeRaw = isQuarantined ? 10.0 : icw.wallet_hbs * independentScore + icw.tandabill_activity * part2Int;

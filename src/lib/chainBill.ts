@@ -421,8 +421,17 @@ export async function readChainBill(
     const client = chainClient();
     const addr = bill;
     if (typeof (client as { getCode?: unknown }).getCode === "function") {
-      const code = await client.getCode({ address: addr }).catch(() => undefined);
-      if (code === "0x" || code === "0x0") {
+      let codeLoaded = false;
+      let code: string | undefined;
+      try {
+        code = await client.getCode({ address: addr });
+        codeLoaded = true;
+      } catch {
+        codeLoaded = false;
+      }
+      // Catch C root cause (N2b): viem v2 getCode returns undefined for zero-bytecode
+      // addresses; only a LOADED-empty code means missing contract -> clean 404 path.
+      if (codeLoaded && (!code || code === "0x" || code === "0x0")) {
         throw new ChainBillNotFoundError();
       }
     }
