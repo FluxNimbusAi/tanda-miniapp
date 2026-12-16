@@ -133,6 +133,18 @@ function formatMicroUsd(units: bigint): string {
   return `$${whole}.${padded}`;
 }
 
+// O3-F1a (t_9d121172): microUSD (1e-6) -> crisp cents. cents = units /
+// 10_000 (1e-2 USD). The rounded-up hi seat formats half-up; the
+// rounded-down lo seat floors — the pair reads as real money, no
+// 6-decimal float noise in the UI. Integer BigInt math end to end.
+function formatCentUsd(units: bigint, mode: "half-up" | "floor"): string {
+  const cents =
+    mode === "half-up"
+      ? (units + BigInt(5000)) / BigInt(10000)
+      : units / BigInt(10000);
+  return `$${cents / BigInt(100)}.${String(cents % BigInt(100)).padStart(2, "0")}`;
+}
+
 export function formatExactLearnSplit(
   totalUsd: number,
   seats: number,
@@ -155,8 +167,8 @@ export function formatExactLearnSplit(
     };
   }
   const r = Number(preview.remainder);
-  const hi = formatMicroUsd(preview.payouts[0]);
-  const lo = formatMicroUsd(preview.payouts[preview.payouts.length - 1]);
+  const hi = formatCentUsd(preview.payouts[0], "half-up");
+  const lo = formatCentUsd(preview.payouts[preview.payouts.length - 1], "floor");
   const firstSeats = r === 1 ? "Seat 1" : `Seats 1–${r}`;
   const restCount = seats - r;
   const restSeats = restCount === 1 ? `Seat ${seats}` : `Seats ${r + 1}–${seats}`;
@@ -279,7 +291,7 @@ export function LearnHub({
       data-testid="learn-hub"
       data-lang={lang}
       data-initial-locale={initialLocale}
-      className="flex w-full flex-col gap-4 pb-24"
+      className="tb-cq flex w-full flex-col gap-4 pb-24"
     >
       {/* Card 1 · Product Spotlight — 2x2 Flagship Suite Grid (owner 12-15) */}
       <div data-testid="learn-pillars" className="flex flex-col">
@@ -471,7 +483,7 @@ export function LearnHub({
 
       {/* Compact FAQ + multilingual circle guides (drawers, closed by default) */}
       <div data-testid="learn-drawers" className="flex flex-col gap-2">
-        <details data-testid="learn-drawer-rescue" className="rounded-xl border border-neutral-700 bg-neutral-900 px-4 py-1.5">
+        <details data-testid="learn-drawer-rescue" className="tb-disclosure px-4 py-1.5">
           <summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-semibold text-neutral-100">72h Self-Rescue & Security FAQ</summary>
           <div className="mt-2 flex flex-col gap-2 pb-2 text-xs leading-relaxed text-neutral-400">
             <p><strong className="text-neutral-200">What if a seat never responds?</strong> At 72h the seat self-rescues: its share returns automatically. No chase, no drama.</p>
@@ -480,7 +492,7 @@ export function LearnHub({
             <p><strong className="text-neutral-200">Keys & secrets?</strong> TandaBill never asks for secret recovery words or private keys. Anything that does is a scam — report it.</p>
           </div>
         </details>
-        <details data-testid="learn-drawer-guides" className="rounded-xl border border-neutral-700 bg-neutral-900 px-4 py-1.5">
+        <details data-testid="learn-drawer-guides" className="tb-disclosure px-4 py-1.5">
           <summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-semibold text-neutral-100">Circle Guides · EN / ES / PT / ID</summary>
           <ul className="mt-2 flex flex-col gap-1.5">
             {GUIDES.map((g) => {

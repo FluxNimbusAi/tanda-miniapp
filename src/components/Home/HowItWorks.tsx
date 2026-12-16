@@ -183,12 +183,14 @@ const ACCORDIONS: { q: string; a: React.ReactNode }[] = [
     ),
   },
   {
-    q: "Appreciation & trust bands (post-V1)",
+    q: "Trust bands B1–B5 (live)",
     a: (
       <>
-        Mainnet bill history is recorded on-chain for upcoming $TANDA
-        appreciation &amp; trust bands (post-V1). Bills settle
-        in your chosen method. $TANDA never touches checkout.
+        Trust bands are live. Your standing runs from B1 (first trust)
+        to B5, and your band sets your escrow ceiling; clean settles
+        lift it. Mainnet bill history is recorded on-chain for everyone
+        to inspect. Bills settle in your chosen method. $TANDA never
+        touches checkout.
       </>
     ),
   },
@@ -263,16 +265,13 @@ export const HowItWorks = () => (
           <details
             key={f.q}
             data-testid={`hiw-faq-${f.q.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/-+$/, "")}`}
-            className="group cursor-pointer rounded-xl border border-card-edge bg-neutral-900/70 px-4 py-1 transition-colors hover:border-sky-500/40 hover:bg-neutral-900 open:border-sky-500/30 open:pb-3"
+            className="tb-disclosure px-4 py-1"
           >
-            <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-neutral-100 [&::-webkit-details-marker]:hidden">
+            {/* O3-F1a (t_9d121172): .tb-disclosure owns the tint, border,
+                radius and the rotating ▸ chevron (summary::after) — the
+                manual chevron span is gone; min-h-[44px] stays (touch law). */}
+            <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between text-sm font-semibold text-neutral-100">
               {f.q}
-              <span
-                aria-hidden
-                className="text-sky-400 transition-transform duration-200 group-open:rotate-180"
-              >
-                &#9662;
-              </span>
             </summary>
             <p className="mt-1 text-xs leading-relaxed text-slate-400">{f.a}</p>
           </details>
@@ -296,9 +295,9 @@ export const HowItWorks = () => (
         target="_blank"
         rel="noreferrer"
         data-testid="hiw-cta-faq"
-        className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-[#60A5FA]/50 bg-[#172554]/40 px-4 text-sm font-medium text-[#93C5FD] active:bg-[#172554]"
+        className="tb-outbound inline-flex min-h-[44px] w-full items-center justify-center px-4 text-sm font-medium"
       >
-        Security &amp; Technical FAQ ↗
+        Security &amp; Technical FAQ
       </a>
       <Link
         href="/learn"
@@ -312,9 +311,9 @@ export const HowItWorks = () => (
         target="_blank"
         rel="noreferrer"
         data-testid="hiw-cta-hub"
-        className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-[#60A5FA]/40 bg-[#172554]/40 px-4 text-sm font-medium text-[#93C5FD] active:bg-[#172554] hover:border-[#60A5FA]"
+        className="tb-outbound inline-flex min-h-[44px] w-full items-center justify-center px-4 text-sm font-medium"
       >
-        TandaBill Hub &amp; Trust Guides ↗
+        TandaBill Hub &amp; Trust Guides
       </a>
       <div
         data-testid="hiw-containment-links"
@@ -324,9 +323,9 @@ export const HowItWorks = () => (
           href="https://tandabill.world"
           target="_blank"
           rel="noreferrer"
-          className="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-xl border border-[#60A5FA]/40 bg-[#172554]/30 px-1.5 text-[11px] font-medium text-[#93C5FD] hover:border-[#60A5FA]"
+          className="tb-outbound inline-flex min-h-[44px] items-center justify-center whitespace-nowrap px-1.5 text-[11px] font-medium"
         >
-          tandabill.world ↗
+          tandabill.world
         </a>
         <Link
           href="/privacy"
