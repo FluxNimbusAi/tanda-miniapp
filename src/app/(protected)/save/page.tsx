@@ -10,19 +10,19 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "TandaSave Reserves · TandaBill",
   description:
-    "TandaSave Reserves: non-custodial USDC & WLD pool. 0% fee on principal, Phase 1 live, Phase 2-3 planned — not live. No live yield, no APY, 0 boosts.",
+    "TandaSave Reserves: non-custodial USDC & WLD reserves on the Morpho variable protocol. $0 principal fee, 0 paid boosts.",
   openGraph: {
     title: "TandaSave Reserves · TandaBill",
     description:
-      "Non-custodial USDC & WLD reserves pool — 0% fee on principal. Phase 1 live; Phase 2-3 planned, not live.",
+      "Non-custodial USDC & WLD reserves on the Morpho variable protocol — $0 principal fee, 0 paid boosts.",
     url: "https://app.tandabill.world/save",
   },
 };
 
 // Tab 4 (Wave U2, owner dispatch 2026-12-13) — TandaSave Reserves gets its
 // own surface in the 5-tab bar. Same honest-mechanics component that lives
-// inside /bills: 0% fee on principal, Phase 2-3 labeled "Planned — not live",
-// zero live yield or APY, 0 paid boosts (World App policy).
+// inside /bills: Morpho variable protocol reserves, $0 principal fee,
+// 0 paid boosts (World App policy).
 export default async function SavePage() {
   const session = await auth();
   const address = session?.user?.walletAddress ?? null;
@@ -49,7 +49,7 @@ export default async function SavePage() {
           TandaSave Reserves
         </h1>
         <ReserveDesk address={address} />
-        <TandaRiverShowcase />
+        <TandaRiverShowcase address={address} />
       </Page.Main>
     </Page>
   );
