@@ -7,7 +7,7 @@
 
 Built by Sovereign AI (FluxNimbusAi), our 4 pillars tell ONE connected story:
 
-## 1. TandaHBS Wallet Trust Score — "Equifax of Web3" Traffic Hook
+## 1. TandaHBS Wallet Trust Score — Multi-Chain Trust Oracle of Web3
 Unbiased, Kaizen-adaptive 6-chain wallet trust rating that protects
 counterparties with dynamic B1-B5 safety limits ($50-$15K PoH, $25-$500
 Guest, <=$250 / ERC-8004 mandate for AI Agents). Must be viral, shareable,
