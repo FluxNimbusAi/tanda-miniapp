@@ -931,7 +931,7 @@ function buildHistoricInsights(params: {
     narrative =
       "No historical outbound activity or caution flags across 6 EVM chains — begins cleanly at the 50/100 Cold-Start Dignity baseline.";
   } else if (cautionIds.size > 0) {
-    narrative = `${archetypeLabel}: verifiable caution telemetry flagged (${cautionIndicators.map((c) => c.label).join("; ")}) across ${totalVerifiedTxs.toLocaleString("en-US")} verified txs (${chainsActive}/6 chains, Neff ${hillEffectiveChains}).`;
+    narrative = `${archetypeLabel}: verifiable caution telemetry flagged (${cautionIndicators.map((c) => c.label).join("; ")}) across ${totalVerifiedTxs.toLocaleString("en-US")} verified txs (${chainsActive}/6 active networks).`;
   } else {
     narrative = `${archetypeLabel} active across ${chainsActive} of 6 scanned networks (${totalVerifiedTxs.toLocaleString("en-US")} verified outbound/AA txs) with ${settledBills} settled World Chain TandaBill${settledBills === 1 ? "" : "s"}.`;
   }

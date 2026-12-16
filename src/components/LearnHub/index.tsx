@@ -12,7 +12,7 @@ import { splitEvenly } from "@/lib/splitMath";
  *           each with a 2-line value prop + live-proof chip + app-route/guide
  *           actions; the selected product's spotlight panel swaps in place;
  *           compact FAQ + circle guides below.
- *   Card 2 · CYOA Split & 72h Rescue Sandbox (role x outcome pills, $20/$50/
+ *   Card 2 · Interactive Split & 72h Rescue Simulator (role x outcome pills, $20/$50/
  *           $100/$500 chips + 2-4 seats, BigInt micro-USDC split determinism,
  *           01->04 step preview, $500+ 1.2s Hold-to-Confirm rehearsal, 48px CTA,
  *           34px data-tap-tight amount/seat controls, pb-24 bottom clearance).
@@ -95,10 +95,10 @@ const PILLARS = [
     appLabel: "Open Profile",
     takeaways: [
       "Clean settles mint proof-of-contribution.",
-      "Proof compounds into your HBS standing.",
+      "$TANDA rewards verified participation and never buys or affects TandaHBS standing.",
       "River rewards weight real participation, not noise.",
     ],
-    proof: "Proof-of-contribution compiles into HBS standing",
+    proof: "33M fixed supply · 0 $TANDA at checkout · separate from HBS",
     deepDive: "https://fluxnimbusai.com/tandabill/rewards/",
   },
 ] as const;
@@ -290,8 +290,8 @@ export function LearnHub({
             return (
               <div key={p.id} role="tab" tabIndex={0} aria-selected={pillar === i}
                 data-testid={`learn-pillar-${p.id}`}
-                className={`flex h-full cursor-pointer flex-col justify-between gap-1.5 rounded-lg border-2 bg-neutral-950/60 p-2.5 text-left ${a.card} ${pillar === i ? "shadow-[0_0_0_1px_rgba(56,189,248,0.35)]" : "opacity-85 hover:opacity-100"}`}
-                  style={{ borderColor: PILLAR_BORDER[p.id] }}
+                className={`flex h-full cursor-pointer flex-col justify-between gap-1.5 rounded-lg bg-neutral-950/60 p-2.5 text-left ${pillar === i ? "shadow-[0_0_0_1px_rgba(56,189,248,0.35)]" : ""}`}
+                  style={{ borderWidth: "2px", borderStyle: "solid", borderColor: PILLAR_BORDER[p.id], ...(pillar === i ? { backgroundColor: "rgba(56,189,248,0.06)" } : {}) }}
                 onClick={() => setPillar(i)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
@@ -340,9 +340,9 @@ export function LearnHub({
         </div>
       </div>
 
-      {/* Card 2 · CYOA Split & 72h Rescue Sandbox */}
+      {/* Card 2 · Interactive Split & 72h Rescue Simulator */}
       <div data-testid="learn-cyoa" className="rounded-xl border border-neutral-700 bg-neutral-900 p-4">
-        <h2 className="text-sm font-semibold text-neutral-100">CYOA Split & 72h Rescue Sandbox</h2>
+        <h2 className="text-sm font-semibold text-neutral-100">Interactive Split & 72h Rescue Simulator</h2>
         <p className="mt-1 text-xs text-neutral-400">Pick a role, pick an outcome, watch the split move.</p>
 
         <p className="mt-3 text-[11px] font-semibold uppercase tracking-wider text-sky-400">Role</p>

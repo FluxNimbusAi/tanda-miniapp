@@ -27,10 +27,9 @@ export const HomeProofBar = async () => {
     const sym = billTokenLabel(bill);
     return (
       <Link href="/proofs" data-testid="home-proof-bar"
-        className="flex w-full min-h-[44px] items-center justify-between rounded-xl border border-emerald-500/60 bg-emerald-500/5 px-4 text-sm text-emerald-400/90 active:bg-emerald-500/10">
-        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#10B981]/40 bg-[#10B981]/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#10B981]">Live · Chain-480</span>
-        <span className="min-w-0 flex-1 truncate font-medium">Proof · {sym === "USDC" ? "$" : ""}{fixedAmount(amt, dec, 2, "0.00")} {sym} · {paidOut ? "Split Paid Out ✓" : "Escrow Executed ✓"}</span>
-        <span className="shrink-0 text-xs font-semibold">View Receipt →</span>
+        className="flex w-full min-h-[44px] flex-nowrap items-center justify-between gap-2 overflow-hidden whitespace-nowrap rounded-xl border border-emerald-500/60 bg-emerald-500/5 px-3 text-sm text-emerald-400/90 active:bg-emerald-500/10">
+        <span className="min-w-0 flex-1 truncate text-xs font-medium">Live Chain-480 Proof · {sym === "USDC" ? "$" : ""}{fixedAmount(amt, dec, 2, "0.00")} {sym} · {paidOut ? "Split Paid Out ✓" : "Escrow Executed ✓"}</span>
+        <span className="shrink-0 whitespace-nowrap text-xs font-semibold text-[#38BDF8]">Receipt →</span>
       </Link>
     );
   }
