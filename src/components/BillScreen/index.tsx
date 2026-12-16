@@ -1363,12 +1363,12 @@ export function BillScreen({ billId }: { billId: string }) {
             <div>
               <p className="text-sm font-semibold text-neutral-100">
                 {signedOut || viewerSeatIdx < 0
-                  ? "Settlement ready for participants to claim"
+                  ? "Participant payout claim — settlement ready for participants to claim"
                   : "Your settlement payout is ready to claim"}
               </p>
               <p className="text-xs text-neutral-400">
                 {signedOut || viewerSeatIdx < 0
-                  ? "Executed on World Chain — seated participants can pull their share straight into their wallet."
+                  ? "Executed on World Chain — seated participants can claim their share into their wallet."
                   : "Executed on-chain — pull your share straight into your wallet."}
               </p>
             </div>
@@ -1934,8 +1934,8 @@ export function BillScreen({ billId }: { billId: string }) {
                   : undefined;
                 const viewerHandle = (sessionHandle || seatHandle || "").replace(/^@+/, "");
                 const inviteHref = viewerHandle
-                  ? `/try?door=both&who=${encodeURIComponent(viewerHandle)}`
-                  : "/try?door=both";
+                  ? `/learn?door=both&who=${encodeURIComponent(viewerHandle)}`
+                  : "/learn?door=both";
                 return (
                   <Link
                     href={inviteHref}
