@@ -86,7 +86,7 @@ export const HomeLiveClient = ({ address }: { address: string }) => {
             {needsConfirm} need{needsConfirm === 1 ? "s" : ""} your confirm
           </span>
         )}
-        <Link href="/create" data-testid="home-new-split" className="ml-auto inline-flex min-h-[44px] items-center rounded-full bg-rose-500 px-3.5 text-xs font-bold text-white active:bg-rose-600">
+        <Link href="/create" data-testid="home-new-split" className="ml-auto inline-flex min-h-[44px] items-center rounded-full bg-[#38BDF8] px-3.5 text-xs font-bold text-[#0a0b10] active:bg-[#0EA5E9]">
           + New split
         </Link>
       </div>

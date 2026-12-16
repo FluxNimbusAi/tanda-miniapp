@@ -832,3 +832,19 @@ input[type="range"].tb-input {
 .tb-outbound::after {
   content: " \2197"; /* north-east arrow */
 }
+
+/* O2-F1b (t_9d121172): read-only search CTA = Zima in-app-jump intent
+   (V1-C law L32: pink commits, Zima in-app jumps). Attribute-keyed so it
+   survives the ui-kit bundle; specificity (0,3,1) beats FIX-1's slate fill
+   button:not([data-tap-tight]):not([data-cta]) (0,2,1). The unlayered
+   button[data-cta] pink rule never applies: data-cta was removed from the
+   read-only button (C-10 escape hatch is for create/fund/claim CTAs only). */
+button[data-tb-zima]:not([data-cta]):not([data-tap-tight]) {
+  background-color: var(--v1c-zima);
+  color: #0a0b10;
+  border: 1px solid #0C2D48;
+  padding-inline: 1rem;
+}
+button[data-tb-zima]:not([data-cta]):not([data-tap-tight]):hover:not(:disabled) {
+  background-color: #0EA5E9;
+}
