@@ -543,6 +543,7 @@ export const LiveExplorer = ({
     ? Math.max(data?.bills_indexed ?? 0, seedBillsTotal ?? 0)
     : undefined;
   const settlementsTotal = data?.settlements ?? seedSettlementsTotal;
+  const settledDisplayTotal = data?.bills_resolved ?? settlementsTotal;
   const chip = (v: number | null | undefined): string =>
     v === null || v === undefined || Number.isNaN(v) ? "—" : String(v);
 
@@ -663,7 +664,7 @@ export const LiveExplorer = ({
             : cached
               ? `Updated ${fmtAge(cached.stamp)}.`
               : "Refreshed as reads land."}{" "}
-          No wallet, no login. Receipts only.
+          {!viewerAddress && "No wallet, no login. Receipts only."}
         </p>
       </header>
 
@@ -673,7 +674,7 @@ export const LiveExplorer = ({
       >
         <Chip label="World Chain" value={chip(data?.chain_id ?? CHAIN.chainId)} />
         <Chip label="bills" value={chip(billsTotal)} />
-        <Chip label="settled" value={chip(settlementsTotal)} />
+        <Chip label="settled" value={chip(settledDisplayTotal)} />
       </section>
 
       {cached && (
@@ -703,25 +704,27 @@ export const LiveExplorer = ({
               const groupPicks = quickPicks.filter((p) => p.group === g);
               if (groupPicks.length === 0) return null;
               return (
-                <div key={g} className="flex flex-wrap items-center gap-2">
+                <div key={g} className="flex flex-col gap-1.5">
                   <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                     {g === "wallet" ? "Wallet" : "Escrow Bill Contract"}
                   </span>
-                  {groupPicks.map((p) => (
-                    <button
-                      key={p.label}
-                      type="button"
-                      data-tap-tight
-                      disabled={pending}
-                      onClick={() => {
-                        setBill(p.query);
-                        void lookup(p.query);
-                      }}
-                      className="min-h-[36px] rounded-lg border border-slate-700/70 bg-slate-900/70 px-3 text-xs font-medium text-slate-200 disabled:opacity-40"
-                    >
-                      {p.label}
-                    </button>
-                  ))}
+                  <div className="flex flex-wrap gap-2">
+                    {groupPicks.map((p) => (
+                      <button
+                        key={p.label}
+                        type="button"
+                        data-tap-tight
+                        disabled={pending}
+                        onClick={() => {
+                          setBill(p.query);
+                          void lookup(p.query);
+                        }}
+                        className="min-h-[36px] rounded-lg border border-slate-700/70 bg-slate-900/70 px-3 text-xs font-medium text-slate-200 disabled:opacity-40"
+                      >
+                        {p.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               );
             })}
@@ -746,7 +749,7 @@ export const LiveExplorer = ({
               setBill(e.target.value);
               if (error) setError("");
             }}
-            placeholder="@username, wallet 0x…, or bill 0x…"
+            placeholder="@handle, wallet 0x, or bill 0x"
             autoCorrect="off"
             autoCapitalize="none"
             spellCheck={false}

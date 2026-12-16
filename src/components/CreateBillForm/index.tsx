@@ -190,6 +190,10 @@ export function CreateBillForm() {
   // truth (FastTandaBillV2 initialize(token, creator, initialSeats[])): the
   // signer is the creator, seats[] is the circle — so this array IS the wire.
   const [circle, setCircle] = useState<NonNullable<Resolved>[]>([]);
+  // S3-F1 §2(4) (owner decree gm_20261216_flux_0347): Group Check's
+  // "Include me in split (+1 seat)" toggle rides the deep link as
+  // &includeMe=0 when OFF; ON is the default and emits no param.
+  const [groupIncludeMe, setGroupIncludeMe] = useState(true);
   const MAX_SEATS = 5;
 // Sprint (owner 12-14, CROWN JEWEL): unified USD-equivalent comfort caps for
 // WLD — parity with worldCommunityPulse.ts WLD_REFERENCE_USD so a 250 WLD
@@ -343,6 +347,10 @@ const WLD_USD_REFERENCE = 0.4;
     const raw = params.get('draft');
     if (!raw) {
       const prefill = parseCreateUrlPrefill(window.location.search);
+      // S3-F1 §2(4): a Group Check "Split with Vetted Group" link may carry
+      // &includeMe=0 (organizer excluded from seats). Land it so the /create
+      // headcount matches the Group Check copy exactly.
+      if (prefill.includeMe === false) setGroupIncludeMe(false);
       // Phase 1.5-F group handoff (decree gm_20261216_flux_0012): a Group
       // Check /create?to=w1,w2&amount=25 link carries EVERY seat. Land the
       // full roster in the circle with Seat Mode armed — never silently
@@ -664,7 +672,10 @@ const WLD_USD_REFERENCE = 0.4;
   // Phase 1.5-F: the honest group figure for the pill + seat rows. Wire math
   // (chainDenom/preview above) stays untouched — display only, and it always
   // rides splitEvenly so it can never disagree with the on-chain vector.
-  const effectiveGroupCount = circle.length > 0 ? 1 + circle.length : seatMode ? 2 : 1;
+  const effectiveGroupCount =
+    circle.length > 0
+      ? (groupIncludeMe ? 1 + circle.length : circle.length)
+      : seatMode ? 2 : 1;
   const groupShare = effectiveGroupCount >= 2 ? splitEvenly(amountOk ? amount : null, effectiveGroupCount, tDec) : null;
   const groupShareLabel =
     groupShare === null

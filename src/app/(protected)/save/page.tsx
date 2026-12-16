@@ -17,6 +17,11 @@ export const metadata: Metadata = {
       "Non-custodial USDC & WLD reserves on the Morpho variable protocol — $0 principal fee, 0 paid boosts.",
     url: "https://app.tandabill.world/save",
   },
+  twitter: {
+    card: "summary_large_image",
+    title: "TandaSave Reserves \u00b7 TandaBill",
+    description: "TandaSave Reserves: non-custodial USDC & WLD reserves on the Morpho variable protocol. $0 principal fee, 0 paid boosts.",
+  },
 };
 
 // Tab 4 (Wave U2, owner dispatch 2026-12-13) — TandaSave Reserves gets its
@@ -29,7 +34,7 @@ export default async function SavePage() {
   return (
     <Page>
       <Page.Header className="p-0">
-        <TopBar title="Save"
+        <TopBar title="Save" className="max-phone:gap-3!"
           startAdornment={
             <Image src="/brand/navbar-mark.png" alt="TandaBill brand mark" width={36} height={36} unoptimized className="object-contain" data-testid="navbar-brand-mark" />
           }

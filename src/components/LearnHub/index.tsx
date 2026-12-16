@@ -301,15 +301,15 @@ export function LearnHub({
                 }}>
                 <span className={`text-xs font-bold ${a.value}`}>{p.title}</span>
                 <span className="text-[11px] leading-snug text-neutral-300">{p.valueProp}</span>
-                <span className={`inline-flex self-start rounded-full border px-2 py-0.5 text-[10px] font-semibold ${a.chip}`}>
+                <span className={`inline-flex self-start border-l-2 pl-2.5 py-0.5 text-[10px] font-semibold ${a.chip}`}>
                   {p.proof}
                 </span>
                 <span className="mt-0.5 flex flex-wrap gap-1.5">
-                  <a href={p.appRoute} className={`inline-flex min-h-[34px] items-center rounded-full px-2.5 text-[11px] font-bold ${a.cta}`} style={{ backgroundColor: "#38BDF8" }}>
+                  <a href={p.appRoute} className={`inline-flex min-h-[34px] w-full items-center justify-between rounded-lg px-2.5 text-[11px] font-bold ${a.cta}`} style={{ backgroundColor: "#38BDF8" }}>
                     {p.appLabel} →
                   </a>
                   <a href={p.deepDive} target="_blank" rel="noopener noreferrer"
-                    className="inline-flex min-h-[34px] items-center rounded-full border border-[#60A5FA]/60 bg-[#172554] px-2.5 text-[11px] font-semibold text-[#93C5FD] hover:bg-[#1E3A8A]" style={{ backgroundColor: "#172554", borderColor: "rgba(96,165,250,0.6)", color: "#93C5FD" }}>
+                    className="inline-flex min-h-[34px] w-full items-center justify-between rounded-lg border border-[#60A5FA]/60 bg-[#172554] px-2.5 text-[11px] font-semibold text-[#93C5FD] hover:bg-[#1E3A8A]" style={{ backgroundColor: "#172554", borderColor: "rgba(96,165,250,0.6)", color: "#93C5FD" }}>
                     Read Guide ↗
                   </a>
                 </span>

@@ -13,13 +13,13 @@ Payouts execute via explicit one-tap claims; unexecuted escrows auto-unlock full
 ## The Four Pillars
 
 1. **Tanda (Circle Savings):** tanda / vaquinha / arisan circle management with cultural-circle guides.
-2. **Save (TandaSave Reserves):** non-custodial USDC & WLD reserve mechanics — Phase 1 is live; Phase 2-3 are Planned — not live. No live yield, no APY, 0 boosts.
+2. **Save (TandaSave Reserves):** non-custodial USDC & WLD reserve mechanics — Phase 1 is live; Phase 2-3 are Planned — not live.
 3. **Trust (TandaHBS):** counterparty trust scoring across 6 EVM chains with zero indexing APIs.
 4. **Rewards ($TANDA PoC Credit):** community-gift contribution ledger for shipped UX/bug/security work; never a checkout fee.
 
 ## Zero-Wallet Doors (EN · ES · PT · ID)
 
-- **Learn Hub (30s split sandbox, CYOA quest, 72h self-rescue FAQ):** https://app.tandabill.world/learn
+- **Learn Hub (30s split sandbox, interactive split walkthrough, 72h self-rescue FAQ):** https://app.tandabill.world/learn
 - **Create Escrow Bill ($0.00 fee):** https://app.tandabill.world/create
 - **Save Reserves:** https://app.tandabill.world/save
 - **Profile & PoC ledger:** https://app.tandabill.world/profile
