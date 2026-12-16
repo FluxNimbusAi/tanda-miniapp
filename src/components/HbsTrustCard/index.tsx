@@ -549,8 +549,8 @@ export function HbsTrustCard({
               : "TandaHBS comfort & safety caps"}
           </h2>
           {variant === "profile" && (displayAddr || displayHandle) && (
-            <p data-testid="hbs-wallet-subtitle" className="mt-0.5 min-w-0 max-w-full truncate font-mono text-[11px] text-neutral-400">
-              {displayHandle ? `${displayHandle} · ` : "Wallet "}
+            <p data-testid="hbs-wallet-subtitle" className="mt-0.5 flex min-w-0 max-w-full flex-wrap items-center gap-x-1 font-mono text-[11px] text-neutral-400">
+              {displayHandle ? <span>{displayHandle} ·</span> : <span>Wallet</span>}
               {displayAddr ? (
                 <span
                   className="inline-block max-w-full truncate align-bottom"
@@ -561,7 +561,8 @@ export function HbsTrustCard({
                     ? `${displayAddr.slice(0, 6)}\u2026${displayAddr.slice(-4)}`
                     : displayAddr}
                 </span>
-              ) : ""} Proprietary AI Calibration
+              ) : null}
+              <span className="shrink-0">Proprietary AI Calibration</span>
             </p>
           )}
           {variant === "profile" && !displayAddr && !displayHandle && (
@@ -773,7 +774,7 @@ export function HbsTrustCard({
                 placeholder="@username or 0x..."
                 autoComplete="off"
                 spellCheck={false}
-                className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-neutral-700 bg-neutral-900 px-3 font-mono text-xs text-neutral-100 placeholder:text-neutral-500 focus:border-[#1E6FD9] focus:outline-none"
+                className="tb-input min-h-[44px] min-w-0 flex-1 px-3 font-mono text-xs"
               />
               <button
                 type="submit"
@@ -962,9 +963,9 @@ export function HbsTrustCard({
                     target="_blank"
                     rel="noopener noreferrer"
                     data-testid="hbs-trust-bureau-link"
-                    className="inline-flex min-h-[44px] items-center rounded-full border border-[#1E6FD9]/50 bg-[#1E6FD9]/20 px-3.5 text-[11px] font-semibold text-sky-200 hover:bg-[#1E6FD9]/30"
+                    className="tb-outbound inline-flex min-h-[44px] items-center px-3.5 text-[11px] font-semibold"
                   >
-                    Open AI Trust Bureau &amp; Share Card ↗
+                    Open AI Trust Bureau &amp; Share Card
                   </a>
                   <button
                     type="button"
@@ -1405,9 +1406,9 @@ export function HbsTrustCard({
                   target="_blank"
                   rel="noreferrer"
                   data-testid="hbs-full-report-link"
-                  className="mt-2 inline-flex min-h-[44px] items-center text-xs font-semibold text-sky-300 underline-offset-4 hover:underline"
+                  className="tb-outbound mt-2 inline-flex min-h-[44px] items-center px-3 text-xs font-semibold"
                 >
-                  Open full wallet report &amp; submit contribution →
+                  Open full wallet report &amp; submit contribution
                 </a>
                 {/* Product-feedback follow-up: the live next-step copy names the
                     Contributions Portal but rendered no route to it. Surface a
@@ -1419,9 +1420,9 @@ export function HbsTrustCard({
                   target="_blank"
                   rel="noreferrer"
                   data-testid="hbs-contributions-portal-link"
-                  className="mt-2 inline-flex min-h-[44px] items-center rounded-full border border-sky-500/50 bg-sky-500/15 px-3.5 text-[11px] font-bold text-sky-200 hover:bg-sky-500/25"
+                  className="tb-outbound mt-2 inline-flex min-h-[44px] items-center px-3.5 text-[11px] font-bold"
                 >
-                  Open Contributions Portal →
+                  Open Contributions Portal
                 </a>
               </div>
 
@@ -1481,9 +1482,9 @@ export function HbsTrustCard({
                   href="https://fluxnimbusai.com/tandabill/trust/#agent-mesh"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-[44px] items-center text-[11px] font-semibold text-sky-300 underline-offset-4 hover:underline"
+                  className="tb-outbound inline-flex min-h-[44px] items-center px-3 text-[11px] font-semibold"
                 >
-                  MCP &amp; OpenAPI Setup ↗
+                  MCP &amp; OpenAPI Setup
                 </a>
               </div>
             </div>
@@ -1492,20 +1493,18 @@ export function HbsTrustCard({
       )}
 
       <p data-testid="hbs-a4-safety" className="mt-2 text-xs leading-relaxed text-neutral-400">
-        Positive Sum Trust Inequality: every cap stays strictly below earned history. All
-        seats settle non-custodially (per-seat claim), and the 72h self-rescue
-        refund carries zero TandaHBS penalty.
+        Every spending cap stays strictly below what you have already earned and
+        settled — the system is positive-sum by design. All seats settle
+        non-custodially (per-seat claim), and the 72h self-rescue refund carries
+        zero TandaHBS penalty.
       </p>
 
       <details
         data-testid="hbs-band-details"
-        className="mt-3 border-t border-slate-800/80 py-1"
+        className="tb-disclosure mt-3 px-3 py-2"
       >
-        <summary className="flex min-h-[44px] cursor-pointer items-center justify-between text-xs font-semibold text-sky-300">
+        <summary className="min-h-[44px] text-xs font-semibold text-sky-300">
           <span>Compare B1–B5 TandaHBS caps across all 3 classes</span>
-          <span aria-hidden className="text-neutral-500">
-            ↓
-          </span>
         </summary>
         <div className="overflow-x-auto pb-2">
           <table className="mt-1 w-full border-collapse text-left text-[11px] text-neutral-300">
