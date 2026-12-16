@@ -726,12 +726,30 @@ describe("Wave 5 Scientific HCI, Progressive Disclosure, Doherty Session Cache &
     );
 
     let returnVetoed = false;
+    const USERNAME_FIXTURES: Record<string, { username: string; address: string }> = {
+      alice: { username: "alice", address: "0x1111111111111111111111111111111111111111" },
+      bob: { username: "bob", address: "0x2222222222222222222222222222222222222222" },
+      carol: { username: "carol", address: "0x3333333333333333333333333333333333333333" },
+      samaltman: { username: "samaltman", address: "0x4444444444444444444444444444444444444444" },
+    };
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: unknown) => {
         const url = String(input);
         if (url === "/api/trust-circle") {
           return new Response(JSON.stringify(returnVetoed ? vetoedPair : healthyThree), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          });
+        }
+        // O1-F2 lockstep: Group Check now resolves @handles through the World
+        // username service before the trust-circle POST; serve fixtures for
+        // the seeded handles so the auto-run keeps succeeding.
+        if (url.startsWith("https://usernames.worldcoin.org/api/v1/")) {
+          const handle = decodeURIComponent(url.split("/api/v1/")[1] ?? "").toLowerCase();
+          const fixture = USERNAME_FIXTURES[handle];
+          if (!fixture) return new Response("not found", { status: 404 });
+          return new Response(JSON.stringify(fixture), {
             status: 200,
             headers: { "content-type": "application/json" },
           });
@@ -778,5 +796,90 @@ describe("Wave 5 Scientific HCI, Progressive Disclosure, Doherty Session Cache &
     expect(disabledCta).toBeDisabled();
     expect(disabledCta).toHaveAttribute("aria-disabled", "true");
     expect(disabledCta.getAttribute("href")).toBeNull();
+  });
+
+  it("O1-F2: Group Check resolves mixed 0x + @handle seats (benchmark map + World username service) and fails loudly on unresolvable handles", async () => {
+    const { WalletTrustShowcase } = await import("@/components/WalletTrustShowcase");
+
+    const mixedRoster = evaluateCircleStandingRoster(
+      [
+        {
+          address: "0xd8dA6BF26964AF9D7EEd9E03e53415d37AA96045",
+          score100: 84,
+          assurance01: 0.9,
+          ci90Halfwidth: 6,
+          classification: "trusted_established",
+          bandId: "B3",
+          humanCapUsdc: 1500,
+          guestCapUsdc: 300,
+        },
+        {
+          address: "0x4444444444444444444444444444444444444444",
+          score100: 80,
+          assurance01: 0.88,
+          ci90Halfwidth: 6.5,
+          classification: "trusted_established",
+          bandId: "B2",
+          humanCapUsdc: 250,
+          guestCapUsdc: 100,
+        },
+      ],
+      "50.00",
+      { issuedAt: 1700000000 },
+    );
+
+    let serviceHit404 = false;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: unknown) => {
+        const url = String(input);
+        if (url === "/api/trust-circle") {
+          return new Response(JSON.stringify(mixedRoster), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          });
+        }
+        if (url.startsWith("https://usernames.worldcoin.org/api/v1/")) {
+          const handle = decodeURIComponent(url.split("/api/v1/")[1] ?? "").toLowerCase();
+          if (handle === "ghost") {
+            serviceHit404 = true;
+            return new Response("not found", { status: 404 });
+          }
+          if (handle === "samaltman") {
+            return new Response(
+              JSON.stringify({ username: "samaltman", address: "0x4444444444444444444444444444444444444444" }),
+              { status: 200, headers: { "content-type": "application/json" } },
+            );
+          }
+        }
+        return new Response(
+          JSON.stringify({
+            address: "0xd8dA6BF26964AF9D7EEd9E03e53415d37AA96045",
+            worldUsername: null,
+            worldHandle: null,
+            verified: false,
+            band: { id: "B1", label: "Starter", humanCapUsdc: 50, guestCapUsdc: 25 },
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }),
+    );
+
+    // Mixed input: the benchmark handle resolves from the local map (never
+    // touches the service), the World handle resolves through the service —
+    // two valid seats, no rejection.
+    const first = render(<WalletTrustShowcase groupSeeds={["@vitalik.eth", "@samaltman"]} />);
+    await waitFor(() => {
+      expect(screen.getByTestId("group-check-result")).toBeInTheDocument();
+    });
+    expect(screen.queryByTestId("group-check-error")).toBeNull();
+    first.unmount();
+
+    // Unresolvable handle fails loudly client-side; service was consulted.
+    render(<WalletTrustShowcase groupSeeds={["@ghost", "@samaltman"]} />);
+    await waitFor(() => {
+      expect(screen.getByTestId("group-check-error")).toHaveTextContent("@ghost");
+    });
+    expect(serviceHit404).toBe(true);
   });
 });
