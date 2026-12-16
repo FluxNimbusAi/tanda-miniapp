@@ -64,7 +64,7 @@ export const CommunityCard = ({
           data-testid="community-x"
           className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-sky-500/40 bg-sky-500/10 px-3.5 font-medium text-sky-300 active:bg-sky-500/20"
         >
-          <span aria-hidden>𝕏</span> Twitter
+          <span aria-hidden>𝕏</span> Twitter ↗
         </a>
         {/* A2 (owner 12-13): Telegram anchor REMOVED — t.me is off the 5-domain
             allowlist; 𝕏 (x.com) + Email remain. CONFIG.social.telegram cleanup
@@ -89,7 +89,7 @@ export const CommunityCard = ({
           data-testid="community-rewards-guide"
           className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-sky-500/40 bg-sky-500/10 px-3.5 font-medium text-sky-300 active:bg-sky-500/20"
         >
-          <span aria-hidden>★</span> $TANDA Rewards Guide
+          <span aria-hidden>★</span> $TANDA Rewards Guide ↗
         </a>
         <a
           href={CONFIG.supportUrl}
@@ -98,7 +98,7 @@ export const CommunityCard = ({
           data-testid="community-support"
           className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-sky-500/40 bg-sky-500/10 px-3.5 font-medium text-sky-300 active:bg-sky-500/20"
         >
-          <span aria-hidden>?</span> Support Center
+          <span aria-hidden>?</span> Support Center ↗
         </a>
       </div>
     </section>

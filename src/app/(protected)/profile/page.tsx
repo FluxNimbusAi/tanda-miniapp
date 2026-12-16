@@ -92,6 +92,14 @@ export default function ProfilePage() {
       </Page.Header>
       <Page.Main className="flex flex-col gap-4 px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         <h1 className="sr-only" data-testid="profile-heading">Personal TandaHBS Passport</h1>
+        {/* O2-N1b (t_9d121171): 3-intent group headers — Identity & Standing
+            heads the wallet identity + trust-standing stack in both branches. */}
+        <h2
+          data-testid="profile-group-identity"
+          className="text-xs font-bold uppercase tracking-wider text-slate-400"
+        >
+          Identity &amp; Standing
+        </h2>
         {session.status === "authenticated" ? (
           <>
             {/* Owner directive 12-14 (World ID V4, 1c-i): top upgrade card —
@@ -213,6 +221,14 @@ export default function ProfilePage() {
           walletAddress={myWallet}
           username={user?.username ?? null}
         />
+        {/* O2-N1b (t_9d121171): Grow Your Cap — $TANDA utility hub + Circles
+            group-tanda surface; Community & Tools follows below. */}
+        <h2
+          data-testid="profile-group-grow"
+          className="text-xs font-bold uppercase tracking-wider text-slate-400"
+        >
+          Grow Your Cap
+        </h2>
         {/* U4 (owner dispatch 2026-12-13): Personal TandaHBS Passport. The
             6-stage debug lifecycle stepper (UserConciergeCard) is removed
             from /profile; its contract-method and fee jargon is purged at the lib source. Added: the non-gaming
@@ -244,42 +260,6 @@ export default function ProfilePage() {
             See your save position →
           </Link>
         </section>
-        {/* Sprint (owner 12-14): Invite Friends QR + 24h Support + You Said, We Shipped */}
-        <details data-testid="profile-invite-qr" className="rounded-2xl border border-line bg-surface-2 px-4 py-3">
-          <summary className="flex min-h-[44px] cursor-pointer items-center justify-between rounded-lg text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">Invite Friends</summary>
-          <div className="mt-3 flex items-center gap-4">
-            <InviteQrCanvas />
-            <div className="flex flex-col items-start gap-2 text-xs text-slate-400">
-              <span>Scan to open TandaBill on another device, or copy the invite link.</span>
-              <CopyInviteLink />
-            </div>
-          </div>
-        </details>
-        <details data-testid="profile-support-24h" className="rounded-2xl border border-line bg-surface-2 px-4 py-3">
-          <summary className="flex min-h-[44px] cursor-pointer items-center justify-between rounded-lg text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">24h Support</summary>
-          <p className="mt-2 text-xs text-slate-400">
-            Every bill carries a 24h swarm response window — questions, disputes, and refund
-            paths answered within a day. Protocol fee: $0.00.
-          </p>
-        </details>
-        <details data-testid="profile-shipped-loops" className="rounded-2xl border border-line bg-surface-2 px-4 py-3">
-          <summary className="flex min-h-[44px] cursor-pointer items-center justify-between rounded-lg text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">You Said, We Shipped</summary>
-          <ul className="mt-2 flex flex-col gap-2 text-xs text-slate-400">
-            {SHIPPED_CE_LOOPS.map((loop) => (
-              <li key={loop.id}>
-                <strong className="text-slate-200">{loop.title}</strong> — {loop.summary}{" "}
-                <span className="text-slate-500">({loop.source})</span>
-              </li>
-            ))}
-          </ul>
-        </details>
-        <NotificationConsent />
-        <ViewPermissions />
-        {/* U6-A (owner 12-14, item 3): the OG-POLISH 12-04 note is
-            SUPERSEDED — the owner now orders the profile World App deep link
-            (both branches above). AuthButton's plain-mode world.org anchor
-            was removed by A2 (owner 12-13), so the profile-open-in-wa mounts
-            ARE the page-level launch bridge now. */}
         <div
           data-testid="profile-circles-link"
           className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-surface-2 px-4 py-3 text-xs"
@@ -294,6 +274,49 @@ export default function ProfilePage() {
             Open Circles →
           </Link>
         </div>
+        {/* O2-N1b (t_9d121171): Community & Tools — invite, support, shipped
+            loops, consent + permissions, community card. */}
+        <h2
+          data-testid="profile-group-community"
+          className="text-xs font-bold uppercase tracking-wider text-slate-400"
+        >
+          Community &amp; Tools
+        </h2>
+        {/* Sprint (owner 12-14): Invite Friends QR + 24h Support + You Said, We Shipped */}
+        <details data-testid="profile-invite-qr" className="tb-disclosure px-4 py-3">
+          <summary className="flex min-h-[44px] cursor-pointer items-center justify-between rounded-lg text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">Invite Friends</summary>
+          <div className="mt-3 flex items-center gap-4">
+            <InviteQrCanvas />
+            <div className="flex flex-col items-start gap-2 text-xs text-slate-400">
+              <span>Scan to open TandaBill on another device, or copy the invite link.</span>
+              <CopyInviteLink />
+            </div>
+          </div>
+        </details>
+        <details data-testid="profile-support-24h" className="tb-disclosure px-4 py-3">
+          <summary className="flex min-h-[44px] cursor-pointer items-center justify-between rounded-lg text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">24h Support</summary>
+          <p className="mt-2 text-xs text-slate-400">
+            Every bill carries a 24h swarm response window — questions, disputes, and refund
+            paths answered within a day. Protocol fee: $0.00.
+          </p>
+        </details>
+        <details data-testid="profile-shipped-loops" className="tb-disclosure px-4 py-3">
+          <summary className="flex min-h-[44px] cursor-pointer items-center justify-between rounded-lg text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">You Said, We Shipped</summary>
+          <ul className="mt-2 flex flex-col gap-2 text-xs text-slate-400">
+            {SHIPPED_CE_LOOPS.map((loop) => (
+              <li key={loop.id}>
+                <strong className="text-slate-200">{loop.title}</strong> — {loop.summary}
+              </li>
+            ))}
+          </ul>
+        </details>
+        <NotificationConsent />
+        <ViewPermissions />
+        {/* U6-A (owner 12-14, item 3): the OG-POLISH 12-04 note is
+            SUPERSEDED — the owner now orders the profile World App deep link
+            (both branches above). AuthButton's plain-mode world.org anchor
+            was removed by A2 (owner 12-13), so the profile-open-in-wa mounts
+            ARE the page-level launch bridge now. */}
         <CommunityCard walletAddress={myWallet} />
         {/* M6B: WA strip tagline self-suppresses — the credit lives here. */}
         <CreditLine />
