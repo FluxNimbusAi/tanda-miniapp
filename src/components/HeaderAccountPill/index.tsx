@@ -4,13 +4,15 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { signOut, useSession } from "next-auth/react";
 
-// U7A (owner 12-14) + VPGPS v5: the global signed-in HBS pill — brand pink
-// #FF3B9A, mounted in every protected TopBar corner via endAdornment. Links
+// U7A (owner 12-14) + VPGPS v5: the global signed-in HBS pill — Zima Blue
+// #38BDF8 (O2-F1a 3-intent: the standing pill is an in-app jump, not a
+// wallet/commit action), mounted in every protected TopBar corner via
+// endAdornment. Links
 // directly to the Personal TandaHBS Standing Statement (/profile#standing-statement)
 // with Fitts >=44px tap height, while degrading to a quiet "HBS" chip on any error.
 // VPGVD (owner 12-14): optional @username display + Sign Out control.
 // WAVE V1-C (owner 12-14, t_9d121051): 28px single-row identity lock —
-// Pink-rimmed HBS pill + Neutral Slate Sign out chip, both data-tap-tight
+// Zima-rimmed HBS pill + Neutral Slate Sign out chip, both data-tap-tight
 // so the 44px base floor never inflates them into ovals.
 export function HeaderAccountPill({ hideUsername = true }: { hideUsername?: boolean } = {}) {
   const { data: session, status } = useSession();
@@ -131,7 +133,7 @@ export function HeaderAccountPill({ hideUsername = true }: { hideUsername?: bool
         data-testid="hbs-header-pill"
         data-tap-tight="true"
         aria-label={ariaLabel}
-        className="inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-full bg-[#FF3B9A]/15 !px-2 text-[11px] font-bold text-[#FF3B9A] ring-1 ring-inset ring-[#FF3B9A]/60 transition-colors hover:bg-[#FF3B9A]/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+        className="inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-full bg-[#38BDF8]/15 !px-2 text-[11px] font-bold text-[#38BDF8] ring-1 ring-inset ring-[#38BDF8]/60 transition-colors hover:bg-[#38BDF8]/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
       >
         HBS
         {score !== null ? ` ${score}/100` : ""}

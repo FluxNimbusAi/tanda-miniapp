@@ -358,7 +358,7 @@ describe("Deliverables A, B, C, D unified 5-tab UX contracts", () => {
     expect(readSrc("src/components/TandaRiverShowcase/index.tsx")).toContain('id="tandariver"');
   });
 
-  it("Deliverable C: HeaderAccountPill renders @username, Barbie Pink HBS standing link, and Zima Blue Sign Out + HbsTrustCard prepends My Wallet", async () => {
+  it("Deliverable C: HeaderAccountPill renders @username, Zima Blue HBS standing link, and Zima Blue Sign Out + HbsTrustCard prepends My Wallet", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () =>
@@ -378,7 +378,7 @@ describe("Deliverables A, B, C, D unified 5-tab UX contracts", () => {
     expect(screen.queryByTestId("header-account-username")).toBeNull(); // M-1 (owner 12-15, t_9d121102): 0 username — pill hides handle by default
     const pill = screen.getByTestId("hbs-header-pill");
     expect(pill.getAttribute("href")).toBe("/profile#standing-statement");
-    expect(pill.className).toContain("#FF3B9A");
+    expect(pill.className).toContain("#38BDF8"); // O2-F1a: standing pill is an in-app jump (Zima), not a pink commit
     expect(pill.textContent).toContain("· B3");
 
     const signOutBtn = screen.getByTestId("header-sign-out");
