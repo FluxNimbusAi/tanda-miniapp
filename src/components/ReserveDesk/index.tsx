@@ -96,7 +96,7 @@ type MorphoVault = {
   pohCapUnits?: number;
   pohCampaignLive?: boolean;
 };
-type MorphoResp = {
+export type MorphoResp = {
   ok: boolean;
   degraded?: boolean;
   rate?: string;
@@ -151,9 +151,9 @@ function estimateYearlyYieldText(
   return `Est. variable return at ${rateLabel}: +${fixedAmount(yearlyUnits, decimals, 2, "0.00")}/yr + $TANDA stewardship`;
 }
 
-export function ReserveDesk({ address }: { address?: string | null }) {
+export function ReserveDesk({ address, initialMorpho }: { address?: string | null; initialMorpho?: MorphoResp | null }) {
   const [tab, setTab] = useState<"deposit" | "withdraw" | "claim">("deposit");
-  const [morpho, setMorpho] = useState<MorphoResp | null>(null);
+  const [morpho, setMorpho] = useState<MorphoResp | null>(initialMorpho ?? null);
   const [lookup, setLookup] = useState("");
   const [lookupAddr, setLookupAddr] = useState<string | null>(null);
   const [isPohVerified, setIsPohVerified] = useState(false);
@@ -873,11 +873,11 @@ export function ReserveDesk({ address }: { address?: string | null }) {
                     onClick={handleLookupGo}
                     className="min-h-[36px] rounded-lg px-2 text-xs font-bold"
                     style={{
-                      background: lookup ? PINK : "#26262e",
+                      background: lookup ? "#38BDF8" : "#26262e",
                       color: lookup ? "#0B0B0F" : "#8a8a93",
                     }}
                   >
-                    Go
+                    Check
                   </button>
                 </div>
                 {lookupErr && (
@@ -919,11 +919,11 @@ export function ReserveDesk({ address }: { address?: string | null }) {
                 ? `Verified Human Rate ✓: ${(pohVault.pohBoostedApy ?? usdcApy ?? 0).toFixed(2)}%`
                 : "Open Rate"}
               {isPohVerified && pohVault?.pohCampaignLive ? (
-                <span className="ml-1 text-[9px] font-normal" style={{ color: "#8a8a93" }}>
+                <span className="ml-1.5 mr-1.5 text-[9px] font-normal" style={{ color: "#8a8a93" }}>
                   first 1,000 · {(usdcApy ?? 0).toFixed(2)}% Open rate above 1,000
                 </span>
               ) : (
-                <span className="ml-1 text-[9px] font-normal" style={{ color: "#8a8a93" }}>
+                <span className="ml-1.5 mr-1.5 text-[9px] font-normal" style={{ color: "#8a8a93" }}>
                   Available now · No World ID required · No cap
                 </span>
               )}
@@ -1039,7 +1039,7 @@ export function ReserveDesk({ address }: { address?: string | null }) {
           [
             ["deposit", "Deposit"],
             ["withdraw", "Withdraw"],
-            ["claim", "Claim Rewards"],
+            ["claim", "Rewards"],
           ] as const
         ).map(([k, label]) => (
           <button

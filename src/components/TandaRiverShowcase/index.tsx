@@ -11,7 +11,6 @@
 import { useState } from "react";
 import { AddressVerifiedBadge } from "@/components/AddressVerifiedBadge";
 
-const PINK = "#FF3B9A";
 const BABY_BLUE = "#38BDF8";
 const ORANGE = "#F7931A";
 
@@ -56,7 +55,7 @@ export function TandaRiverShowcase({ address }: { address?: string | null }) {
 
       {/* 2x2 metric grid */}
       <div className="mt-3 grid grid-cols-2 gap-2">
-        <Metric label="Claimable $TANDA" value={claimable} sub={claimSub} accent={PINK} />
+        <Metric label="Claimable $TANDA" value={claimable} sub={claimSub} accent="#34D399" />
         <Metric label="River Standing" value="Band 1 · Active" sub="Live TandaHBS reward eligibility" accent={BABY_BLUE} />
         <Metric label="Kaizen & PoC Score" value="Verified receipts" sub="Feedback + diverse-circle stewardship" accent={ORANGE} />
         <Metric label="Supply Model" value="33,000,000 fixed cap" sub="PoC Mined · Pull-Claim · Deflationary" accent={BABY_BLUE} />
@@ -68,7 +67,7 @@ export function TandaRiverShowcase({ address }: { address?: string | null }) {
           <button key={k} type="button" role="tab" aria-selected={tab === k} data-testid={`tandariver-tab-${k}`} data-tap-tight
             onClick={() => setTab(k)}
             className="min-h-[34px] flex-1 rounded-lg px-2 text-[11px] font-bold"
-            style={tab === k ? { background: PINK, color: "#0B0B0F" } : { border: "1px solid #26262e", background: "#141419", color: "#8a8a93" }}>
+            style={tab === k ? { background: "#38BDF8", color: "#0B0B0F" } : { border: "1px solid #26262e", background: "#141419", color: "#8a8a93" }}>
             {label}
           </button>
         ))}
