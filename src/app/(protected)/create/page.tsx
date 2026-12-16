@@ -99,6 +99,14 @@ export default async function CreatePage({
             <CreateBillForm />
             <RecentVerifiedSplits />
             <HbsTrustCard variant="create" />
+            {/* O3-F1b: crisp section divider — the receipts surface below is a
+                PUBLIC NETWORK ledger, not another form section. */}
+            <p
+              data-testid="create-live-proofs-divider"
+              className="text-[10px] uppercase tracking-wider text-[#8a8a93]"
+            >
+              PUBLIC NETWORK RECEIPT EXPLORER
+            </p>
             {/* U6-A (owner 2026-12-14): LiveExplorer — live + settled receipts
                 history directly below the TandaHBS comfort & safety caps.
                 #live-proofs is the anchor the /proofs 308 lands on. */}
