@@ -42,6 +42,37 @@ async function loadSnapshotBounded(timeoutMs = 1200) {
   }
 }
 
+// O3-N1b: terminal-receipt cache — settled ("Paid out") and refunded
+// ("72h Rescued") receipts are contract-terminal: the state can never
+// regress, so a 60s in-memory memo + edge Cache-Control answers repeat
+// loads of a settled /bills/[id] without the ~2s chain-read stall.
+// Non-terminal states are never cached (action gates need live truth);
+// memo keys carry the owner so per-caller allowance reads never cross-wire.
+// vi.resetModules in the golden lane keeps every test cold.
+const TERMINAL_MEMO_TTL_MS = 60_000;
+const TERMINAL_CACHE_HEADERS = {
+  "Cache-Control": "public, max-age=60, s-maxage=60, immutable",
+} as const;
+const _terminalMemo = new Map<string, { at: number; payload: Record<string, unknown> }>();
+
+function terminalMemoGet(key: string): Record<string, unknown> | null {
+  const hit = _terminalMemo.get(key);
+  if (!hit) return null;
+  if (Date.now() - hit.at >= TERMINAL_MEMO_TTL_MS) {
+    _terminalMemo.delete(key);
+    return null;
+  }
+  return hit.payload;
+}
+
+function terminalMemoSet(key: string, payload: Record<string, unknown>): void {
+  if (_terminalMemo.size >= 512) {
+    const oldest = _terminalMemo.keys().next();
+    if (!oldest.done) _terminalMemo.delete(oldest.value);
+  }
+  _terminalMemo.set(key, { at: Date.now(), payload });
+}
+
 // ERC-20 allowance + balance fragments for pre-flight readiness (server-side so
 // the client never needs a raw RPC surface; any read failure = null).
 const ERC20_ALLOWANCE_ABI = [
@@ -91,6 +122,13 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'invalid bill address' }, { status: 400 });
   }
   const addr = bill.toLowerCase() as Address;
+  // O3-N1b: PHASE 2A §3.5 owner read moved up so the terminal memo key can
+  // carry it — per-caller allowance answers never cross-wire through cache.
+  const owner = req.nextUrl.searchParams.get('owner') ?? '';
+  const memoHit = terminalMemoGet(`${addr}|${owner}`);
+  if (memoHit) {
+    return NextResponse.json(memoHit, { headers: TERMINAL_CACHE_HEADERS });
+  }
   try {
     const client = chainClient();
     const [chain, block, window, maxHold, expiresAt] = await Promise.all([
@@ -125,7 +163,7 @@ export async function GET(req: NextRequest) {
     // (bill.decimals is the display truth: USDC 6 / WLD 18). When an owner
     // is supplied, also read the ERC-20 -> PERMIT2 standing allowance so the
     // client can decide the CONDITIONAL leg 1 of the deposit bundle.
-    const owner = req.nextUrl.searchParams.get('owner') ?? '';
+    // (owner already read above for the O3-N1b terminal memo key.)
     let permit2Allowance: string | null = null;
     let ownerBalance: string | null = null;
     if (ADDR_RE.test(owner) && chain.core.token) {
@@ -234,7 +272,7 @@ export async function GET(req: NextRequest) {
         ? confirmAt + Number(window)
         : null;
 
-    return NextResponse.json({
+    const payload: Record<string, unknown> = {
       exists: true,
       state: stateOf({
         escrow_balance: chain.core.escrow_balance,
@@ -298,7 +336,15 @@ export async function GET(req: NextRequest) {
         blockNumber: Number(block.number),
         blockTimeSec: Number(block.timestamp),
       }),
-    });
+    };
+    // O3-N1b: terminal receipts ("Paid out" / "72h Rescued") are immutable
+    // by contract — memoize + edge-cache them; every other state stays
+    // uncached so action gates always read live truth.
+    if (payload.state === 'executed' || payload.state === 'refunded') {
+      terminalMemoSet(`${addr}|${owner}`, payload);
+      return NextResponse.json(payload, { headers: TERMINAL_CACHE_HEADERS });
+    }
+    return NextResponse.json(payload);
   } catch (err) {
     if ((err as { name?: string } | null)?.name === 'ChainBillNotFoundError') {
       return NextResponse.json({

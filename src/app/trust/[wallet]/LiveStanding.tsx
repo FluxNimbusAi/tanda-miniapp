@@ -162,6 +162,14 @@ export function LiveStanding({ wallet }: { wallet: string }) {
             : ""}
         </p>
       ) : null}
+      {state === "ok" ? (
+        <span
+          className="inline-flex items-center gap-1 rounded-full border border-sky-500/40 bg-sky-500/10 px-2.5 py-1 text-[10px] font-medium text-sky-200"
+          data-testid="trust-bureau-attestation-badge"
+        >
+          EIP-712 Signed Standing Attestation · {"<"}1ms checkout verify
+        </span>
+      ) : null}
       {quarantined ? (
         <div
           className="rounded-xl border border-rose-500/50 bg-rose-500/15 p-3"

@@ -11,6 +11,10 @@
 // route.golden.test.ts). Leaf configs only: tanda.ts composes further
 // extensionless imports and stays out of this lane's module graph.
 import { CHAIN } from "../config/chainProfile.ts";
+// O3-N1b: lane-resolved factory coordinates (deployState.ts is leaf-safe —
+// type-only viem import, env-foldable — so the node:test strip-types lane
+// resolves it exactly like chainProfile above).
+import { DEPLOY_STATE } from "../config/deployState.ts";
 
 const SNAPSHOT_URL = process.env.TANDA_SNAPSHOT_URL ?? "https://raw.githubusercontent.com/FluxNimbusAi/tanda-miniapp/snapshots/bill_snapshot.json";
 // #241: read plane follows the profile (single-source chainProfile + deployState)
@@ -110,4 +114,97 @@ export async function fetchChainData(): Promise<{ snapshot: Snapshot | null; gap
   if (!snapshot) return { snapshot: null, gapLogs: [] };
   const gapLogs = await bridgeGap(snapshot);
   return { snapshot, gapLogs };
+}
+
+// ---------------------------------------------------------------------------
+// O3-N1b (Overnight Sprint 2026-12-16): bounded Chain-480 Factory fallback.
+// When the snapshot + indexer rungs answer empty for a wallet, scan the most
+// recent <= 2,000 blocks of the Factory's BillCreated logs — chain RPC only;
+// the frozen :8096 indexer is never touched, written, or restarted.
+// ---------------------------------------------------------------------------
+const FALLBACK_MAX_BLOCKS = 2000;
+// keccak256("BillCreated(address,address,address,uint256)") — computed with
+// viem in src/lib/chainBillCreated.ts and pinned to the live value by
+// src/lib/__tests__/chainBillCreated.test.ts. Copied here as a cited pin
+// because chainBillCreated.ts pulls the "@/..." alias, which this module's
+// node:test leaf lane (--experimental-strip-types) cannot resolve.
+const BILLCREATED_TOPIC0 =
+  "0xb6216d646e5d618b749776ebeba03f10245718ba2872d5b57ce0ebac8d3beae9";
+
+export type FactoryBillHit = {
+  bill_address: string;
+  creator: string;
+  token: string | null;
+  tx_hash: string;
+  block_number: number;
+};
+
+/** BillCreated(bill indexed, creator indexed, token indexed, seatCount):
+ *  topics = [sig, bill, creator, token]. Creator is a topic slot, so the
+ *  window filter runs server-side — never a client-side decode scan. */
+export async function factoryRecentBillsForCreator(
+  want: string,
+  maxBlocks = FALLBACK_MAX_BLOCKS,
+): Promise<FactoryBillHit[] | null> {
+  // null = RPC unavailable (honest degrade — callers answer empty at 200);
+  // [] = scanned clean inside the bounded window. Never an error state.
+  const lower = want.toLowerCase();
+  const paddedCreator = `0x${"0".repeat(24)}${lower.slice(2)}`;
+  const signal = AbortSignal.timeout(6000);
+  try {
+    const bounded = Math.max(1, Math.min(maxBlocks, FALLBACK_MAX_BLOCKS));
+    const headRes = (await fetchJson(RPC_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        jsonrpc: "2.0", id: 1, method: "eth_blockNumber", params: [],
+      }),
+      signal,
+    })) as { result?: string };
+    const head = parseInt(headRes.result ?? "0", 16);
+    if (!Number.isFinite(head) || head <= 0) return null;
+    const from = Math.max(0, head - bounded + 1);
+    const logsRes = (await fetchJson(RPC_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 2,
+        method: "eth_getLogs",
+        params: [
+          {
+            fromBlock: `0x${from.toString(16)}`,
+            toBlock: `0x${head.toString(16)}`,
+            address: DEPLOY_STATE.factory,
+            topics: [BILLCREATED_TOPIC0, null, paddedCreator],
+          },
+        ],
+      }),
+      signal,
+    })) as { result?: Array<LogEntry & { blockNumber?: string }> };
+    const logs = Array.isArray(logsRes.result) ? logsRes.result : [];
+    const hits: FactoryBillHit[] = [];
+    for (const log of logs) {
+      const t = log.topics;
+      if (!t || t.length < 4) continue;
+      if (String(t[2]).toLowerCase() !== paddedCreator) continue; // defensive
+      if (!/^0x0{24}[0-9a-fA-F]{40}$/.test(String(t[1]))) continue;
+      const tokenRaw = String(t[3] ?? "");
+      hits.push({
+        bill_address: `0x${String(t[1]).slice(-40).toLowerCase()}`,
+        creator: lower,
+        token: /^0x0{24}[0-9a-fA-F]{40}$/.test(tokenRaw)
+          ? `0x${tokenRaw.slice(-40).toLowerCase()}`
+          : null,
+        tx_hash: String(log.transactionHash ?? ""),
+        block_number:
+          typeof log.block_number === "number"
+            ? log.block_number
+            : parseInt(String(log.blockNumber ?? "0x0"), 16),
+      });
+    }
+    return hits;
+  } catch {
+    return null;
+  }
 }

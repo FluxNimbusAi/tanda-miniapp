@@ -25,7 +25,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { billsForPayee, billsForUser } from "../../../lib/snapshot-view";
-import { loadSnapshot, type Snapshot } from "../../../lib/snapshot";
+import { factoryRecentBillsForCreator, loadSnapshot, type Snapshot } from "../../../lib/snapshot";
 
 const INDEX_URL = (process.env.BILL_INDEX_URL ?? "").replace(/\/+$/, "");
 const PROXY_TIMEOUT_MS = 4000;
@@ -88,6 +88,24 @@ function statusOf(r: Row): string {
   if (r.settled_at !== null) return "executed";
   if (r.fully_confirmed_at !== null) return "fully_confirmed";
   return "initiated";
+}
+
+// O3-N1b: bounded Chain-480 Factory fallback — the LAST rung. When every
+// prior lane answered empty (serverless Vercel: no TANDA_INDEX_DB, indexer
+// unreachable, snapshot stale for this wallet), scan the most recent
+// <= 2,000 blocks of Factory BillCreated logs for fresh creates. Chain RPC
+// only — the frozen :8096 indexer lane is never touched. RPC failure
+// degrades to the honest empty list (house posture), never an error state.
+async function factoryFallbackRows(want: string) {
+  const hits = await factoryRecentBillsForCreator(want);
+  if (!hits || hits.length === 0) return null;
+  return hits.map((h) => ({
+    bill_id: h.bill_address,
+    status: "created",
+    amount_units: null as string | number | null,
+    tx_hash: h.tx_hash,
+    token: h.token,
+  }));
 }
 
 export async function GET(req: NextRequest) {
@@ -235,10 +253,32 @@ export async function GET(req: NextRequest) {
       /* seat_grants absent — empty list at 200 stays the house posture */
     }
     db.close();
+    if (bills.length === 0) {
+      const fb = await factoryFallbackRows(want);
+      if (fb) {
+        return NextResponse.json({
+          address: want,
+          bills: fb,
+          count: fb.length,
+          via: "chain-factory-fallback",
+        });
+      }
+    }
     return NextResponse.json({ address: want, bills, count: bills.length, via: "local" });
   } catch {
     // DB unreadable but snapshot loaded — decode through the rung
     const bills = snap ? billsForUser(snap, want) : [];
+    if (bills.length === 0) {
+      const fb = await factoryFallbackRows(want);
+      if (fb) {
+        return NextResponse.json({
+          address: want,
+          bills: fb,
+          count: fb.length,
+          via: "chain-factory-fallback",
+        });
+      }
+    }
     return NextResponse.json({ address: want, bills, count: bills.length, via: "chain" });
   }
 }
