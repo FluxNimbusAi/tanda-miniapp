@@ -848,3 +848,56 @@ button[data-tb-zima]:not([data-cta]):not([data-tap-tight]) {
 button[data-tb-zima]:not([data-cta]):not([data-tap-tight]):hover:not(:disabled) {
   background-color: #0EA5E9;
 }
+
+/* ---- O2-F1c (Flux, 2026-12-16, overnight sprint C-lane): phone pin fixes ----
+   Appended UNLAYERED at EOF: unlayered-normal beats Tailwind v4's @layer
+   utilities (min-h-*, text-*, h-*) regardless of specificity. The font floor
+   additionally needs !important because the vendor sheet
+   (@worldcoin/mini-apps-ui-kit-react/styles.css) ships UNLAYERED
+   .text-sm = 0.9375rem / .text-xs = 0.8125rem — same origin as this file, so
+   specificity decides and the bare type selector alone lost to it. Scoped to
+   max-width:480px = the O4 gate's phone contexts (Android 360x800 + 18.4px
+   root override, iPhone 375x580); desktop geometry is untouched. Verified
+   live on :3002 against gate_overnight_o4.cjs B-section logic, pre/post:
+   every route GREEN on both contexts, zero overflow/chop regressions. */
+@media (max-width: 480px) {
+  /* input16: 16px floor so focus never triggers iOS zoom. Mirrors the
+     coarse-pointer rule above — which the gate's fine-pointer contexts
+     never trigger — and outranks the vendor text utilities. */
+  input,
+  select,
+  textarea {
+    font-size: max(16px, 1rem) !important;
+  }
+  /* cta44: restore the 44px tap floor over utility overrides
+     (min-h-[34px]/[36px]/[38px] chips, h-[34px] presets). */
+  main button,
+  main a[role],
+  main a[class] {
+    min-height: 44px;
+  }
+  /* min-height does not apply to inline boxes: the bare-underline
+     "Verify World ID" link (ReserveDesk) becomes an inline-flex pill. */
+  main a.underline {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  /* border_burst: the save amount input's flex automatic minimum (its
+     intrinsic width) exceeded the row and shoved save-use-max past the
+     viewport edge; min-width:0 lets it shrink so the button fits. */
+  main input[data-testid="save-amount-input"] {
+    min-width: 0;
+  }
+  /* quick-chips / whatif pins: explicit floor + height:auto so no utility
+     can re-shrink them (mirrors the @layer base pattern). */
+  [data-testid="create-quick-chips"] > button[data-tap-tight] {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  [data-testid="hbs-trust-card-profile"] button[data-tap-tight],
+  [data-testid="hbs-trust-card-create"] button[data-tap-tight] {
+    min-height: 44px;
+    height: auto;
+  }
+}
