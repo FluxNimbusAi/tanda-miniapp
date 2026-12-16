@@ -50,7 +50,7 @@ export function PillarStrip() {
           key={p.name}
           data-testid={`pillar-${p.name.split(" ")[0]}`}
           style={{ borderColor: PILLAR_ACCENTS[i] }}
-          className={`flex flex-col gap-2 rounded-2xl border bg-surface-2/70 p-4 ${
+          className={`flex min-w-0 overflow-hidden flex-col gap-2 rounded-2xl border bg-surface-2/70 p-4 ${
             i === 0 ? "border-sky-500/40" : "border-line"
           }`}
         >
@@ -58,9 +58,9 @@ export function PillarStrip() {
           <p className="text-xs leading-relaxed text-slate-300">{p.line}</p>
           <Link
             href={p.href}
-            className="whitespace-nowrap mt-auto inline-flex min-h-[36px] w-fit items-center justify-center rounded-full border border-[#38BDF8]/50 bg-[#38BDF8]/10 px-3 text-xs font-semibold text-[#38BDF8]"
+            className="mt-auto inline-flex min-h-[36px] w-full max-w-full items-center justify-between gap-1 rounded-lg border border-[#38BDF8]/50 bg-[#38BDF8]/10 px-2.5 py-1 text-xs font-semibold leading-tight text-[#38BDF8]"
           >
-            {p.cta} →
+            {p.cta} <span className="shrink-0">→</span>
           </Link>
         </div>
       ))}

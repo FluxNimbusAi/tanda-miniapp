@@ -152,6 +152,10 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
   const [groupBusy, setGroupBusy] = useState(false);
   const [groupError, setGroupError] = useState<string | null>(null);
   const [groupResult, setGroupResult] = useState<GroupCheckView | null>(null);
+  // S3-F1 §2(4): "Include me in split (+1 seat)" — default ON. ON seats the
+  // signed-in viewer as an extra check participant so the preview headcount
+  // matches /create; OFF keeps targets-only and appends &includeMe=0 to the CTA.
+  const [groupIncludeMe, setGroupIncludeMe] = useState(true);
   const groupAutoRanRef = useRef(false);
 
   const announceBusyState = useCallback((baseMessage: string) => {
@@ -177,7 +181,14 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
       const clean = Array.from(
         new Set(seats.map((s) => s.trim()).filter(Boolean)),
       ).slice(0, 8);
-      if (clean.length < 2) {
+      // S3-F1 §2(4): include-me seats the signed-in viewer as an extra check
+      // participant so the preview headcount matches /create exactly.
+      const checkWallets =
+        groupIncludeMe && signedIn && walletAddress &&
+        !clean.some((s) => s.toLowerCase() === walletAddress.toLowerCase())
+          ? [walletAddress, ...clean]
+          : clean;
+      if (checkWallets.length < 2) {
         setGroupResult(null);
         setGroupError("Group Check needs at least 2 seats.");
         return;
@@ -194,7 +205,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
         setGroupError("Enter a bill total greater than 0 USDC.");
         return;
       }
-      const groupKey = `${clean.map((s) => s.toLowerCase()).join(",")}|${trimmedAmount}`;
+      const groupKey = `${checkWallets.map((s) => s.toLowerCase()).join(",")}|${trimmedAmount}`;
       if (opts?.preferCache) {
         const cached = groupCacheRef.current.get(groupKey);
         if (cached && Date.now() - cached.atMs < SCAN_CACHE_TTL_MS) {
@@ -210,7 +221,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
         const res = await fetch("/api/trust-circle", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ wallets: clean, billTotalUsdc: trimmedAmount }),
+          body: JSON.stringify({ wallets: checkWallets, billTotalUsdc: trimmedAmount }),
         });
         const body = (await res.json().catch(() => ({}))) as GroupCheckView;
         if (!res.ok || !Array.isArray(body?.seats)) {
@@ -232,7 +243,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
         announceBusyState("");
       }
     },
-    [announceBusyState],
+    [announceBusyState, groupIncludeMe, signedIn, walletAddress],
   );
 
   useEffect(() => {
@@ -1207,6 +1218,16 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
             placeholder="12.50"
             className="min-h-[44px] w-full rounded-xl border border-line bg-surface-2 px-3 text-sm text-foreground placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
           />
+          <label className="flex min-h-[36px] items-center gap-2 rounded-xl border border-line bg-surface-2 px-3 text-xs text-slate-200">
+            <input
+              type="checkbox"
+              data-testid="group-include-me"
+              checked={groupIncludeMe}
+              onChange={(e) => setGroupIncludeMe(e.target.checked)}
+              className="h-4 w-4 accent-sky-500"
+            />
+            Include me in split (+1 seat)
+          </label>
           <button
             type="button"
             data-testid="group-check-run"
@@ -1282,7 +1303,13 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                     data-testid="group-penny-determinism"
                     className="rounded-lg border border-line bg-background/60 px-2.5 py-1.5 font-mono text-[11px] text-slate-200 tabular-nums"
                   >
-                    Exact USDC shares: {sharesJoin} = $
+                    {groupIncludeMe && signedIn && walletAddress &&
+                    groupResult.seats.some(
+                      (s) => s.address.toLowerCase() === walletAddress.toLowerCase(),
+                    )
+                      ? `${groupResult.seats.length} seats (you + ${groupResult.seats.length - 1}) · `
+                      : `${groupResult.seats.length} seats · `}
+                    {sharesJoin} = $
                     {groupResult.billTotalExactUsdc ?? groupAmount.trim()} (0¢ drift)
                   </p>
                 )}
@@ -1326,10 +1353,17 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                   <a
                     href={`/create?to=${encodeURIComponent(
                       groupResult.seats
+                        .filter(
+                          (s) =>
+                            !(
+                              walletAddress &&
+                              s.address.toLowerCase() === walletAddress.toLowerCase()
+                            ),
+                        )
                         .map((s) => s.worldHandle || s.address)
                         .slice(0, 8)
                         .join(","),
-                    )}&amount=${encodeURIComponent(prefillAmount)}`}
+                    )}&amount=${encodeURIComponent(prefillAmount)}${groupIncludeMe ? "" : "&includeMe=0"}`}
                     data-testid="group-split-cta"
                     aria-disabled="false"
                     className="mt-2 inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-[#FF3B9A] px-5 text-sm font-bold text-white shadow-md transition hover:brightness-110"

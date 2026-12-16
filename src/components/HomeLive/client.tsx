@@ -17,7 +17,7 @@ import { groupOf, short, type BillRow } from "@/components/BillsDashboard/model"
 import { lookupUsernamesForWallets } from "@/lib/worldUsernames";
 // PHASE 2A §3.5: display via the canonical formatUnits formatter at bill.decimals
 // (fleet shares one decimal space; mixed-token sums are the deferred lane).
-import { billDecimals, fixedAmount } from "@/lib/tokenFormat";
+import { billDecimals, billTokenLabel, fixedAmount } from "@/lib/tokenFormat";
 
 export const HomeLiveClient = ({ address }: { address: string }) => {
   const [bills, setBills] = useState<BillRow[] | null>(null);
@@ -96,11 +96,14 @@ export const HomeLiveClient = ({ address }: { address: string }) => {
             className="flex min-h-[44px] items-center justify-between rounded-lg border border-card-edge bg-neutral-800/50 px-3 py-2 text-sm active:bg-neutral-700/50">
             <span className="truncate text-slate-200">{(() => {
               const cp = b.counterparty_name ?? (b.counterparty ? handles.get(b.counterparty.toLowerCase()) : undefined);
-              return cp
+              const amt = fixedAmount(b.amount_units, billDecimals(b), 2);
+              const tail = amt === "—" ? "" : ` · $${amt} ${billTokenLabel(b)}`;
+              const base = cp
                 ? `with @${cp}`
                 : b.counterparty
                   ? `with ${short(b.counterparty)}`
                   : short(b.bill_id ?? "");
+              return base + tail;
             })()}</span>
             <span className="ml-2 shrink-0 text-xs font-semibold text-sky-400">{b.status} →</span>
           </Link>

@@ -26,6 +26,11 @@ export const metadata: Metadata = {
       "Lock seats in escrow and split the tab — money moves only when the whole circle confirms.",
     url: "https://app.tandabill.world/create",
   },
+  twitter: {
+    card: "summary_large_image",
+    title: "Create a Protected Bill \u00b7 TandaBill",
+    description: "Create a protected bill: lock seats in escrow, everyone pays their share, money moves only when the whole circle confirms.",
+  },
 };
 
 // Tab 3 (U5-P0, U5-P0e #426) — New: three views behind one segmented control:
@@ -60,7 +65,7 @@ export default async function CreatePage({
   return (
     <Page>
       <Page.Header className="p-0">
-        <TopBar title="New"
+        <TopBar title="New" className="max-phone:gap-3!"
           startAdornment={
             <Image src="/brand/navbar-mark.png" alt="TandaBill brand mark" width={36} height={36} unoptimized className="object-contain" data-testid="navbar-brand-mark" />
           }

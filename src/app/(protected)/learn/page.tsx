@@ -95,6 +95,11 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "https://app.tandabill.world/learn",
   },
+  twitter: {
+    card: "summary_large_image",
+    title: "Learn \u00b7 TandaBill",
+    description: "Learn the TandaBill way \u2014 a 30-second split sandbox, the four-pillar product guide, and the 72h self-rescue FAQ. No wallet needed.",
+  },
 };
 
 // U6-E (owner crown-jewel directive 2026-12-14): /learn is the clean
@@ -148,7 +153,7 @@ export default async function LearnPage({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(LEARN_JSONLD) }}
       />
       <Page.Header className="p-0">
-        <TopBar title="Learn"
+        <TopBar title="Learn" className="max-phone:gap-3!"
           startAdornment={
             <Image src="/brand/navbar-mark.png" alt="TandaBill brand mark" width={36} height={36} data-testid="navbar-brand-mark" />
           }

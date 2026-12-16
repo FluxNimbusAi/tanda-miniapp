@@ -6,6 +6,7 @@ export interface CreateUrlPrefill {
   toAll?: string[];
   amount?: string;
   presetMicroPersona?: string;
+  includeMe?: boolean;
   hasDraft: boolean;
 }
 
@@ -69,6 +70,7 @@ export function parseCreateUrlPrefill(
     toAll: toAll.length >= 2 ? toAll : undefined,
     amount,
     presetMicroPersona,
+    includeMe: params.get("includeMe") === "0" ? false : undefined,
     hasDraft: false,
   };
 }
