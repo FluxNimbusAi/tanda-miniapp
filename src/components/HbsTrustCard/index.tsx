@@ -779,9 +779,8 @@ export function HbsTrustCard({
               <button
                 type="submit"
                 data-testid="hbs-lookup-submit"
-                data-tap-tight="true"
                 disabled={lookingUp && !!activeLookup}
-                className="h-[34px] min-h-[34px] shrink-0 rounded-full border border-[#1E6FD9]/60 bg-[#1E6FD9]/20 px-4 text-xs font-semibold text-sky-200 transition-colors hover:bg-[#1E6FD9]/30 disabled:opacity-60"
+                className="h-auto min-h-[45px] shrink-0 rounded-xl bg-[#38BDF8] px-4 text-xs font-semibold text-[#0B0B0F] transition-colors hover:bg-[#0EA5E9] disabled:opacity-60"
               >
                 {lookingUp && activeLookup ? "Resolving…" : "Inspect"}
               </button>

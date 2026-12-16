@@ -912,7 +912,7 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
             style={{ border: "1px solid #26262e", background: "#141419" }}
           >
             <p
-              className="flex items-center gap-1 text-[10px] uppercase tracking-wide"
+              className="flex flex-col items-start gap-0.5 text-[10px] uppercase tracking-wide"
               style={{ color: "#8a8a93" }}
             >
               {isPohVerified && pohVault?.pohCampaignLive
@@ -1146,8 +1146,8 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
                   setReceiptOpen(false);
                   setDepositMsg(null);
                 }}
-                className="shrink-0 whitespace-nowrap h-auto min-h-[38px] px-3 rounded-lg inline-flex items-center justify-center leading-none text-xs font-bold"
-                style={{ border: `1px solid ${ORANGE}`, background: SLATE_BG, color: ORANGE }}
+                className="shrink-0 whitespace-nowrap h-auto min-h-[45px] px-3 rounded-xl inline-flex items-center justify-center leading-none text-xs font-bold"
+                style={{ border: "1px solid #475569", background: "#334155", color: "#E2E8F0" }}
               >
                 Use Max
               </button>
@@ -1516,7 +1516,7 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
         style={{ border: "1px solid #26262e", background: "#141419" }}
       >
         <summary
-          className="flex cursor-pointer list-none items-center justify-between gap-2 overflow-hidden whitespace-nowrap text-xs font-bold"
+          className="tb-disclosure flex cursor-pointer list-none items-center justify-between gap-2 overflow-hidden whitespace-nowrap text-xs font-bold"
           style={{ color: "#F5F5F7" }}
         >
           <span className="min-w-0 truncate">Sovereign Exit · 1-Tap Cash Out (0 gate)</span>

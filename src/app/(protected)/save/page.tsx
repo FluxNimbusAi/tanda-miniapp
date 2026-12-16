@@ -54,7 +54,7 @@ export default async function SavePage() {
         <div className="flex items-center gap-2">
           <span
             data-testid="save-chain-badge"
-            className="shrink-0 rounded-full border border-[#F7931A]/60 px-2 py-0.5 text-[11px] font-medium text-[#F7931A]"
+            className="shrink-0 text-[11px] font-medium text-[#F7931A]"
           >
             World Chain · 480
           </span>
@@ -62,10 +62,10 @@ export default async function SavePage() {
         <h1 className="text-lg font-bold tracking-tight text-foreground">
           TandaSave Reserves
         </h1>
+        <ReserveDesk address={address} initialMorpho={initialMorpho} />
         <p className="text-[10px] uppercase tracking-wider text-[#8a8a93]">
           PART 2 · COMMUNITY RECOGNITION ($TANDA)
         </p>
-        <ReserveDesk address={address} initialMorpho={initialMorpho} />
         <TandaRiverShowcase address={address} />
       </Page.Main>
     </Page>
