@@ -29,7 +29,7 @@ import { shortAddress } from '@/lib/wallet';
 // TandaRouter.createBill on the static Portal entrypoint).
 import { laneCreateBill } from '@/lib/routerWrite';
 import { tokensForChain, type TokenSymbol } from '@/config/router2a';
-import { amountPattern } from '@/lib/tokenFormat';
+import { amountPattern, fixedAmount } from '@/lib/tokenFormat';
 import { normalizeHandle, resolveHandle, lookupUsernamesForWallets } from '@/lib/worldUsernames';
 import { useUserOpStatus } from '@/lib/useUserOpStatus';
 import { billCreatedFromReceipt, fetchTransactionReceipt } from "@/lib/chainBillCreated";
@@ -343,7 +343,46 @@ const WLD_USD_REFERENCE = 0.4;
     const raw = params.get('draft');
     if (!raw) {
       const prefill = parseCreateUrlPrefill(window.location.search);
-      if (prefill.to) {
+      // Phase 1.5-F group handoff (decree gm_20261216_flux_0012): a Group
+      // Check /create?to=w1,w2&amount=25 link carries EVERY seat. Land the
+      // full roster in the circle with Seat Mode armed — never silently
+      // collapse a group handoff into a single payee chip.
+      if (prefill.toAll && prefill.toAll.length >= 2) {
+        setSeatMode(true);
+        setPayee(''); // cleared for the next friend
+        const seen = new Set<string>();
+        const roster: NonNullable<Resolved>[] = [];
+        const takeSeat = (address: string, username?: string) => {
+          const key = address.toLowerCase();
+          if (seen.has(key) || roster.length >= MAX_SEATS - 1) return;
+          seen.add(key);
+          roster.push(username ? { kind: 'username', address, username } : { kind: 'address', address });
+        };
+        for (const entry of prefill.toAll) {
+          if (ADDR_RE.test(entry)) {
+            takeSeat(getAddress(entry));
+            continue;
+          }
+          const bench = resolveBenchmarkHandle(entry);
+          if (bench) {
+            takeSeat(bench.lower, bench.handle);
+            continue;
+          }
+          const handle = normalizeHandle(entry);
+          if (!handle) continue;
+          // Async @handle lane: resolve off the render path, append on arrival.
+          void resolveHandle(handle).then((rec) => {
+            if (!rec?.address) return;
+            setCircle((prev) => {
+              if (prev.length >= MAX_SEATS - 1) return prev;
+              const a = rec.address.toLowerCase();
+              if (prev.some((c) => c.address.toLowerCase() === a)) return prev;
+              return [...prev, { kind: 'username' as const, address: rec.address, username: rec.username }];
+            });
+          });
+        }
+        if (roster.length > 0) setCircle(roster);
+      } else if (prefill.to) {
         setPayee(prefill.to);
       }
       if (prefill.amount) {
@@ -622,6 +661,15 @@ const WLD_USD_REFERENCE = 0.4;
     void navigator.clipboard?.writeText(`${window.location.origin}/create?amount=50`).catch(() => {});
   };
   const [seatMode, setSeatMode] = useState(false);
+  // Phase 1.5-F: the honest group figure for the pill + seat rows. Wire math
+  // (chainDenom/preview above) stays untouched — display only, and it always
+  // rides splitEvenly so it can never disagree with the on-chain vector.
+  const effectiveGroupCount = circle.length > 0 ? 1 + circle.length : seatMode ? 2 : 1;
+  const groupShare = effectiveGroupCount >= 2 ? splitEvenly(amountOk ? amount : null, effectiveGroupCount, tDec) : null;
+  const groupShareLabel =
+    groupShare === null
+      ? ''
+      : `${fixedAmount(groupShare.payouts[0], tDec, 2, '0.00')} ${tokenInfo.label}`;
 
   const [liveStanding, setLiveStanding] = useState<{
     settledBills: number;
@@ -1236,14 +1284,22 @@ const WLD_USD_REFERENCE = 0.4;
       </div>
       {seatMode && (
         <ul data-testid="create-seat-mode-list" className="flex flex-col gap-1.5">
-          {seatAddrs.map((addr, i) => (
+          {(circle.length > 0
+            ? [
+                'Seat 1 · you',
+                ...circle.map((c, i) => `Seat ${i + 2} · ${c.username ? `@${c.username}` : `${String(c.address).slice(0, 6)}…`}`),
+              ]
+            : seatAddrs.length > 0
+              ? ['Seat 1 · you', ...seatAddrs.slice(1).map((addr, i) => `Seat ${i + 2} · ${String(addr).slice(0, 6)}…`)]
+              : ['Seat 1 · you', 'Seat 2 · invite link']
+          ).map((label, i) => (
             <li
-              key={`${addr}-${i}`}
+              key={`${label}-${i}`}
               data-testid={`create-seat-row-${i}`}
               className="flex items-center justify-between rounded-lg border border-neutral-800 bg-neutral-900/60 px-3 py-1.5 text-xs text-neutral-300"
             >
-              <span>{i === 0 ? "Seat 1 · you" : `Seat ${i + 1} · ${String(addr).slice(0, 6)}…`}</span>
-              <span className="text-neutral-500">{shareLine ?? "equal split"}</span>
+              <span>{label}</span>
+              <span className="text-neutral-500">{groupShareLabel !== '' ? `${groupShareLabel}/seat` : (shareLine ?? 'equal split')}</span>
             </li>
           ))}
         </ul>
@@ -1372,9 +1428,11 @@ const WLD_USD_REFERENCE = 0.4;
             data-testid="create-per-person-pill"
             className="inline-flex w-fit flex-wrap items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-300 tabular-nums"
           >
-            {circle.length > 0 && shareLine !== null
-              ? `Split ${seatsView} ways · ${shareLine}`
-              : `1-to-1 escrow · ${formattedTotalAmount}${wldUsdEqNote}`}
+            {(circle.length > 0 || seatMode) && groupShare !== null
+              ? `Group escrow (${effectiveGroupCount} people) · ${groupShareLabel}/seat · $0.00 fee`
+              : !seatMode && circle.length === 0
+                ? `1-to-1 escrow · ${formattedTotalAmount}${wldUsdEqNote} · $0.00 fee`
+                : `Group escrow (${effectiveGroupCount} people) · equal split · $0.00 fee`}
           </p>
         )}
         <span data-testid="create-amount-note" className="text-xs text-neutral-500">
@@ -1386,7 +1444,7 @@ const WLD_USD_REFERENCE = 0.4;
         </span>
         {amount && !amountOk && <span data-testid="create-amount-error" className="text-xs text-red-400">Numbers only, up to {tDec} decimals, greater than zero.</span>}
         {perSeatUsdc !== null && (
-            <p data-testid="create-escrow-preview" className="rounded-xl border border-neutral-800 bg-neutral-900 px-3 py-2 text-xs text-neutral-300">
+            <div data-testid="create-escrow-preview" className="rounded-xl border border-neutral-800 bg-neutral-900 px-3 py-2 text-xs text-neutral-300">
               <span data-testid="create-total-line">
                 {tokenInfo.symbol === 'USDC' ? (
                   <>Total: ${perSeatUsdc.toFixed(2)} {tokenInfo.label}</>
@@ -1411,7 +1469,23 @@ const WLD_USD_REFERENCE = 0.4;
                   className="mt-1 block text-[11px] font-semibold text-sky-300"
                 >
                   Auto-Fit suggestion: keep this bill at or under $
-                  {hbsComfort.capUsdc.toLocaleString("en-US")} — or verify to raise your band.
+                  {hbsComfort.capUsdc.toLocaleString("en-US")} — or verify to raise your band.{' '}
+                  <button
+                    type="button"
+                    data-tap-tight
+                    data-testid="create-hbs-autofit-btn"
+                    onClick={() => {
+                      userEditedAmount.current = true;
+                      setAmount(
+                        tokenInfo.symbol === 'USDC'
+                          ? String(hbsComfort.capUsdc)
+                          : String(Math.max(1, Math.floor(hbsComfort.capUsdc / WLD_USD_REFERENCE))),
+                      );
+                    }}
+                    className="ml-1 inline-flex min-h-[32px] items-center rounded-full border border-sky-400/60 bg-sky-400/15 px-2.5 text-[11px] font-bold text-sky-200"
+                  >
+                    Auto-Fit to ${hbsComfort.capUsdc.toLocaleString("en-US")}
+                  </button>
                 </span>
               )}
               {/* Owner directive 12-14 (World ID V4, 1c-ii): when an
@@ -1426,7 +1500,7 @@ const WLD_USD_REFERENCE = 0.4;
                   Verify Human with World ID → unlocks $50–$15,000 split caps & loyalty rewards
                 </a>
               )}
-            </p>
+            </div>
           )}
       </label>
 
