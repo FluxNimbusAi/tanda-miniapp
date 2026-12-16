@@ -54,7 +54,7 @@ Client transactions never target ephemeral `45 B` EIP-1167 bill clones directly.
 - **Chain-Derived Witness Cards (`GuardianVisionCard` & `ConfirmPreview`):** Pre-sign cards derive solely from chain state + Permit2 payload (`src/lib/guardianCard.ts`), render human TTL/spender/`$0.00 protocol fee` pills, run a live 1-second TTL countdown that auto-locks signing at `0s`, clarify `Wallet spend: 0.00` on incoming/non-funding escrow operations (`confirm-zero-outflow`), and fail closed on unknown tokens, mismatched assets, expired windows, or over-asks.
 - **Zero Raw Error Leaks (`src/lib/txErrorNarrator.ts` & `src/lib/deadEnds.ts`):** Every browser & MiniKit error taxonomy code (`insufficient_balance`, `wrong_network`, `account_mismatch`, `not_ready`, `not_signed_in`, `daily_limit`, `contract_not_allowed`, `simulation_failed`) maps to calm human recovery guidance without raw internal keys.
 - **AA & Router-Agnostic Receipt Decoding (`src/lib/chainBillCreated.ts`):** `billCreatedFromReceipt()` verifies `status === "0x1"` and authenticates `BillCreated` logs strictly by `log.address === factory` (`topic0`), supporting `TandaBillFactory`, `TandaRouter`, ERC-4337 `EntryPoint`, `Safe`, and EIP-7702 outer `tx.to` envelopes across multi-RPC failover (`Alchemy -> dRPC -> Tenderly`).
-- **Unstoppable Self-Rescue (`I-1..I-3`, `A10`):** Zero custody, `$0.00` (`0 bps`) live MVP protocol fee, and structurally unpausable `confirm / execute / claim / refund / refundExpired` (72-hour self-rescue with `0` TandaHBS penalty).
+- **Unstoppable Self-Rescue (`I-1..I-3`, `A10`):** Zero custody, `$0.00` (`0 bps`) Mainnet protocol fee, and structurally unpausable `confirm / execute / claim / refund / refundExpired` (72-hour self-rescue with `0` TandaHBS penalty).
 
 ---
 
