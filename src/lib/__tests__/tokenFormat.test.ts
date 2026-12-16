@@ -64,6 +64,18 @@ describe('WLD 18-dec lane (opt-in token bill)', () => {
     expect(tokenAmount('100000000000000000', 18)).toBe('0.1');
     expect(trimmedAmount(BigInt(1000000000000000000), 18)).toBe('1');
   });
+  it('O3-N1a diagnostic safeguard: 10000.05 WLD + founder Re7 vault position stay exact (18-dec, no float drift)', () => {
+    // Live Chain-480 read-only diagnostic (drpc, chainId 480, 2026-12-16) against
+    // morphoSaveWrite's pinned Re7 WLD vault 0x348831b46876d3dF2Db98BdEc5E3B4083329Ab9f:
+    //   balanceOf(founder 0xb3d6c7745d84bcd845dbbc996994fe698dd171f8) = 9998531212584344222823 shares
+    //   convertToAssets(shares) = 10000051507530890257263 -> 10000.051507530890257263 WLD
+    // The canonical 10000.05 WLD and the founder's exact on-chain position must
+    // format decimal-exact — no Number()/1e6 float drift past 2^53.
+    expect(tokenAmount(BigInt('10000050000000000000000'), 18)).toBe('10000.05');
+    expect(tokenAmount(BigInt('10000051507530890257263'), 18)).toBe('10000.051507530890257263');
+    expect(fixedAmount(BigInt('10000050000000000000000'), 18, 2)).toBe('10000.05');
+    expect(parseTokenAmount('10000.05', 18)).toBe(BigInt('10000050000000000000000'));
+  });
   it('parses user input at 18 decimals', () => {
     expect(parseTokenAmount('1.5', 18)).toBe(BigInt(1500000000000000000));
     expect(parseTokenAmount('0.000000000000000001', 18)).toBe(BigInt(1));
