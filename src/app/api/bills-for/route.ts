@@ -22,7 +22,6 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
-import { statSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { billsForPayee, billsForUser } from "../../../lib/snapshot-view";
@@ -30,28 +29,6 @@ import { loadSnapshot, type Snapshot } from "../../../lib/snapshot";
 
 const INDEX_URL = (process.env.BILL_INDEX_URL ?? "").replace(/\/+$/, "");
 const PROXY_TIMEOUT_MS = 4000;
-
-// O3-N1b (<100ms bill cache): 60s TTL memo over loadSnapshot, fail-open null,
-// keyed on the snapshot DB file signature so fixture swaps invalidate (golden tests).
-const SNAP_CACHE_TTL_MS = 60_000;
-let snapCache: { at: number; sig: string; v: Snapshot | null } | null = null;
-function snapshotFileSig(): string | null {
-  try {
-    const p = process.env.TANDA_INDEX_DB || DEFAULT_DB();
-    const st = statSync(p);
-    return `${st.size}:${st.mtimeMs}`;
-  } catch {
-    return null;
-  }
-}
-async function getCachedSnapshot(): Promise<Snapshot | null> {
-  const sig = snapshotFileSig();
-  const now = Date.now();
-  if (sig && snapCache && sig === snapCache.sig && now - snapCache.at < SNAP_CACHE_TTL_MS) return snapCache.v;
-  const v = await loadSnapshot();
-  if (sig) snapCache = { at: now, sig, v };
-  return v;
-}
 
 const DEFAULT_DB = () =>
   process.env.TANDA_INDEX_DB ??
@@ -142,7 +119,7 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  const snap = await getCachedSnapshot();
+  const snap = await loadSnapshot();
   if (snap) {
     const bills = enrichSnapshotRows(snap, billsForUser(snap, want));
     if (bills.length > 0) {
