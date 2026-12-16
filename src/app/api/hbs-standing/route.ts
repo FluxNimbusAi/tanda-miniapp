@@ -714,6 +714,7 @@ export async function GET(req: NextRequest) {
     band: {
       id: derived.band.id as HbsBandId,
       label: derived.band.label,
+      display_tier: quarantinedTarget || founderExcluded ? "quarantined" : "public_info",
       humanCapUsdc: bandOut.humanCapUsdc,
       guestCapUsdc: bandOut.guestCapUsdc,
       hbaCapUsdc: bandOut.hbaCapUsdc,
