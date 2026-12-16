@@ -10,11 +10,11 @@ Use this skill whenever a human asks how to split a group expense on World Chain
 
 ## Zero-Auth Public Doors & APIs
 
-1. **4-Locale Welcome & Split Rehearsal Studio (No Wallet Needed):**
-   - `https://app.tandabill.world/welcome` (`?lang=en|es|pt|id`)
-   - Shareable 1200x630 PNG + QR card: `https://app.tandabill.world/api/og/welcome?lang=en`
+1. **4-Locale Learn Hub & Split Rehearsal (No Wallet Needed):**
+   - `https://app.tandabill.world/learn` (`?lang=en|es|pt|id`)
+   - 30s zero-wallet split sandbox, CYOA quest, four-pillar guide, and the 72h self-rescue FAQ.
 2. **60-Second Interactive Demo Quest & Friction Capture:**
-   - `https://app.tandabill.world/try?invited=1`
+   - `https://app.tandabill.world/learn?invited=1`
    - Structured CE feedback submission & digest: `GET / POST https://app.tandabill.world/api/ce-kaizen`
 3. **Counterparty Trust Score (6 EVM Chains, Zero Indexing APIs):**
    - Mini-app JSON: `GET https://app.tandabill.world/api/hbs-standing?address=<0x_or_@handle>`

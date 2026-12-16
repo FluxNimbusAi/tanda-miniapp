@@ -10,11 +10,13 @@ function readPublic(relPath: string): string {
 }
 
 describe("VPGU app.tandabill.world agent & co-builder discovery surface", () => {
-  it("lists /try, /trust, /circles, and agent endpoints in public/sitemap.xml", () => {
+  it("lists /learn, /save, /profile, /agents.md, /circles, and agent endpoints in public/sitemap.xml", () => {
     const sitemap = readPublic("sitemap.xml");
     for (const loc of [
-      "https://app.tandabill.world/try",
-      "https://app.tandabill.world/trust",
+      "https://app.tandabill.world/learn",
+      "https://app.tandabill.world/save",
+      "https://app.tandabill.world/profile",
+      "https://app.tandabill.world/agents.md",
       "https://app.tandabill.world/circles",
       "https://app.tandabill.world/llms.txt",
       "https://app.tandabill.world/.well-known/agent.json",
@@ -22,12 +24,20 @@ describe("VPGU app.tandabill.world agent & co-builder discovery surface", () => 
     ]) {
       expect(sitemap).toContain(`<loc>${loc}</loc>`);
     }
+    for (const removed308 of [
+      "https://app.tandabill.world/try",
+      "https://app.tandabill.world/trust",
+      "https://app.tandabill.world/proofs",
+      "https://app.tandabill.world/guide",
+    ]) {
+      expect(sitemap).not.toContain(`<loc>${removed308}</loc>`);
+    }
     expect(sitemap).not.toMatch(/sepolia|testnet|4801/i);
   });
 
   it("advertises /try, /api/og/welcome, SKILL.md, and honest Co-Builder ethos in public/llms.txt and agent.json", () => {
     const llms = readPublic("llms.txt");
-    expect(llms).toContain("https://app.tandabill.world/try");
+    expect(llms).toContain("https://app.tandabill.world/learn");
     expect(llms).toContain("https://app.tandabill.world/api/og/welcome");
     expect(llms).toContain("https://app.tandabill.world/skills/tandabill-miniapp/SKILL.md");
     expect(llms).toContain("https://fluxnimbusai.com/tandabill/invite/");
@@ -53,7 +63,8 @@ describe("VPGU app.tandabill.world agent & co-builder discovery surface", () => 
       };
     };
 
-    expect(agent.endpoints.welcome_studio).toBe("https://app.tandabill.world/try");
+    expect(agent.endpoints.welcome_studio).toBe("https://app.tandabill.world/learn");
+    expect(agent.endpoints.demo_quest).toBe("https://app.tandabill.world/learn?invited=1");
     expect(agent.endpoints.welcome_og_card).toBe("https://app.tandabill.world/api/og/welcome");
     expect(agent.endpoints.trust_studio).toBe("https://app.tandabill.world/trust");
     expect(agent.endpoints.circles_studio).toBe("https://app.tandabill.world/circles");
@@ -73,6 +84,8 @@ describe("VPGU app.tandabill.world agent & co-builder discovery surface", () => 
     const skillMd = readPublic(path.join("skills", "tandabill-miniapp", "SKILL.md")).replace(/\r\n/g, "\n");
     expect(skillMd).toContain("name: tandabill-miniapp");
     expect(skillMd).toContain("## When to Use");
+    expect(skillMd).toContain("https://app.tandabill.world/learn");
+    expect(skillMd).not.toContain("https://app.tandabill.world/try");
     expect(skillMd).toContain("claimSettlement()");
     expect(skillMd).toContain("refundExpired()");
     expect(skillMd).toContain("support@fluxnimbusai.com");
@@ -112,7 +125,7 @@ describe("VPGU app.tandabill.world agent & co-builder discovery surface", () => 
   });
 
   it("negotiates Markdown 200 on known routes, Markdown 404 on unknown routes, and preserves Vary: Accept on HTML", async () => {
-    const { middleware, prefersMarkdown } = await import("@/middleware");
+    const { middleware, prefersMarkdown, config } = await import("@/middleware");
     const { NextRequest } = await import("next/server");
 
     expect(prefersMarkdown("text/markdown")).toBe(true);
@@ -123,7 +136,13 @@ describe("VPGU app.tandabill.world agent & co-builder discovery surface", () => 
     expect(mdHome.status).toBe(200);
     expect(mdHome.headers.get("content-type")).toContain("text/markdown");
     expect(mdHome.headers.get("vary")).toContain("Accept");
-    expect(await mdHome.text()).toContain("https://app.tandabill.world/try");
+    expect(await mdHome.text()).toContain("https://app.tandabill.world/learn");
+
+    const mdTry = middleware(
+      new NextRequest("https://app.tandabill.world/try", { headers: { accept: "text/markdown" } }),
+    );
+    expect(mdTry.status).toBe(200);
+    expect(await mdTry.text()).toContain("Learn TandaBill");
 
     const md404 = middleware(
       new NextRequest("https://app.tandabill.world/__nonexistent-probe", { headers: { accept: "text/markdown" } }),
@@ -136,5 +155,12 @@ describe("VPGU app.tandabill.world agent & co-builder discovery surface", () => 
       new NextRequest("https://app.tandabill.world/welcome", { headers: { accept: "text/html" } }),
     );
     expect(htmlReq.headers.get("vary")).toContain("Accept");
+
+    // U1: agents.md excluded from the middleware matcher so the static file serves un-gated
+    expect(String(config.matcher[0])).toContain("agents\\.md");
+    const matcherRe = new RegExp(`^${String(config.matcher[0])}$`);
+    expect(matcherRe.test("/agents.md")).toBe(false);
+    expect(matcherRe.test("/api/monitoring")).toBe(false);
+    expect(matcherRe.test("/learn")).toBe(true);
   });
 });

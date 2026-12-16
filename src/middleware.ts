@@ -7,8 +7,8 @@ const MARKDOWN_ROUTES: Record<string, string> = {
     '> Zero-custody per-bill escrow on World Chain Mainnet (`chainId: 480`). Live protocol fee: `$0.00`, settling in `USDC` and `WLD` only. Payouts execute via explicit one-tap claims; unexecuted escrows auto-unlock full permissionless refunds after 72 hours via the 72h automatic refund.',
     '',
     '## Zero-Wallet Interactive Doors (`EN · ES · PT · ID`)',
-    '- **4-Locale 30s Interactive Demo & Split Rehearsal:** https://app.tandabill.world/try',
-    '- **60-Second Interactive Demo Quest:** https://app.tandabill.world/try?invited=1',
+    '- **4-Locale 30s Interactive Demo & Split Rehearsal:** https://app.tandabill.world/learn',
+    '- **60-Second Interactive Demo Quest:** https://app.tandabill.world/learn?invited=1',
     '- **Create Escrow Bill (`$0.00` Fee):** https://app.tandabill.world/create',
     '- **Trust & Cultural Circles Studios:** https://app.tandabill.world/trust · https://app.tandabill.world/circles',
     '- **Live Proofs & World Chain Explorer:** https://app.tandabill.world/proofs',
@@ -19,6 +19,7 @@ const MARKDOWN_ROUTES: Record<string, string> = {
     '- **OpenAPI 3.1 Spec:** https://app.tandabill.world/openapi.json',
     '- **Agent Card (A2A v1):** https://app.tandabill.world/.well-known/agent.json',
     '- **Agent Skill (`SKILL.md`):** https://app.tandabill.world/skills/tandabill-miniapp/SKILL.md',
+    '- **Agent Reference (`agents.md`):** https://app.tandabill.world/agents.md',
     '- **Streamable HTTP MCP (`0` API keys):** https://fluxnimbusai.com/mcp',
     '- **Co-Builder Feedback & Support (`<24h` SLA):** https://github.com/FluxNimbusAi/tanda/issues/385 (`support@fluxnimbusai.com`)',
   ].join('\n'),
@@ -26,15 +27,15 @@ const MARKDOWN_ROUTES: Record<string, string> = {
     '# TandaBill Dual-Door Welcome & Split Rehearsal (`EN · ES · PT · ID`)',
     '',
     'Rehearse a `2–12` seat dinner tab, apartment split, tanda, vaquinha, or arisan without connecting a wallet, or check any `@username` / `0x` wallet across 6 EVM chains before splitting.',
-    '- **Interactive Demo:** https://app.tandabill.world/try',
+    '- **Interactive Demo:** https://app.tandabill.world/learn',
     '- **1200x630 Share Card (PNG + QR):** https://app.tandabill.world/api/og/welcome?lang=en',
     '- **Printable QR Circle Pass:** https://fluxnimbusai.com/tandabill/invite/',
   ].join('\n'),
-  '/try': [
-    '# Try TandaBill — 60-Second Zero-Wallet Walkthrough',
+  '/learn': [
+    '# Learn TandaBill — 60-Second Zero-Wallet Split Rehearsal',
     '',
-    'Walk through normal settlement (one-tap claims), exact-amount Permit2 bounds (`5` min), and `72h` permissionless self-rescue (the 72h automatic refund) without risking funds or connecting a wallet.',
-    '- **Interactive Quest:** https://app.tandabill.world/try?invited=1',
+    'Rehearse a 30-second group-bill split, walk the four-pillar guide, and read the 72h self-rescue FAQ without risking funds or connecting a wallet. Payouts execute via explicit one-tap claims; unexecuted escrows auto-unlock full permissionless refunds after 72 hours.',
+    '- **Interactive Quest:** https://app.tandabill.world/learn?invited=1',
     '- **CE Feedback Intake JSON:** `POST https://app.tandabill.world/api/ce-kaizen`',
   ].join('\n'),
   '/create': [
@@ -83,7 +84,7 @@ const MARKDOWN_ROUTES: Record<string, string> = {
   '/profile': [
     '# TandaBill Personal Standing & Concierge Profile',
     '- **Open Profile:** https://app.tandabill.world/profile',
-    '- **30s Interactive Demo (Zero Wallet):** https://app.tandabill.world/try',
+    '- **30s Interactive Demo (Zero Wallet):** https://app.tandabill.world/learn',
   ].join('\n'),
   '/privacy': [
     '# TandaBill Privacy Policy',
@@ -129,6 +130,7 @@ function normPath(pathname: string): string {
 
 function resolveMarkdownForPath(pathname: string): string | null {
   const key = normPath(pathname);
+  if (key === '/try') return MARKDOWN_ROUTES['/learn']; // U1 cutover: /try markdown continuity -> /learn doc
   if (MARKDOWN_ROUTES[key]) return MARKDOWN_ROUTES[key];
   if (/^\/bill\/0x[a-fA-F0-9]{40}$/.test(key)) {
     const billAddr = key.slice('/bill/'.length);
@@ -170,10 +172,11 @@ export function middleware(request: NextRequest) {
     `The requested path \`${pathname}\` does not exist.`,
     '',
     '## Verified Entry Points (`$0.00` Fee · World Chain 480)',
-    '- **4-Locale 30s Interactive Demo:** https://app.tandabill.world/try',
-    '- **60s Zero-Wallet Walkthrough:** https://app.tandabill.world/try?invited=1',
+    '- **4-Locale 30s Interactive Demo:** https://app.tandabill.world/learn',
+    '- **60s Zero-Wallet Walkthrough:** https://app.tandabill.world/learn?invited=1',
     '- **Create Escrow Split:** https://app.tandabill.world/create',
     '- **Agent Reference (`llms.txt`):** https://app.tandabill.world/llms.txt',
+    '- **Agent Reference (`agents.md`):** https://app.tandabill.world/agents.md',
     '- **OpenAPI Spec:** https://app.tandabill.world/openapi.json',
     '- **Streamable HTTP MCP:** https://fluxnimbusai.com/mcp',
   ].join('\n');
@@ -189,6 +192,6 @@ export function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/((?!api/|_next/|brand/|skills/|\\.well-known/|favicon\\.|icon-|manifest\\.webmanifest|robots\\.txt|sitemap\\.xml|llms\\.txt|openapi\\.json).*)',
+    '/((?!api/|_next/|brand/|skills/|\\.well-known/|favicon\\.|icon-|manifest\\.webmanifest|robots\\.txt|sitemap\\.xml|llms\\.txt|openapi\\.json|agents\\.md).*)',
   ],
 };

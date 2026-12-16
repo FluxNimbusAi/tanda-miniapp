@@ -12,11 +12,11 @@
     "schemes": ["none"]
   },
   "endpoints": {
-    "welcome_studio": "https://app.tandabill.world/try",
+    "welcome_studio": "https://app.tandabill.world/learn",
     "welcome_og_card": "https://app.tandabill.world/api/og/welcome",
     "standing_api": "https://app.tandabill.world/api/hbs-standing",
     "live_status": "https://app.tandabill.world/api/live-status",
-    "demo_quest": "https://app.tandabill.world/try?invited=1",
+    "demo_quest": "https://app.tandabill.world/learn?invited=1",
     "ce_kaizen_feedback": "https://app.tandabill.world/api/ce-kaizen",
     "create_split": "https://app.tandabill.world/create",
     "tandasave_reserves_ui": "https://app.tandabill.world/bills",

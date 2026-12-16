@@ -9,6 +9,79 @@ import {
 } from "@/lib/userConcierge";
 import type { Metadata } from "next";
 
+// U1 (owner decree t_9d121152, 2026-12-16): page-level JSON-LD for /learn
+// self-discovery — WebApplication + HowTo + FAQPage. Invisible-Chain-clean:
+// 0 INVISIBLE_CHAIN_RX tokens, 0 internal state. Mirrors layout.tsx pattern.
+const LEARN_JSONLD = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      name: "TandaBill Learn",
+      url: "https://app.tandabill.world/learn",
+      applicationCategory: "FinanceApplication",
+      operatingSystem: "Web",
+      description:
+        "Learn the TandaBill way — a 30-second zero-wallet split sandbox, the four-pillar product guide, and the 72h self-rescue FAQ on World Chain Mainnet.",
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+    },
+    {
+      "@type": "HowTo",
+      name: "How to rehearse splitting a group bill in 30 seconds",
+      totalTime: "PT30S",
+      step: [
+        {
+          "@type": "HowToStep",
+          position: 1,
+          name: "Open the Learn hub",
+          text: "Visit https://app.tandabill.world/learn — no wallet connection needed.",
+        },
+        {
+          "@type": "HowToStep",
+          position: 2,
+          name: "Pick a scenario",
+          text: "Choose a preset: friends dinner, freelance invoice, or circle rotation.",
+        },
+        {
+          "@type": "HowToStep",
+          position: 3,
+          name: "Rehearse the split",
+          text: "Watch one-tap claims settle the bill and see how the 72h automatic refund protects unexecuted escrows.",
+        },
+      ],
+    },
+    {
+      "@type": "FAQPage",
+      mainEntity: [
+        {
+          "@type": "Question",
+          name: "Do I need a wallet to try TandaBill?",
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: "No. The Learn hub runs a full 30-second split sandbox with zero wallet connection.",
+          },
+        },
+        {
+          "@type": "Question",
+          name: "What does TandaBill charge?",
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: "The consumer escrow fee is $0.00, settling in USDC and WLD on World Chain Mainnet.",
+          },
+        },
+        {
+          "@type": "Question",
+          name: "What happens if a bill is never claimed?",
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: "Unexecuted escrows auto-unlock full permissionless refunds after 72 hours.",
+          },
+        },
+      ],
+    },
+  ],
+};
+
 export const metadata: Metadata = {
   title: "Learn · TandaBill",
   description:
@@ -18,6 +91,9 @@ export const metadata: Metadata = {
     description:
       "Learn the TandaBill way — a 30-second split sandbox, the four-pillar product guide, and the 72h self-rescue FAQ. No wallet needed.",
     url: "https://app.tandabill.world/learn",
+  },
+  alternates: {
+    canonical: "https://app.tandabill.world/learn",
   },
 };
 
@@ -67,6 +143,10 @@ export default async function LearnPage({
 
   return (
     <Page>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(LEARN_JSONLD) }}
+      />
       <Page.Header className="p-0">
         <TopBar title="Learn"
           startAdornment={
