@@ -98,7 +98,7 @@ describe("VPGPS v5 Scientific HCI Passport", () => {
     expect(pill.className).toContain("h-6"); // M-1 (owner 12-15): 28px->24px chip lock
     expect(pill.className).not.toContain("min-h-[44px]");
     expect(pill.getAttribute("data-tap-tight")).toBe("true");
-    expect(pill.className).toContain("#FF3B9A");
+    expect(pill.className).toContain("#38BDF8"); // O2-F1a: Zima in-app jump intent (was Barbie Pink)
 
     await waitFor(() => {
       expect(pill.textContent).toContain("78/100");

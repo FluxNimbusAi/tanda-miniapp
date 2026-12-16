@@ -696,3 +696,139 @@ button[data-testid="header-sign-out"] {
   border-color: rgba(96, 165, 250, 0.45);
   color: #93C5FD;
 }
+
+/* ============================================================================
+   O2-F1a screen-flex + 3-intent foundation (overnight t_9d121172,
+   decree 2026-12-16). Appended UNLAYERED at EOF: the @layer base 44px
+   floors, the M-2 re-gate block above, and every [data-testid] pin stay
+   untouched. Zima Blue is the only in-app action accent introduced here;
+   Barbie Pink remains reserved for wallet/commit actions; Royal/Dark Blue
+   is reserved for outbound website deep-dives.
+   ========================================================================== */
+
+:root {
+  /* Fluid sizing tokens: one knob for card rhythm across the app. */
+  --tb-pad-x: clamp(0.875rem, 2.5vw, 1.25rem);
+  --tb-card-pad: clamp(0.75rem, 2vw, 1.125rem);
+  --tb-gap: clamp(0.5rem, 1.5vw, 0.875rem);
+}
+
+/* Squatty iPhone WKWebView (<= 700px tall): compact vertical rhythm via the
+   tokens only — the 44px base touch floor in @layer base is never
+   re-declared or reduced here. */
+@media (max-height: 700px) {
+  :root {
+    --tb-pad-x: 0.75rem;
+    --tb-card-pad: 0.625rem;
+    --tb-gap: 0.5rem;
+  }
+}
+
+/* Container-query screen-flex. .tb-cq is the query host; .tb-cq-grid stays
+   2-col down to 21.5em and stacks to 1-col only under 19.25em, so 360px @
+   115% zoom stacks while 375px @ 16px root stays 2-col. */
+.tb-cq {
+  container-type: inline-size;
+}
+.tb-cq-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--tb-gap);
+}
+@container (max-width: 21.5em) {
+  .tb-cq .tb-cq-pad {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+}
+@container (max-width: 19.25em) {
+  .tb-cq .tb-cq-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Touch devices: keep form fonts >= 16px so focus never triggers iOS zoom. */
+@media (hover: none) and (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: max(16px, 1rem);
+  }
+}
+
+/* .tb-input — calm midnight field, Zima focus ring. Checkbox/radio/range
+   never take the input chrome (native rendering + Zima accent). */
+.tb-input {
+  background-color: #06090F;
+  border: 1px solid #334155;
+  border-radius: 0.5rem;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4);
+  color: #F1F5F9;
+}
+.tb-input::placeholder {
+  color: #64748B;
+}
+.tb-input:focus-visible {
+  outline: 2px solid #38BDF8;
+  outline-offset: 1px;
+  border-color: #38BDF8;
+}
+input[type="checkbox"].tb-input,
+input[type="radio"].tb-input,
+input[type="range"].tb-input {
+  background-color: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  accent-color: #38BDF8;
+}
+
+/* .tb-disclosure — Zima-tinted expandable info panel: #0B192C tint, soft
+   Zima border, rounded corners, chevron flips on open, 2px Zima left rail
+   on the body content (never on the summary). */
+.tb-disclosure {
+  background-color: rgba(11, 25, 44, 0.72);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  border-radius: 0.5rem;
+}
+.tb-disclosure > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  cursor: pointer;
+  list-style: none;
+}
+.tb-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+.tb-disclosure > summary::after {
+  content: "\25B8"; /* small right-pointing triangle */
+  color: #38BDF8;
+  font-weight: 700;
+  transition: transform 150ms ease;
+}
+.tb-disclosure[open] > summary::after {
+  transform: rotate(90deg);
+}
+.tb-disclosure > :not(summary) {
+  border-left: 2px solid rgba(56, 189, 248, 0.55);
+  margin-left: 0.25rem;
+  padding-left: 0.75rem;
+}
+
+/* .tb-outbound — external website deep-dives only: Royal/Dark Blue fill,
+   blue border, light-blue text, trailing arrow glyph. */
+.tb-outbound {
+  background-color: #172554;
+  border: 1px solid #3B82F6;
+  border-radius: 0.5rem;
+  color: #93C5FD;
+}
+.tb-outbound:hover {
+  background-color: #1E3A8A;
+  border-color: #60A5FA;
+}
+.tb-outbound::after {
+  content: " \2197"; /* north-east arrow */
+}
