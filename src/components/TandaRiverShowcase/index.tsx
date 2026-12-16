@@ -11,7 +11,6 @@
 import { useState } from "react";
 import { AddressVerifiedBadge } from "@/components/AddressVerifiedBadge";
 
-const PINK = "#FF3B9A";
 const BABY_BLUE = "#38BDF8";
 const ORANGE = "#F7931A";
 
