@@ -1028,7 +1028,7 @@ const WLD_USD_REFERENCE = 0.4;
               setPayee(e.target.value.trim());
             }}
             placeholder="@username, 0x…, wld:0x…, or wallet QR"
-            className="w-full rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-3 pr-16 font-mono text-sm text-neutral-100"
+            className="tb-input w-full px-3 py-3 pr-16 font-mono text-sm"
           />
           {payee.length > 0 && (
             <button
@@ -1427,7 +1427,7 @@ const WLD_USD_REFERENCE = 0.4;
             activeContact?.lastAmount ??
             'e.g. 50'
           }
-          className="resize-none rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-3 text-sm text-neutral-100"
+          className="tb-input resize-none px-3 py-3 text-sm"
         />
         {prefillSource && (
           <p data-testid="create-contact-prefill-note" className="text-xs text-sky-300/90">
