@@ -25,7 +25,7 @@
 - Interactive Demo Quest Walkthrough (Humans, Guests & Bots): [Try TandaBill Demo](https://app.tandabill.world/try?invited=1)
 - Trust & Cultural Circles Studios: [Trust Studio](https://app.tandabill.world/trust) · [Circles Studio](https://app.tandabill.world/circles) · [TandaHBS Trust Bureau](https://fluxnimbusai.com/tandabill/trust/) · [Printable QR Invite Kit](https://fluxnimbusai.com/tandabill/invite/)
 - Create Escrow Split: [Create Escrow Bill](https://app.tandabill.world/create)
-- TandaSave Reserves pillar (non-custodial USDC & WLD pool + MultiSig yield mechanics, live UI on the /save tab and inside /bills): [TandaSave Reserves](https://app.tandabill.world/bills)
+- TandaSave Reserves pillar (non-custodial USDC & WLD pool + MultiSig yield mechanics, live UI on the /save tab): [TandaSave Reserves](https://app.tandabill.world/save)
 - $TANDA PoC Credit pillar (community-gift contribution ledger for shipped UX/bug/security work; never a checkout fee): [Profile & PoC ledger](https://app.tandabill.world/profile)
 - Live Proofs & Settlements: [World Chain Proofs](https://app.tandabill.world/proofs)
 
