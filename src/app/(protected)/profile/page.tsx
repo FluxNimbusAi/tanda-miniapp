@@ -116,15 +116,15 @@ export default function ProfilePage() {
             <section
               id="worldid-verify"
               data-testid="profile-worldid-verify"
-              aria-label="World ID Human Standing preview"
+              aria-label="World ID human standing preview"
               className="flex flex-col gap-2 rounded-xl border border-[#FF3B9A]/40 bg-[#FF3B9A]/10 p-3.5 text-left"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-bold uppercase tracking-wider text-[#FF3B9A]">
-                  World ID Human Standing
+                  World ID human standing
                 </span>
                 <span className="rounded-full border border-[#38BDF8]/40 bg-[#38BDF8]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#38BDF8]">
-                  Up to $15,000 Human Cap
+                  Up to $15,000 human cap
                 </span>
               </div>
               <p className="text-xs leading-relaxed text-slate-200">
@@ -143,7 +143,7 @@ export default function ProfilePage() {
                 }}
                 className="inline-flex min-h-[48px] w-full items-center justify-center whitespace-nowrap rounded-xl border border-transparent bg-rose-500 px-4 text-sm font-bold text-background transition hover:bg-rose-600"
               >
-                Verify Human Standing →
+                Verify human standing →
               </button>
             </section>
             <p className="text-sm text-neutral-200">
@@ -232,6 +232,9 @@ export default function ProfilePage() {
             The token behind trusted-circle tandas: savings reserves, HBS
             trust scores and river rewards. Non-gaming preview — nothing to
             buy, no points, no mint yet. Utility first. Checkout settles in USDC or WLD.
+          </p>
+          <p className="mt-1 text-xs text-slate-300">
+            $TANDA never buys or affects TandaHBS standing.
           </p>
           <Link
             href="/save"

@@ -1428,10 +1428,11 @@ export function ReserveDesk({ address }: { address?: string | null }) {
         style={{ border: "1px solid #26262e", background: "#141419" }}
       >
         <summary
-          className="flex cursor-pointer list-none items-center justify-between gap-2 text-xs font-bold"
+          className="flex cursor-pointer list-none items-center justify-between gap-2 overflow-hidden whitespace-nowrap text-xs font-bold"
           style={{ color: "#F5F5F7" }}
         >
-          Sovereign Exit: 1-Tap Cash Out &amp; Sweep (Zero trust gate) ▾
+          <span className="min-w-0 truncate">Sovereign Exit · 1-Tap Cash Out (0 gate)</span>
+          <span aria-hidden="true" className="shrink-0">▾</span>
         </summary>
         <div className="mt-3 space-y-2">
           <p className="text-[11px]" style={{ color: "#8a8a93" }}>

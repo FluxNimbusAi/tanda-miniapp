@@ -115,7 +115,7 @@ describe("t_d803f4b6 G4/G8 — settled receipt, draft-only continuation", () => 
     expect(screen.getByTestId("bill-state").textContent).toContain("Settled ✓ — ready to claim");
     // G8 verbatim, plain English.
     expect(screen.getByTestId("split-again-privacy").textContent).toContain(
-      "Only people in this circle can see your splits.",
+      "Names & memos stay private; settlement status is publicly verifiable on World Chain.",
     );
     // P2A-DEVICE-1 (owner phone catch 12-15) — LAW CHANGE: once settled the
     // receipt HIDES 'Invite your bill' (QR + link + share buttons) so the
