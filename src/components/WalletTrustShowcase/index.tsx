@@ -10,6 +10,8 @@ import type {
   TrustAttestationEnvelope,
   TwoPartTrustResult,
 } from "@/lib/multichainTrustEngine";
+import { parseSeatTokens, resolveHandle } from "@/lib/worldUsernames";
+import { resolveBenchmarkHandle } from "@/lib/benchmarkHandles";
 
 interface ShowcaseStandingResponse {
   schema?: string;
@@ -181,43 +183,83 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
       const clean = Array.from(
         new Set(seats.map((s) => s.trim()).filter(Boolean)),
       ).slice(0, 8);
-      // S3-F1 §2(4): include-me seats the signed-in viewer as an extra check
-      // participant so the preview headcount matches /create exactly.
-      const checkWallets =
-        groupIncludeMe && signedIn && walletAddress &&
-        !clean.some((s) => s.toLowerCase() === walletAddress.toLowerCase())
-          ? [walletAddress, ...clean]
-          : clean;
-      if (checkWallets.length < 2) {
-        setGroupResult(null);
-        setGroupError("Group Check needs at least 2 seats.");
-        return;
-      }
-      const trimmedAmount = amount.trim().replace(/^\$/, "").replace(/,/g, "");
-      const billTotalNumeric = Number(trimmedAmount);
-      if (
-        !/^\d+(?:\.\d+)?$/.test(trimmedAmount) ||
-        !Number.isFinite(billTotalNumeric) ||
-        billTotalNumeric <= 0 ||
-        billTotalNumeric > 1_000_000
-      ) {
-        setGroupResult(null);
-        setGroupError("Enter a bill total greater than 0 USDC.");
-        return;
-      }
-      const groupKey = `${checkWallets.map((s) => s.toLowerCase()).join(",")}|${trimmedAmount}`;
-      if (opts?.preferCache) {
-        const cached = groupCacheRef.current.get(groupKey);
-        if (cached && Date.now() - cached.atMs < SCAN_CACHE_TTL_MS) {
-          setGroupError(null);
-          setGroupResult(cached.body);
-          return;
-        }
-      }
       setGroupBusy(true);
       setGroupError(null);
       announceBusyState("Checking circle roster");
       try {
+        // O1-F2: seats accept 0x addresses AND World @handles. Benchmark
+        // handles resolve from the owner-ratified local map first (the World
+        // service holds no record for them); the rest resolve through the
+        // username service. /api/trust-circle only ever receives checksummed
+        // addresses — unresolvable tokens fail loudly client-side instead of
+        // being rejected by the API.
+        const benchmarkAddresses: string[] = [];
+        const rest: string[] = [];
+        for (const token of clean) {
+          const benchmark = resolveBenchmarkHandle(token);
+          if (benchmark) {
+            benchmarkAddresses.push(benchmark.lower);
+            continue;
+          }
+          rest.push(token);
+        }
+        const parsed = parseSeatTokens(rest.join(" "));
+        const seatAddresses: string[] = [
+          ...parsed.addresses,
+          ...benchmarkAddresses,
+        ];
+        const unresolved: string[] = [];
+        for (const handle of parsed.handles) {
+          const record = await resolveHandle(handle).catch(() => null);
+          if (record) seatAddresses.push(record.address);
+          else unresolved.push(handle);
+        }
+        if (parsed.invalid.length || unresolved.length) {
+          setGroupResult(null);
+          const bad = [...parsed.invalid, ...unresolved.map((h) => `@${h}`)];
+          setGroupError(
+            `Seat(s) not recognized: ${bad.slice(0, 3).join(", ")}${
+              bad.length > 3 ? `, +${bad.length - 3} more` : ""
+            }. Use 0x addresses or linked World handles.`,
+          );
+          return;
+        }
+        const uniqueSeats = Array.from(
+          new Map(seatAddresses.map((a) => [a.toLowerCase(), a] as const)).values(),
+        );
+        // S3-F1 §2(4): include-me seats the signed-in viewer as an extra check
+        // participant so the preview headcount matches /create exactly.
+        const checkWallets =
+          groupIncludeMe && signedIn && walletAddress &&
+          !uniqueSeats.some((s) => s.toLowerCase() === walletAddress.toLowerCase())
+            ? [walletAddress, ...uniqueSeats]
+            : uniqueSeats;
+        if (checkWallets.length < 2) {
+          setGroupResult(null);
+          setGroupError("Group Check needs at least 2 seats.");
+          return;
+        }
+        const trimmedAmount = amount.trim().replace(/^\$/, "").replace(/,/g, "");
+        const billTotalNumeric = Number(trimmedAmount);
+        if (
+          !/^\d+(?:\.\d+)?$/.test(trimmedAmount) ||
+          !Number.isFinite(billTotalNumeric) ||
+          billTotalNumeric <= 0 ||
+          billTotalNumeric > 1_000_000
+        ) {
+          setGroupResult(null);
+          setGroupError("Enter a bill total greater than 0 USDC.");
+          return;
+        }
+        const groupKey = `${checkWallets.map((s) => s.toLowerCase()).join(",")}|${trimmedAmount}`;
+        if (opts?.preferCache) {
+          const cached = groupCacheRef.current.get(groupKey);
+          if (cached && Date.now() - cached.atMs < SCAN_CACHE_TTL_MS) {
+            setGroupError(null);
+            setGroupResult(cached.body);
+            return;
+          }
+        }
         const res = await fetch("/api/trust-circle", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -773,7 +815,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
               <Link
                 href={signedIn ? "/save#tandariver" : "/profile#worldid-verify"}
                 data-testid="wiifm-tanda-verify"
-                className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[#F7931A]/50 bg-[#F7931A]/12 px-3.5 text-center text-xs font-bold text-[#F7931A] transition hover:bg-[#F7931A]/20"
+                className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[#38BDF8]/50 bg-[#38BDF8]/12 px-3.5 text-center text-xs font-bold text-[#38BDF8] transition hover:bg-[#38BDF8]/20"
               >
                 Verify &amp; Earn $TANDA →
               </Link>
@@ -1019,7 +1061,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <div className="text-[11px] font-bold uppercase tracking-wider text-amber-400">
-                    Internal $TANDA HBS Index (HBS + TandaBill Synthesis)
+                    TandaHBS Trust Index (Your Standing + TandaBill Activity)
                   </div>
                   <div className="text-sm font-bold text-foreground">
                     Composite {ir.compositeScore100}/100 · Band {ir.internalBand} ·{" "}
@@ -1075,8 +1117,8 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
             <details className="rounded-xl border border-line bg-surface-2/50 px-3.5 py-2">
               <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between text-xs font-bold text-sky-400">
                 <span>
-                  6-Chain Zero-API Telemetry ({mc.chainsActive}/{mc.chainsScanned} active ·{" "}
-                  {mc.totalVerifiedTxs.toLocaleString("en-US")} verified outbound txs)
+                  Free · 6 Chains Scanned · Balances Stay Private ({mc.chainsActive}/{mc.chainsScanned} active ·{" "}
+                  {mc.totalVerifiedTxs.toLocaleString("en-US")} verified transfers)
                 </span>
                 <span aria-hidden="true">+</span>
               </summary>
