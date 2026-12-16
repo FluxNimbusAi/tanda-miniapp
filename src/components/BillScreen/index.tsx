@@ -1361,8 +1361,16 @@ export function BillScreen({ billId }: { billId: string }) {
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-sm font-semibold text-neutral-100">Your settlement payout is ready to claim</p>
-              <p className="text-xs text-neutral-400">Executed on-chain — pull your share straight into your wallet.</p>
+              <p className="text-sm font-semibold text-neutral-100">
+                {signedOut || viewerSeatIdx < 0
+                  ? "Settlement ready for participants to claim"
+                  : "Your settlement payout is ready to claim"}
+              </p>
+              <p className="text-xs text-neutral-400">
+                {signedOut || viewerSeatIdx < 0
+                  ? "Executed on World Chain — seated participants can pull their share straight into their wallet."
+                  : "Executed on-chain — pull your share straight into your wallet."}
+              </p>
             </div>
             <button
               type="button"
@@ -1843,7 +1851,7 @@ export function BillScreen({ billId }: { billId: string }) {
             Split again
           </button>
           <p data-testid="split-again-privacy" className="text-xs text-neutral-500">
-            Only people in this circle can see your splits.
+            Names &amp; memos stay private; settlement status is publicly verifiable on World Chain.
           </p>
         </section>
       )}
