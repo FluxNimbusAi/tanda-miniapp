@@ -179,7 +179,8 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
   }, [groupSeeds]);
 
   const runGroupCheck = useCallback(
-    async (seats: string[], amount: string, opts?: { preferCache?: boolean }) => {
+    async (seats: string[], amount: string, opts?: { preferCache?: boolean; includeMeOverride?: boolean }) => {
+      const effectiveIncludeMe = opts?.includeMeOverride ?? groupIncludeMe;
       const clean = Array.from(
         new Set(seats.map((s) => s.trim()).filter(Boolean)),
       ).slice(0, 8);
@@ -230,7 +231,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
         // S3-F1 §2(4): include-me seats the signed-in viewer as an extra check
         // participant so the preview headcount matches /create exactly.
         const checkWallets =
-          groupIncludeMe && signedIn && walletAddress &&
+          effectiveIncludeMe && signedIn && walletAddress &&
           !uniqueSeats.some((s) => s.toLowerCase() === walletAddress.toLowerCase())
             ? [walletAddress, ...uniqueSeats]
             : uniqueSeats;
@@ -800,8 +801,9 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
               <Link
                 href={prefilledCreateHref}
                 data-testid="wiifm-split-escrow"
-                data-cta
-                className="inline-flex min-h-[48px] items-center justify-center rounded-xl bg-[#FF3B9A] px-3.5 text-center text-xs font-bold text-[#090B10] transition hover:brightness-110"
+                data-btn-tone="sky"
+                className="inline-flex min-h-[48px] items-center justify-center rounded-xl border border-[#38BDF8] bg-[#0C2D48] px-3.5 text-center text-xs font-bold text-[#38BDF8] transition hover:brightness-110"
+                style={{ backgroundColor: "#0C2D48", borderColor: "#38BDF8", color: "#38BDF8" }}
               >
                 Split in Escrow →
               </Link>
@@ -1265,7 +1267,25 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
               type="checkbox"
               data-testid="group-include-me"
               checked={groupIncludeMe}
-              onChange={(e) => setGroupIncludeMe(e.target.checked)}
+              onChange={(e) => {
+                const next = e.target.checked;
+                setGroupIncludeMe(next);
+                // Reactive include-me (t_9d121212): recompute the circle
+                // pre-check immediately with the override so unchecking
+                // after a scan flips seats + group-split-cta without
+                // clicking Run again.
+                if (
+                  (groupResult !== null ||
+                    groupError !== null ||
+                    groupSeats.length >= 2) &&
+                  groupAmount.trim()
+                ) {
+                  void runGroupCheck(groupSeats, groupAmount, {
+                    preferCache: true,
+                    includeMeOverride: next,
+                  });
+                }
+              }}
               className="h-4 w-4 accent-sky-500"
             />
             Include me in split (+1 seat)
