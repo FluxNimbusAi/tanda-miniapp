@@ -36,7 +36,7 @@ const MORPHO_QUERY = `
 `;
 
 interface MerklOpp {
-  type?: string; identifier?: string; name?: string; status?: string; tvl?: number;
+  type?: string; identifier?: string; name?: string; status?: string; tvl?: number; address?: string;
   apy?: number; totalApy?: number; dailyRewards?: number;
   tokens?: Array<{ symbol?: string; address?: string; decimals?: number }>;
   rewardsRecord?: { tokens?: Array<{ symbol?: string }> };
@@ -49,6 +49,8 @@ interface MorphoVault {
 interface SaveVault {
   id: string; chainId: number; assetSymbol: string | null; assetAddress: string | null;
   decimals: number | null; totalAssetsUsd: number | null; apy: number | null;
+  openApy: number | null; pohBoostedApy: number | null; pohBoostDelta: number;
+  pohCapUnits: number; pohCampaignLive: boolean;
   netApy: number | null; dailyRewardsUsd: number | null; rewardsSymbol: string | null;
   source: "merkl" | "morpho";
 }
@@ -84,25 +86,48 @@ async function fetchWorldChainHeadBlock(): Promise<number | null> {
   }
 }
 
+const POH_CAP_UNITS = 1000;
+
 function merklToVaults(list: MerklOpp[]): SaveVault[] {
-  return list
-    .filter((o) => o.type === "MORPHOVAULT" && o.status === "LIVE" && o.identifier)
-    .map((o) => {
-      const asset = o.tokens?.find((t) => t.symbol === "USDC" || t.symbol === "WLD") ?? o.tokens?.[0];
-      return {
-        id: o.identifier as string,
-        chainId: CHAIN_ID,
-        assetSymbol: asset?.symbol ?? null,
-        assetAddress: asset?.address ?? null,
-        decimals: asset?.decimals ?? null,
-        totalAssetsUsd: typeof o.tvl === "number" ? o.tvl : null,
-        apy: typeof o.totalApy === "number" ? o.totalApy : (typeof o.apy === "number" ? o.apy : null),
-        netApy: typeof o.apy === "number" ? o.apy : null,
-        dailyRewardsUsd: typeof o.dailyRewards === "number" ? o.dailyRewards : null,
-        rewardsSymbol: o.rewardsRecord?.tokens?.[0]?.symbol ?? null,
-        source: "merkl" as const,
-      };
-    });
+  const liveVaults = list.filter((o) => o.type === "MORPHOVAULT" && o.status === "LIVE" && o.identifier);
+  const processors = list.filter(
+    (o) => o.type === "ERC20LOGPROCESSOR" && o.status === "LIVE" && o.identifier,
+  );
+  return liveVaults.map((o) => {
+    const asset = o.tokens?.find((t) => t.symbol === "USDC" || t.symbol === "WLD") ?? o.tokens?.[0];
+    const vaultAddr = String(o.address ?? o.identifier ?? "").toLowerCase();
+    const boost = processors.find((p) =>
+      String(p.identifier ?? "").toLowerCase().startsWith(`${vaultAddr}worldchainid`),
+    );
+    const openApy =
+      typeof o.totalApy === "number" ? o.totalApy : typeof o.apy === "number" ? o.apy : null;
+    const boostDelta = boost
+      ? typeof boost.totalApy === "number"
+        ? boost.totalApy
+        : typeof boost.apy === "number"
+          ? boost.apy
+          : 0
+      : 0;
+    const campaignLive = boostDelta > 0;
+    return {
+      id: o.identifier as string,
+      chainId: CHAIN_ID,
+      assetSymbol: asset?.symbol ?? null,
+      assetAddress: asset?.address ?? null,
+      decimals: asset?.decimals ?? null,
+      totalAssetsUsd: typeof o.tvl === "number" ? o.tvl : null,
+      apy: openApy,
+      openApy,
+      pohBoostedApy: campaignLive && openApy !== null ? openApy + boostDelta : openApy,
+      pohBoostDelta: campaignLive ? boostDelta : 0,
+      pohCapUnits: POH_CAP_UNITS,
+      pohCampaignLive: campaignLive,
+      netApy: typeof o.apy === "number" ? o.apy : null,
+      dailyRewardsUsd: typeof o.dailyRewards === "number" ? o.dailyRewards : null,
+      rewardsSymbol: o.rewardsRecord?.tokens?.[0]?.symbol ?? null,
+      source: "merkl" as const,
+    };
+  });
 }
 
 export async function GET() {
@@ -154,7 +179,10 @@ export async function GET() {
           totalAssetsUsd: v.state?.totalAssetsUsd ?? null,
           apy: typeof v.state?.apy === "number" ? v.state.apy : null,
           netApy: typeof v.state?.netApy === "number" ? v.state.netApy : null,
-          dailyRewardsUsd: null, rewardsSymbol: null, source: "morpho" as const,
+          dailyRewardsUsd: null, rewardsSymbol: null,
+          openApy: typeof v.state?.apy === "number" ? v.state.apy : null,
+          pohBoostedApy: null, pohBoostDelta: 0, pohCapUnits: 1000, pohCampaignLive: false,
+          source: "morpho" as const,
         }));
       if (mv.length) {
         morphoOk = true;
