@@ -19,7 +19,7 @@
 //     /create?view=save-* redirect stubs.
 //   * Sovereign Exit Drawer enforces EXIT_TRUST_GATE_EXEMPT = true (zero trust gate).
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { isAddress } from "viem";
 import {
   PINNED_SAVE_VAULTS_480,
@@ -239,10 +239,13 @@ export function ReserveDesk({ address }: { address?: string | null }) {
         ? lookupAddr
         : null;
 
+  const reqIdRef = useRef(0);
   const loadBalancesAndPositions = useCallback(async (addr: string) => {
+    const reqId = ++reqIdRef.current;
     setReadState("loading");
     setReadErr(null);
     const res = await readSaveVaultPositions(addr);
+    if (reqId !== reqIdRef.current) return; // mid-flight lookup race guard
     if (res.ok) {
       setPositions({ usdc: res.usdc, wld: res.wld });
       setReadState("ok");
@@ -900,6 +903,9 @@ export function ReserveDesk({ address }: { address?: string | null }) {
               </a>
             </p>
           ) : null}
+          <p className="mt-1 text-[10px]" style={{ color: "#8a8a93" }}>
+            Live Chain-480 Re7 vault balance
+          </p>
           <div
             data-testid="save-total-apy"
             className="rounded-xl p-3"
@@ -1028,7 +1034,7 @@ export function ReserveDesk({ address }: { address?: string | null }) {
       </div>
 
       {/* ===== Action Tabs / Drawers ===== */}
-      <div role="tablist" aria-label="Save actions" className="mt-4 flex gap-2">
+      <div role="tablist" aria-label="Save actions" className="mt-4 grid grid-cols-3 gap-1.5">
         {(
           [
             ["deposit", "Deposit"],
@@ -1044,7 +1050,7 @@ export function ReserveDesk({ address }: { address?: string | null }) {
             data-testid={`save-tab-${k}`}
             data-tap-tight=""
             onClick={() => setTab(k)}
-            className="h-[34px] flex-1 rounded-full px-3 text-xs font-bold"
+            className="min-h-[36px] h-auto py-1 px-1.5 text-[11px] leading-tight whitespace-nowrap rounded-lg"
             style={
               tab === k
                 ? {
@@ -1140,7 +1146,7 @@ export function ReserveDesk({ address }: { address?: string | null }) {
                   setReceiptOpen(false);
                   setDepositMsg(null);
                 }}
-                className="h-[34px] rounded-lg px-3 text-xs font-bold"
+                className="shrink-0 whitespace-nowrap h-auto min-h-[38px] px-3 rounded-lg inline-flex items-center justify-center leading-none text-xs font-bold"
                 style={{ border: `1px solid ${ORANGE}`, background: SLATE_BG, color: ORANGE }}
               >
                 Use Max
@@ -1187,7 +1193,7 @@ export function ReserveDesk({ address }: { address?: string | null }) {
             {typeof window !== "undefined" &&
               (window as { MiniKit?: unknown }).MiniKit !== undefined &&
               !WRITES_LIVE && (
-                <p className="mt-1 text-[11px]" style={{ color: SLATE_TEXT }}>
+                <p className="mt-1 h-auto min-h-fit whitespace-normal leading-relaxed text-[11px]" style={{ color: SLATE_TEXT }}>
                   Browser-wallet signing only while World App writes are paused — no MiniKit
                   writes are attempted against unwhitelisted vaults.
                 </p>
@@ -1292,7 +1298,7 @@ export function ReserveDesk({ address }: { address?: string | null }) {
                 data-tap-tight=""
                 disabled={readState !== "ok"}
                 onClick={handleWithdrawUseMax}
-                className="h-[34px] rounded-lg px-3 text-xs font-bold disabled:opacity-40"
+                className="shrink-0 whitespace-nowrap h-auto min-h-[38px] px-3 rounded-lg inline-flex items-center justify-center leading-none text-xs font-bold disabled:opacity-40"
                 style={
                   readState === "ok"
                     ? { border: `1px solid ${ORANGE}`, background: SLATE_BG, color: ORANGE }
