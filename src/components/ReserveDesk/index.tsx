@@ -90,6 +90,11 @@ type MorphoVault = {
   decimals?: number | null;
   totalAssetsUsd?: number | null;
   apy?: number | null;
+  openApy?: number | null;
+  pohBoostedApy?: number | null;
+  pohBoostDelta?: number;
+  pohCapUnits?: number;
+  pohCampaignLive?: boolean;
 };
 type MorphoResp = {
   ok: boolean;
@@ -115,17 +120,35 @@ function estimateYearlyYieldText(
   amountRaw: string,
   decimals: number,
   apyPct: number | null,
+  blend?: {
+    isPohVerified: boolean;
+    pohCampaignLive: boolean;
+    capUnits: number;
+    boostedApy: number | null;
+  },
 ): string {
-  if (!amountRaw || apyPct === null) {
+  if (!amountRaw || (apyPct === null && !blend?.boostedApy)) {
     return "Enter an amount to preview your variable return";
   }
   const units = parseTokenAmount(amountRaw, decimals);
   if (units === null || units <= BigInt(0)) {
     return "Enter an amount to preview your variable return";
   }
-  const bps = BigInt(Math.max(0, Math.round(apyPct * 100)));
-  const yearlyUnits = (units * bps) / BigInt(10000);
-  return `Est. variable return at ${apyPct.toFixed(2)}% APY: +${fixedAmount(yearlyUnits, decimals, 2, "0.00")}/yr + $TANDA stewardship`;
+  const openBps = BigInt(Math.max(0, Math.round((apyPct ?? 0) * 100)));
+  let yearlyUnits: bigint;
+  let rateLabel: string;
+  if (blend?.isPohVerified && blend.pohCampaignLive && blend.boostedApy !== null) {
+    const capMinor = BigInt(blend.capUnits) * BigInt(10) ** BigInt(decimals);
+    const capped = units < capMinor ? units : capMinor;
+    const rest = units > capMinor ? units - capMinor : BigInt(0);
+    const boostBps = BigInt(Math.max(0, Math.round(blend.boostedApy * 100)));
+    yearlyUnits = (capped * boostBps) / BigInt(10000) + (rest * openBps) / BigInt(10000);
+    rateLabel = `first ${blend.capUnits} at ${blend.boostedApy.toFixed(2)}%, above at ${(apyPct ?? 0).toFixed(2)}%`;
+  } else {
+    yearlyUnits = (units * openBps) / BigInt(10000);
+    rateLabel = `${(apyPct ?? 0).toFixed(2)}% APY`;
+  }
+  return `Est. variable return at ${rateLabel}: +${fixedAmount(yearlyUnits, decimals, 2, "0.00")}/yr + $TANDA stewardship`;
 }
 
 export function ReserveDesk({ address }: { address?: string | null }) {
@@ -133,6 +156,33 @@ export function ReserveDesk({ address }: { address?: string | null }) {
   const [morpho, setMorpho] = useState<MorphoResp | null>(null);
   const [lookup, setLookup] = useState("");
   const [lookupAddr, setLookupAddr] = useState<string | null>(null);
+  const [isPohVerified, setIsPohVerified] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      if (!address) return;
+      try {
+        const data = `0x30783262${address.slice(2).padStart(64, "0")}`;
+        const res = await fetch("/api/chain-read", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            method: "eth_call",
+            params: [{ to: "0x57b930D551e677CC36e2fA036Ae2fe8FdaE0330D", data }, "latest"],
+          }),
+        });
+        if (!res.ok) return;
+        const body = (await res.json()) as { result?: string };
+        const raw = body.result ? BigInt(body.result) : BigInt(0);
+        if (!cancelled) setIsPohVerified(Number(raw) > Math.floor(Date.now() / 1000));
+      } catch {
+        // fail-open: deposits & withdrawals remain 100% permissionless for all wallets
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [address]);
   const [lookupErr, setLookupErr] = useState<string | null>(null);
 
   const [readState, setReadState] = useState<"idle" | "loading" | "ok" | "error">("idle");
@@ -317,6 +367,8 @@ export function ReserveDesk({ address }: { address?: string | null }) {
 
   const usdcApy = typeof usdcVaultMeta?.apy === "number" ? usdcVaultMeta.apy : null;
   const wldApy = typeof wldVaultMeta?.apy === "number" ? wldVaultMeta.apy : null;
+  const pohVault =
+    morpho?.vaults?.find((v) => v.pohCampaignLive) ?? morpho?.vaults?.[0] ?? null;
   const selectedApy = selectedToken === "USDC" ? usdcApy : wldApy;
   const rateLabel = (apy: number | null) =>
     apy === null ? "Live rate syncing" : `${apy.toFixed(2)}%`;
@@ -834,6 +886,20 @@ export function ReserveDesk({ address }: { address?: string | null }) {
             )}
           </div>
 
+          {pohVault?.pohCampaignLive && !isPohVerified ? (
+            <p
+              data-testid="save-poh-rate-teaser"
+              className="mt-1 text-[11px]"
+              style={{ color: "#F5F5F7" }}
+            >
+              Verified Human Rate: up to{" "}
+              {pohVault.pohBoostedApy == null ? "—" : pohVault.pohBoostedApy.toFixed(2)}% (+
+              {(pohVault.pohBoostDelta ?? 0).toFixed(2)}% on first 1,000 USDC/WLD) →{" "}
+              <a href="/profile#worldid-verify" className="underline" style={{ color: "#38BDF8" }}>
+                Verify World ID
+              </a>
+            </p>
+          ) : null}
           <div
             data-testid="save-total-apy"
             className="rounded-xl p-3"
@@ -843,7 +909,18 @@ export function ReserveDesk({ address }: { address?: string | null }) {
               className="flex items-center gap-1 text-[10px] uppercase tracking-wide"
               style={{ color: "#8a8a93" }}
             >
-              Your Total APY
+              {isPohVerified && pohVault?.pohCampaignLive
+                ? `Verified Human Rate ✓: ${(pohVault.pohBoostedApy ?? usdcApy ?? 0).toFixed(2)}%`
+                : "Open Rate"}
+              {isPohVerified && pohVault?.pohCampaignLive ? (
+                <span className="ml-1 text-[9px] font-normal" style={{ color: "#8a8a93" }}>
+                  first 1,000 · {(usdcApy ?? 0).toFixed(2)}% Open rate above 1,000
+                </span>
+              ) : (
+                <span className="ml-1 text-[9px] font-normal" style={{ color: "#8a8a93" }}>
+                  Available now · No World ID required · No cap
+                </span>
+              )}
               <button
                 type="button"
                 data-testid="save-apy-info"
@@ -1074,7 +1151,12 @@ export function ReserveDesk({ address }: { address?: string | null }) {
               className="text-[11px]"
               style={{ color: "#8a8a93" }}
             >
-              {estimateYearlyYieldText(amount, depositDec, selectedApy)}
+              {estimateYearlyYieldText(amount, depositDec, selectedApy, {
+                isPohVerified,
+                pohCampaignLive: Boolean(pohVault?.pohCampaignLive),
+                capUnits: pohVault?.pohCapUnits ?? 1000,
+                boostedApy: pohVault?.pohBoostedApy ?? null,
+              })}
             </p>
             {upstreamDepositUnpinned && (
               <p className="text-[11px]" style={{ color: ORANGE }}>
@@ -1624,7 +1706,7 @@ export function ReserveDesk({ address }: { address?: string | null }) {
 
       {/* World ID human tier + Morpho acknowledgement + disclaimers */}
       <p data-testid="save-human-tier" className="mt-3 text-[11px]" style={{ color: "#8a8a93" }}>
-        World ID verified human protocol tier — never a paid boost.
+        Open ERC-4626 vaults for all wallets · optional World ID Human Boost on first 1,000 USDC/WLD via Merkl · $TANDA PoC stewardship (never a paid boost).
       </p>
       <p data-testid="save-morpho-ack" className="mt-1 text-[11px]" style={{ color: "#8a8a93" }}>
         Powered by autonomous, non-custodial Morpho vaults on World Chain.
