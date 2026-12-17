@@ -1,5 +1,5 @@
 {
- "as_of_block": 39065784,
+ "as_of_block": 39076441,
  "bills": [
   {
    "bill_address": "0x409553ad09660a2b500be7bef563158e0d714f7f",
@@ -247,9 +247,9 @@
    "user_op_hash": null
   }
  ],
- "census_note": "walker: window 39054646-39065784, new_clones=0, bills=10",
+ "census_note": "walker: window 39065785-39076441, new_clones=0, bills=10",
  "chain_id": 480,
- "generated_at": "2026-12-17T00:27:37Z",
+ "generated_at": "2026-12-17T06:22:38Z",
  "schema": "tanda-bill-snapshot/v1",
  "seat_grants": [
   {
