@@ -45,4 +45,18 @@ describe("UI Perfection /save lockstep (t_9d121211)", () => {
     const summaryBlock = reserveDesk.slice(Math.max(0, i - 400), i);
     expect(summaryBlock).toContain("tb-disclosure");
   });
+
+  it("apy card sits INSIDE grid-cols-2 as row-1 partner of balance; teaser below grid", () => {
+    const gridOpen = reserveDesk.indexOf('<div className="grid grid-cols-2 gap-2">');
+    const bal = reserveDesk.indexOf('data-testid="save-total-balance"');
+    const apy = reserveDesk.indexOf('data-testid="save-total-apy"');
+    const teaser = reserveDesk.indexOf('data-testid="save-poh-rate-teaser"');
+    expect(gridOpen).toBeGreaterThan(-1);
+    expect(bal).toBeGreaterThan(gridOpen);
+    expect(apy).toBeGreaterThan(bal);
+    // teaser must render BELOW the grid (row-1 tops <=2px law, order §1.2)
+    expect(teaser).toBeGreaterThan(apy);
+    const gridClose = reserveDesk.indexOf('<div data-testid="save-lifetime-earnings"');
+    expect(teaser).toBeLessThan(gridClose);
+  });
 });
