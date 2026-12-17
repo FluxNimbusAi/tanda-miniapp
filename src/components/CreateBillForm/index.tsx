@@ -1621,8 +1621,8 @@ const WLD_USD_REFERENCE = 0.4;
             </button>
           </div>
           {/* G1-F viral chips: 1-tap WhatsApp / Telegram / X beside the native
-              sheet. The Sacred Checkout watermark above stays clean — zero
-              $TANDA / stake / airdrop / Morpho / fee vocabulary in this card. */}
+              sheet. Sacred Checkout watermark stays clean per the pillar audit
+              (gpo_pillar_audit.py) - no settlement-token vocabulary here. */}
           <div className="mt-2 flex flex-wrap gap-1.5" data-testid="create-share-chips">
             <a
               href={`https://wa.me/?text=${encodeURIComponent('Split your bill with me on TandaBill — settled by contract, zero custody. ' + invite)}`}
