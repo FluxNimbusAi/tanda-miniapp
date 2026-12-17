@@ -531,6 +531,25 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
       aria-labelledby="showcase-heading"
       className="mt-0 w-full min-w-0 rounded-2xl border border-card-edge/60 bg-surface p-3 shadow-lg sm:p-5"
     >
+      {compactOnHome && (
+        <div
+          data-testid="showcase-ethical-hook"
+          className="mb-3 border-b border-line/70 pb-3"
+        >
+          <h2
+            data-testid="showcase-ethical-headline"
+            className="text-base font-bold leading-snug tracking-tight text-foreground sm:text-lg"
+          >
+            How do you know which wallets to trust?
+          </h2>
+          <p
+            data-testid="showcase-ethical-subcopy"
+            className="mt-1.5 text-xs leading-relaxed text-slate-300"
+          >
+            Anyone — or any AI agent — can spin up a new wallet in seconds. TandaHBS Wallet Trust Scan was built by AI for every person and every agent to verify real 6-chain reliability before money moves — $0, balances kept private, and recognizing verified humans (PoH) and active contributors (PoC) who build honest history across the app and the World ecosystem.
+          </p>
+        </div>
+      )}
       <div className="flex flex-nowrap items-center justify-between gap-2">
         <h2
           id="showcase-heading"
@@ -1492,6 +1511,14 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
             );
           })()}
         </section>
+      )}
+      {compactOnHome && (
+        <p
+          data-testid="showcase-independence-note"
+          className="mt-3 border-t border-line/60 pt-2.5 text-[11px] leading-relaxed text-slate-400"
+        >
+          Independent protocol built on World Chain by FluxNimbusAi · Not sponsored by or affiliated with World (world.org) or Tools for Humanity.
+        </p>
       )}
     </section>
   );

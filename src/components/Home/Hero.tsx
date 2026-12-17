@@ -1,16 +1,12 @@
 "use client";
 
-// UX-TRUST §3 (owner brief 2026-12-03) — the ONE hero of the ONE canonical
-// Home. Viewport 1 carries exactly: value prop, one primary CTA, one
-// secondary CTA. The clipped wallet capsule is dead: a signed-out tap on
-// "Create a bill" prompts a clean sign-in AT THE MOMENT OF INTENT through the
-// capability matrix (lib/signInIntent), never a stacked wallet bar.
-// "How it works" is NOT a hero button anymore — the page ships a scroll cue
-// under the proof strip (app/page.tsx), so the card breathes (brief §3).
-// LP-5 law kept: shield-rim gradient is the single edge (no wrapper border).
+// IHITL Home Tab Restructure (2026-12-17): Two Crowns top row above TandaHBS
+// ethical centerpiece & live 6-chain scanner, deleting the old redundant
+// slogan card while keeping sign-in AT INTENT via signInAtIntent("/create")
+// and preserving dark-ink (text-background) + Fitts >=44px touch floors.
+import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { EMPTY_STATE_COPY } from "@/lib/emptyState";
 import { signInAtIntent } from "@/lib/signInIntent";
 
 export const HomeHero = ({
@@ -18,14 +14,12 @@ export const HomeHero = ({
   liveBillHref,
 }: {
   signedIn: boolean;
-  /** Strictly Mainnet-profile proof: the guarded snapshot's newest settled
-   *  bill (/bills/0x…) when one exists, the honest /proofs ledger otherwise.
-   *  Resolved SERVER-side in app/page.tsx — this component never assembles a
-   *  bill address, so no stale fixture can ever ride back in. */
+  /** Strictly Mainnet-profile proof href resolved server-side in app/page.tsx. */
   liveBillHref: string;
 }) => {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
+  void liveBillHref;
 
   const onCreate = () => {
     if (signedIn) {
@@ -37,33 +31,61 @@ export const HomeHero = ({
   };
 
   return (
-    <div
-      className="shield-rim flex w-full flex-col gap-3 rounded-xl border-0 outline-none p-4"
+    <section
       data-testid="home-hero"
+      aria-label="TandaBill flagship products"
+      className="grid w-full min-w-0 grid-cols-2 gap-2.5"
     >
-      <h1 className="text-2xl font-bold tracking-tight" data-testid="home-hero-headline">
-        {EMPTY_STATE_COPY.headline}
-      </h1>
-      <p className="text-base leading-relaxed text-slate-400">{EMPTY_STATE_COPY.body}</p>
-      {/* §3 viewport 1: ONE primary (action pink) + ONE secondary. No
-          third tile, no guide button, no wallet capsule. */}
-      <button
-        type="button"
-        data-cta
-        data-testid="empty-cta-create"
-        disabled={busy}
-        onClick={onCreate}
-        className="inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-rose-500 px-4 py-2 text-center text-sm font-bold text-background hover:bg-rose-600 disabled:opacity-60"
+      <article
+        data-testid="crown-card-escrow"
+        style={{ borderColor: "#FF3B9A" }}
+        className="flex min-w-0 flex-col justify-between gap-2 overflow-hidden rounded-2xl border bg-surface p-3"
       >
-        {busy ? "Opening sign-in…" : EMPTY_STATE_COPY.ctaPrimary}
-      </button>
-      <a
-        href={liveBillHref}
-        data-testid="empty-cta-live-bill"
-        className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-neutral-700 bg-neutral-800/40 px-4 py-2 text-center text-sm font-medium text-slate-300 active:bg-neutral-700/40"
+        <div className="min-w-0 space-y-1.5">
+          <h1
+            data-testid="home-hero-headline"
+            className="min-w-0 text-sm font-bold leading-snug tracking-tight text-foreground"
+          >
+            TandaBill Escrow
+          </h1>
+          <p className="min-w-0 text-xs leading-relaxed text-slate-300">
+            Split tabs &amp; P2P work safely. Funds move only when every seat confirms — or 100% auto-refunds after 72h.
+          </p>
+        </div>
+        <button
+          type="button"
+          data-cta
+          data-testid="empty-cta-create"
+          disabled={busy}
+          onClick={onCreate}
+          className="mt-auto inline-flex min-h-[44px] w-full min-w-0 items-center justify-center rounded-xl bg-rose-500 px-2.5 py-2 text-center text-xs font-bold leading-tight text-background hover:bg-rose-600 disabled:opacity-60"
+        >
+          {busy ? "Opening sign-in…" : "Create a split →"}
+        </button>
+      </article>
+
+      <article
+        data-testid="crown-card-save"
+        style={{ borderColor: "#38BDF8" }}
+        className="flex min-w-0 flex-col justify-between gap-2 overflow-hidden rounded-2xl border bg-surface p-3"
       >
-        {EMPTY_STATE_COPY.liveChip}
-      </a>
-    </div>
+        <div className="min-w-0 space-y-1.5">
+          <h2 className="min-w-0 text-sm font-bold leading-snug tracking-tight text-foreground">
+            TandaSave Reserves
+          </h2>
+          <p className="min-w-0 text-xs leading-relaxed text-slate-300">
+            Set aside USDC or WLD in non-custodial Morpho vaults — always liquid, always your keys.
+          </p>
+        </div>
+        <Link
+          href="/save"
+          data-btn-tone="sky"
+          data-testid="crown-cta-save"
+          className="mt-auto inline-flex min-h-[44px] w-full min-w-0 items-center justify-center rounded-xl bg-[#38BDF8] px-2.5 py-2 text-center text-xs font-bold leading-tight text-background hover:bg-[#0EA5E9]"
+        >
+          Open reserves →
+        </Link>
+      </article>
+    </section>
   );
 };

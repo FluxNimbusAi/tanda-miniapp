@@ -8,7 +8,6 @@ import { Page } from "@/components/PageLayout";
 import { HomeLive } from "@/components/HomeLive";
 import { HomeProofBar } from "@/components/HomeLive/proofBar";
 import { HomeHero } from "@/components/Home/Hero";
-import { PillarStrip } from "@/components/Home/PillarStrip";
 import { WalletTrustShowcase } from "@/components/WalletTrustShowcase";
 import { HowItWorks } from "@/components/Home/HowItWorks";
 import { BottomStrip } from "@/components/BottomStrip";
@@ -119,9 +118,6 @@ export default async function Home({
           scanTarget={scanTarget}
           groupSeeds={groupSeeds}
         />
-        {/* U6-A block 3: the 4-pillar bento (TandaSave -> /save) plus
-            Latest settled. */}
-        <PillarStrip />
         {openBills === 0 && <HomeProofBar />}
         {/* §3 scroll cue (M55-7): single anchor to the walkthrough — the
             STEP-pill guided-doors grid is dead (owner override 12-14). */}
