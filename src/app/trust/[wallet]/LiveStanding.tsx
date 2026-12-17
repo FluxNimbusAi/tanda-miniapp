@@ -17,6 +17,9 @@ type Standing = {
   address?: string;
   worldHandle?: string | null;
   quarantined?: boolean;
+  // CSO-P0-01/P1-02a: server-derived PoH verification + caution flags.
+  verified?: boolean;
+  cautionIndicators?: unknown[] | null;
   degraded?: boolean;
   freshnessWatermark?: FreshnessWatermark | null;
   bandId?: string | null;
@@ -98,6 +101,16 @@ export function LiveStanding({ wallet }: { wallet: string }) {
   const quarantined =
     standing?.quarantined === true ||
     (standing?.quarantined === undefined && !isDegraded && score !== null && score === 0);
+
+  // CSO-P1-02a (card t_9d121251): [Copy Verified Freelancer Escrow Badge] is
+  // gated STRICTLY to B2+ (humanCap >= $250), PoH-verified (server-derived
+  // verified_human), non-caution and non-quarantined wallets — a 0-tx B1
+  // burner must NEVER render or copy the Verified Freelancer badge.
+  const freelancerBadgeEligible =
+    !quarantined &&
+    (standing?.band?.humanCapUsdc ?? 0) >= 250 &&
+    standing?.verified === true &&
+    (standing?.cautionIndicators?.length ?? 0) === 0;
 
   return (
     <div className="mt-1 flex w-full flex-col items-start gap-2">
@@ -192,9 +205,10 @@ export function LiveStanding({ wallet }: { wallet: string }) {
           Start a Protected Split -&gt;
         </Link>
       ) : null}
-      {/* G1-F (decree t_9d121222): Copy Verified Freelancer Escrow Badge —
-          gated strictly to !quarantined && score > 0. */}
-      {score !== null && score > 0 && !quarantined ? (
+      {/* CSO-P1-02a (card t_9d121251): Copy Verified Freelancer Escrow Badge —
+          gated strictly to B2+ (humanCap >= $250), PoH-verified, non-caution
+          and non-quarantined wallets (0-tx B1 burners never render/copy). */}
+      {freelancerBadgeEligible ? (
         <div className="flex flex-col gap-1.5" data-testid="standing-freelancer-badge">
           <button
             type="button"
