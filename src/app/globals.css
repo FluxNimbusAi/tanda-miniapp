@@ -428,28 +428,39 @@ main[data-b6-scroller] {
   scroll-padding-bottom: 24px;
 }
 
-/* Native <progress> styling for TandaHBS Standing Report meters (separate vendor pseudo-elements). */
+/* Native <progress> precision meters for TandaHBS Standing Dossier (separate vendor pseudo-elements). */
 progress.hbs-meter {
+  --hbs-meter-fill: linear-gradient(90deg, #0ea5e9, #38bdf8);
   appearance: none;
-  border: 0 solid;
+  -webkit-appearance: none;
+  border: 0;
   overflow: clip;
-  border-radius: 1e5px;
+  border-radius: 9999px;
   inline-size: 100%;
-  block-size: 0.45rem;
-  background: var(--surface-2);
-  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.35);
+  block-size: 3px;
+  background: rgba(30, 41, 59, 0.9);
+  box-shadow: none;
+}
+progress.hbs-meter[data-meter-part="1"] {
+  --hbs-meter-fill: linear-gradient(90deg, #0ea5e9, #38bdf8);
+}
+progress.hbs-meter[data-meter-part="2"] {
+  --hbs-meter-fill: linear-gradient(90deg, #2dd4bf, #38bdf8);
 }
 progress.hbs-meter::-webkit-progress-bar {
-  background: transparent;
+  background: rgba(30, 41, 59, 0.9);
+  border-radius: 9999px;
 }
 progress.hbs-meter::-webkit-progress-value {
-  background: linear-gradient(90deg, #56CCF2, #1E6FD9);
-  border-radius: 1e5px;
+  background: var(--hbs-meter-fill);
+  border-radius: 9999px;
+  box-shadow: none;
   transition: inline-size 0.3s;
 }
 progress.hbs-meter::-moz-progress-bar {
-  background: linear-gradient(90deg, #56CCF2, #1E6FD9);
-  border-radius: 1e5px;
+  background: var(--hbs-meter-fill);
+  border-radius: 9999px;
+  box-shadow: none;
   transition: inline-size 0.3s;
 }
 

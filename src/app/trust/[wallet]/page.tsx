@@ -7,7 +7,7 @@ import { AddressVerifiedBadge } from "@/components/AddressVerifiedBadge";
 import { TopBar } from "@worldcoin/mini-apps-ui-kit-react";
 import { BottomStrip } from "@/components/BottomStrip";
 
-// SHIP #402 (owner directive): public, shareable /trust/[wallet] Bureau Card —
+// SHIP #402 (owner directive): public, shareable /trust/[wallet] Bureau Card,
 // the viral deep-link twin of the protected Trust Scanner. Indexable OG metadata
 // + native CTA; no off-domain bounce, no invented scores (live scan lives on /).
 export async function generateMetadata({
@@ -19,11 +19,11 @@ export async function generateMetadata({
   const decoded = decodeURIComponent(wallet);
   const label = decoded.length > 42 ? decoded.slice(0, 42) + "…" : decoded;
   return {
-    title: `TandaBureau — ${label} · TandaBill`,
+    title: `TandaBureau · ${label} · TandaBill`,
     description:
       "Shareable trust Bureau Card: 6-chain TandaHBS Wallet Trust Score mechanics, escrow protection, and the TandaBill pillar story. Run the live scan on app.tandabill.world.",
     openGraph: {
-      title: `TandaBureau — ${label}`,
+      title: `TandaBureau · ${label}`,
       description:
         "6-chain trust mechanics + non-custodial USDC/WLD escrow. Start a protected split.",
       url: `https://app.tandabill.world/trust/${encodeURIComponent(decoded)}`,
@@ -38,7 +38,7 @@ export async function generateMetadata({
     },
     twitter: {
       card: "summary_large_image",
-      title: `TandaBureau — ${label}`,
+      title: `TandaBureau · ${label}`,
     },
     // G1-F (decree t_9d121222): Farcaster / Base Mini App embed metadata.
     other: {
@@ -93,11 +93,11 @@ export default async function TrustBureauPage({
           Subject: <span className="font-mono break-all">{decoded}</span>
         </p>
         <p className="text-xs opacity-70">
-          Bureau Cards carry mechanics and share metadata — the standing below
+          Bureau Cards carry mechanics and share metadata: the standing below
           is fetched live per visit; it is never cached or invented.
         </p>
         <LiveStanding wallet={decoded} />
-        {/* WAVE V1-B (slice 3-2): passive AddressBook human-standing badge — fail-open. */}
+        {/* WAVE V1-B (slice 3-2): passive AddressBook human-standing badge (fail-open). */}
         <AddressVerifiedBadge wallet={decoded} />
         <Link
           href="/"

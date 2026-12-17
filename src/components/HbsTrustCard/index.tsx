@@ -191,13 +191,30 @@ const DEFAULT_HISTORY_BY_CLASS: Record<UiClassChoice, Omit<HbsHistoryInput, "act
   },
 };
 
+function tierBadgeClass(tier: string): string {
+  const t = tier.toLowerCase();
+  if (t === "exemplary" || t === "strong" || t === "clean") {
+    return "border-emerald-500/35 bg-emerald-500/12 text-emerald-300";
+  }
+  if (t === "established" || t === "steady") {
+    return "border-sky-500/35 bg-sky-500/12 text-sky-300";
+  }
+  if (t === "building") {
+    return "border-amber-500/35 bg-amber-500/12 text-amber-300";
+  }
+  if (t === "caution") {
+    return "border-rose-500/40 bg-rose-500/15 text-rose-300";
+  }
+  return "border-slate-700/80 bg-slate-800/80 text-slate-300";
+}
+
 const DEFAULT_PILLARS: LiveStandingResponse["pillars"] = [
   {
     id: "reliability",
     label: "Settlement Reliability",
     tier: "Baseline",
     fillPct: 20,
-    summary: "Starts calmly at Band 1 — every completed circle builds trust.",
+    summary: "Starts calmly at Band 1: every completed circle builds trust.",
   },
   {
     id: "diversity",
@@ -231,7 +248,7 @@ const DEFAULT_PILLARS: LiveStandingResponse["pillars"] = [
 
 const DEFAULT_NEXT_STEPS: string[] = [
   "Complete clean circle settlements across distinct peers to progress naturally from B1 toward B2 and beyond.",
-  "Use Verified Human status once when ready for higher limits ($50–$15,000) and $TANDA River participation.",
+  "Use Verified Human status once when ready for higher limits ($50-$15,000) and $TANDA River participation.",
   "Share verified bug fixes, product suggestions, or community help to strengthen stewardship standing.",
 ];
 
@@ -375,7 +392,7 @@ export function HbsTrustCard({
           setLookupErr(
             err instanceof Error
               ? err.message
-              : "No World @username matched that handle — check spelling or paste a 0x address.",
+              : "No World @username matched that handle: check spelling or paste a 0x address.",
           );
         }
       })
@@ -503,7 +520,7 @@ export function HbsTrustCard({
   }));
   const nextSteps = liveStanding?.nextSteps ?? DEFAULT_NEXT_STEPS;
   const bandProgressPct = liveStanding?.band?.progressPct ?? null;
-  // M-P1N2 (owner t_9d121122): bar grading — Emerald >=70, Zima 45-69, Amber <45.
+  // M-P1N2 (owner t_9d121122): bar grading uses Emerald >=70, Zima 45-69, Amber <45.
   const meterGrade =
     bandProgressPct == null
       ? undefined
@@ -541,7 +558,7 @@ export function HbsTrustCard({
   return (
     <article
       data-testid={rootTestId}
-      className="shield-rim overflow-hidden rounded-2xl border border-slate-800 bg-[#0F172A] p-4 text-neutral-200 shrink-0 h-auto min-h-fit"
+      className="shield-rim overflow-hidden rounded-2xl border border-slate-800/80 bg-[#0B1220] px-4 py-5 text-neutral-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] shrink-0 h-auto min-h-fit sm:px-6 sm:py-6"
     >
       <header className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0 max-w-full flex-1">
@@ -644,7 +661,7 @@ export function HbsTrustCard({
       <p data-testid="hbs-class-summary" className="mt-3 text-xs leading-relaxed text-neutral-300">
         {effectiveClass === "verified_human" && (
           <>
-            Verified Humans span B1–B5 from $50 up to $15,000 USDC per bill, gated by
+            Verified Humans span B1-B5 from $50 up to $15,000 USDC per bill, gated by
             earned on-chain closes. Cold start begins calmly at B1 ($50) with zero judgment.
           </>
         )}
@@ -658,7 +675,7 @@ export function HbsTrustCard({
         {effectiveClass === "hba_sponsored" && (
           <>
             Bounded Human-Backed Agents operate strictly inside their spending
-            guardrails — the lesser of their mandate, their band, and the rolling
+            guardrails: the lesser of their mandate, their band, and the rolling
             24-hour share (standalone bots cap permanently at
             {"$" + STANDALONE_BOT_CEILING_USDC + " USDC"}). Sponsor revoke drops the active
             agent cap to $0 instantly.
@@ -689,11 +706,11 @@ export function HbsTrustCard({
       {variant === "profile" && (
         <div
           data-testid="hbs-standing-report"
-          className="mt-3 flex flex-col gap-3 border-t border-slate-800/80 pt-3"
+          className="mt-4 flex flex-col gap-4 border-t border-slate-800/70 pt-4"
         >
           <form
             data-testid="hbs-lookup-form"
-            className="flex flex-col gap-1.5"
+            className="flex flex-col gap-2"
             onSubmit={(e) => {
               e.preventDefault();
               const cleaned = lookupInput.trim();
@@ -712,10 +729,10 @@ export function HbsTrustCard({
             >
               Inspect any World @username or 0x address
             </label>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-amber-300" data-testid="hbs-example-label">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-amber-300" data-testid="hbs-example-label">
               Example targets · illustrative lookups
             </p>
-            <div className="mt-1 flex flex-wrap gap-2" aria-label="Sample wallet presets">
+            <div className="mt-0.5 flex flex-wrap gap-2" aria-label="Sample wallet presets">
               {walletAddress && (
                 <button
                   type="button"
@@ -743,7 +760,7 @@ export function HbsTrustCard({
                   setActiveLookup("@samaltman");
                 }}
                 aria-pressed={activeLookup === "@samaltman"}
-                className="h-[34px] min-h-[34px] rounded-full border border-neutral-700 bg-neutral-900 px-3 text-[11px] font-medium text-neutral-300 hover:border-sky-500/60"
+                className="h-[34px] min-h-[34px] rounded-lg border border-neutral-700 bg-neutral-900 px-3 text-[11px] font-medium text-neutral-300 hover:border-sky-500/60"
               >
                 @samaltman
               </button>
@@ -758,7 +775,7 @@ export function HbsTrustCard({
                   setActiveLookup(vitalikAddr);
                 }}
                 aria-pressed={activeLookup === "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045"}
-                className="h-[34px] min-h-[34px] rounded-full border border-neutral-700 bg-neutral-900 px-3 text-[11px] font-medium text-neutral-300 hover:border-sky-500/60"
+                className="h-[34px] min-h-[34px] rounded-lg border border-neutral-700 bg-neutral-900 px-3 text-[11px] font-medium text-neutral-300 hover:border-sky-500/60"
               >
                 vitalik.eth
               </button>
@@ -776,7 +793,7 @@ export function HbsTrustCard({
                 placeholder="@username or 0x..."
                 autoComplete="off"
                 spellCheck={false}
-                className="tb-input min-h-[44px] min-w-0 flex-1 px-3 font-mono text-xs"
+                className="tb-input min-h-[45px] min-w-0 flex-1 px-3 font-mono text-xs"
               />
               <button
                 type="submit"
@@ -797,7 +814,7 @@ export function HbsTrustCard({
                     setLookupInput("");
                     setLookupErr(null);
                   }}
-                  className="h-[34px] min-h-[34px] shrink-0 rounded-full border border-neutral-700 bg-neutral-900 px-3 text-xs font-medium text-neutral-300"
+                  className="h-[34px] min-h-[34px] shrink-0 rounded-lg border border-neutral-700 bg-neutral-900 px-3 text-xs font-medium text-neutral-300"
                 >
                   My wallet
                 </button>
@@ -819,11 +836,18 @@ export function HbsTrustCard({
               <span className="font-semibold text-neutral-200">
                 Standing Progression ({profile.band.id} → {profile.band.id === "B5" ? "Max Band" : nextBandSpec.id})
               </span>
-              <span className="font-mono text-sky-300 tabular-nums">{bandProgressPct === null ? "—" : `${bandProgressPct}%`}</span>
+              <span className="font-mono text-sky-300 tabular-nums">
+                {bandProgressPct === null ? "n/a" : `${bandProgressPct}%`}
+              </span>
             </div>
             <progress
-              className="hbs-meter"
-              style={{ accentColor: meterGrade }}
+              className="hbs-meter block h-[3px] w-full"
+              data-meter-part="1"
+              style={
+                meterGrade
+                  ? ({ "--hbs-meter-fill": meterGrade } as React.CSSProperties)
+                  : undefined
+              }
               max={100}
               value={bandProgressPct ?? 0}
               aria-label="Standing progress toward next TandaHBS trust band"
@@ -838,10 +862,10 @@ export function HbsTrustCard({
                   <div
                     role="status"
                     data-testid="hbs-degraded-upstream-banner"
-                    className="rounded-lg border border-amber-400/40 bg-amber-500/10 p-2.5 text-xs text-amber-200"
+                    className="border-t border-amber-400/35 pt-3 text-xs text-amber-200"
                   >
                     <p className="font-semibold">
-                      Upstream verification syncing — starter B1 standing preserved
+                      Upstream verification syncing: starter B1 standing preserved
                     </p>
                     <p className="mt-0.5 text-[11px] text-amber-100/85">
                       {liveStanding.freshnessWatermark?.degradedUpstream?.includes("world_usernames") ||
@@ -852,41 +876,41 @@ export function HbsTrustCard({
                   </div>
                 )}
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                <div className="rounded-lg bg-slate-900/55 px-2.5 py-2">
+                <div className="rounded-lg bg-slate-900/65 px-2.5 py-2">
                   <span className="block text-[10px] uppercase tracking-wider text-neutral-400">Settled</span>
                   <span className="text-sm font-semibold text-neutral-100 tabular-nums">
                     {liveStanding.metrics.settledBills}
                   </span>
                 </div>
-                <div className="rounded-lg bg-slate-900/55 px-2.5 py-2">
+                <div className="rounded-lg bg-slate-900/65 px-2.5 py-2">
                   <span className="block text-[10px] uppercase tracking-wider text-neutral-400">Peers</span>
                   <span className="text-sm font-semibold text-neutral-100 tabular-nums">
                     {liveStanding.metrics.distinctCounterparties}
                   </span>
                 </div>
-                <div className="rounded-lg bg-slate-900/55 px-2.5 py-2">
+                <div className="rounded-lg bg-slate-900/65 px-2.5 py-2">
                   <span className="block text-[10px] uppercase tracking-wider text-neutral-400">72h Rescues</span>
                   <span className="text-sm font-semibold text-emerald-300 tabular-nums">
                     {liveStanding.metrics.refundedSelfRescues} (0 pen.)
                   </span>
                 </div>
-                <div className="rounded-lg bg-slate-900/55 px-2.5 py-2">
+                <div className="rounded-lg bg-slate-900/65 px-2.5 py-2">
                   <span className="block text-[10px] uppercase tracking-wider text-neutral-400">480 Tx</span>
                   <span className="text-sm font-semibold text-neutral-100 tabular-nums">
-                    {liveStanding.txCount480 ?? "—"}
+                    {liveStanding.txCount480 ?? "n/a"}
                   </span>
                 </div>
               </div>
 
               <div
                 data-testid="hbs-bureau-summary"
-                className="border-t border-slate-800/80 pt-2.5"
+                className="border-t border-slate-800/70 pt-4"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span
                       data-testid="hbs-subject-context-pill"
-                      className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                      className={`rounded-md border px-2 py-0.5 text-[10px] font-semibold ${
                         activeLookup && !isOwnTarget
                           ? "border-amber-400/40 bg-amber-500/10 text-amber-200"
                           : "border-emerald-400/40 bg-emerald-500/10 text-emerald-200"
@@ -897,7 +921,7 @@ export function HbsTrustCard({
                     {liveStanding.trustScore?.classificationLabel && (
                       <span
                         data-testid="hbs-classification-badge"
-                        className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                        className={`rounded-md border px-2 py-0.5 text-[10px] font-semibold ${
                           liveStanding.trustScore.classification === "risky_caution"
                             ? "border-rose-400/50 bg-rose-500/15 text-rose-200"
                             : liveStanding.trustScore.classification === "contribution_use"
@@ -918,7 +942,7 @@ export function HbsTrustCard({
                   )}
                 </div>
                 {liveStanding.fairEscrowGuideline?.verdict && (
-                  <p className="mt-1.5 text-[11px] leading-relaxed text-neutral-200">
+                  <p className="mt-2 text-xs leading-relaxed text-neutral-200">
                     {liveStanding.fairEscrowGuideline.verdict}
                   </p>
                 )}
@@ -928,7 +952,7 @@ export function HbsTrustCard({
                       data-testid="hbs-caution-indicators"
                       role="region"
                       aria-label="Caution risk indicators"
-                      className="mt-2 space-y-1.5 rounded-lg border border-rose-500/45 bg-rose-950/35 p-2.5 text-[11px]"
+                      className="mt-3 space-y-1.5 border-t border-rose-500/40 pt-3 text-[11px]"
                     >
                       <p className="font-bold uppercase tracking-wider text-rose-300">
                         Caution Signals Detected · Bounded Exact-Amount Escrow Recommended
@@ -950,62 +974,105 @@ export function HbsTrustCard({
               {liveStanding.twoPartScore && (
                 <div
                   data-testid="hbs-twopart-panel"
-                  className="space-y-2.5 border-t border-slate-800/80 pt-2.5"
+                  className="space-y-5 border-t border-slate-800/70 pt-5"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-sky-300">
-                      8-Subcategory Breakdown, 4-Horizon Cadence &amp; $TANDA Index
-                    </span>
-                    <span className="font-mono text-xs font-extrabold text-neutral-100">
-                      Wallet Trust {liveStanding.trustScore?.score100 ?? liveStanding.twoPartScore.part1WalletUsage.score100}/100
-                    </span>
-                  </div>
-                  {(liveStanding.historicInsights ||
-                    liveStanding.trustScore?.assurance01 !== undefined) && (
-                    <div className="flex flex-wrap items-center gap-1.5 px-1">
-                      {liveStanding.historicInsights && (
-                        <span
-                          data-testid="hbs-archetype-pill"
-                          className="rounded-full border border-sky-500/40 bg-sky-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-sky-300"
-                        >
-                          {liveStanding.historicInsights.archetypeLabel}
-                        </span>
-                      )}
-                      {liveStanding.trustScore?.assurance01 !== undefined && (
-                        <span
-                          data-testid="hbs-assurance-pill"
-                          className="rounded-full border border-neutral-700 bg-neutral-900 px-2.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-neutral-200"
-                        >
-                          {liveStanding.trustScore.assurance01 <= 0.15
-                            ? "Calm B1 Prior · Early Sample"
-                            : `Assurance ${Math.round(liveStanding.trustScore.assurance01 * 100)}% · +/-${(liveStanding.trustScore.ci90Halfwidth ?? liveStanding.fairnessAudit?.ci90Halfwidth ?? 0).toFixed(1)}`}
-                        </span>
-                      )}
-                      <span className="text-[10px] font-semibold text-amber-300">
-                        $TANDA never buys or affects TandaHBS standing
+                  <div className="space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-sky-400">
+                        8-Subcategory Breakdown, 4-Horizon Cadence &amp; $TANDA Index
+                      </span>
+                      <span className="shrink-0 whitespace-nowrap rounded-md border border-slate-700/80 bg-slate-900/90 px-2.5 py-1 font-mono text-[13px] font-semibold tabular-nums text-slate-100">
+                        Wallet Trust {liveStanding.trustScore?.score100 ?? liveStanding.twoPartScore.part1WalletUsage.score100}/100
                       </span>
                     </div>
-                  )}
+                    {(liveStanding.historicInsights ||
+                      liveStanding.trustScore?.assurance01 !== undefined ||
+                      liveStanding.trustAttestation) && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {liveStanding.historicInsights && (
+                          <span
+                            data-testid="hbs-archetype-pill"
+                            className="rounded-md border border-sky-500/35 bg-sky-500/10 px-2 py-0.5 text-[11px] font-semibold text-sky-300"
+                          >
+                            {liveStanding.historicInsights.archetypeLabel}
+                          </span>
+                        )}
+                        {liveStanding.trustScore?.assurance01 !== undefined && (
+                          <span
+                            data-testid="hbs-assurance-pill"
+                            className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-emerald-300"
+                          >
+                            {liveStanding.trustScore.assurance01 <= 0.15
+                              ? "Calm B1 Prior · Early Sample"
+                              : `Assurance ${Math.round(liveStanding.trustScore.assurance01 * 100)}% · +/-${(liveStanding.trustScore.ci90Halfwidth ?? liveStanding.fairnessAudit?.ci90Halfwidth ?? 0).toFixed(1)}`}
+                          </span>
+                        )}
+                        {liveStanding.trustAttestation && (
+                          <span
+                            data-testid="hbs-eip712-seal"
+                            className="rounded-md border border-sky-500/35 bg-sky-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-sky-300"
+                          >
+                            EIP-712 Signed Standing
+                          </span>
+                        )}
+                        <span className="text-[11px] font-semibold text-amber-300">
+                          $TANDA never buys or affects TandaHBS standing
+                        </span>
+                      </div>
+                    )}
+                  </div>
 
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-0 sm:grid-cols-2 sm:gap-6">
                     <div
                       data-testid="hbs-debox-row-wallet-trust"
-                      className="rounded-xl border border-sky-500/25 bg-slate-900/55 p-3"
+                      className="min-w-0 pb-5 sm:pb-0"
                     >
-                      <div className="flex items-center justify-between text-[11px] font-semibold text-neutral-100">
-                        <span className="text-sky-300">Part I · 6-Chain Wallet Trust</span>
-                        <span className="font-mono text-neutral-200">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-sky-400">
+                            Part I · 6-Chain Wallet Trust
+                          </div>
+                          <h3 className="mt-0.5 text-[17px] font-semibold leading-snug tracking-tight text-slate-50">
+                            Wallet Trust
+                          </h3>
+                        </div>
+                        <span className="shrink-0 whitespace-nowrap rounded-md border border-slate-700/80 bg-slate-900/90 px-2.5 py-1 font-mono text-[13px] font-semibold tabular-nums text-sky-300">
                           {liveStanding.twoPartScore.part1WalletUsage.score100}/100
                         </span>
                       </div>
-                      <div className="mt-2 space-y-1.5">
+                      <div className="mt-4 space-y-4">
                         {liveStanding.twoPartScore.part1WalletUsage.subcategories.map((sub) => (
                           <div key={sub.id}>
-                            <div className="flex items-center justify-between text-[10px] text-neutral-300">
-                              <span>{sub.label}</span>
-                              <span className="font-mono">{sub.score100}/100 · {sub.tier}</span>
+                            <div className="flex items-center justify-between gap-3">
+                              <span className="min-w-0 text-[14px] font-medium leading-snug text-slate-100">
+                                {sub.label}
+                              </span>
+                              <span
+                                data-sub-score-cluster={sub.id}
+                                className="flex shrink-0 items-center gap-1.5 whitespace-nowrap"
+                              >
+                                <span className="font-mono text-[13px] font-semibold tabular-nums text-slate-100">
+                                  {sub.score100}/100
+                                </span>
+                                <span
+                                  className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-semibold leading-none tracking-wide ${tierBadgeClass(sub.tier)}`}
+                                >
+                                  {sub.tier}
+                                </span>
+                              </span>
                             </div>
-                            <progress className="hbs-meter" max={100} value={sub.score100} aria-label={sub.label} />
+                            <progress
+                              className="hbs-meter mt-2 block h-[3px] w-full"
+                              data-meter-part="1"
+                              max={100}
+                              value={sub.score100}
+                              aria-label={sub.label}
+                            />
+                            {sub.detail ? (
+                              <p className="mt-1.5 text-[12px] leading-relaxed text-slate-400">
+                                {sub.detail}
+                              </p>
+                            ) : null}
                           </div>
                         ))}
                       </div>
@@ -1013,22 +1080,54 @@ export function HbsTrustCard({
 
                     <div
                       data-testid="hbs-debox-row-coop-usage"
-                      className="rounded-xl border border-rose-500/25 bg-slate-900/55 p-3"
+                      className="min-w-0 border-t border-slate-800/70 pt-5 sm:border-l sm:border-t-0 sm:border-slate-800/70 sm:pl-6 sm:pt-0"
                     >
-                      <div className="flex items-center justify-between text-[11px] font-semibold text-neutral-100">
-                        <span className="text-rose-300">Part II · TandaBill Cooperative Usage</span>
-                        <span className="font-mono text-emerald-300">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-teal-300">
+                            Part II · TandaBill Cooperative Usage
+                          </div>
+                          <h3 className="mt-0.5 text-[17px] font-semibold leading-snug tracking-tight text-slate-50">
+                            TandaBill App Usage
+                          </h3>
+                        </div>
+                        <span className="shrink-0 whitespace-nowrap rounded-md border border-slate-700/80 bg-slate-900/90 px-2.5 py-1 font-mono text-[13px] font-semibold tabular-nums text-teal-300">
                           {liveStanding.twoPartScore.part2TandaBillUsage.score100}/100
                         </span>
                       </div>
-                      <div className="mt-2 space-y-1.5">
+                      <div className="mt-4 space-y-4">
                         {liveStanding.twoPartScore.part2TandaBillUsage.subcategories.map((sub) => (
                           <div key={sub.id}>
-                            <div className="flex items-center justify-between text-[10px] text-neutral-300">
-                              <span>{sub.label}</span>
-                              <span className="font-mono">{sub.score100}/100 · {sub.tier}</span>
+                            <div className="flex items-center justify-between gap-3">
+                              <span className="min-w-0 text-[14px] font-medium leading-snug text-slate-100">
+                                {sub.label}
+                              </span>
+                              <span
+                                data-sub-score-cluster={sub.id}
+                                className="flex shrink-0 items-center gap-1.5 whitespace-nowrap"
+                              >
+                                <span className="font-mono text-[13px] font-semibold tabular-nums text-slate-100">
+                                  {sub.score100}/100
+                                </span>
+                                <span
+                                  className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-semibold leading-none tracking-wide ${tierBadgeClass(sub.tier)}`}
+                                >
+                                  {sub.tier}
+                                </span>
+                              </span>
                             </div>
-                            <progress className="hbs-meter" max={100} value={sub.score100} aria-label={sub.label} />
+                            <progress
+                              className="hbs-meter mt-2 block h-[3px] w-full"
+                              data-meter-part="2"
+                              max={100}
+                              value={sub.score100}
+                              aria-label={sub.label}
+                            />
+                            {sub.detail ? (
+                              <p className="mt-1.5 text-[12px] leading-relaxed text-slate-400">
+                                {sub.detail}
+                              </p>
+                            ) : null}
                           </div>
                         ))}
                       </div>
@@ -1038,42 +1137,44 @@ export function HbsTrustCard({
                   {liveStanding.historicInsights && (
                     <div
                       data-testid="hbs-debox-row-historic"
-                      className="rounded-xl border border-slate-800 bg-slate-900/55 p-3"
+                      className="border-t border-slate-800/70 pt-5"
                     >
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-neutral-100">
-                        <span className="text-sky-300">Historic 4-Horizon Behavior & Permit2 Hygiene</span>
-                        <span className="text-[10px] font-normal text-neutral-300">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-neutral-100">
+                        <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-sky-400">
+                          Historic 4-Horizon Behavior & Permit2 Hygiene
+                        </span>
+                        <span className="text-[11px] font-normal text-neutral-300">
                           {liveStanding.historicInsights.steadinessLabel}
                         </span>
                       </div>
-                      <div data-testid="hbs-historic-insights" className="mt-1.5 space-y-2 text-[11px]">
-                        <div className="font-mono text-[10px] tabular-nums text-neutral-300">
+                      <div data-testid="hbs-historic-insights" className="mt-2 space-y-2.5 text-xs">
+                        <div className="font-mono text-[11px] tabular-nums text-neutral-300">
                           Effective chains {liveStanding.historicInsights.hillEffectiveChains.toFixed(2)} · {liveStanding.historicInsights.accountArchitecture}
                         </div>
-                        <p className="text-[11px] leading-relaxed text-neutral-200">
+                        <p className="text-xs leading-relaxed text-neutral-200">
                           {liveStanding.historicInsights.narrative}
                         </p>
                         {liveStanding.historicInsights.cadence480.available && (
-                          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
-                            <div className="rounded bg-slate-950/70 px-2 py-1">
+                          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                            <div className="rounded-lg bg-slate-900/65 px-2.5 py-2">
                               <div className="text-[10px] text-neutral-400">1y+ Prior</div>
                               <div className="font-mono text-xs font-bold tabular-nums text-neutral-100">
                                 {liveStanding.historicInsights.cadence480.prior1y}
                               </div>
                             </div>
-                            <div className="rounded bg-slate-950/70 px-2 py-1">
+                            <div className="rounded-lg bg-slate-900/65 px-2.5 py-2">
                               <div className="text-[10px] text-neutral-400">90d-1y</div>
                               <div className="font-mono text-xs font-bold tabular-nums text-neutral-100">
                                 {liveStanding.historicInsights.cadence480.window90_365d}
                               </div>
                             </div>
-                            <div className="rounded bg-slate-950/70 px-2 py-1">
+                            <div className="rounded-lg bg-slate-900/65 px-2.5 py-2">
                               <div className="text-[10px] text-neutral-400">30d-90d</div>
                               <div className="font-mono text-xs font-bold tabular-nums text-neutral-100">
                                 {liveStanding.historicInsights.cadence480.window30_90d}
                               </div>
                             </div>
-                            <div className="rounded bg-slate-950/70 px-2 py-1">
+                            <div className="rounded-lg bg-slate-900/65 px-2.5 py-2">
                               <div className="text-[10px] text-neutral-400">Last 30d</div>
                               <div className="font-mono text-xs font-bold tabular-nums text-sky-300">
                                 {liveStanding.historicInsights.cadence480.window0_30d}
@@ -1082,11 +1183,11 @@ export function HbsTrustCard({
                           </div>
                         )}
                         <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-neutral-300">
-                          <span className="rounded-full border border-neutral-700 bg-neutral-950 px-2 py-0.5">
+                          <span className="rounded-md border border-slate-700/80 bg-slate-900/90 px-2 py-0.5">
                             Permit2: {liveStanding.historicInsights.permit2Hygiene.label} · 0 penalty
                           </span>
                           {liveStanding.historicInsights.dominantChain && (
-                            <span className="rounded-full border border-neutral-700 bg-neutral-950 px-2 py-0.5 tabular-nums">
+                            <span className="rounded-md border border-slate-700/80 bg-slate-900/90 px-2 py-0.5 tabular-nums">
                               Primary: {liveStanding.historicInsights.dominantChain.name} ({liveStanding.historicInsights.dominantChain.txCount} txs)
                             </span>
                           )}
@@ -1098,9 +1199,9 @@ export function HbsTrustCard({
                   {liveStanding.internalRewards && (
                     <div
                       data-testid="hbs-internal-rewards-line"
-                      className="space-y-1 rounded-xl border border-amber-500/30 bg-amber-500/10 p-2.5 text-[11px]"
+                      className="space-y-1.5 border-t border-slate-800/70 pt-5 text-xs"
                     >
-                      <div className="flex flex-wrap items-center justify-between gap-1 font-semibold text-neutral-100">
+                      <div className="flex flex-wrap items-center justify-between gap-2 font-semibold text-neutral-100">
                         <span className="text-amber-300">
                           Internal $TANDA HBS: {liveStanding.internalRewards.compositeScore100}/100 ({liveStanding.internalRewards.internalBand})
                         </span>
@@ -1108,7 +1209,7 @@ export function HbsTrustCard({
                           Sustainable Pool · Verified Usage Funded
                         </span>
                       </div>
-                      <p className="text-[10px] leading-relaxed text-neutral-300">
+                      <p className="text-xs leading-relaxed text-neutral-300">
                         {liveStanding.internalRewards.synthesisNote}
                       </p>
                     </div>
@@ -1117,9 +1218,9 @@ export function HbsTrustCard({
                   {(liveStanding.fairnessAudit || liveStanding.trustAttestation) && (
                     <details
                       data-testid="hbs-debox-row-fairness"
-                      className="group rounded-xl border border-slate-800/80 bg-slate-900/40"
+                      className="group border-t border-slate-800/70 pt-2"
                     >
-                      <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between px-3 text-[11px] font-semibold text-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
+                      <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between text-xs font-semibold text-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
                         <span className="group-open:hidden">+</span>
                         <span className="hidden group-open:inline">−</span>
                         <span>Fairness Guarantees &amp; Signed Receipt</span>
@@ -1130,7 +1231,7 @@ export function HbsTrustCard({
                           <span aria-hidden="true">+</span>
                         </span>
                       </summary>
-                      <div data-testid="hbs-fairness-audit" className="space-y-1.5 px-3 pb-3 text-[11px]">
+                      <div data-testid="hbs-fairness-audit" className="space-y-2 pb-2 pt-1 text-[11px]">
                         {liveStanding.fairnessAudit && (
                           <>
                             <p className="text-[11px] leading-relaxed text-neutral-200">
@@ -1148,7 +1249,7 @@ export function HbsTrustCard({
                                       <span className="font-semibold text-neutral-100">{prot.label}: </span>
                                       <span>{prot.detail}</span>
                                     </div>
-                                    <span className="shrink-0 rounded-full border border-emerald-500/30 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-300">
+                                    <span className="shrink-0 rounded border border-emerald-500/30 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-300">
                                       {prot.applied ? "Active" : "Ready"}
                                     </span>
                                   </li>
@@ -1163,7 +1264,7 @@ export function HbsTrustCard({
                               type="button"
                               data-testid="hbs-copy-attestation"
                               onClick={() => void handleCopyAttestation()}
-                              className="inline-flex min-h-[44px] items-center rounded-full border border-sky-500/40 bg-neutral-900 px-3.5 text-[11px] font-semibold text-sky-200 hover:border-sky-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                              className="inline-flex min-h-[44px] items-center rounded-xl border border-sky-500/40 bg-neutral-900 px-3.5 text-[11px] font-semibold text-sky-200 hover:border-sky-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
                             >
                               Copy EIP-712 Receipt
                             </button>
@@ -1189,10 +1290,10 @@ export function HbsTrustCard({
               {liveStanding.multichainScan && liveStanding.multichainScan.networks.length > 0 && (
                 <div
                   data-testid="hbs-multichain-proof"
-                  className="space-y-2 rounded-xl border border-slate-800 bg-slate-900/55 p-3"
+                  className="space-y-3 border-t border-slate-800/70 pt-5"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
-                    <span className="font-bold text-sky-300">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="font-semibold text-sky-300">
                       Free · 6 Chains Scanned · Balances Stay Private ({liveStanding.multichainScan.chainsActive}/{liveStanding.multichainScan.chainsScanned} active ·{" "}
                       {liveStanding.multichainScan.totalVerifiedTxs.toLocaleString("en-US")} verified transfers)
                     </span>
@@ -1202,16 +1303,16 @@ export function HbsTrustCard({
                       </span>
                     )}
                   </div>
-                  <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                     {liveStanding.multichainScan.networks.map((n) => (
                       <div
                         key={n.key}
-                        className={`rounded-lg border p-2 text-[11px] ${
+                        className={`rounded-lg px-3 py-2 text-[11px] ${
                           n.eip7702Delegated
-                            ? "border-rose-500/50 bg-rose-500/10"
+                            ? "bg-rose-500/12"
                             : n.active
-                              ? "border-emerald-500/40 bg-emerald-500/10"
-                              : "border-slate-800 bg-slate-950/60"
+                              ? "bg-emerald-500/10"
+                              : "bg-slate-900/65"
                         }`}
                       >
                         <div className="text-[10px] text-neutral-400">
@@ -1234,7 +1335,7 @@ export function HbsTrustCard({
               )}
 
               {/* Wave U1: Compact 3-CTA action strip + Bureau/Copy controls placed right below proof */}
-              <div className="space-y-2 border-t border-slate-800/80 pt-2.5">
+              <div className="space-y-3 border-t border-slate-800/70 pt-5">
                 {!liveStanding.quarantined &&
                   (liveStanding.trustScore?.score100 ?? 50) > 0 && (
                     <div
@@ -1319,7 +1420,7 @@ export function HbsTrustCard({
             </>
           )}
 
-          <details data-testid="hbs-river-utility-passport" className="border-t border-slate-800/80 py-1">
+          <details data-testid="hbs-river-utility-passport" className="border-t border-slate-800/70 py-1">
             <summary className="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 text-xs font-semibold text-amber-300">
               <span>$TANDA River &amp; HBS Utility Passport</span>
               <span className="font-mono text-[10px] text-neutral-300 tabular-nums">
@@ -1329,7 +1430,7 @@ export function HbsTrustCard({
             <div className="flex flex-col gap-2.5 pb-2.5 pt-1 text-[11px] text-neutral-300">
               <div className="flex flex-wrap items-center justify-between gap-1 border-b border-slate-800/60 pb-2">
                 <span className="font-medium text-neutral-200">
-                  Checkout settles in USDC or WLD — 0 $TANDA required
+                  Checkout settles in USDC or WLD: 0 $TANDA required
                 </span>
                 <span className="font-mono text-[10px] text-emerald-300">
                   {riverPassport.founderExcluded
@@ -1433,7 +1534,7 @@ export function HbsTrustCard({
             </div>
           </details>
 
-          <details data-testid="hbs-standing-pillars" className="border-t border-slate-800/80 py-1">
+          <details data-testid="hbs-standing-pillars" className="border-t border-slate-800/70 py-1">
             <summary className="flex min-h-[44px] cursor-pointer items-center justify-between text-xs font-semibold text-sky-300">
               <span>Inspect your 5 Standing Factors &amp; Next Steps</span>
               <span aria-hidden className="text-neutral-500">↓</span>
@@ -1452,20 +1553,23 @@ export function HbsTrustCard({
                   <div key={p.id} className="border-t border-slate-800/60 pt-2 first:border-t-0 first:pt-0">
                     <div className="mb-1 flex items-center justify-between gap-2 text-xs">
                       <span className="font-semibold text-neutral-100">{p.label}</span>
-                      <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${badgeCls}`}>
+                      <span className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${badgeCls}`}>
                         {p.tier}
                       </span>
                     </div>
                     <progress
-                      className="hbs-meter"
-                      style={{
-                        accentColor:
-                          p.fillPct >= 70
-                            ? "#10B981"
-                            : p.fillPct >= 45
-                              ? "#38BDF8"
-                              : "#F59E0B",
-                      }}
+                      className="hbs-meter block h-[3px] w-full"
+                      data-meter-part="1"
+                      style={
+                        {
+                          "--hbs-meter-fill":
+                            p.fillPct >= 70
+                              ? "#10B981"
+                              : p.fillPct >= 45
+                                ? "#38BDF8"
+                                : "#F59E0B",
+                        } as React.CSSProperties
+                      }
                       max={100}
                       value={p.fillPct}
                       aria-label={`${p.label} standing level`}
@@ -1495,7 +1599,7 @@ export function HbsTrustCard({
                 {/* Product-feedback follow-up: the live next-step copy names the
                     Contributions Portal but rendered no route to it. Surface a
                     direct CTA. The Gate-0 /api/contributions form lives on the
-                    rewards portal — CONFIG.rewardsGuideUrl is the SSOT (no
+                    rewards portal; CONFIG.rewardsGuideUrl is the SSOT (no
                     literal in the component, per config.ts contract law). */}
                 <a
                   href={CONFIG.rewardsGuideUrl}
@@ -1517,7 +1621,7 @@ export function HbsTrustCard({
 
           <details
             data-testid="hbs-code-and-agent"
-            className="border-t border-slate-800/80 py-1"
+            className="border-t border-slate-800/70 py-1"
           >
             <summary className="flex min-h-[44px] cursor-pointer items-center justify-between text-xs font-semibold text-sky-300">
               <span>Code is Code &amp; Connect Your AI Agent (MCP)</span>
@@ -1549,7 +1653,7 @@ export function HbsTrustCard({
                     }
                     setTimeout(() => setCopiedAgentPrompt(""), 2000);
                   }}
-                  className="inline-flex min-h-[44px] items-center rounded-full border border-[#1E6FD9]/50 bg-[#1E6FD9]/20 px-3.5 text-[11px] font-semibold text-sky-200 hover:bg-[#1E6FD9]/30"
+                  className="inline-flex min-h-[44px] items-center rounded-xl border border-[#1E6FD9]/50 bg-[#1E6FD9]/20 px-3.5 text-[11px] font-semibold text-sky-200 hover:bg-[#1E6FD9]/30"
                 >
                   Copy Prompt for My AI
                 </button>
@@ -1576,9 +1680,9 @@ export function HbsTrustCard({
         </div>
       )}
 
-      <p data-testid="hbs-a4-safety" className="mt-2 text-xs leading-relaxed text-neutral-400">
+      <p data-testid="hbs-a4-safety" className="mt-3 text-xs leading-relaxed text-neutral-400">
         Every spending cap stays strictly below what you have already earned and
-        settled — the system is positive-sum by design. All seats settle
+        settled: the system is positive-sum by design. All seats settle
         non-custodially (per-seat claim), and the 72h self-rescue refund carries
         zero TandaHBS penalty.
       </p>
@@ -1588,7 +1692,7 @@ export function HbsTrustCard({
         className="tb-disclosure mt-3 px-3 py-2"
       >
         <summary className="min-h-[44px] text-xs font-semibold text-sky-300">
-          <span>Compare B1–B5 TandaHBS caps across all 3 classes</span>
+          <span>Compare B1-B5 TandaHBS caps across all 3 classes</span>
         </summary>
         <div className="overflow-x-auto pb-2">
           <table className="mt-1 w-full border-collapse text-left text-[11px] text-neutral-300">

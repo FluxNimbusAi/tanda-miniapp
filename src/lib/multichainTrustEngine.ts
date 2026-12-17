@@ -513,9 +513,9 @@ export function isQuarantinedAddress(addressLower: string): boolean {
   return profile.quarantined_addresses.includes(lower) || evaluateWtsTerm(lower).quarantined;
 }
 
-/** KZ-004 P2 S3 — WTS V_risk term (red-team ledger gap #1). Boot-built index, zero-API
+/** KZ-004 P2 S3: WTS V_risk term (red-team ledger gap #1). Boot-built index, zero-API
  *  request path (P2-C6); audited-AA never quarantines (C5; whitelist = KZ-005); bloom FP
- *  alone never vetoes (C3 exact confirm). Constitution: binds band cap $0 ONLY — never
+ *  alone never vetoes (C3 exact confirm). Constitution: binds band cap $0 ONLY, never
  *  one-tap claim/72h automatic refund. Flow links: none on the standing path yet. */
 export type WtsTerm = { quarantined: boolean; veto: boolean; taint: number };
 export function evaluateWtsTerm(addressLower: string, links: readonly FlowLink[] = []): WtsTerm {
@@ -929,7 +929,7 @@ function buildHistoricInsights(params: {
       "Founder wallet permanently pinned to Band 1 (50/100) with 0 $TANDA reward claim so founder activity never outranks community participants.";
   } else if (archetypeId === "fresh_clean_slate") {
     narrative =
-      "No historical outbound activity or caution flags across 6 EVM chains — begins cleanly at the 50/100 Cold-Start Dignity baseline.";
+      "No historical outbound activity or caution flags across 6 EVM chains: begins cleanly at the 50/100 Cold-Start Dignity baseline.";
   } else if (cautionIds.size > 0) {
     narrative = `${archetypeLabel}: verifiable caution telemetry flagged (${cautionIndicators.map((c) => c.label).join("; ")}) across ${totalVerifiedTxs.toLocaleString("en-US")} verified txs (${chainsActive}/6 active networks).`;
   } else {
@@ -1003,7 +1003,7 @@ function buildFairnessAudit(params: {
       label: "Cold-Start 50/100 Dignity",
       applied: classification === "new" || settledBills === 0,
       constitutionallyGuaranteed: true,
-      detail: "Fresh or thin history starts calmly at 50/100 Baseline (B1) — never flagged red or treated as negative standing.",
+      detail: "Fresh or thin history starts calmly at 50/100 Baseline (B1), never flagged red or treated as negative standing.",
     },
     {
       id: "aa_paymaster_neutrality",
@@ -1019,7 +1019,7 @@ function buildFairnessAudit(params: {
       constitutionallyGuaranteed: true,
       detail:
         refundedSelfRescues > 0
-          ? `${refundedSelfRescues} permissionless 72h automatic refund recorded with strictly zero TandaHBS penalty.`
+          ? `${refundedSelfRescues} permissionless 72h automatic refund${refundedSelfRescues === 1 ? "" : "s"} recorded with strictly zero TandaHBS penalty.`
           : "Permissionless 72h automatic refund exits carry strictly zero TandaHBS penalty.",
     },
     {
@@ -1048,7 +1048,7 @@ function buildFairnessAudit(params: {
       label: "Zero Human Score Overrides",
       applied: true,
       constitutionallyGuaranteed: true,
-      detail: "100% deterministic code & autonomous AI calibration — zero manual boosts, zero paid fast-tracks.",
+      detail: "100% deterministic code & autonomous AI calibration: zero manual boosts, zero paid fast-tracks.",
     },
   ];
 
@@ -1467,7 +1467,7 @@ export async function evaluateMultichainAndTwoPart(input: {
 
   const quarantinedSet = new Set(profile.quarantined_addresses);
   const isQuarantined = quarantinedSet.has(lower);
-  // KZ-004 P2 S3: WTS V_risk term — legacy quarantine preserved side-by-side (never replaced).
+  // KZ-004 P2 S3: WTS V_risk term: legacy quarantine preserved side-by-side (never replaced).
   const wtsTerm = evaluateWtsTerm(lower);
   const isFounder = input.founderExcluded || lower === FOUNDER_EXCLUDED;
   const thresholds = profile.thresholds;
@@ -1480,7 +1480,7 @@ export async function evaluateMultichainAndTwoPart(input: {
         id: "quarantined_dust_contract",
         severity: "high",
         label: "Quarantined Spam/Dust Contract",
-        detail: "Known spam/dust contract flagged at the contract boundary — avoid open token approvals.",
+        detail: "Known spam/dust contract flagged at the contract boundary: avoid open token approvals.",
       });
     }
     if (wtsTerm.quarantined && !isQuarantined) {
@@ -1500,7 +1500,7 @@ export async function evaluateMultichainAndTwoPart(input: {
         id: "eip7702_delegation_caution",
         severity: "elevated",
         label: "External EOA Delegation Code Detected",
-        detail: `EIP-7702 delegation designator active on ${delegated.join(", ")} — verify delegate target before signing permits.`,
+        detail: `EIP-7702 delegation designator active on ${delegated.join(", ")}: verify delegate target before signing permits.`,
       });
     }
     const eoaActiveNets = activeNets.filter((n) => !isAaNetwork(n));
@@ -1543,7 +1543,7 @@ export async function evaluateMultichainAndTwoPart(input: {
         severity: "advisory",
         label: "Public Token Sink · Zero Personal PoH Usage",
         detail:
-          "High external chain history paired with 0 personal outbound World Chain transactions while holding passive inbound tokens — typical of public/archive wallets receiving unsolicited token drops.",
+          "High external chain history paired with 0 personal outbound World Chain transactions while holding passive inbound tokens (typical of public/archive wallets receiving unsolicited token drops).",
       });
     }
     if (input.openBills >= thresholds.abandoned_drafts_min && input.settledBills === 0) {
@@ -1782,7 +1782,7 @@ export async function evaluateMultichainAndTwoPart(input: {
           score100: 50,
           classification: "new",
           subcategories: [
-            { id: "chain_breadth", label: "Multi-Chain Ecosystem Breadth", score100: 50, tier: "Baseline", detail: "0 of 6 scanned EVM networks active — calm New baseline." },
+            { id: "chain_breadth", label: "Multi-Chain Ecosystem Breadth", score100: 50, tier: "Baseline", detail: "0 of 6 scanned EVM networks active: calm New baseline." },
             { id: "alltime_depth", label: "All-Time Tx Depth & Vintage", score100: 50, tier: "Baseline", detail: "0 prior outbound transactions; zero stigma and zero bans." },
             { id: "economic_posture", label: "Economic & Stablecoin Posture", score100: 50, tier: "Baseline", detail: "Fresh address starts calmly at 50/100 baseline." },
             { id: "hygiene_shield", label: "Contract Hygiene & Risk Shield", score100: 50, tier: "Baseline", detail: "0 adverse flags; clean slate verified." },
@@ -1793,7 +1793,7 @@ export async function evaluateMultichainAndTwoPart(input: {
           status: "uninitiated",
           score100: 50,
           subcategories: [
-            { id: "settlement_reliability", label: "Escrow Settlement Reliability", score100: 50, tier: "Baseline", detail: "Ready — settle 1st World Chain bill to activate Part II." },
+            { id: "settlement_reliability", label: "Escrow Settlement Reliability", score100: 50, tier: "Baseline", detail: "Ready: settle 1st World Chain bill to activate Part II." },
             { id: "circle_diversity", label: "Counterparty Graph Diversity", score100: 50, tier: "Baseline", detail: "Starts at calm Band 1 baseline (50/100)." },
             { id: "escrow_stewardship", label: "72h Self-Rescue Stewardship", score100: 50, tier: "Baseline", detail: "72h automatic refund carries 0 penalty." },
             { id: "poh_kaizen_mastery", label: "World PoH & Curated Mastery", score100: 50, tier: "Baseline", detail: "Connect World ID & World Chain split to initiate $TANDA flow." },
@@ -1808,7 +1808,7 @@ export async function evaluateMultichainAndTwoPart(input: {
         riverStatus: "b1_poh_gate_required",
         participantMultipliers: { ...PUBLIC_PARTICIPANT_MULTIPLIERS },
         earnToBurnBound: PUBLIC_EARN_TO_BURN_BOUND,
-        synthesisNote: "Ready — Complete your first World Chain split to initiate $TANDA HBS standing (supported by verified usage).",
+        synthesisNote: "Ready: Complete your first World Chain split to initiate $TANDA HBS standing (supported by verified usage).",
       },
       multichainScan,
       historicInsights: newInsights,
@@ -1930,7 +1930,7 @@ export async function evaluateMultichainAndTwoPart(input: {
   }
 
   // KZ-004 P2 S3: WTS V_risk binds the headline trust score MULTIPLICATIVELY ONLY
-  // (quarantine -> 0, never additive; constitution: band cap $0 only — settlement and
+  // (quarantine -> 0, never additive; constitution: band cap $0 only, settlement and
   // 72h self-rescue rights untouched). Legacy isQuarantined path preserved byte-identical.
   const independentScore = multiplicativeVeto(Math.round(indepRaw), wtsTerm.quarantined);
   const part1Int = multiplicativeVeto(
@@ -2074,8 +2074,8 @@ export async function evaluateMultichainAndTwoPart(input: {
               cautionIndicators.length > 0
                 ? `${cautionIndicators.length} observable risk caution signal${cautionIndicators.length === 1 ? "" : "s"} active.`
                 : (chain480?.hasContractCode ?? input.chain480Fallback?.isContract)
-                  ? "Smart Contract / AA bytecode verified — zero EIP-7702 delegation overrides, zero burner sweep signals."
-                  : "Clean EOA security — zero EIP-7702 delegation overrides, zero burner sweep signals.",
+                  ? "Smart Contract / AA bytecode verified: zero EIP-7702 delegation overrides, zero burner sweep signals."
+                  : "Clean EOA security: zero EIP-7702 delegation overrides, zero burner sweep signals.",
           },
         ],
       },
@@ -2111,7 +2111,7 @@ export async function evaluateMultichainAndTwoPart(input: {
             tier: part2Status === "uninitiated" ? "Baseline" : tierForSubscore(stewInt),
             detail:
               input.refundedSelfRescues > 0
-                ? `${input.refundedSelfRescues} clean 72h automatic refund recorded with zero penalty.`
+                ? `${input.refundedSelfRescues} clean 72h automatic refund${input.refundedSelfRescues === 1 ? "" : "s"} recorded with zero penalty.`
                 : "Zero adverse defaults; 72h self-rescue protects every participant.",
           },
           {
@@ -2121,7 +2121,7 @@ export async function evaluateMultichainAndTwoPart(input: {
             tier: part2Status === "uninitiated" ? "Baseline" : tierForSubscore(pohKInt),
             detail: input.worldUsername
               ? `@${input.worldUsername} anchored on World Chain 480.`
-              : "Link World App Proof-of-Human + World Chain bills to unlock B2–B5 & $TANDA River tiers.",
+              : "Link World App Proof-of-Human + World Chain bills to unlock B2-B5 & $TANDA River tiers.",
           },
         ],
       },
