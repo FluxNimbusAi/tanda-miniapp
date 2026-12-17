@@ -278,7 +278,14 @@ export function LearnHub({
       detail: splitInfo.summary,
     },
     { num: "03", title: "Settle or rescue", body: scenarioDef.step },
-    { num: "04", title: "Proof & trust", body: "Every clean settle mints proof-of-contribution and lifts your HBS standing." },
+    {
+      num: "04",
+      title: "Proof & trust",
+      body:
+        scenario === "ghosts"
+          ? "0-penalty 72h refund receipt — standing stays intact."
+          : "Every clean settle mints proof-of-contribution and lifts your HBS standing.",
+    },
   ];
 
   const pill = (on: boolean) =>

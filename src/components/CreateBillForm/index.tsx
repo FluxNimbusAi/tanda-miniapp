@@ -1152,7 +1152,11 @@ const WLD_USD_REFERENCE = 0.4;
                 <button key={c.address} type="button" role="listitem" data-testid={`create-seat-${i}`}
                   onClick={() => removeFromCircle(i)} aria-label={`Remove ${c.username ?? labelName ?? c.address}`}
                   className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-sky-500/15 px-4 text-sm font-semibold text-sky-200">
-                  <span>@{labelName ?? `${c.address.slice(0, 6)}…`}</span>
+                  <span>
+                    {labelName
+                      ? `@${labelName.replace(/^@/, '')}`
+                      : `${c.address.slice(0, 6)}…${c.address.slice(-4)}`}
+                  </span>
                   {seatProfile && seatProfile.settledCount > 0 && (
                     <span
                       data-testid={`create-seat-history-${i}`}
@@ -1479,7 +1483,7 @@ const WLD_USD_REFERENCE = 0.4;
                   data-testid="create-hbs-autofit"
                   className="mt-1 block text-[11px] font-semibold text-sky-300"
                 >
-                  {`Auto-Fit suggestion: keep this bill at or under ${hbsComfort.capUsdc.toLocaleString("en-US")} — or verify to raise your band.`}{' '}
+                  {`Auto-Fit suggestion: keep this bill at or under $${hbsComfort.capUsdc.toLocaleString("en-US")} — or verify to raise your band.`}{' '}
                   <button
                     type="button"
                     data-tap-tight
@@ -1494,7 +1498,7 @@ const WLD_USD_REFERENCE = 0.4;
                     }}
                     className="ml-1 inline-flex min-h-[32px] items-center rounded-full border border-sky-400/60 bg-sky-400/15 px-2.5 text-[11px] font-bold text-sky-200"
                   >
-                    {`Auto-Fit to ${hbsComfort.capUsdc.toLocaleString("en-US")}`}
+                    {`Auto-Fit to $${hbsComfort.capUsdc.toLocaleString("en-US")}`}
                   </button>
                 </span>
               )}
@@ -1517,7 +1521,14 @@ const WLD_USD_REFERENCE = 0.4;
       <ScientificSplitDrawer
         participantLabels={
           circle.length > 0
-            ? ['You', ...circle.map((c) => `@${c.username ?? c.address.slice(0, 6)}`)]
+            ? [
+                'You',
+                ...circle.map((c) =>
+                  c.username
+                    ? `@${c.username.replace(/^@/, '')}`
+                    : `${c.address.slice(0, 6)}…${c.address.slice(-4)}`,
+                ),
+              ]
             : ['You', resolved?.username ? `@${resolved.username}` : 'Friend']
         }
         tokenSymbol={tokenInfo.symbol}
@@ -1655,7 +1666,7 @@ const WLD_USD_REFERENCE = 0.4;
           })()}
           <p data-testid="create-receipt-roster" className="mt-1 text-neutral-500">
             {circle.length > 0
-              ? `Circle: you, ${circle.map((c) => `@${c.username ?? handles.get(c.address.toLowerCase()) ?? `${c.address.slice(0, 6)}…`}`).join(', ')} · ${chainDenom} seats on-chain · you fund the escrow next`
+              ? `Circle: you, ${circle.map((c) => { const h = c.username ?? handles.get(c.address.toLowerCase()); return h ? `@${h.replace(/^@/, '')}` : `${c.address.slice(0, 6)}…${c.address.slice(-4)}`; }).join(', ')} · ${chainDenom} seats on-chain · you fund the escrow next`
               : `Pays out to ${payeeLabel} · ${chainDenom} seat${chainDenom === 1 ? '' : 's'} on-chain · you fund the escrow next`}
           </p>
         </div>
