@@ -23,7 +23,8 @@ describe("N2b Door-A/B parity", () => {
   it("removes synthetic settledBills*180 + counterparties*60 inflation (V9 68/100, B1 PSTI)", () => {
     expect(standingSrc).not.toContain("settledBills * 180 + distinctCounterparties * 60");
     expect(standingSrc).not.toContain("reqSettled * 180 + reqPeers.size * 60");
-    expect(standingSrc).toContain("clampBandToB1 ? 0 : Math.max(0, Math.round(snapSettledUsdc))");
+    expect(standingSrc).toContain("const syntheticStandingUsdc = clampBandToB1");
+    expect(standingSrc).toContain("Math.max(0, Math.round(snapSettledUsdc))");
   });
 
   it("applies the multiplicative veto to part1Int so OFAC part1 scores 0/100", () => {
