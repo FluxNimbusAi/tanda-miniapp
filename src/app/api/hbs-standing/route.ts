@@ -74,7 +74,7 @@ const D1_REFUNDED_BILL = "0xfc584eb1e11f32bd9794ff5cac67486d6e33e7fe";
 const FOUNDER_EXCLUDED = "0xb3d6c7745d84bcd845dbbc996994fe698dd171f8";
 const NO_STORE_HEADERS = { "Cache-Control": "no-store" } as const;
 
-// CSO-P0-01: server-side verified_human lanes — the :8096 human-verified API
+// CSO-P0-01: server-side verified_human lanes: the :8096 human-verified API
 // (tanda#402) plus the Chain-480 AddressBook addressVerifiedUntil(address)
 // fallback (selector 0x2bc91fed). The ?verified=*** URL query param is
 // NEVER read for scoring or attestation signing.
@@ -191,9 +191,9 @@ async function fetchChainMetrics(lower: string): Promise<{
   }
 }
 
-// CSO-P0-01: verified_human derives STRICTLY server-side — never from any URL
+// CSO-P0-01: verified_human derives STRICTLY server-side, never from any URL
 // query param. Lane 1: :8096 /api/human-verified?wallet= (tanda#402). Lane 2
-// (fallback): Chain-480 AddressBook addressVerifiedUntil(address) — a live,
+// (fallback): Chain-480 AddressBook addressVerifiedUntil(address), a live,
 // unexpired verification record verifies server-side. sticky_quarantined=true
 // forces verified_human=false and the $0 human cap. Outages fail closed.
 async function resolveVerifiedHuman(lower: string): Promise<{
@@ -216,7 +216,7 @@ async function resolveVerifiedHuman(lower: string): Promise<{
       stickyQuarantined = j.sticky_quarantined === true;
     }
   } catch {
-    /* fail closed — an outage never verifies */
+    /* fail closed; an outage never verifies */
   }
   if (stickyQuarantined) return { verified: false, stickyQuarantined: true };
   if (laneVerified) return { verified: true, stickyQuarantined: false };
@@ -274,7 +274,7 @@ export async function GET(req: NextRequest) {
     lower = raw.toLowerCase();
   } else {
     // U4 defect fix (Gate-B A · Harley verdict 2026-12-13): known benchmark
-    // handles resolve locally — the World usernames service holds no record
+    // handles resolve locally because the World usernames service holds no record
     // for them (verified live 404), so a typed "vitalik.eth" must not 400 at
     // the normalizeHandle gate nor 404 at the service lookup.
     const bench = resolveBenchmarkHandle(raw);
@@ -305,7 +305,7 @@ export async function GET(req: NextRequest) {
         return NextResponse.json(
           {
             error:
-              "Daily fair-use lookup allowance reached — connect your wallet or build TandaHBS standing for 40–2,500 daily checks (zero paywalls).",
+              "Daily fair-use lookup allowance reached: connect your wallet or build TandaHBS standing for 40-2,500 daily checks (zero paywalls).",
             code: "hbs_daily_quota_reached",
             quota: guestHandlePrecheck.quota,
           },
@@ -374,7 +374,7 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  // CSO-P0-01: the ?verified=*** URL query param is NEVER trusted — verified
+  // CSO-P0-01: the ?verified=*** URL query param is NEVER trusted: verified
   // derives strictly server-side via resolveVerifiedHuman() below.
 
   let billsList: Array<{
@@ -433,7 +433,7 @@ export async function GET(req: NextRequest) {
     /* non-fatal */
   }
 
-  // CSO-P0-03: wash-settlement ledger — snapshot settlements carry payer +
+  // CSO-P0-03: wash-settlement ledger: snapshot settlements carry payer +
   // settled_at + amount; indexer bills contribute amounts with unknown
   // timestamps (the guard fails closed on unknown epochs).
   const washSettlements: WashSettlement[] = [];
@@ -484,7 +484,7 @@ export async function GET(req: NextRequest) {
   ]);
   if (!worldUsername && reverseLookup.username) worldUsername = reverseLookup.username;
 
-  // CSO-P0-01: server-derived verification — NEVER from the URL query string.
+  // CSO-P0-01: server-derived verification: NEVER from the URL query string.
   const verified = humanVerification.verified;
   const stickyQuarantined = humanVerification.stickyQuarantined;
 
@@ -517,11 +517,11 @@ export async function GET(req: NextRequest) {
   // same quarantine / $0 human cap.
   const quarantinedTarget = isQuarantinedAddress(lower) || stickyQuarantined;
   const clampBandToB1 = founderExcluded || quarantinedTarget;
-  // CSO-P0-03: the wash guard is the authoritative PSTI accumulation input —
+  // CSO-P0-03: the wash guard is the authoritative PSTI accumulation input:
   // $10 qualifying floor (sub-$10 earns capped fractional credit only), TRUE
   // 7d UTC calendar epoch bucketing (the legacy Math.max(2, settledBills)
   // time-collapse is gone), 4-epoch directed cycle cancellation and PoH-weighted
-  // Renyi-Hill N_eff,2 counterparties — so $0.20 dust and $160 5-wallet wash
+  // Renyi-Hill N_eff,2 counterparties, so $0.20 dust and $160 5-wallet wash
   // rings can never promote to B3 ($1,500). A counts-only ledger (no settlement
   // records at all) keeps the legacy bill-count path.
   const washGuard = evaluateWashGuard(lower, washSettlements);
@@ -583,7 +583,7 @@ export async function GET(req: NextRequest) {
       summary:
         settledBills > 0
           ? `${settledBills} verified circle settlement${settledBills === 1 ? "" : "s"} completed with one-tap claims.`
-          : "Starts cleanly at Baseline — your first completed circle begins building trust.",
+          : "Starts cleanly at Baseline: your first completed circle begins building trust.",
     },
     {
       id: "diversity",
@@ -602,8 +602,8 @@ export async function GET(req: NextRequest) {
       fillPct: 92,
       summary:
         refundedSelfRescues > 0
-          ? `${refundedSelfRescues} 72h self-rescue recorded with strictly zero TandaHBS penalty.`
-          : "Zero adverse events — 72h automatic refunds carry strictly zero penalty.",
+          ? `${refundedSelfRescues} 72h self-rescue${refundedSelfRescues === 1 ? "" : "s"} recorded with strictly zero TandaHBS penalty.`
+          : "Zero adverse events: 72h automatic refunds carry strictly zero penalty.",
     },
     {
       id: "identity",
@@ -611,7 +611,7 @@ export async function GET(req: NextRequest) {
       tier: identityTier,
       fillPct: verified ? 95 : 55,
       summary: verified
-        ? "Verified Human standing active ($50–$15,000 USDC progression & $TANDA River eligibility)."
+        ? "Verified Human standing active ($50-$15,000 USDC progression & $TANDA River eligibility)."
         : "Guest splits enjoy equal escrow protection up to $500 USDC with zero judgment.",
     },
     {
@@ -648,7 +648,7 @@ export async function GET(req: NextRequest) {
         settledBills: reqSettled,
         cleanEpochs: reqSettled >= 3 ? Math.min(16, Math.max(2, reqSettled)) : reqSettled,
         distinctCounterparties: reqPeers.size,
-        earnedStandingUsdc: 0, // N2b: synthetic inflation removed — real settled USDC aligns V9 / B1 PSTI
+        earnedStandingUsdc: 0, // N2b: synthetic inflation removed; real settled USDC aligns V9 / B1 PSTI
         victimSelfRescueRefunds: 0,
       });
       requesterTier = reqDerived.band.id;
@@ -670,7 +670,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(
       {
         error:
-          "Daily fair-use lookup allowance reached — connect your wallet or build TandaHBS standing for 40–2,500 daily checks (zero paywalls).",
+          "Daily fair-use lookup allowance reached: connect your wallet or build TandaHBS standing for 40-2,500 daily checks (zero paywalls).",
         code: "hbs_daily_quota_reached",
         quota: quotaEval.quota,
       },
@@ -757,14 +757,14 @@ export async function GET(req: NextRequest) {
       );
     } else if (!isTopBand) {
       nextSteps.push(
-        `Continue settling across diverse circles toward ${nextBand.id} (${nextBand.label} — $${nextBand.humanCapUsdc.toLocaleString("en-US")} Human / $${nextBand.guestCapUsdc.toLocaleString("en-US")} Guest).`,
+        `Continue settling across diverse circles toward ${nextBand.id} (${nextBand.label}: $${nextBand.humanCapUsdc.toLocaleString("en-US")} Human / $${nextBand.guestCapUsdc.toLocaleString("en-US")} Guest).`,
       );
     } else {
-      nextSteps.push("Full Faith standing achieved — maintain clean settlements across healthy epochs.");
+      nextSteps.push("Full Faith standing achieved: maintain clean settlements across healthy epochs.");
     }
     if (isUnnamedContractOrAgent) {
       nextSteps.push(
-        "Smart Contract / Account-Abstraction or agent wallet detected — operate within bounded contract / agent caps (or pair an accountable Verified Human sponsor); standalone contract and agent wallets do not use biometric World ID.",
+        "Smart Contract / Account-Abstraction or agent wallet detected: operate within bounded contract / agent caps (or pair an accountable Verified Human sponsor); standalone contract and agent wallets do not use biometric World ID.",
       );
     } else if (!verified) {
       nextSteps.push(
@@ -777,7 +777,7 @@ export async function GET(req: NextRequest) {
   }
 
   // U4.5c item-2 (owner 12-13): a quarantined wallet must never advertise a
-  // nonzero cap — band.id stays B1 (B1 is not a risk band) but caps zero with
+  // nonzero cap: band.id stays B1 (B1 is not a risk band) but caps zero with
   // the veto, so every surface reads "Quarantined ($0 Cap)".
   const bandOut = quarantinedTarget
     ? { ...derived.band, humanCapUsdc: 0, guestCapUsdc: 0 }
@@ -786,14 +786,14 @@ export async function GET(req: NextRequest) {
   const comfortVerdict = founderExcluded
     ? "Founder Neutrality baseline (50 USDC Human / 25 USDC Guest) inside non-custodial escrow ($0.00) with one-tap claims and 72h automatic refund."
     : twoPartBundle.cautionIndicators.length > 0
-      ? `Caution risk signals detected (${twoPartBundle.cautionIndicators[0].label}) — keep splits bounded inside non-custodial escrow with exact-amount approvals.`
+      ? `Caution risk signals detected (${twoPartBundle.cautionIndicators[0].label}): keep splits bounded inside non-custodial escrow with exact-amount approvals.`
       : settledBills >= 3
-        ? `Verified history (${settledBills} settled across ${distinctCounterparties} peers) — comfortable up to $${derived.band.humanCapUsdc.toLocaleString("en-US")} USDC ($${derived.band.guestCapUsdc.toLocaleString("en-US")} Guest, ceiling $${GUEST_BISTANDER_CEILING_USDC}) with one-tap claims & 72h automatic refund.`
+        ? `Verified history (${settledBills} settled across ${distinctCounterparties} peers): comfortable up to $${derived.band.humanCapUsdc.toLocaleString("en-US")} USDC ($${derived.band.guestCapUsdc.toLocaleString("en-US")} Guest, ceiling $${GUEST_BISTANDER_CEILING_USDC}) with one-tap claims & 72h automatic refund.`
         : settledBills >= 1
-          ? `Building real World Chain receipts — safe for everyday splits up to $${derived.band.humanCapUsdc} USDC ($${derived.band.guestCapUsdc} Guest) inside non-custodial escrow.`
+          ? `Building real World Chain receipts: safe for everyday splits up to $${derived.band.humanCapUsdc} USDC ($${derived.band.guestCapUsdc} Guest) inside non-custodial escrow.`
           : twoPartBundle.multichainScan.chainsActive > 0
             ? `6-chain Trust Score ${twoPartBundle.trustScore.score100}/100 across ${twoPartBundle.multichainScan.chainsActive} EVM networks; World Chain escrow starts calmly at Band 1 (50 USDC Human / 25 USDC Guest).`
-            : "New or thin history — starts calmly at Band 1 (50 USDC Human / 25 USDC Guest, $0.00 fee) with zero lock-in.";
+            : "New or thin history: starts calmly at Band 1 (50 USDC Human / 25 USDC Guest, $0.00 fee) with zero lock-in.";
 
   const evidencePayloadStr = JSON.stringify({
     schema: "tandahbs-swarm-evidence/v2",
@@ -930,7 +930,7 @@ export async function GET(req: NextRequest) {
       }).reason,
       canaryZeroTanda: isCanaryHba(lower),
     },
-    // U6-e: server-private TandaHBS v2 engine — wire emits ONLY calibrated score,
+    // U6-e: server-private TandaHBS v2 engine: wire emits ONLY calibrated score,
     // +/- uncertainty, USD-equivalent cap + 3 plain-English bullets (0 formulas).
     trustEngineV2: evaluateTandahbsV2(lower, {
       maxUintApprovalCount: 0,
