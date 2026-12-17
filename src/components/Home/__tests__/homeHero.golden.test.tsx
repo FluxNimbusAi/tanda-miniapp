@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
-// UX-TRUST Track A (owner brief 2026-12-03) — ONE canonical Home contract.
-// Replaces the ModeGate dual-surface golden (m2UnifiedHome era): the route
-// "/" is the entire Home for every visitor and every auth state, the legacy
-// routes fold into it, and the hero mounts the sign-in matrix AT INTENT.
+// IHITL Home Tab Restructure (2026-12-17) — ONE canonical Home contract.
+// Root "/" mounts the 2-Crown Top Row (TandaBill Escrow + TandaSave Reserves)
+// above the ethical TandaHBS hook + live 6-chain scanner, with PillarStrip and
+// the old duplicate slogan card unmounted and sign-in kept AT INTENT.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 
 const H = vi.hoisted(() => ({
   push: vi.fn(),
@@ -46,26 +48,45 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
-describe("canonical Home hero [UX-TRUST §1.1/§3]", () => {
-  it("hero ships exactly ONE primary + ONE secondary, no wallet capsule, no guide button", () => {
+describe("canonical Home 2-Crown Top Row & Ethical Hook [IHITL]", () => {
+  it("renders TandaBill Escrow (#FF3B9A) and TandaSave Reserves (#38BDF8) Crowns without old slogan, guide button, or wallet capsule", () => {
     render(<HomeHero signedIn liveBillHref="/bills/0xabc" />);
-    expect(screen.getByTestId("empty-cta-create")).toBeInTheDocument();
-    expect(screen.getByTestId("empty-cta-live-bill")).toBeInTheDocument();
-    // §3: "How it works" left the hero card (scroll cue lives on the page).
+
+    const escrowCard = screen.getByTestId("crown-card-escrow");
+    const saveCard = screen.getByTestId("crown-card-save");
+    expect(escrowCard).toBeInTheDocument();
+    expect(saveCard).toBeInTheDocument();
+    expect(escrowCard.getAttribute("style") ?? "").toMatch(/rgb\(255,\s*59,\s*154\)|#FF3B9A/i);
+    expect(saveCard.getAttribute("style") ?? "").toMatch(/rgb\(56,\s*189,\s*248\)|#38BDF8/i);
+
+    const escrowCta = screen.getByTestId("empty-cta-create");
+    expect(escrowCta).toHaveTextContent("Create a split →");
+    expect(escrowCta).toHaveAttribute("data-cta");
+    expect(escrowCta.className).toContain("min-h-[44px]");
+
+    const saveCta = screen.getByTestId("crown-cta-save");
+    expect(saveCta).toHaveTextContent("Open reserves →");
+    expect(saveCta.getAttribute("href")).toBe("/save");
+    expect(saveCta.getAttribute("data-btn-tone")).toBe("sky");
+    expect(saveCta.className).toContain("min-h-[44px]");
+
+    const heroText = screen.getByTestId("home-hero").textContent ?? "";
+    expect(heroText).toContain("TandaBill Escrow");
+    expect(heroText).toContain("TandaSave Reserves");
+    expect(heroText).not.toMatch(/Split the tab without the awkward/i);
+    expect(heroText).not.toMatch(/Connect wallet/i);
     expect(screen.queryByTestId("empty-cta-explain")).toBeNull();
-    // §1.1: the clipped "Connect wallet | …" capsule never mounts here.
     expect(screen.queryByTestId("wallet-connect")).toBeNull();
-    expect(screen.getByTestId("home-hero").textContent ?? "").not.toMatch(/Connect wallet/i);
   });
 
-  it("signed-in primary CTA navigates straight to /create", () => {
+  it("signed-in TandaBill Escrow CTA navigates straight to /create", () => {
     render(<HomeHero signedIn liveBillHref="/proofs" />);
     fireEvent.click(screen.getByTestId("empty-cta-create"));
     expect(H.push).toHaveBeenCalledWith("/create");
     expect(H.walletAuth).not.toHaveBeenCalled();
   });
 
-  it("signed-out primary CTA prompts clean sign-in AT INTENT (capability legs)", async () => {
+  it("signed-out TandaBill Escrow CTA prompts clean sign-in AT INTENT across capability legs", async () => {
     H.cap = "worldapp";
     render(<HomeHero signedIn={false} liveBillHref="/proofs" />);
     fireEvent.click(screen.getByTestId("empty-cta-create"));
@@ -83,7 +104,6 @@ describe("canonical Home hero [UX-TRUST §1.1/§3]", () => {
 
     cleanup();
     H.cap = "plain";
-    // jsdom navigation stub: window.location.assign is the plain-leg action.
     Object.defineProperty(window, "location", {
       configurable: true,
       value: { assign: H.assign, search: "", href: "http://localhost/" },
@@ -97,10 +117,26 @@ describe("canonical Home hero [UX-TRUST §1.1/§3]", () => {
     );
   });
 
-  it("secondary CTA always points at the server-resolved proof href (never a baked address)", () => {
-    render(<HomeHero signedIn={false} liveBillHref="/bills/0xfeed" />);
-    const chip = screen.getByTestId("empty-cta-live-bill");
-    expect(chip.getAttribute("href")).toBe("/bills/0xfeed");
-    expect(chip.textContent).toBe("See a live bill");
+  it("unmounts PillarStrip from Home and pairs ethical TandaHBS hook + plain-text independence note in WalletTrustShowcase", () => {
+    const pageSrc = readFileSync(resolve(process.cwd(), "src/app/page.tsx"), "utf8");
+    expect(pageSrc).not.toContain("<PillarStrip");
+    expect(pageSrc).toContain("<HomeHero signedIn={!!session} liveBillHref={liveBillHref} />");
+
+    const showcaseSrc = readFileSync(
+      resolve(process.cwd(), "src/components/WalletTrustShowcase/index.tsx"),
+      "utf8",
+    );
+    expect(showcaseSrc).toContain("How do you know which wallets to trust?");
+    expect(showcaseSrc).toContain("verified humans (PoH) and active contributors (PoC)");
+    expect(showcaseSrc).toContain(
+      "Not sponsored by or affiliated with World (world.org) or Tools for Humanity.",
+    );
+    expect(showcaseSrc).not.toMatch(/href=["'][^"']*world\.org/i);
+    const hookIdx = showcaseSrc.indexOf('data-testid="showcase-ethical-hook"');
+    const noteIdx = showcaseSrc.indexOf('data-testid="showcase-independence-note"');
+    expect(hookIdx).toBeGreaterThan(-1);
+    expect(noteIdx).toBeGreaterThan(hookIdx);
+    const hookSlice = showcaseSrc.slice(hookIdx, hookIdx + 900);
+    expect(hookSlice).not.toMatch(/\$TANDA\b/);
   });
 });
