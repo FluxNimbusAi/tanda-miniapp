@@ -16,7 +16,7 @@ const CONTENT_SECURITY_POLICY = [
   "font-src 'self' data: https://world-id-assets.com",
   "connect-src 'self' https://worldcoin.org https://world.org https://*.worldcoin.org https://*.world.org wss://*.worldcoin.org wss://*.world.org https://*.toolsforhumanity.com https://*.g.alchemy.com https://worldchain.drpc.org https://*.tenderly.co https://*.publicnode.com https://raw.githubusercontent.com https://*.worldscan.org https://fluxnimbusai.com",
   "frame-src 'self' https://worldcoin.org https://world.org https://*.worldcoin.org https://*.world.org",
-  "frame-ancestors 'self' https://worldcoin.org https://world.org https://*.worldcoin.org https://*.world.org",
+  "frame-ancestors 'self' https://worldcoin.org https://world.org https://*.worldcoin.org https://*.world.org https://farcaster.xyz https://*.farcaster.xyz https://warpcast.com https://*.warpcast.com https://base.org https://*.base.org https://wallet.coinbase.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

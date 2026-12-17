@@ -14,17 +14,17 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const resolvedId = resolveCanonicalBillAlias(id) ?? id;
   return {
     title: `TandaBill ${resolvedId.slice(0, 8)}…`,
-    description: 'Split the bill with friends — pay with World App. Everyone sees their share.',
+    description: 'Split the bill with friends - pay with World App. Everyone sees their share.',
     openGraph: {
-      title: 'TandaBill — split the bill',
-      description: 'Split the bill with friends — pay with World App.',
+      title: 'TandaBill - split the bill',
+      description: 'Split the bill with friends - pay with World App.',
       url: `https://app.tandabill.world/bills/${resolvedId}`,
       images: [`/api/og?bill=${encodeURIComponent(id)}`],
     },
     twitter: {
       card: 'summary_large_image',
       title: `TandaBill ${resolvedId.slice(0, 8)}…`,
-      description: 'Split the bill with friends — pay with World App.',
+      description: 'Split the bill with friends - pay with World App.',
       images: [`/api/og?bill=${encodeURIComponent(id)}`],
     },
   };

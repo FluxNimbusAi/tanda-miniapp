@@ -79,7 +79,9 @@ const MARKDOWN_ROUTES: Record<string, string> = {
   '/save': [
     '# TandaBill Save — Reserves (0% fee on principal · World Chain 480)',
     '- **Open Save:** https://app.tandabill.world/save',
-    '- **Phase 1 is live; Phase 2-3 are Planned — not live. No live yield, no APY, 0 boosts.**',
+    '- **Live 2-Tier TandaSave x Morpho:** `Re7 USDC` & `Re7 WLD` Chain-480 vaults.',
+    '- **World ID Human boost on the first 1,000 units.**',
+    '- **$0.00 Sovereign Exit — redeem back anytime via the Re7 vault exit.**',
   ].join('\n'),
   '/profile': [
     '# TandaBill Personal Standing & Concierge Profile',
@@ -192,6 +194,6 @@ export function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/((?!api/|_next/|brand/|skills/|\\.well-known/|favicon\\.|icon-|manifest\\.webmanifest|robots\\.txt|sitemap\\.xml|llms\\.txt|openapi\\.json|agents\\.md).*)',
+    '/((?!api/|_next/|brand/|skills/|\\.well-known/|favicon\\.|icon-|manifest\\.webmanifest|robots\\.txt|sitemap\\.xml|llms\\.txt|openapi\\.json|agents\\.md|4f8a2e9c71d34b60a5e819c2d70f3b84\\.txt).*)',
   ],
 };

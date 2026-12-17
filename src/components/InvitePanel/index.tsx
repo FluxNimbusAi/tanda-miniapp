@@ -233,6 +233,40 @@ export const InvitePanel = ({
           Share invite
         </Button>
       </div>
+      {/* G1-F viral chips: 1-tap WhatsApp / Telegram / X beside the native
+          sheet. G1/G2 canonical share-url + invite-qr pins stay byte-identical. */}
+      <div className="flex flex-wrap gap-1.5" data-testid="invite-share-chips">
+        <a
+          href={`https://wa.me/?text=${encodeURIComponent(`${text} ${share}`)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-tap-tight
+          data-testid="invite-share-whatsapp"
+          className="inline-flex h-8 items-center rounded-lg bg-[#172554] px-2.5 text-[11px] font-semibold text-[#DBEAFE]"
+        >
+          WhatsApp
+        </a>
+        <a
+          href={`https://t.me/share/url?url=${encodeURIComponent(share)}&text=${encodeURIComponent(text)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-tap-tight
+          data-testid="invite-share-telegram"
+          className="inline-flex h-8 items-center rounded-lg bg-[#3B82F6] px-2.5 text-[11px] font-semibold text-white"
+        >
+          Telegram
+        </a>
+        <a
+          href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(share)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-tap-tight
+          data-testid="invite-share-x"
+          className="inline-flex h-8 items-center rounded-lg bg-[#93C5FD] px-2.5 text-[11px] font-semibold text-[#0B0D12]"
+        >
+          X
+        </a>
+      </div>
       {shareNote && (
         <p className="text-xs opacity-60" data-testid="invite-status">
           {shareNote}

@@ -132,6 +132,8 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
   // successful scan so repeat scans carry perceptible feedback.
   const [updatedLabel, setUpdatedLabel] = useState<string | null>(null);
   const [copiedAttestation, setCopiedAttestation] = useState<string>("");
+  // G1-F (decree t_9d121222): Verified Freelancer Escrow Badge copy feedback.
+  const [copiedBadge, setCopiedBadge] = useState<string>("");
   const [scanSource, setScanSource] = useState<"example" | "live">(
     signedIn && walletAddress ? "live" : "example",
   );
@@ -1208,6 +1210,59 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                 </span>
               </div>
             )}
+            {/* G1-F (decree t_9d121222): Copy Verified Freelancer Escrow Badge —
+                gated strictly to a non-vetoed, scored wallet (!quarantined &&
+                score > 0). Zero $TANDA / fee vocabulary in this surface. */}
+            {!vetoZero && scoreVal > 0 && subjectAddress ? (
+              <div className="mt-2 flex flex-wrap items-center gap-2" data-testid="showcase-freelancer-badge">
+                <button
+                  type="button"
+                  data-testid="showcase-badge-copy"
+                  onClick={() => {
+                    const badgeAddr = subjectAddress;
+                    const badgeMd = `[![TandaHBS](https://fluxnimbusai.com/api/trust-og?wallet=${encodeURIComponent(badgeAddr)})](https://fluxnimbusai.com/tandabill/trust/?wallet=${encodeURIComponent(badgeAddr)})`;
+                    void navigator.clipboard?.writeText(badgeMd).catch(() => {});
+                    setCopiedBadge("Badge copied ✓");
+                    setTimeout(() => setCopiedBadge(""), 2200);
+                  }}
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-emerald-500/40 bg-surface-2 px-4 text-xs font-semibold text-emerald-300 hover:border-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+                >
+                  {copiedBadge || "Copy Verified Freelancer Escrow Badge"}
+                </button>
+                <div className="flex flex-wrap gap-1.5" data-testid="showcase-badge-chips">
+                  <a
+                    href={`https://wa.me/?text=${encodeURIComponent(`My TandaHBS Verified Freelancer trust score — https://fluxnimbusai.com/tandabill/trust/?wallet=${encodeURIComponent(subjectAddress)}`)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-tap-tight
+                    data-testid="showcase-badge-whatsapp"
+                    className="inline-flex h-8 items-center rounded-lg bg-[#172554] px-2.5 text-[11px] font-semibold text-[#DBEAFE]"
+                  >
+                    WhatsApp
+                  </a>
+                  <a
+                    href={`https://t.me/share/url?url=${encodeURIComponent(`https://fluxnimbusai.com/tandabill/trust/?wallet=${encodeURIComponent(subjectAddress)}`)}&text=${encodeURIComponent("My TandaHBS Verified Freelancer trust score")}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-tap-tight
+                    data-testid="showcase-badge-telegram"
+                    className="inline-flex h-8 items-center rounded-lg bg-[#3B82F6] px-2.5 text-[11px] font-semibold text-white"
+                  >
+                    Telegram
+                  </a>
+                  <a
+                    href={`https://twitter.com/intent/tweet?text=${encodeURIComponent("My TandaHBS Verified Freelancer trust score")}&url=${encodeURIComponent(`https://fluxnimbusai.com/tandabill/trust/?wallet=${encodeURIComponent(subjectAddress)}`)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-tap-tight
+                    data-testid="showcase-badge-x"
+                    className="inline-flex h-8 items-center rounded-lg bg-[#93C5FD] px-2.5 text-[11px] font-semibold text-[#0B0D12]"
+                  >
+                    X
+                  </a>
+                </div>
+              </div>
+            ) : null}
           </div>
         </div>
       )}
