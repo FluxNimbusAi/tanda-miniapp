@@ -35,15 +35,24 @@ describe("UI Perfection /save lockstep (t_9d121211)", () => {
     expect(block).toContain("#334155");
   });
 
-  it("Open Rate header is a 2-row (flex-col) header", () => {
-    expect(reserveDesk).toContain("flex flex-col items-start gap-0.5 text-[10px] uppercase tracking-wide");
+  it("Open Rate header is Row-1 flex (justify-between gap-2) with top-right save-apy-info + Row-2 subtitle", () => {
+    const headerCls = "flex items-center justify-between gap-2 text-[10px] uppercase tracking-wide text-[#8a8a93]";
+    expect(reserveDesk).toContain(headerCls);
+    const headerIdx = reserveDesk.indexOf(headerCls);
+    const infoIdx = reserveDesk.indexOf('data-testid="save-apy-info"');
+    expect(infoIdx).toBeGreaterThan(headerIdx);
+    expect(reserveDesk).toContain("mt-0.5 text-[10px] font-normal leading-snug text-[#8a8a93]");
+    expect(reserveDesk).toContain("Available now · No World ID required · No cap");
+    expect(reserveDesk).toContain("first 1,000 ·");
   });
 
-  it("Sovereign Exit summary carries tb-disclosure", () => {
+  it("Sovereign Exit <details> carries tb-disclosure (globals.css cyan chevron, no static ▾)", () => {
     const i = reserveDesk.indexOf("Sovereign Exit · 1-Tap Cash Out");
     expect(i).toBeGreaterThan(-1);
     const summaryBlock = reserveDesk.slice(Math.max(0, i - 400), i);
+    expect(summaryBlock).toContain("<details");
     expect(summaryBlock).toContain("tb-disclosure");
+    expect(reserveDesk).not.toContain("▾");
   });
 
   it("apy card sits INSIDE grid-cols-2 as row-1 partner of balance; teaser below grid", () => {
@@ -58,5 +67,33 @@ describe("UI Perfection /save lockstep (t_9d121211)", () => {
     expect(teaser).toBeGreaterThan(apy);
     const gridClose = reserveDesk.indexOf('<div data-testid="save-lifetime-earnings"');
     expect(teaser).toBeLessThan(gridClose);
+  });
+
+  it("teaser quotes USDC before the headline rate (sleek 1-line, World Portal In review)", () => {
+    expect(reserveDesk).toContain("Verified Human Rate: USDC up to");
+    expect(reserveDesk).toContain("/profile#worldid-verify");
+  });
+
+  it("claim copy leads with Merkl incentive wording", () => {
+    expect(reserveDesk).toContain("Claim Merkl incentive:");
+  });
+
+  it("Live Chain-480 Re7 vault balance is tucked inside the Vault Position (Morpho) card", () => {
+    const vaultLabel = reserveDesk.indexOf("Vault Position (Morpho)");
+    const micro = reserveDesk.indexOf("Live Chain-480 Re7 vault balance");
+    expect(vaultLabel).toBeGreaterThan(-1);
+    expect(micro).toBeGreaterThan(vaultLabel);
+  });
+
+  it("CTAs are rounded-xl (no rounded-full CTA chrome) and withdraw-max is 45px Slate", () => {
+    expect(reserveDesk).not.toContain("w-full items-center justify-center rounded-full");
+    const wm = reserveDesk.indexOf('data-testid="save-withdraw-max"');
+    expect(wm).toBeGreaterThan(-1);
+    const block = reserveDesk.slice(wm, wm + 700);
+    expect(block).toContain("min-h-[45px]");
+    expect(block).toContain("rounded-xl");
+    expect(block).toContain("#475569");
+    expect(block).toContain("#334155");
+    expect(block).toContain("#E2E8F0");
   });
 });

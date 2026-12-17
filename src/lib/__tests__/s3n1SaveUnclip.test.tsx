@@ -16,9 +16,9 @@ describe("S3-N1 /save unclip + race guard", () => {
     expect(deskSrc).toContain("Live Chain-480 Re7 vault balance");
   });
 
-  it("Use Max buttons never clip (shrink-0 + min-h-[38px] + rounded-lg)", () => {
+  it("Use Max buttons never clip (shrink-0 + min-h-[45px] + rounded-xl)", () => {
     expect(deskSrc).toContain(
-      "shrink-0 whitespace-nowrap h-auto min-h-[38px] px-3 rounded-lg inline-flex items-center justify-center leading-none text-xs font-bold",
+      "shrink-0 whitespace-nowrap h-auto min-h-[45px] px-3 rounded-xl inline-flex items-center justify-center leading-none text-xs font-bold",
     );
   });
 
