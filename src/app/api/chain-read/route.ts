@@ -13,6 +13,8 @@
 // 502/504 upstream failure · 429 upstream throttle passthrough.
 import { NextRequest, NextResponse } from "next/server";
 import { CHAIN, CHAIN_SUPPORTED } from "@/config/chainProfile";
+import { extractTrustedClientIpKey } from "@/lib/csoHbsShield";
+import { registerStandingQuotaResetHook } from "@/lib/standingQuota";
 
 const ALLOWED_METHODS = new Set([
   "eth_call",
@@ -31,6 +33,17 @@ const MAX_BATCH_LEN = 10;
 const MAX_LOG_RANGE_BLOCKS = BigInt(2000);
 const MAX_CALL_DATA_HEX = 10_240; // ~5 KB calldata cap
 const UPSTREAM_TIMEOUT_MS = 10_000;
+const RATE_WINDOW_MS = 60_000;
+const MAX_REQS_PER_MIN = 60;
+const MAX_BUCKETS = 2048;
+const HEAD_MEMO_TTL_MS = 2_000;
+const PRECOMPILE_MAX_ADDR = BigInt(0xff);
+const ALLOWED_ORIGIN_HOSTNAMES = new Set([
+  "app.tandabill.world",
+  "tandabill.world",
+  "localhost",
+  "127.0.0.1",
+]);
 // Configured chain profile gate (CHAIN_SUPPORTED from config/chainProfile.ts);
 // unsupported lanes fail closed rather than proxying blindly.
 
@@ -40,12 +53,66 @@ const HEX_QTY_RE = /^0x[0-9a-fA-F]{1,32}$/;
 const HEX_DATA_RE = /^0x[0-9a-fA-F]*$/;
 const NO_STORE = { "Cache-Control": "no-store, max-age=0" } as const;
 
+const _rateBuckets = new Map<string, number[]>();
+const _headMemo = new Map<string, { ts: number; result: unknown }>();
+
+registerStandingQuotaResetHook(() => {
+  _rateBuckets.clear();
+  _headMemo.clear();
+});
+
 type RpcRequest = {
   jsonrpc?: unknown;
   id?: unknown;
   method?: unknown;
   params?: unknown;
 };
+
+type RpcResponse = Record<string, unknown>;
+
+function checkRateLimit(ipKey: string, now = Date.now()): boolean {
+  const bucket = (_rateBuckets.get(ipKey) ?? []).filter((ts) => now - ts < RATE_WINDOW_MS);
+  if (bucket.length >= MAX_REQS_PER_MIN) {
+    _rateBuckets.set(ipKey, bucket);
+    return false;
+  }
+  bucket.push(now);
+  if (_rateBuckets.has(ipKey)) {
+    _rateBuckets.delete(ipKey);
+  } else if (_rateBuckets.size >= MAX_BUCKETS) {
+    const oldest = _rateBuckets.keys().next().value;
+    if (oldest !== undefined) _rateBuckets.delete(oldest);
+  }
+  _rateBuckets.set(ipKey, bucket);
+  return true;
+}
+
+function checkSameSiteOrigin(req: NextRequest): string | null {
+  const secFetchSite = (req.headers?.get?.("sec-fetch-site") ?? "").trim().toLowerCase();
+  if (secFetchSite === "cross-site") {
+    return "cross_site_forbidden";
+  }
+  const origin = (req.headers?.get?.("origin") ?? "").trim();
+  if (origin) {
+    let parsedOrigin: URL;
+    try {
+      parsedOrigin = new URL(origin);
+    } catch {
+      return "origin_not_allowed";
+    }
+    const reqHost = (req.headers?.get?.("host") ?? req.nextUrl?.host ?? "").trim().toLowerCase();
+    const originHost = parsedOrigin.host.toLowerCase();
+    const originHostname = parsedOrigin.hostname.toLowerCase();
+    if (
+      (reqHost && originHost === reqHost) ||
+      ALLOWED_ORIGIN_HOSTNAMES.has(originHostname)
+    ) {
+      return null;
+    }
+    return "origin_not_allowed";
+  }
+  return null;
+}
 
 function blockNumberOf(v: unknown): bigint | null {
   if (typeof v === "number" && Number.isInteger(v) && v >= 0) return BigInt(v);
@@ -83,7 +150,9 @@ function validateRequest(entry: RpcRequest): string | null {
     const call = params[0];
     if (!call || typeof call !== "object") return "call_object_required";
     const c = call as Record<string, unknown>;
-    if (typeof c.to !== "string" || !ADDR_RE.test(c.to)) return "call_to_invalid";
+    if (typeof c.to !== "string" || !ADDR_RE.test(c.to) || BigInt(c.to) <= PRECOMPILE_MAX_ADDR) {
+      return "call_to_invalid";
+    }
     if (
       c.data !== undefined &&
       (typeof c.data !== "string" ||
@@ -110,25 +179,112 @@ function validateRequest(entry: RpcRequest): string | null {
   return null;
 }
 
-async function forward(entry: RpcRequest): Promise<unknown> {
-  const body = JSON.stringify({
-    jsonrpc: "2.0",
-    id: entry.id ?? null,
-    method: entry.method,
-    params: entry.params ?? [],
-  });
+function memoKeyFor(method: unknown): string | null {
+  if (method === "eth_blockNumber" || method === "eth_chainId") {
+    return `${CHAIN.chainId}:${method}`;
+  }
+  return null;
+}
+
+async function forwardBatchOrSingle(entries: RpcRequest[], now = Date.now()): Promise<RpcResponse[]> {
+  const slots: Array<RpcResponse | null> = new Array(entries.length).fill(null);
+  const uncached: Array<{ idx: number; entry: RpcRequest; memoKey: string | null }> = [];
+
+  for (let i = 0; i < entries.length; i += 1) {
+    const entry = entries[i];
+    const mKey = memoKeyFor(entry.method);
+    if (mKey) {
+      const hit = _headMemo.get(mKey);
+      if (hit && now - hit.ts < HEAD_MEMO_TTL_MS) {
+        slots[i] = { jsonrpc: "2.0", id: entry.id ?? null, result: hit.result };
+        continue;
+      }
+    }
+    uncached.push({ idx: i, entry, memoKey: mKey });
+  }
+
+  if (uncached.length === 0) {
+    return slots as RpcResponse[];
+  }
+
+  const bodyPayload =
+    uncached.length === 1
+      ? {
+          jsonrpc: "2.0",
+          id: 1,
+          method: uncached[0].entry.method,
+          params: uncached[0].entry.params ?? [],
+        }
+      : uncached.map((u, wireIdx) => ({
+          jsonrpc: "2.0",
+          id: wireIdx + 1,
+          method: u.entry.method,
+          params: u.entry.params ?? [],
+        }));
+
   const res = await fetch(CHAIN.rpcUrl, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body,
+    body: JSON.stringify(bodyPayload),
     signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
     cache: "no-store",
   });
   if (!res.ok) throw new Error(`upstream_${res.status}`);
-  return res.json();
+  const rawJson: unknown = await res.json();
+
+  if (uncached.length === 1) {
+    const u = uncached[0];
+    const respObj =
+      rawJson && typeof rawJson === "object" && !Array.isArray(rawJson)
+        ? (rawJson as RpcResponse)
+        : Array.isArray(rawJson) && rawJson[0] && typeof rawJson[0] === "object"
+          ? (rawJson[0] as RpcResponse)
+          : { jsonrpc: "2.0", error: { code: -32603, message: "invalid_upstream_response" } };
+    if (u.memoKey && respObj.error === undefined && respObj.result !== undefined) {
+      _headMemo.set(u.memoKey, { ts: now, result: respObj.result });
+    }
+    slots[u.idx] = { ...respObj, jsonrpc: "2.0", id: u.entry.id ?? null };
+    return slots as RpcResponse[];
+  }
+
+  if (!Array.isArray(rawJson)) {
+    throw new Error("upstream_bad_batch");
+  }
+  const byWireId = new Map<number, RpcResponse>();
+  for (const item of rawJson) {
+    if (item && typeof item === "object" && typeof (item as RpcResponse).id === "number") {
+      byWireId.set((item as RpcResponse).id as number, item as RpcResponse);
+    }
+  }
+  for (let j = 0; j < uncached.length; j += 1) {
+    const u = uncached[j];
+    const candidate =
+      byWireId.get(j + 1) ??
+      (rawJson[j] && typeof rawJson[j] === "object" ? (rawJson[j] as RpcResponse) : null);
+    const respObj = candidate ?? {
+      jsonrpc: "2.0",
+      error: { code: -32603, message: "missing_batch_item" },
+    };
+    if (u.memoKey && respObj.error === undefined && respObj.result !== undefined) {
+      _headMemo.set(u.memoKey, { ts: now, result: respObj.result });
+    }
+    slots[u.idx] = { ...respObj, jsonrpc: "2.0", id: u.entry.id ?? null };
+  }
+
+  return slots as RpcResponse[];
 }
 
 export async function POST(req: NextRequest) {
+  const originErr = checkSameSiteOrigin(req);
+  if (originErr) {
+    return NextResponse.json({ error: originErr }, { status: 403, headers: NO_STORE });
+  }
+
+  const ipKey = extractTrustedClientIpKey(req.headers);
+  if (!checkRateLimit(ipKey)) {
+    return NextResponse.json({ error: "rate_limited" }, { status: 429, headers: NO_STORE });
+  }
+
   // Lane guard — fail closed when the configured lane is not valid.
   if (!CHAIN_SUPPORTED) {
     return NextResponse.json(
@@ -191,12 +347,11 @@ export async function POST(req: NextRequest) {
   }
 
   try {
+    const results = await forwardBatchOrSingle(entries);
     if (Array.isArray(parsed)) {
-      const results = await Promise.all(entries.map(forward));
       return NextResponse.json(results, { headers: NO_STORE });
     }
-    const result = await forward(entries[0]);
-    return NextResponse.json(result, { headers: NO_STORE });
+    return NextResponse.json(results[0], { headers: NO_STORE });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "upstream_error";
     const status =
