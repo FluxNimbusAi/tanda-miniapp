@@ -1479,8 +1479,7 @@ const WLD_USD_REFERENCE = 0.4;
                   data-testid="create-hbs-autofit"
                   className="mt-1 block text-[11px] font-semibold text-sky-300"
                 >
-                  Auto-Fit suggestion: keep this bill at or under $
-                  {hbsComfort.capUsdc.toLocaleString("en-US")} — or verify to raise your band.{' '}
+                  {`Auto-Fit suggestion: keep this bill at or under ${hbsComfort.capUsdc.toLocaleString("en-US")} — or verify to raise your band.`}{' '}
                   <button
                     type="button"
                     data-tap-tight
@@ -1495,7 +1494,7 @@ const WLD_USD_REFERENCE = 0.4;
                     }}
                     className="ml-1 inline-flex min-h-[32px] items-center rounded-full border border-sky-400/60 bg-sky-400/15 px-2.5 text-[11px] font-bold text-sky-200"
                   >
-                    Auto-Fit to ${hbsComfort.capUsdc.toLocaleString("en-US")}
+                    {`Auto-Fit to ${hbsComfort.capUsdc.toLocaleString("en-US")}`}
                   </button>
                 </span>
               )}

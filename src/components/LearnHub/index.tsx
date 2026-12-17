@@ -58,7 +58,7 @@ const PILLARS = [
     pill: "TandaHBS Trust",
     title: "TandaHBS Trust",
     subtitle: "Who you settle with, scored",
-    valueProp: "6-chain zero-API creditworthiness & fair circle comfort caps",
+    valueProp: "6-chain behavioral wallet trust & fair circle comfort caps",
     appRoute: "/#wallet-trust-showcase",
     appLabel: "Open Scanner",
     takeaways: [
