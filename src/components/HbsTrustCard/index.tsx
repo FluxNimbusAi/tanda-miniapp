@@ -575,8 +575,8 @@ export function HbsTrustCard({
           data-testid="hbs-active-band"
           className="inline-flex items-center rounded-full border border-[#1E6FD9]/60 bg-[#1E6FD9]/15 px-2.5 py-0.5 text-xs font-medium text-sky-300"
         >
-          {profile.band.id} · {profile.band.label} · up to $
-          {profile.effectiveCapUsdc.toLocaleString("en-US")} USDC
+          {profile.band.id} · {profile.band.label} ·{" "}
+          {"up to $" + profile.effectiveCapUsdc.toLocaleString("en-US") + " USDC"}
         </span>
       </header>
 
@@ -650,7 +650,7 @@ export function HbsTrustCard({
           <>
             Guest friends split freely with zero judgment and equal escrow
             safety. Unverified wallets scale across $25 / $100 / $300 / $500 / $500 up to a
-            hard ${GUEST_BISTANDER_CEILING_USDC} USDC per-bill ceiling.
+            hard {"$" + GUEST_BISTANDER_CEILING_USDC + " USDC"} per-bill ceiling.
           </>
         )}
         {effectiveClass === "hba_sponsored" && (
@@ -658,7 +658,7 @@ export function HbsTrustCard({
             Bounded Human-Backed Agents operate strictly inside their spending
             guardrails — the lesser of their mandate, their band, and the rolling
             24-hour share (standalone bots cap permanently at
-            ${STANDALONE_BOT_CEILING_USDC} USDC). Sponsor revoke drops the active
+            {"$" + STANDALONE_BOT_CEILING_USDC + " USDC"}). Sponsor revoke drops the active
             agent cap to $0 instantly.
           </>
         )}
@@ -962,9 +962,10 @@ export function HbsTrustCard({
                     target="_blank"
                     rel="noopener noreferrer"
                     data-testid="hbs-trust-bureau-link"
-                    className="tb-outbound inline-flex min-h-[44px] items-center px-3.5 text-[11px] font-semibold"
+                    className="tb-outbound after:hidden inline-flex min-h-[44px] items-center px-3.5 text-[11px] font-semibold"
+                    style={{ backgroundColor: "#172554", borderColor: "#3B82F6", color: "#93C5FD" }}
                   >
-                    Open AI Trust Bureau &amp; Share Card
+                    Open AI Trust Bureau &amp; Share Card ↗
                   </a>
                   <button
                     type="button"
@@ -1106,7 +1107,7 @@ export function HbsTrustCard({
                       data-testid="hbs-debox-row-historic"
                       className="group border-t border-slate-800/80"
                     >
-                      <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between px-3 text-[11px] font-semibold text-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
+                      <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-2 px-3 text-[11px] font-semibold text-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
                       <span className="group-open:hidden">+</span>
                       <span className="hidden group-open:inline">−</span>
                         <span>Historic 4-Horizon Behavior & Permit2 Hygiene</span>
@@ -1405,9 +1406,10 @@ export function HbsTrustCard({
                   target="_blank"
                   rel="noreferrer"
                   data-testid="hbs-full-report-link"
-                  className="tb-outbound mt-2 inline-flex min-h-[44px] items-center px-3 text-xs font-semibold"
+                  className="tb-outbound after:hidden mt-2 inline-flex min-h-[44px] items-center px-3 text-xs font-semibold"
+                  style={{ backgroundColor: "#172554", borderColor: "#3B82F6", color: "#93C5FD" }}
                 >
-                  Open full wallet report &amp; submit contribution
+                  Open full wallet report &amp; submit contribution ↗
                 </a>
                 {/* Product-feedback follow-up: the live next-step copy names the
                     Contributions Portal but rendered no route to it. Surface a
@@ -1419,9 +1421,10 @@ export function HbsTrustCard({
                   target="_blank"
                   rel="noreferrer"
                   data-testid="hbs-contributions-portal-link"
-                  className="tb-outbound mt-2 inline-flex min-h-[44px] items-center px-3.5 text-[11px] font-bold"
+                  className="tb-outbound after:hidden mt-2 inline-flex min-h-[44px] items-center px-3.5 text-[11px] font-bold"
+                  style={{ backgroundColor: "#172554", borderColor: "#3B82F6", color: "#93C5FD" }}
                 >
-                  Open Contributions Portal
+                  Open Contributions Portal ↗
                 </a>
               </div>
 
@@ -1481,9 +1484,10 @@ export function HbsTrustCard({
                   href="https://fluxnimbusai.com/tandabill/trust/#agent-mesh"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="tb-outbound inline-flex min-h-[44px] items-center px-3 text-[11px] font-semibold"
+                  className="tb-outbound after:hidden inline-flex min-h-[44px] items-center px-3 text-[11px] font-semibold"
+                  style={{ backgroundColor: "#172554", borderColor: "#3B82F6", color: "#93C5FD" }}
                 >
-                  MCP &amp; OpenAPI Setup
+                  MCP &amp; OpenAPI Setup ↗
                 </a>
               </div>
             </div>
@@ -1529,9 +1533,9 @@ export function HbsTrustCard({
             </tbody>
           </table>
           <p className="mt-2 text-[11px] text-neutral-500">
-            Standalone bots without a verified human sponsor cap permanently at $
-            {STANDALONE_BOT_CEILING_USDC} USDC. Unverified Guests saturate at $
-            {GUEST_BISTANDER_CEILING_USDC} USDC with identical escrow safety.
+            Standalone bots without a verified human sponsor cap permanently at
+            {"$" + STANDALONE_BOT_CEILING_USDC + " USDC"}. Unverified Guests saturate at
+            {"$" + GUEST_BISTANDER_CEILING_USDC + " USDC"} with identical escrow safety.
           </p>
         </div>
       </details>

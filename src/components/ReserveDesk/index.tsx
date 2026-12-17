@@ -894,29 +894,19 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
             className="rounded-xl p-3"
             style={{ border: "1px solid #26262e", background: "#141419" }}
           >
-            <p
-              className="flex flex-col items-start gap-0.5 text-[10px] uppercase tracking-wide"
-              style={{ color: "#8a8a93" }}
-            >
-              {isPohVerified && pohVault?.pohCampaignLive
-                ? `Verified Human Rate ✓: ${(pohVault.pohBoostedApy ?? usdcApy ?? 0).toFixed(2)}%`
-                : "Open Rate"}
-              {isPohVerified && pohVault?.pohCampaignLive ? (
-                <span className="ml-1.5 mr-1.5 text-[9px] font-normal" style={{ color: "#8a8a93" }}>
-                  first 1,000 · {(usdcApy ?? 0).toFixed(2)}% Open rate above 1,000
-                </span>
-              ) : (
-                <span className="ml-1.5 mr-1.5 text-[9px] font-normal" style={{ color: "#8a8a93" }}>
-                  Available now · No World ID required · No cap
-                </span>
-              )}
+            <div className="flex items-center justify-between gap-2 text-[10px] uppercase tracking-wide text-[#8a8a93]">
+              <span>
+                {isPohVerified && pohVault?.pohCampaignLive
+                  ? `Verified Human Rate ✓: ${(pohVault.pohBoostedApy ?? usdcApy ?? 0).toFixed(2)}%`
+                  : "Open Rate"}
+              </span>
               <button
                 type="button"
                 data-testid="save-apy-info"
                 data-tap-tight=""
                 aria-expanded={apyOpen}
                 onClick={() => setApyOpen((v) => !v)}
-                className="relative inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full !p-0 !px-0 p-0! px-0! text-[10px] after:absolute after:-inset-2 after:rounded-full after:content-['']"
+                className="relative inline-flex h-[18px] w-[18px] shrink-0 ml-1.5 items-center justify-center rounded-full !p-0 !px-0 p-0! px-0! text-[10px] after:absolute after:-inset-2 after:rounded-full after:content-['']"
                 style={{
                   border: `1px solid ${ZIMA}`,
                   color: ZIMA,
@@ -926,6 +916,11 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
               >
                 i
               </button>
+            </div>
+            <p className="mt-0.5 text-[10px] font-normal leading-snug text-[#8a8a93]">
+              {isPohVerified && pohVault?.pohCampaignLive
+                ? `first 1,000 · ${(usdcApy ?? 0).toFixed(2)}% Open rate above 1,000`
+                : "Available now · No World ID required · No cap"}
             </p>
             <div className="mt-1 space-y-0.5 tabular-nums">
               <p className="text-base font-bold" style={{ color: ZIMA }}>
@@ -958,7 +953,7 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
             className="mt-1 text-[11px]"
             style={{ color: "#F5F5F7" }}
           >
-            Verified Human Rate: up to{" "}
+            Verified Human Rate: USDC up to{" "}
             {pohVault.pohBoostedApy == null ? "—" : pohVault.pohBoostedApy.toFixed(2)}% (+
             {(pohVault.pohBoostDelta ?? 0).toFixed(2)}% on first 1,000 USDC/WLD) →{" "}
             <a href="/profile#worldid-verify" className="underline" style={{ color: "#38BDF8" }}>
@@ -966,9 +961,6 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
             </a>
           </p>
         ) : null}
-        <p className="mt-1 text-[10px]" style={{ color: "#8a8a93" }}>
-          Live Chain-480 Re7 vault balance
-        </p>
 
         <div data-testid="save-lifetime-earnings" className="grid grid-cols-2 gap-2">
           <div
@@ -980,6 +972,9 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
               style={{ color: "#8a8a93" }}
             >
               Vault Position (Morpho)
+            </p>
+            <p className="mt-0.5 text-[10px] text-[#8a8a93]">
+              Live Chain-480 Re7 vault balance
             </p>
             <div className="mt-1 tabular-nums" data-testid="save-morpho-earnings">
               {readState === "error" ? (
@@ -1181,7 +1176,7 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
                   !WRITES_LIVE)
               }
               onClick={() => void handleDepositAction()}
-              className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full text-sm font-bold disabled:opacity-50"
+              className="inline-flex min-h-[48px] w-full items-center justify-center rounded-xl text-sm font-bold disabled:opacity-50"
               style={{ background: PINK, color: "#0B0B0F" }}
             >
               {depositPending
@@ -1298,10 +1293,10 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
                 data-tap-tight=""
                 disabled={readState !== "ok"}
                 onClick={handleWithdrawUseMax}
-                className="shrink-0 whitespace-nowrap h-auto min-h-[38px] px-3 rounded-lg inline-flex items-center justify-center leading-none text-xs font-bold disabled:opacity-40"
+                className="shrink-0 whitespace-nowrap h-auto min-h-[45px] px-3 rounded-xl inline-flex items-center justify-center leading-none text-xs font-bold disabled:opacity-40"
                 style={
                   readState === "ok"
-                    ? { border: `1px solid ${ORANGE}`, background: SLATE_BG, color: ORANGE }
+                    ? { border: "1px solid #475569", background: "#334155", color: "#E2E8F0" }
                     : { border: `1px solid ${SLATE_BORDER}`, background: SLATE_BG, color: SLATE_TEXT }
                 }
               >
@@ -1326,7 +1321,7 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
               data-testid="save-withdraw-cta"
               disabled={withdrawPending}
               onClick={() => void handleWithdrawAction()}
-              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full text-sm font-bold disabled:opacity-50"
+              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl text-sm font-bold disabled:opacity-50"
               style={
                 WRITES_LIVE
                   ? { background: PINK, color: "#0B0B0F" }
@@ -1377,7 +1372,7 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
         {tab === "claim" && (
           <div className="space-y-2">
             <p className="text-xs" style={{ color: "#c9c9d1" }}>
-              Claim rewards: WLD (Morpho/Merkl) + $TANDA (TandaSave stewardship).
+              Claim Merkl incentive: WLD (Morpho/Merkl) + $TANDA (TandaSave stewardship).
             </p>
             <div className="flex items-center justify-between gap-2 text-[11px]">
               <span data-testid="save-merkl-summary" style={{ color: BABY_BLUE }}>
@@ -1400,7 +1395,7 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
               data-testid="save-claim-cta"
               disabled={claimPending}
               onClick={() => void handleClaimAction()}
-              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full text-sm font-bold disabled:opacity-50"
+              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl text-sm font-bold disabled:opacity-50"
               style={
                 WRITES_LIVE
                   ? { background: PINK, color: "#0B0B0F" }
@@ -1510,17 +1505,12 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
       </div>
 
       {/* ===== Progressive Disclosure: Sovereign 1-Tap Cash Out & Sweep ===== */}
-      <details
-        data-testid="save-sovereign-sweep"
-        className="mt-4 rounded-xl p-3"
-        style={{ border: "1px solid #26262e", background: "#141419" }}
-      >
+      <details data-testid="save-sovereign-sweep" className="tb-disclosure mt-4 p-3">
         <summary
-          className="tb-disclosure flex cursor-pointer list-none items-center justify-between gap-2 overflow-hidden whitespace-nowrap text-xs font-bold"
+          className="flex cursor-pointer list-none items-center justify-between gap-2 overflow-hidden whitespace-nowrap text-xs font-bold"
           style={{ color: "#F5F5F7" }}
         >
           <span className="min-w-0 truncate">Sovereign Exit · 1-Tap Cash Out (0 gate)</span>
-          <span aria-hidden="true" className="shrink-0">▾</span>
         </summary>
         <div className="mt-3 space-y-2">
           <p className="text-[11px]" style={{ color: "#8a8a93" }}>
