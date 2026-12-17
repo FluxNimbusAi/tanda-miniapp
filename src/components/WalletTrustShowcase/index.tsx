@@ -508,6 +508,17 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
     }
   })();
 
+  // CSO-P1-02a (card t_9d121251): [Copy Verified Freelancer Escrow Badge] is
+  // gated STRICTLY to B2+ (humanCap >= $250), PoH-verified (server-derived
+  // verified_human), non-caution and non-vetoed wallets — a 0-tx B1 burner
+  // must NEVER render or copy the Verified Freelancer badge here either.
+  const freelancerBadgeEligible =
+    !vetoZero &&
+    (data?.band?.humanCapUsdc ?? 0) >= 250 &&
+    data?.verified === true &&
+    !isCaution &&
+    !!subjectAddress;
+
   const presets: Array<{ label: string; target: string; source: "example" | "live" }> = [
     ...(signedIn && walletAddress
       ? [{ label: "My Wallet", target: walletAddress, source: "live" as const }]
@@ -1229,10 +1240,11 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                 </span>
               </div>
             )}
-            {/* G1-F (decree t_9d121222): Copy Verified Freelancer Escrow Badge —
-                gated strictly to a non-vetoed, scored wallet (!quarantined &&
-                score > 0). Zero $TANDA / fee vocabulary in this surface. */}
-            {!vetoZero && scoreVal > 0 && subjectAddress ? (
+            {/* CSO-P1-02a (card t_9d121251): Copy Verified Freelancer Escrow
+                Badge — gated strictly to B2+ (humanCap >= $250), PoH-verified,
+                non-caution and non-vetoed wallets (0-tx B1 burners never
+                render/copy). Zero $TANDA / fee vocabulary in this surface. */}
+            {freelancerBadgeEligible ? (
               <div className="mt-2 flex flex-wrap items-center gap-2" data-testid="showcase-freelancer-badge">
                 <button
                   type="button"

@@ -40,6 +40,26 @@ function writeKey(): string | null {
   }
 }
 
+// CSO-P0-02a: a verified SIWE session is required for any same-(bill, wallet)
+// grant readback (indexer 409). Anonymous replay of a previously-granted
+// proof is refused unless the caller's session wallet matches.
+async function resolveVerifiedSessionWallet(req: NextRequest): Promise<string | null> {
+  const cookie =
+    typeof req.headers?.get === "function" ? req.headers.get("cookie") ?? "" : "";
+  if (!cookie) return null;
+  try {
+    const { auth } = await import("@/auth");
+    const session = await auth();
+    const w = session?.user?.walletAddress;
+    if (typeof w === "string" && ADDR_RE.test(w)) {
+      return w.toLowerCase();
+    }
+  } catch {
+    /* non-Next test runner or unauthenticated */
+  }
+  return null;
+}
+
 export async function POST(req: NextRequest) {
   const rawRpId = process.env.RP_ID?.trim();
   const expectedRpId =
@@ -128,19 +148,15 @@ export async function POST(req: NextRequest) {
     // non-JSON body — the status check below handles it
   }
 
-  // Duplicate-proof resilience (owner 12-14): a returning user re-presenting
-  // an already-recorded proof must surface as account-level verified, never a
-  // hard 400 — the first pass already wrote the grant (indexer 409 dedupes).
-  let alreadyVerified = false;
+  // CSO-P0-02a: FAIL CLOSED on any portal rejection. The legacy duplicate-regex
+  // bypass (alreadyVerified = true on !ok) is removed: a returning user's
+  // duplicate proof surfaces through the indexer 409 grant-readback path, which
+  // requires a verified SIWE session matching the wallet — never a silent 200.
   if (!response.ok) {
-    if (/duplicate|already[\s_-]*(used|verified)|nullifier[\s\S]{0,48}(used|exists)|proof[\s\S]{0,48}(recorded|used)/i.test(portalBody)) {
-      alreadyVerified = true;
-    } else {
-      return NextResponse.json(
-        { error: 'Verification failed' },
-        { status: 400 },
-      );
-    }
+    return NextResponse.json(
+      { error: 'Verification failed' },
+      { status: 400 },
+    );
   }
 
   // Passive World Chain address-verification hook (owner 12-14): persist
@@ -154,7 +170,7 @@ export async function POST(req: NextRequest) {
 
   // Grant leg only when the caller supplies seat-join context (bill + wallet).
   if (!bill || !wallet) {
-    return NextResponse.json({ success: true, granted: false, note: 'no seat context', alreadyVerified, addressVerifiedUntil });
+    return NextResponse.json({ success: true, granted: false, note: 'no seat context', addressVerifiedUntil });
   }
   if (!ADDR_RE.test(bill) || !ADDR_RE.test(wallet)) {
     return NextResponse.json({ success: false, error: 'bad bill/wallet address' }, { status: 400 });
@@ -195,7 +211,6 @@ export async function POST(req: NextRequest) {
       granted: true,
       stateless: true,
       note: 'verification passed',
-      alreadyVerified,
       addressVerifiedUntil,
     });
   }
@@ -219,12 +234,29 @@ export async function POST(req: NextRequest) {
       signal: AbortSignal.timeout(8000),
     });
     const body = await res.json().catch(() => ({}));
-    if (res.status === 200 || res.status === 409) {
+    if (res.status === 409) {
+      // CSO-P0-02a: same-(bill, wallet) readback requires a verified SIWE
+      // session matching the wallet; anonymous replay is refused (403).
+      const sessionWallet = await resolveVerifiedSessionWallet(req);
+      if (!sessionWallet || sessionWallet !== walletL) {
+        return NextResponse.json(
+          { error: 'verified session required for grant readback' },
+          { status: 403 },
+        );
+      }
       return NextResponse.json({
         success: true,
         granted: true,
-        alreadyGranted: res.status === 409,
-        alreadyVerified,
+        alreadyGranted: true,
+        addressVerifiedUntil,
+        indexer: body,
+      });
+    }
+    if (res.status === 200) {
+      return NextResponse.json({
+        success: true,
+        granted: true,
+        alreadyGranted: false,
         addressVerifiedUntil,
         indexer: body,
       });

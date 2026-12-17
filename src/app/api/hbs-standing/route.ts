@@ -60,6 +60,11 @@ import {
   buildFreshnessWatermark,
   signTrustAttestationServer,
 } from "@/lib/server/trustAttestationSigner";
+import {
+  evaluateWashGuard,
+  normalizeEpochSeconds,
+  type WashSettlement,
+} from "@/lib/server/standingWashGuard";
 
 registerStandingQuotaResetHook(resetCsoHbsShield);
 
@@ -68,6 +73,14 @@ const INDEX_URL = (process.env.BILL_INDEX_URL ?? "").replace(/\/+$/, "");
 const D1_REFUNDED_BILL = "0xfc584eb1e11f32bd9794ff5cac67486d6e33e7fe";
 const FOUNDER_EXCLUDED = "0xb3d6c7745d84bcd845dbbc996994fe698dd171f8";
 const NO_STORE_HEADERS = { "Cache-Control": "no-store" } as const;
+
+// CSO-P0-01: server-side verified_human lanes — the :8096 human-verified API
+// (tanda#402) plus the Chain-480 AddressBook addressVerifiedUntil(address)
+// fallback (selector 0x2bc91fed). The ?verified=*** URL query param is
+// NEVER read for scoring or attestation signing.
+const CHAIN480_ADDRESS_BOOK = "0x57b930D551e677CC36e2fA036Ae2fe8FdaE0330D";
+const ADDRESS_VERIFIED_UNTIL_SELECTOR = "0x2bc91fed";
+const HUMAN_VERIFIED_BASE = INDEX_URL || "http://127.0.0.1:8096";
 
 export type StandingPillarTier = "Exemplary" | "Established" | "Building" | "Baseline";
 
@@ -176,6 +189,69 @@ async function fetchChainMetrics(lower: string): Promise<{
   } catch {
     return { ok: false, txCount: null, isContract: null };
   }
+}
+
+// CSO-P0-01: verified_human derives STRICTLY server-side — never from any URL
+// query param. Lane 1: :8096 /api/human-verified?wallet= (tanda#402). Lane 2
+// (fallback): Chain-480 AddressBook addressVerifiedUntil(address) — a live,
+// unexpired verification record verifies server-side. sticky_quarantined=true
+// forces verified_human=false and the $0 human cap. Outages fail closed.
+async function resolveVerifiedHuman(lower: string): Promise<{
+  verified: boolean;
+  stickyQuarantined: boolean;
+}> {
+  let laneVerified = false;
+  let stickyQuarantined = false;
+  try {
+    const r = await fetch(
+      `${HUMAN_VERIFIED_BASE}/api/human-verified?wallet=${encodeURIComponent(lower)}`,
+      { signal: AbortSignal.timeout(2500), cache: "no-store" },
+    );
+    if (r.ok) {
+      const j = (await r.json()) as {
+        verified_human?: boolean;
+        sticky_quarantined?: boolean;
+      };
+      laneVerified = j.verified_human === true;
+      stickyQuarantined = j.sticky_quarantined === true;
+    }
+  } catch {
+    /* fail closed — an outage never verifies */
+  }
+  if (stickyQuarantined) return { verified: false, stickyQuarantined: true };
+  if (laneVerified) return { verified: true, stickyQuarantined: false };
+  try {
+    const r = await fetch(CHAIN.rpcUrl, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "eth_call",
+        params: [
+          {
+            to: CHAIN480_ADDRESS_BOOK,
+            data: `${ADDRESS_VERIFIED_UNTIL_SELECTOR}${lower.slice(2).padStart(64, "0")}`,
+          },
+          "latest",
+        ],
+      }),
+      signal: AbortSignal.timeout(2500),
+      cache: "no-store",
+    });
+    if (r.ok) {
+      const j = (await r.json()) as { result?: string };
+      if (typeof j.result === "string" && /^0x[0-9a-fA-F]+$/.test(j.result)) {
+        const until = parseInt(j.result, 16);
+        if (Number.isFinite(until) && until > Math.floor(Date.now() / 1000)) {
+          return { verified: true, stickyQuarantined: false };
+        }
+      }
+    }
+  } catch {
+    /* fail closed */
+  }
+  return { verified: false, stickyQuarantined: false };
 }
 
 export async function GET(req: NextRequest) {
@@ -298,7 +374,8 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  const verified = req.nextUrl.searchParams.get("verified") === "1";
+  // CSO-P0-01: the ?verified=*** URL query param is NEVER trusted — verified
+  // derives strictly server-side via resolveVerifiedHuman() below.
 
   let billsList: Array<{
     bill_id: string;
@@ -356,13 +433,60 @@ export async function GET(req: NextRequest) {
     /* non-fatal */
   }
 
-  const [rpc, reverseLookup] = await Promise.all([
+  // CSO-P0-03: wash-settlement ledger — snapshot settlements carry payer +
+  // settled_at + amount; indexer bills contribute amounts with unknown
+  // timestamps (the guard fails closed on unknown epochs).
+  const washSettlements: WashSettlement[] = [];
+  if (loadedSnap) {
+    const ledgerBillIds = new Set(
+      billsList.map((b) => String(b.bill_id ?? "").toLowerCase()),
+    );
+    for (const s of loadedSnap.settlements ?? []) {
+      const bid = String(s.bill_id ?? "").toLowerCase();
+      if (!bid || !ledgerBillIds.has(bid) || s.refunded) continue;
+      const amtUnits = Number(s.total_amount ?? s.amount_units ?? 0);
+      if (!Number.isFinite(amtUnits) || amtUnits <= 0) continue;
+      washSettlements.push({
+        billId: bid,
+        payer: String(s.payer ?? "").toLowerCase(),
+        payee: lower,
+        amountUsdc: amtUnits / 1e6,
+        settledAt: normalizeEpochSeconds(s.settled_at),
+      });
+    }
+  }
+  for (const b of billsList) {
+    const id = String(b.bill_id ?? "").toLowerCase();
+    const st = String(b.status ?? "").toLowerCase();
+    if (st !== "executed" && st !== "settled") continue;
+    if (washSettlements.some((w) => w.billId === id)) continue;
+    const amtRaw = b.amount_units;
+    const amt = typeof amtRaw === "number" ? amtRaw : Number(amtRaw ?? NaN);
+    if (!Number.isFinite(amt) || amt <= 0) continue;
+    washSettlements.push({
+      billId: id,
+      payer:
+        b.counterparty && ADDR_RE.test(b.counterparty)
+          ? b.counterparty.toLowerCase()
+          : "",
+      payee: lower,
+      amountUsdc: amt / 1e6,
+      settledAt: null,
+    });
+  }
+
+  const [rpc, reverseLookup, humanVerification] = await Promise.all([
     fetchChainMetrics(lower),
     worldUsername === null
       ? reverseLookupUsername(lower)
       : Promise.resolve({ username: worldUsername, degraded: false }),
+    resolveVerifiedHuman(lower),
   ]);
   if (!worldUsername && reverseLookup.username) worldUsername = reverseLookup.username;
+
+  // CSO-P0-01: server-derived verification — NEVER from the URL query string.
+  const verified = humanVerification.verified;
+  const stickyQuarantined = humanVerification.stickyQuarantined;
 
   let settledBills = 0;
   let refundedSelfRescues = 0;
@@ -388,18 +512,43 @@ export async function GET(req: NextRequest) {
 
   const distinctCounterparties = peers.size;
   const founderExcluded = lower === FOUNDER_EXCLUDED;
-  // RT-WEB-05: clamp quarantined addresses to neutral Band 1 alongside FOUNDER_EXCLUDED
-  const quarantinedTarget = isQuarantinedAddress(lower);
+  // RT-WEB-05: clamp quarantined addresses to neutral Band 1 alongside FOUNDER_EXCLUDED.
+  // CSO-P0-01: sticky_quarantined=true from the human-verified lane enforces the
+  // same quarantine / $0 human cap.
+  const quarantinedTarget = isQuarantinedAddress(lower) || stickyQuarantined;
   const clampBandToB1 = founderExcluded || quarantinedTarget;
-  const cleanEpochs = settledBills >= 3 ? Math.min(16, Math.max(2, settledBills)) : settledBills;
-  const syntheticStandingUsdc = clampBandToB1 ? 0 : Math.max(0, Math.round(snapSettledUsdc));
+  // CSO-P0-03: the wash guard is the authoritative PSTI accumulation input —
+  // $10 qualifying floor (sub-$10 earns capped fractional credit only), TRUE
+  // 7d UTC calendar epoch bucketing (the legacy Math.max(2, settledBills)
+  // time-collapse is gone), 4-epoch directed cycle cancellation and PoH-weighted
+  // Renyi-Hill N_eff,2 counterparties — so $0.20 dust and $160 5-wallet wash
+  // rings can never promote to B3 ($1,500). A counts-only ledger (no settlement
+  // records at all) keeps the legacy bill-count path.
+  const washGuard = evaluateWashGuard(lower, washSettlements);
+  const hasWashLedger = washSettlements.length > 0;
+  const cleanEpochs = hasWashLedger
+    ? washGuard.cleanEpochs
+    : settledBills >= 3
+      ? Math.min(16, Math.max(2, settledBills))
+      : settledBills;
+  const standingSettledBills = hasWashLedger
+    ? washGuard.qualifyingSettledBills
+    : settledBills;
+  const standingCounterparties = hasWashLedger
+    ? Math.floor(washGuard.effectiveCounterparties)
+    : distinctCounterparties;
+  const syntheticStandingUsdc = clampBandToB1
+    ? 0
+    : hasWashLedger
+      ? Math.max(0, Math.round(washGuard.netVolumeUsdc))
+      : Math.max(0, Math.round(snapSettledUsdc));
 
   const actorClass = verified ? "verified_human" : "guest_bistander";
   const derived = deriveHbsProfile({
     actorClass,
-    settledBills: clampBandToB1 ? 0 : settledBills,
+    settledBills: clampBandToB1 ? 0 : standingSettledBills,
     cleanEpochs: clampBandToB1 ? 0 : cleanEpochs,
-    distinctCounterparties: clampBandToB1 ? 0 : distinctCounterparties,
+    distinctCounterparties: clampBandToB1 ? 0 : standingCounterparties,
     earnedStandingUsdc: syntheticStandingUsdc,
     victimSelfRescueRefunds: clampBandToB1 ? 0 : refundedSelfRescues,
   });
@@ -760,9 +909,9 @@ export async function GET(req: NextRequest) {
       walletAddress: lower,
       actorClass,
       verified,
-      settledBills: clampBandToB1 ? 0 : settledBills,
+      settledBills: clampBandToB1 ? 0 : standingSettledBills,
       cleanEpochs: clampBandToB1 ? 0 : cleanEpochs,
-      distinctCounterparties: clampBandToB1 ? 0 : distinctCounterparties,
+      distinctCounterparties: clampBandToB1 ? 0 : standingCounterparties,
       earnedStandingUsdc: syntheticStandingUsdc,
       victimSelfRescueRefunds: clampBandToB1 ? 0 : refundedSelfRescues,
       isFounder: founderExcluded,
