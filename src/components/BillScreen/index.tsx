@@ -989,11 +989,11 @@ export function BillScreen({ billId }: { billId: string }) {
         className="flex flex-wrap items-center justify-between gap-2"
       >
         <Link
-          href="/bills"
+          href={session.status === 'authenticated' || Boolean(myWallet) ? '/bills' : '/proofs'}
           data-testid="bill-back-to-bills"
           className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-neutral-800 bg-neutral-900/80 px-3 text-xs font-semibold text-sky-300 hover:border-sky-500/40"
         >
-          ← Your Bills
+          {session.status === 'authenticated' || Boolean(myWallet) ? '← Your Bills' : '← Live Receipts'}
         </Link>
         <div className="flex items-center gap-2">
           <button
@@ -1078,7 +1078,12 @@ export function BillScreen({ billId }: { billId: string }) {
             <p className="text-xs text-amber-300">
               We could not find this bill on-chain. This link may point to a different network, or the bill was never created.
             </p>
-            <Link href="/bills" className="inline-flex min-h-[44px] items-center self-start text-xs text-cyan-400">← Back to your bills</Link>
+            <Link
+              href={session.status === 'authenticated' || Boolean(myWallet) ? '/bills' : '/proofs'}
+              className="inline-flex min-h-[44px] items-center self-start text-xs text-cyan-400"
+            >
+              {session.status === 'authenticated' || Boolean(myWallet) ? '← Back to your bills' : '← Live Receipts'}
+            </Link>
           </div>
         )}
         {status?.amount_units != null && (
@@ -1966,16 +1971,6 @@ export function BillScreen({ billId }: { billId: string }) {
                 Share receipt
               </button>
               <div className="flex flex-wrap items-center gap-1.5" data-testid="closed-receipt-share-chips">
-                <a
-                  href={`https://wa.me/?text=${encodeURIComponent(`Settled on-chain per seat. Zero custody. ${receiptShareUrl}`)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  data-tap-tight
-                  data-testid="closed-receipt-whatsapp"
-                  className="inline-flex h-8 items-center rounded-lg bg-[#172554] px-2.5 text-[11px] font-semibold text-[#DBEAFE]"
-                >
-                  WhatsApp
-                </a>
                 <a
                   href={`https://t.me/share/url?url=${encodeURIComponent(receiptShareUrl)}&text=${encodeURIComponent("Settled on-chain per seat. Zero custody.")}`}
                   target="_blank"

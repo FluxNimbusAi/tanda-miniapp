@@ -58,7 +58,7 @@ describe("N2a ReserveDesk 2-tier UI + blended projection", () => {
 
   it("keeps the honest footer (gpo_pillar_audit watermarks preserved)", () => {
     expect(deskSrc).toContain(
-      "Open ERC-4626 vaults for all wallets · optional World ID Human Boost on first 1,000 USDC/WLD via Merkl · $TANDA PoC stewardship (never a paid boost).",
+      "Open ERC-4626 vaults for all wallets · Merkl incentive rate for verified World ID humans on first 1,000 USDC/WLD · $TANDA PoC stewardship (never a paid boost).",
     );
   });
 

@@ -222,7 +222,7 @@ function stubBillFetch(
   );
 }
 
-describe("World App permit_deadline_too_long fix & Venmo/CashApp UX upgrades", () => {
+describe("World App permit_deadline_too_long fix & consumer P2P UX upgrades", () => {
   beforeEach(() => {
     window.localStorage.removeItem(BILL_CTX_KEY);
     window.localStorage.removeItem(CONTACT_MEM_KEY);

@@ -233,19 +233,9 @@ export const InvitePanel = ({
           Share invite
         </Button>
       </div>
-      {/* G1-F viral chips: 1-tap WhatsApp / Telegram / X beside the native
-          sheet. G1/G2 canonical share-url + invite-qr pins stay byte-identical. */}
+      {/* Wave U2 anti-scam share hygiene: Copy link + native Share sheet + QR
+          primary so invite strings never trigger third-party messaging anti-spam locks. */}
       <div className="flex flex-wrap gap-1.5" data-testid="invite-share-chips">
-        <a
-          href={`https://wa.me/?text=${encodeURIComponent(`${text} ${share}`)}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          data-tap-tight
-          data-testid="invite-share-whatsapp"
-          className="inline-flex h-8 items-center rounded-lg bg-[#172554] px-2.5 text-[11px] font-semibold text-[#DBEAFE]"
-        >
-          WhatsApp
-        </a>
         <a
           href={`https://t.me/share/url?url=${encodeURIComponent(share)}&text=${encodeURIComponent(text)}`}
           target="_blank"

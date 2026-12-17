@@ -6,10 +6,12 @@ import { getAddress } from "viem";
 import { AddressVerifiedBadge } from "@/components/AddressVerifiedBadge";
 import type {
   FairnessAuditResult,
+  FreshnessWatermark,
   HistoricInsightsResult,
   TrustAttestationEnvelope,
   TwoPartTrustResult,
 } from "@/lib/multichainTrustEngine";
+import { allocateDeterministicMicroShares, parseUsdcToMicroBigInt } from "@/lib/trustCircleEvaluator";
 import { parseSeatTokens, resolveHandle } from "@/lib/worldUsernames";
 import { resolveBenchmarkHandle } from "@/lib/benchmarkHandles";
 
@@ -20,6 +22,7 @@ interface ShowcaseStandingResponse {
   worldHandle: string | null;
   verified: boolean;
   founderExcluded?: boolean;
+  freshnessWatermark?: FreshnessWatermark;
   band: {
     id: string;
     label: string;
@@ -202,6 +205,13 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
           const benchmark = resolveBenchmarkHandle(token);
           if (benchmark) {
             benchmarkAddresses.push(benchmark.lower);
+            continue;
+          }
+          const hexMatch = token.match(/^(?:([a-z0-9-]+):)?(0x[a-fA-F0-9]{40})$/i);
+          if (hexMatch) {
+            const pfx = hexMatch[1];
+            const lowerHex = hexMatch[2].toLowerCase();
+            rest.push(pfx ? `${pfx.toLowerCase()}:${lowerHex}` : lowerHex);
             continue;
           }
           rest.push(token);
@@ -824,38 +834,6 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
             </div>
           </div>
 
-          {scoreVal > 0 && (
-            <div
-              data-testid="showcase-wiifm-strip"
-              aria-label="Recommended next steps"
-              className="grid grid-cols-1 gap-2 sm:grid-cols-3"
-            >
-              <Link
-                href={prefilledCreateHref}
-                data-testid="wiifm-split-escrow"
-                data-btn-tone="sky"
-                className="inline-flex min-h-[48px] items-center justify-center rounded-xl border border-[#38BDF8] bg-[#0C2D48] px-3.5 text-center text-xs font-bold text-[#38BDF8] transition hover:brightness-110"
-                style={{ backgroundColor: "#0C2D48", borderColor: "#38BDF8", color: "#38BDF8" }}
-              >
-                Split in Escrow →
-              </Link>
-              <Link
-                href="/save"
-                data-testid="wiifm-tandasave"
-                className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[#38BDF8]/50 bg-[#38BDF8]/12 px-3.5 text-center text-xs font-bold text-[#38BDF8] transition hover:bg-[#38BDF8]/20"
-              >
-                Earn on TandaSave →
-              </Link>
-              <Link
-                href={signedIn ? "/save#tandariver" : "/profile#worldid-verify"}
-                data-testid="wiifm-tanda-verify"
-                className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[#38BDF8]/50 bg-[#38BDF8]/12 px-3.5 text-center text-xs font-bold text-[#38BDF8] transition hover:bg-[#38BDF8]/20"
-              >
-                Verify &amp; Earn $TANDA →
-              </Link>
-            </div>
-          )}
-
           {/* Caution / public-whale Info box (owner CIC GURU U3 2026-12-13):
               the vitalik.eth benchmark renders calm-blue Info, never pink Caution. */}
           {(cautions.length > 0 || isPublicWhale) && (
@@ -1128,35 +1106,49 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
               </>
             );
 
-            if (compactOnHome) {
-              return (
-                <details
-                  data-testid="showcase-deep-breakdown"
-                  className="rounded-xl border border-sky-500/25 bg-surface-2/50 px-3.5 py-2"
-                >
-                  <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between text-xs font-bold text-sky-400">
-                    <span>8-Subcategory Breakdown, 4-Horizon Cadence &amp; $TANDA Index</span>
-                    <span aria-hidden="true">+</span>
-                  </summary>
-                  <div className="mt-3 space-y-3">{deepBreakdown}</div>
-                </details>
-              );
-            }
-
-            return deepBreakdown;
+            return (
+              <div
+                data-testid="showcase-deep-breakdown"
+                className="space-y-3 rounded-xl border border-sky-500/25 bg-surface-2/50 p-3.5"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-sky-400">
+                    8-Subcategory Breakdown, 4-Horizon Cadence &amp; $TANDA Index
+                  </span>
+                  <span className="text-[10px] font-semibold text-amber-300">
+                    $TANDA never buys or affects TandaHBS standing
+                  </span>
+                </div>
+                <div className="space-y-3">{deepBreakdown}</div>
+              </div>
+            );
           })()}
 
-          {/* Collapsible 6-Chain Live Breakdown */}
+          {/* Wave U1: Permanently Expanded 6-Chain Live Proof (above CTAs) */}
           {mc && mc.networks.length > 0 && (
-            <details className="rounded-xl border border-line bg-surface-2/50 px-3.5 py-2">
-              <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between text-xs font-bold text-sky-400">
-                <span>
+            <div
+              data-testid="showcase-multichain-proof"
+              className="space-y-2.5 rounded-xl border border-line bg-surface-2/50 p-3.5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="font-bold text-sky-400">
                   Free · 6 Chains Scanned · Balances Stay Private ({mc.chainsActive}/{mc.chainsScanned} active ·{" "}
                   {mc.totalVerifiedTxs.toLocaleString("en-US")} verified transfers)
                 </span>
-                <span aria-hidden="true">+</span>
-              </summary>
-              <div className="mt-2.5 grid grid-cols-2 gap-2 pb-1 sm:grid-cols-3">
+                <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-slate-300">
+                  {hi?.accountArchitecture && (
+                    <span className="rounded-full border border-sky-500/30 bg-background/70 px-2 py-0.5">
+                      {hi.accountArchitecture}
+                    </span>
+                  )}
+                  {typeof data.freshnessWatermark?.worldChainHeadBlock === "number" && (
+                    <span className="font-mono text-slate-400">
+                      Finalized #480:{data.freshnessWatermark.worldChainHeadBlock}
+                    </span>
+                  )}
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                 {mc.networks.map((n) => (
                   <div
                     key={n.key}
@@ -1192,23 +1184,53 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                   </div>
                 ))}
               </div>
-            </details>
+            </div>
           )}
 
-          {/* Action Bar */}
-          <div className="flex flex-wrap gap-2 pt-1">
-            {data.band && (cls !== "risky_caution" || isPublicWhale) && !vetoZero && (
+          {/* Wave U1: 3 Compact Action CTAs placed right below the proof */}
+          {scoreVal > 0 && !vetoZero && (
+            <div
+              data-testid="showcase-wiifm-strip"
+              aria-label="Recommended next steps"
+              className="grid grid-cols-1 gap-2 sm:grid-cols-3"
+            >
+              {(cls !== "risky_caution" || isPublicWhale) && (
+                <Link
+                  href={prefilledCreateHref}
+                  data-testid="wiifm-split-escrow"
+                  data-btn-tone="sky"
+                  data-tap-tight="true"
+                  className="inline-flex h-9 min-h-[36px] items-center justify-center rounded-lg border border-[#38BDF8] bg-[#0C2D48] px-3 text-center text-xs font-bold text-[#38BDF8] transition hover:brightness-110"
+                  style={{ backgroundColor: "#0C2D48", borderColor: "#38BDF8", color: "#38BDF8" }}
+                >
+                  Split in Escrow →
+                </Link>
+              )}
               <Link
-                href={prefilledCreateHref}
-                data-btn-tone="sky"
-                className="inline-flex min-h-[48px] items-center justify-center rounded-xl px-4 text-xs font-bold transition"
+                href="/save"
+                data-testid="wiifm-tandasave"
+                data-tap-tight="true"
+                className="inline-flex h-9 min-h-[36px] items-center justify-center rounded-lg border border-[#38BDF8]/50 bg-[#38BDF8]/12 px-3 text-center text-xs font-bold text-[#38BDF8] transition hover:bg-[#38BDF8]/20"
               >
-                Split in Escrow →
+                Earn on TandaSave →
               </Link>
-            )}
+              <Link
+                href={signedIn ? "/save#tandariver" : "/profile#worldid-verify"}
+                data-testid="wiifm-tanda-verify"
+                data-tap-tight="true"
+                className="inline-flex h-9 min-h-[36px] items-center justify-center rounded-lg border border-[#38BDF8]/50 bg-[#38BDF8]/12 px-3 text-center text-xs font-bold text-[#38BDF8] transition hover:bg-[#38BDF8]/20"
+              >
+                Verify &amp; Earn $TANDA →
+              </Link>
+            </div>
+          )}
+
+          {/* Secondary Utility & Receipt Bar */}
+          <div className="flex flex-wrap gap-2 pt-1">
             <Link
               href="/learn"
-              className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-line bg-surface-2 px-4 text-xs font-semibold text-foreground hover:border-sky-500"
+              data-tap-tight="true"
+              className="inline-flex h-9 min-h-[36px] items-center justify-center rounded-lg border border-line bg-surface-2 px-3.5 text-xs font-semibold text-foreground hover:border-sky-500"
             >
               See the 60-Second Demo
             </Link>
@@ -1216,7 +1238,8 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
               href={bureauHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[#60A5FA]/60 bg-[#172554] px-4 text-xs font-semibold text-[#93C5FD] hover:border-[#60A5FA]"
+              data-tap-tight="true"
+              className="inline-flex h-9 min-h-[36px] items-center justify-center rounded-lg border border-[#60A5FA]/60 bg-[#172554] px-3.5 text-xs font-semibold text-[#93C5FD] hover:border-[#60A5FA]"
             >
               Open Shareable Bureau Report ↗
             </a>
@@ -1224,9 +1247,10 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
               <div className="inline-flex items-center gap-2">
                 <button
                   type="button"
+                  data-tap-tight="true"
                   data-testid="showcase-copy-attestation"
                   onClick={() => void handleCopyAttestation()}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-sky-500/40 bg-surface-2 px-4 text-xs font-semibold text-sky-300 hover:border-sky-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                  className="inline-flex h-9 min-h-[36px] items-center justify-center rounded-lg border border-sky-500/40 bg-surface-2 px-3.5 text-xs font-semibold text-sky-300 hover:border-sky-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
                 >
                   Copy verification receipt
                 </button>
@@ -1262,17 +1286,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                 </button>
                 <div className="flex flex-wrap gap-1.5" data-testid="showcase-badge-chips">
                   <a
-                    href={`https://wa.me/?text=${encodeURIComponent(`My TandaHBS Verified Freelancer trust score — https://fluxnimbusai.com/tandabill/trust/?wallet=${encodeURIComponent(subjectAddress)}`)}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    data-tap-tight
-                    data-testid="showcase-badge-whatsapp"
-                    className="inline-flex h-8 items-center rounded-lg bg-[#172554] px-2.5 text-[11px] font-semibold text-[#DBEAFE]"
-                  >
-                    WhatsApp
-                  </a>
-                  <a
-                    href={`https://t.me/share/url?url=${encodeURIComponent(`https://fluxnimbusai.com/tandabill/trust/?wallet=${encodeURIComponent(subjectAddress)}`)}&text=${encodeURIComponent("My TandaHBS Verified Freelancer trust score")}`}
+                    href={`https://t.me/share/url?url=${encodeURIComponent(`https://fluxnimbusai.com/tandabill/trust/?wallet=${encodeURIComponent(subjectHandle ?? subjectAddress)}`)}&text=${encodeURIComponent("Verified TandaHBS escrow standing receipt")}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     data-tap-tight
@@ -1282,7 +1296,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                     Telegram
                   </a>
                   <a
-                    href={`https://twitter.com/intent/tweet?text=${encodeURIComponent("My TandaHBS Verified Freelancer trust score")}&url=${encodeURIComponent(`https://fluxnimbusai.com/tandabill/trust/?wallet=${encodeURIComponent(subjectAddress)}`)}`}
+                    href={`https://twitter.com/intent/tweet?text=${encodeURIComponent("Verified TandaHBS escrow standing receipt")}&url=${encodeURIComponent(`https://fluxnimbusai.com/tandabill/trust/?wallet=${encodeURIComponent(subjectHandle ?? subjectAddress)}`)}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     data-tap-tight
@@ -1405,12 +1419,34 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                 : groupResult.billTotalExactUsdc ??
                   (groupAmount.trim() || "50"));
             const prefillAmount = rawTranche.replace(/\.00$/, "");
+            const viewerInRoster = Boolean(
+              signedIn &&
+                walletAddress &&
+                groupResult.seats.some(
+                  (s) => s.address.toLowerCase() === walletAddress.toLowerCase(),
+                ),
+            );
+            const viewerExtraSeat = groupIncludeMe && !viewerInRoster;
+            const displaySeatCount = groupResult.seats.length + (viewerExtraSeat ? 1 : 0);
+            const signedOutIncludeAlloc = (() => {
+              if (!viewerExtraSeat || displaySeatCount < 2) return null;
+              try {
+                const micro = parseUsdcToMicroBigInt(
+                  groupResult.billTotalExactUsdc ?? groupAmount.trim(),
+                );
+                return allocateDeterministicMicroShares(micro, displaySeatCount);
+              } catch {
+                return null;
+              }
+            })();
             const exactSharesReady = groupResult.seats.every(
               (s) => typeof s.seatShareExactUsdc === "string" && s.seatShareExactUsdc.length > 0,
             );
-            const sharesJoin = exactSharesReady
-              ? groupResult.seats.map((s) => `$${s.seatShareExactUsdc}`).join(" + ")
-              : null;
+            const sharesJoin = signedOutIncludeAlloc
+              ? signedOutIncludeAlloc.sharesFormatted.map((s) => `$${s}`).join(" + ")
+              : exactSharesReady
+                ? groupResult.seats.map((s) => `$${s.seatShareExactUsdc}`).join(" + ")
+                : null;
 
             return (
               <div
@@ -1451,33 +1487,35 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                     data-testid="group-penny-determinism"
                     className="rounded-lg border border-line bg-background/60 px-2.5 py-1.5 font-mono text-[11px] text-slate-200 tabular-nums"
                   >
-                    {groupIncludeMe && signedIn && walletAddress &&
-                    groupResult.seats.some(
-                      (s) => s.address.toLowerCase() === walletAddress.toLowerCase(),
-                    )
-                      ? `${groupResult.seats.length} seats (you + ${groupResult.seats.length - 1}) · `
+                    {groupIncludeMe && (viewerInRoster || signedOutIncludeAlloc !== null)
+                      ? `${displaySeatCount} seats (you + ${displaySeatCount - 1}) · `
                       : `${groupResult.seats.length} seats · `}
                     {sharesJoin} = $
                     {groupResult.billTotalExactUsdc ?? groupAmount.trim()} (0¢ drift)
                   </p>
                 )}
                 <ul className="flex flex-col gap-1">
-                  {groupResult.seats.map((seat) => (
-                    <li
-                      key={`${seat.slot}-${seat.address}`}
-                      data-testid={`group-seat-${seat.slot}`}
-                      className="flex items-center justify-between gap-2 text-[11px] text-slate-200"
-                    >
-                      <span className="truncate">{seat.worldHandle ?? seat.address}</span>
-                      <span className="shrink-0 font-semibold">
-                        {seat.vetoZero || seat.score100 <= 0
-                          ? "0/100 · Quarantined ($0 cap)"
-                          : `${seat.score100}/100 · cap ${seat.humanCapUsdc} USDC${
-                              seat.seatShareExactUsdc ? ` · share $${seat.seatShareExactUsdc}` : ""
-                            }`}
-                      </span>
-                    </li>
-                  ))}
+                  {groupResult.seats.map((seat, idx) => {
+                    const effectiveSeatShare = signedOutIncludeAlloc
+                      ? signedOutIncludeAlloc.sharesFormatted[idx + 1]
+                      : seat.seatShareExactUsdc;
+                    return (
+                      <li
+                        key={`${seat.slot}-${seat.address}`}
+                        data-testid={`group-seat-${seat.slot}`}
+                        className="flex items-center justify-between gap-2 text-[11px] text-slate-200"
+                      >
+                        <span className="truncate">{seat.worldHandle ?? seat.address}</span>
+                        <span className="shrink-0 font-semibold">
+                          {seat.vetoZero || seat.score100 <= 0
+                            ? "0/100 · Quarantined ($0 cap)"
+                            : `${seat.score100}/100 · cap ${seat.humanCapUsdc} USDC${
+                                effectiveSeatShare ? ` · share $${effectiveSeatShare}` : ""
+                              }`}
+                        </span>
+                      </li>
+                    );
+                  })}
                 </ul>
                 {groupVetoed ? (
                   <>
