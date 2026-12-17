@@ -1702,7 +1702,7 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
 
       {/* World ID human tier + Morpho acknowledgement + disclaimers */}
       <p data-testid="save-human-tier" className="mt-3 text-[11px]" style={{ color: "#8a8a93" }}>
-        Open ERC-4626 vaults for all wallets · optional World ID Human Boost on first 1,000 USDC/WLD via Merkl · $TANDA PoC stewardship (never a paid boost).
+        Open ERC-4626 vaults for all wallets · Merkl incentive rate for verified World ID humans on first 1,000 USDC/WLD · $TANDA PoC stewardship (never a paid boost).
       </p>
       <p data-testid="save-morpho-ack" className="mt-1 text-[11px]" style={{ color: "#8a8a93" }}>
         Powered by autonomous, non-custodial Morpho vaults on World Chain.

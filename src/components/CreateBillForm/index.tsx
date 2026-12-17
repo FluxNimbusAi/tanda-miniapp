@@ -40,6 +40,7 @@ import { WalletRailStatus } from '@/components/WalletRailStatus';
 import { fireHaptic } from '@/lib/haptics';
 import { billInvitePath, buildBillInviteUrl } from '@/lib/inviteLink';
 import { splitEvenly, splitPreviewLine } from '@/lib/splitMath';
+import { allocateDeterministicMicroShares, parseUsdcToMicroBigInt } from '@/lib/trustCircleEvaluator';
 import { parseCreateUrlPrefill } from '@/lib/createUrlPrefill';
 import { resolveBenchmarkHandle } from '@/lib/benchmarkHandles';
 import { parseWeb3AddressInput } from '@/lib/web3Address';
@@ -677,10 +678,23 @@ const WLD_USD_REFERENCE = 0.4;
       ? (groupIncludeMe ? 1 + circle.length : circle.length)
       : seatMode ? 2 : 1;
   const groupShare = effectiveGroupCount >= 2 ? splitEvenly(amountOk ? amount : null, effectiveGroupCount, tDec) : null;
+  const groupExactUsdcShares = useMemo(() => {
+    if (tokenSym !== 'USDC' || tDec !== 6 || !amountOk || effectiveGroupCount < 2) return null;
+    try {
+      const micro = parseUsdcToMicroBigInt(amount);
+      return allocateDeterministicMicroShares(micro, effectiveGroupCount).sharesFormatted;
+    } catch {
+      return null;
+    }
+  }, [amount, amountOk, effectiveGroupCount, tDec, tokenSym]);
   const groupShareLabel =
-    groupShare === null
-      ? ''
-      : `${fixedAmount(groupShare.payouts[0], tDec, 2, '0.00')} ${tokenInfo.label}`;
+    groupExactUsdcShares !== null && groupExactUsdcShares.length > 0
+      ? new Set(groupExactUsdcShares).size === 1
+        ? `$${groupExactUsdcShares[0]} ${tokenInfo.label}/seat`
+        : `${groupExactUsdcShares.map((s) => `$${s}`).join(' / ')} ${tokenInfo.label} (0¢ drift)`
+      : groupShare === null
+        ? ''
+        : `${fixedAmount(groupShare.payouts[0], tDec, 2, '0.00')} ${tokenInfo.label}/seat`;
 
   const [liveStanding, setLiveStanding] = useState<{
     settledBills: number;
@@ -1300,23 +1314,35 @@ const WLD_USD_REFERENCE = 0.4;
       {seatMode && (
         <ul data-testid="create-seat-mode-list" className="flex flex-col gap-1.5">
           {(circle.length > 0
-            ? [
-                'Seat 1 · you',
-                ...circle.map((c, i) => `Seat ${i + 2} · ${c.username ? `@${c.username}` : `${String(c.address).slice(0, 6)}…`}`),
-              ]
+            ? groupIncludeMe
+              ? [
+                  'Seat 1 · you',
+                  ...circle.map((c, i) => `Seat ${i + 2} · ${c.username ? `@${c.username}` : `${String(c.address).slice(0, 6)}…`}`),
+                ]
+              : circle.map((c, i) => `Seat ${i + 1} · ${c.username ? `@${c.username}` : `${String(c.address).slice(0, 6)}…`}`)
             : seatAddrs.length > 0
               ? ['Seat 1 · you', ...seatAddrs.slice(1).map((addr, i) => `Seat ${i + 2} · ${String(addr).slice(0, 6)}…`)]
               : ['Seat 1 · you', 'Seat 2 · invite link']
-          ).map((label, i) => (
-            <li
-              key={`${label}-${i}`}
-              data-testid={`create-seat-row-${i}`}
-              className="flex items-center justify-between rounded-lg border border-neutral-800 bg-neutral-900/60 px-3 py-1.5 text-xs text-neutral-300"
-            >
-              <span>{label}</span>
-              <span className="text-neutral-500">{groupShareLabel !== '' ? `${groupShareLabel}/seat` : (shareLine ?? 'equal split')}</span>
-            </li>
-          ))}
+          ).map((label, i) => {
+            const exactRowShare =
+              groupExactUsdcShares && groupExactUsdcShares[i]
+                ? `$${groupExactUsdcShares[i]} ${tokenInfo.label}`
+                : groupShare && groupShare.payouts[i] !== undefined
+                  ? `${fixedAmount(groupShare.payouts[i], tDec, 2, '0.00')} ${tokenInfo.label}`
+                  : null;
+            return (
+              <li
+                key={`${label}-${i}`}
+                data-testid={`create-seat-row-${i}`}
+                className="flex items-center justify-between rounded-lg border border-neutral-800 bg-neutral-900/60 px-3 py-1.5 text-xs text-neutral-300"
+              >
+                <span>{label}</span>
+                <span className="font-mono tabular-nums text-neutral-400">
+                  {exactRowShare ?? (shareLine ?? 'equal split')}
+                </span>
+              </li>
+            );
+          })}
         </ul>
       )}
 
@@ -1444,7 +1470,7 @@ const WLD_USD_REFERENCE = 0.4;
             className="inline-flex w-fit flex-wrap items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-300 tabular-nums"
           >
             {(circle.length > 0 || seatMode) && groupShare !== null
-              ? `Group escrow (${effectiveGroupCount} people) · ${groupShareLabel}/seat · $0.00 fee`
+              ? `Group escrow (${effectiveGroupCount} people) · ${groupShareLabel} · $0.00 fee`
               : !seatMode && circle.length === 0
                 ? `1-to-1 escrow · ${formattedTotalAmount}${wldUsdEqNote} · $0.00 fee`
                 : `Group escrow (${effectiveGroupCount} people) · equal split · $0.00 fee`}
@@ -1620,20 +1646,9 @@ const WLD_USD_REFERENCE = 0.4;
               Share link
             </button>
           </div>
-          {/* G1-F viral chips: 1-tap WhatsApp / Telegram / X beside the native
-              sheet. Sacred Checkout watermark stays clean per the pillar audit
-              (gpo_pillar_audit.py) - no settlement-token vocabulary here. */}
+          {/* Wave U2 anti-scam share hygiene: Copy link + native Share sheet primary
+              so split links never trigger third-party messaging anti-phishing locks. */}
           <div className="mt-2 flex flex-wrap gap-1.5" data-testid="create-share-chips">
-            <a
-              href={`https://wa.me/?text=${encodeURIComponent('Split your bill with me on TandaBill — settled by contract, zero custody. ' + invite)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              data-tap-tight
-              data-testid="create-share-whatsapp"
-              className="inline-flex h-8 items-center rounded-lg bg-[#172554] px-2.5 text-[11px] font-semibold text-[#DBEAFE]"
-            >
-              WhatsApp
-            </a>
             <a
               href={`https://t.me/share/url?url=${encodeURIComponent(invite)}&text=${encodeURIComponent('Split your bill with me on TandaBill — settled by contract, zero custody.')}`}
               target="_blank"

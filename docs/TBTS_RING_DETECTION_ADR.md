@@ -101,7 +101,7 @@ Notation: a *ring* = a set S of N colluding World-ID holders who settle bills am
 
 **Attack.** Community-contribution pillar counts "bringing a real human who then becomes ACTIVE (settles its own first bill)." The ring from A1 is *also* a referral chain: 10 humans refer each other (or a farmer recruits 10 with a $5 "sign-up coffee"), and every referral converts, because the ring settles real bills among itself — including, if allowed, the first bill *with the referrer*. Referral credit and wash-ring credit compound the same edges.
 
-**Worked numbers.** 10 ring members, each refers 9: contribution pillar (15%) maxed for all, while the *same* bill graph feeds Value-returned. One 10-person WhatsApp group scores like a community anchor.
+**Worked numbers.** 10 ring members, each refers 9: contribution pillar (15%) maxed for all, while the *same* bill graph feeds Value-returned. One 10-person group chat scores like a community anchor.
 
 **Verdict: CHANGES.** Fixes: (i) a referral credit requires the referred user's first settled bill to NOT include the referrer as counterparty; (ii) referral credit per referrer saturates at min(converted, 5)/5 — one dorm's worth, then zero marginal; (iii) referred edges are added to G_90 with a `referral-linked` flag and count as *internal* edges for D4/D5 even if the clusterer splits them.
 
