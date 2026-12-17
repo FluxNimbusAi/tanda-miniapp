@@ -44,7 +44,7 @@ Recommendation: **A** for now (indexer is frozen-clean post-#34; UI model moves 
 
 | Gate | Owner | Ask |
 |---|---|---|
-| "go" on this proposal | d3b0m3n | approve / redirect |
+| "go" on this proposal | Owner IHITL | approve / redirect |
 | t_h994g5p0 viewport screenshots (100dvh/overscroll) | Harley | execute against §4 criteria |
 | t_h994g5p1 payout model A vs B | Flux | adjudicate once, before production cutover |
 | production cutover (480 + Circle USDC + whitelist) | owner | after gates above |

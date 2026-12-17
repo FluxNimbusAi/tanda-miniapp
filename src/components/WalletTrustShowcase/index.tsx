@@ -128,7 +128,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
   const [loading, setLoading] = useState(false);
   const [loadingAnnouncement, setLoadingAnnouncement] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  // KZ-001 (Gate A, d3b0m3n directive): "Updated HH:MM" stamp on every
+  // KZ-001 (Gate A, Owner IHITL directive): "Updated HH:MM" stamp on every
   // successful scan so repeat scans carry perceptible feedback.
   const [updatedLabel, setUpdatedLabel] = useState<string | null>(null);
   const [copiedAttestation, setCopiedAttestation] = useState<string>("");
