@@ -2,6 +2,7 @@ import Image from "next/image";
 import { Page } from '@/components/PageLayout';
 import { TopBar } from '@worldcoin/mini-apps-ui-kit-react';
 import { HeaderAccountPill } from "@/components/HeaderAccountPill";
+import { UnifiedAuthDock } from "@/components/UnifiedAuthDock";
 import { LearnHub } from '@/components/LearnHub';
 import {
   normalizeConciergeLocale,
@@ -22,7 +23,7 @@ const LEARN_JSONLD = {
       applicationCategory: "FinanceApplication",
       operatingSystem: "Web",
       description:
-        "Learn the TandaBill way — a 30-second zero-wallet split sandbox, the four-pillar product guide, and the 72h self-rescue FAQ on World Chain Mainnet.",
+        "Learn the TandaBill way: a 30-second zero-wallet split sandbox, the four-pillar product guide, and the 72h self-rescue FAQ on World Chain Mainnet.",
       offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
     },
     {
@@ -34,7 +35,7 @@ const LEARN_JSONLD = {
           "@type": "HowToStep",
           position: 1,
           name: "Open the Learn hub",
-          text: "Visit https://app.tandabill.world/learn — no wallet connection needed.",
+          text: "Visit https://app.tandabill.world/learn: no wallet connection needed.",
         },
         {
           "@type": "HowToStep",
@@ -85,11 +86,11 @@ const LEARN_JSONLD = {
 export const metadata: Metadata = {
   title: "Learn · TandaBill",
   description:
-    "Learn the TandaBill way — a 30-second split sandbox, the four-pillar product guide, and the 72h self-rescue FAQ. No wallet needed.",
+    "Learn the TandaBill way: a 30-second split sandbox, the four-pillar product guide, and the 72h self-rescue FAQ. No wallet needed.",
   openGraph: {
     title: "Learn · TandaBill",
     description:
-      "Learn the TandaBill way — a 30-second split sandbox, the four-pillar product guide, and the 72h self-rescue FAQ. No wallet needed.",
+      "Learn the TandaBill way: a 30-second split sandbox, the four-pillar product guide, and the 72h self-rescue FAQ. No wallet needed.",
     url: "https://app.tandabill.world/learn",
   },
   alternates: {
@@ -98,7 +99,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Learn \u00b7 TandaBill",
-    description: "Learn the TandaBill way \u2014 a 30-second split sandbox, the four-pillar product guide, and the 72h self-rescue FAQ. No wallet needed.",
+    description: "Learn the TandaBill way: a 30-second split sandbox, the four-pillar product guide, and the 72h self-rescue FAQ. No wallet needed.",
   },
 };
 
@@ -157,7 +158,12 @@ export default async function LearnPage({
           startAdornment={
             <Image src="/brand/navbar-mark.png" alt="TandaBill brand mark" width={36} height={36} data-testid="navbar-brand-mark" />
           }
-          endAdornment={<HeaderAccountPill />}
+          endAdornment={
+            <div className="flex items-center gap-1.5">
+              <HeaderAccountPill />
+              <UnifiedAuthDock variant="topbar" redirectPath="/learn" compact />
+            </div>
+          }
         />
       </Page.Header>
       <Page.Main className="flex flex-col gap-4 mb-20 px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] overscroll-none" data-testid="tab-learn">

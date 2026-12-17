@@ -11,6 +11,15 @@
 //      notice instead while preserving B1 starter standing.
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import {
+  ChainNetworkMarkSvg,
+  ChainNetworkSpriteDefs,
+  HbsCadenceHistogram,
+  HbsCiWhiskerSvg,
+  HbsCredentialHero,
+  WIIFMIconSvg,
+  useChainMarkPrefix,
+} from "@/components/HbsDossierGraphics";
 import type {
   FairnessAuditResult,
   FreshnessWatermark,
@@ -70,6 +79,7 @@ export function LiveStanding({ wallet }: { wallet: string }) {
   // G1-F (decree t_9d121222): Verified Freelancer Escrow Badge copy feedback.
   const [badgeCopied, setBadgeCopied] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
+  const chainPrefix = useChainMarkPrefix();
 
   useEffect(() => {
     let cancelled = false;
@@ -167,13 +177,6 @@ export function LiveStanding({ wallet }: { wallet: string }) {
     standing?.worldHandle ?? wallet,
   )}`;
   const ringScore = score ?? 50;
-  const ringColor = quarantined
-    ? "#FF3B9A"
-    : ringScore >= 70
-      ? "#4ade80"
-      : ringScore >= 50
-        ? "#38bdf8"
-        : "#fbbf24";
 
   return (
     <div
@@ -195,33 +198,17 @@ export function LiveStanding({ wallet }: { wallet: string }) {
         </div>
       ) : null}
 
-      {/* Institutional Credential Banner (Composite Score + Assurance + EIP-712) */}
-      <div className="flex items-start gap-3.5">
-        {score !== null && (!isDegraded || score > 0 || quarantined) && (
-          <div className="relative grid shrink-0 place-items-center">
-            <progress
-              className="hbs-ring"
-              max={100}
-              value={ringScore}
-              aria-label="TandaHBS Wallet Trust Score"
-              aria-valuetext={`${ringScore} out of 100`}
-              style={
-                {
-                  "--hbs-ring-val": ringScore,
-                  "--fill": ringColor,
-                  "--size": "64px",
-                  "--thickness": "6px",
-                } as React.CSSProperties
-              }
-            />
-            <span
-              aria-hidden="true"
-              className="absolute font-mono text-lg font-bold tabular-nums text-slate-50"
-            >
-              {score}
-            </span>
-          </div>
-        )}
+      {/* Institutional Credential Banner (Wave V-GRAPHIC 240deg Arc + 8-Axis Radar + CI Whisker) */}
+      <HbsCredentialHero
+        score={ringScore}
+        lcb100={assuranceFloor}
+        quarantined={quarantined}
+        dialBandLabel={bandId ? `BAND ${bandId}` : undefined}
+        part1Score={tp?.part1WalletUsage.score100 ?? ringScore}
+        part2Score={tp?.part2TandaBillUsage.score100 ?? 0}
+        part1Subcategories={tp?.part1WalletUsage.subcategories}
+        part2Subcategories={tp?.part2TandaBillUsage.subcategories}
+      >
         <div className="min-w-0 flex-1 space-y-2">
           {standing?.worldHandle ? (
             <p className="text-xs text-slate-400">
@@ -261,18 +248,25 @@ export function LiveStanding({ wallet }: { wallet: string }) {
                 ) : null}
               </p>
               {!quarantined && (
-                <span
-                  data-testid="trust-bureau-assurance-bound"
-                  className="inline-flex items-center rounded-md border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-emerald-300"
-                >
-                  {assuranceFloor !== null
-                    ? `${
-                        assurance01 !== null ? `Assurance ${Math.round(assurance01 * 100)}% · ` : "Assurance · "
-                      }Verified Floor ${assuranceFloor}/100`
-                    : assurance01 !== null && assurance01 > 0.15
-                      ? `Assurance ${Math.round(assurance01 * 100)}%`
-                      : "Assurance · Calm B1 Prior"}
-                </span>
+                <>
+                  <span
+                    data-testid="trust-bureau-assurance-bound"
+                    className="inline-flex items-center rounded-md border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-emerald-300"
+                  >
+                    {assuranceFloor !== null
+                      ? `${
+                          assurance01 !== null ? `Assurance ${Math.round(assurance01 * 100)}% · ` : "Assurance · "
+                        }Verified Floor ${assuranceFloor}/100`
+                      : assurance01 !== null && assurance01 > 0.15
+                        ? `Assurance ${Math.round(assurance01 * 100)}%`
+                        : "Assurance · Calm B1 Prior"}
+                  </span>
+                  {ciHalf !== null && ciHalf > 0 && score !== null && (
+                    <span className="inline-flex items-center rounded-md border border-emerald-500/25 bg-slate-900/80 px-1.5 py-1">
+                      <HbsCiWhiskerSvg score100={score} halfwidth={ciHalf} />
+                    </span>
+                  )}
+                </>
               )}
             </div>
           ) : (
@@ -301,7 +295,7 @@ export function LiveStanding({ wallet }: { wallet: string }) {
             </p>
           ) : null}
         </div>
-      </div>
+      </HbsCredentialHero>
 
       {/* Wave U1: Permanently expanded 8-Subcategory Breakdown, 4-Horizon Cadence & $TANDA Index (above CTAs) */}
       {tp && (
@@ -422,23 +416,8 @@ export function LiveStanding({ wallet }: { wallet: string }) {
             </div>
           </div>
           {hi?.cadence480?.available && (
-            <div className="grid grid-cols-2 gap-2 border-t border-slate-800/70 pt-5 sm:grid-cols-4">
-              <div className="rounded-lg bg-slate-900/65 px-2.5 py-2">
-                <div className="text-[10px] text-slate-400">1y+ Prior</div>
-                <div className="font-mono text-xs font-bold tabular-nums text-slate-100">{hi.cadence480.prior1y}</div>
-              </div>
-              <div className="rounded-lg bg-slate-900/65 px-2.5 py-2">
-                <div className="text-[10px] text-slate-400">90d-1y</div>
-                <div className="font-mono text-xs font-bold tabular-nums text-slate-100">{hi.cadence480.window90_365d}</div>
-              </div>
-              <div className="rounded-lg bg-slate-900/65 px-2.5 py-2">
-                <div className="text-[10px] text-slate-400">30d-90d</div>
-                <div className="font-mono text-xs font-bold tabular-nums text-slate-100">{hi.cadence480.window30_90d}</div>
-              </div>
-              <div className="rounded-lg bg-slate-900/65 px-2.5 py-2">
-                <div className="text-[10px] text-slate-400">Last 30d</div>
-                <div className="font-mono text-xs font-bold tabular-nums text-sky-300">{hi.cadence480.window0_30d}</div>
-              </div>
+            <div className="border-t border-slate-800/70 pt-5">
+              <HbsCadenceHistogram cadence={hi.cadence480} />
             </div>
           )}
           {ir && (
@@ -476,6 +455,7 @@ export function LiveStanding({ wallet }: { wallet: string }) {
               )}
             </div>
           </div>
+          <ChainNetworkSpriteDefs prefix={chainPrefix} />
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {mc.networks.map((n) => (
               <div
@@ -491,7 +471,10 @@ export function LiveStanding({ wallet }: { wallet: string }) {
                 <div className="text-[10px] text-slate-400">
                   {n.pohRoot ? `PoH Root · ${n.chainId}` : `Chain ${n.chainId}`}
                 </div>
-                <div className="font-semibold text-slate-100">{n.name}</div>
+                <div className="mt-0.5 flex items-center gap-1.5 font-semibold text-slate-100">
+                  <ChainNetworkMarkSvg chainId={n.chainId} prefix={chainPrefix} active={n.active} />
+                  <span className="min-w-0 truncate">{n.name}</span>
+                </div>
                 <div className="mt-0.5 font-mono text-[11px] text-sky-300">
                   {n.eip7702Delegated
                     ? "7702 Caution"
@@ -528,25 +511,29 @@ export function LiveStanding({ wallet }: { wallet: string }) {
             href={`/create?to=${encodeURIComponent(wallet)}`}
             data-testid="trust-bureau-cta"
             data-tap-tight="true"
-            className="inline-flex h-9 min-h-[36px] items-center justify-center rounded-lg border border-[#38BDF8] bg-[#0C2D48] px-3 text-xs font-bold text-[#38BDF8]"
+            className="inline-flex h-9 min-h-[36px] items-center justify-center gap-1.5 rounded-lg border border-[#38BDF8] bg-[#38BDF8] px-3 text-xs font-bold text-[#06090F]"
+            style={{ backgroundColor: "#38BDF8", borderColor: "#38BDF8", color: "#06090F" }}
           >
-            Split in Escrow →
+            <WIIFMIconSvg kind="split" />
+            <span>Split in Escrow →</span>
           </Link>
           <Link
             href="/save"
             data-testid="standing-cta-tandasave"
             data-tap-tight="true"
-            className="inline-flex h-9 min-h-[36px] items-center justify-center rounded-lg border border-[#38BDF8]/50 bg-[#38BDF8]/12 px-3 text-xs font-bold text-[#38BDF8]"
+            className="inline-flex h-9 min-h-[36px] items-center justify-center gap-1.5 rounded-lg border border-[#38BDF8]/50 bg-[#38BDF8]/12 px-3 text-xs font-bold text-[#38BDF8]"
           >
-            Earn on TandaSave →
+            <WIIFMIconSvg kind="save" />
+            <span>Earn on TandaSave →</span>
           </Link>
           <Link
             href="/profile#worldid-verify"
             data-testid="standing-cta-tanda-verify"
             data-tap-tight="true"
-            className="inline-flex h-9 min-h-[36px] items-center justify-center rounded-lg border border-[#38BDF8]/50 bg-[#38BDF8]/12 px-3 text-xs font-bold text-[#38BDF8]"
+            className="inline-flex h-9 min-h-[36px] items-center justify-center gap-1.5 rounded-lg border border-[#38BDF8]/50 bg-[#38BDF8]/12 px-3 text-xs font-bold text-[#38BDF8]"
           >
-            Verify &amp; Earn $TANDA →
+            <WIIFMIconSvg kind="tanda" />
+            <span>Verify &amp; Earn $TANDA →</span>
           </Link>
         </div>
       ) : null}
@@ -619,7 +606,7 @@ export function LiveStanding({ wallet }: { wallet: string }) {
               rel="noopener noreferrer"
               data-tap-tight
               data-testid="standing-badge-telegram"
-              className="inline-flex h-8 items-center rounded-lg bg-[#3B82F6] px-2.5 text-[11px] font-semibold text-white"
+              className="inline-flex h-8 items-center rounded-lg bg-[#3B82F6] px-2.5 text-[11px] font-semibold text-[#06090F]"
             >
               Telegram
             </a>

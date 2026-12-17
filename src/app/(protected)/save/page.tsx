@@ -2,6 +2,7 @@ import Image from "next/image";
 import { Page } from '@/components/PageLayout';
 import { TopBar } from '@worldcoin/mini-apps-ui-kit-react';
 import { HeaderAccountPill } from "@/components/HeaderAccountPill";
+import { UnifiedAuthDock } from "@/components/UnifiedAuthDock";
 import { auth } from '@/auth';
 import { ReserveDesk } from '@/components/ReserveDesk';
 import type { MorphoResp } from '@/components/ReserveDesk';
@@ -16,7 +17,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "TandaSave Reserves · TandaBill",
     description:
-      "Non-custodial USDC & WLD reserves on the Morpho variable protocol — $0 principal fee, 0 paid boosts.",
+      "Non-custodial USDC & WLD reserves on the Morpho variable protocol: $0 principal fee, 0 paid boosts.",
     url: "https://app.tandabill.world/save",
   },
   twitter: {
@@ -47,7 +48,12 @@ export default async function SavePage() {
           startAdornment={
             <Image src="/brand/navbar-mark.png" alt="TandaBill brand mark" width={36} height={36} unoptimized className="object-contain" data-testid="navbar-brand-mark" />
           }
-          endAdornment={<HeaderAccountPill />}
+          endAdornment={
+            <div className="flex items-center gap-1.5">
+              <HeaderAccountPill />
+              <UnifiedAuthDock variant="topbar" redirectPath="/save" compact />
+            </div>
+          }
         />
       </Page.Header>
       <Page.Main className="flex flex-col gap-4 mb-20 px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] overscroll-none" data-testid="tab-save">

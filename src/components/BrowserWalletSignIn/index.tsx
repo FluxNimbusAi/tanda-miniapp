@@ -69,11 +69,10 @@ export function BrowserWalletSignIn({ redirectTo }: { redirectTo?: string }) {
         data-testid="browser-wallet-signin"
         className="w-full rounded-xl border border-line bg-surface p-4"
       >
-        <p className="text-sm font-medium text-foreground">Browser wallet sign-in</p>
+        <p className="text-sm font-medium text-foreground">MetaMask &amp; EVM browser wallet sign-in</p>
         <p className="mt-1 text-xs text-neutral-400" data-testid="browser-wallet-none">
-          No browser wallet detected on this device. Use the World App deep
-          link to open TandaBill natively — it falls back to the app-store
-          page when World App is not installed.
+          No browser wallet detected on this device. Use the World App launch
+          option or QR code to open TandaBill on mobile without leaving your browser.
         </p>
       </section>
     );
@@ -82,7 +81,7 @@ export function BrowserWalletSignIn({ redirectTo }: { redirectTo?: string }) {
   const choices: { key: string; label: string; chosen?: AnnouncedProvider }[] =
     providers.map((p) => ({ key: p.uuid, label: p.name, chosen: p }));
   if (choices.length === 0 && hasInjected) {
-    choices.push({ key: "injected", label: "Browser wallet", chosen: undefined });
+    choices.push({ key: "injected", label: "MetaMask / Browser Wallet", chosen: undefined });
   }
 
   return (
@@ -90,7 +89,7 @@ export function BrowserWalletSignIn({ redirectTo }: { redirectTo?: string }) {
       data-testid="browser-wallet-signin"
       className="w-full rounded-xl border border-line bg-surface p-4"
     >
-      <p className="text-sm font-medium text-foreground">Browser wallet sign-in</p>
+      <p className="text-sm font-medium text-foreground">MetaMask &amp; EVM browser wallet sign-in</p>
       {phase === "pending" ? (
         <p
           role="status"
@@ -98,7 +97,7 @@ export function BrowserWalletSignIn({ redirectTo }: { redirectTo?: string }) {
           data-testid="browser-wallet-pending"
           className="mt-2 text-xs text-neutral-300"
         >
-          Waiting for your wallet — approve the sign-in request…
+          Waiting for your wallet: approve the sign-in request…
         </p>
       ) : (
         <ul className="mt-2 flex flex-col gap-1">
@@ -122,12 +121,12 @@ export function BrowserWalletSignIn({ redirectTo }: { redirectTo?: string }) {
           data-testid="browser-wallet-error"
           className="mt-2 text-xs text-amber-300"
         >
-          {error ?? "Sign-in did not complete — tap above to try again."}
+          {error ?? "Sign-in did not complete. Tap above to try again."}
         </p>
       )}
       {phase === "success" && (
         <p role="status" className="mt-2 text-xs text-emerald-300">
-          Signed in — redirecting…
+          Signed in. Redirecting…
         </p>
       )}
     </section>

@@ -912,3 +912,67 @@ button[data-tb-zima]:not([data-cta]):not([data-tap-tight]):hover:not(:disabled) 
     height: auto;
   }
 }
+
+.hbs-credential-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (min-width: 640px) {
+  .hbs-credential-grid {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+}
+
+.hbs-arc-active {
+  transition: stroke-dashoffset 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+a.text-\[\#06090F\] {
+  color: #06090F !important;
+}
+
+[data-auth-dock] {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+[data-auth-dock] button[data-tap-tight],
+[data-auth-dock] a[data-tap-tight] {
+  padding-inline: 0.5rem;
+  min-width: 44px;
+  min-height: 44px;
+  height: auto;
+  background-color: rgba(15, 23, 42, 0.92);
+  border: 1px solid rgba(51, 65, 85, 0.85);
+  color: #E2E8F0;
+}
+
+[data-auth-dock] button[data-tap-tight]:hover,
+[data-auth-dock] a[data-tap-tight]:hover {
+  border-color: rgba(56, 189, 248, 0.65);
+  color: #38BDF8;
+}
+
+dialog[data-qr-launch-dialog]:modal {
+  overscroll-behavior: contain;
+  margin: auto;
+  max-width: min(92vw, 390px);
+  width: 100%;
+  border-radius: 1rem;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  background: #0B1220;
+  color: #F8FAFC;
+  padding: 1.25rem;
+}
+
+dialog[data-qr-launch-dialog]::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: rgba(2, 6, 23, 0.78);
+  backdrop-filter: blur(4px);
+}
