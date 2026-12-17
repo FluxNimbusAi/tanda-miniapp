@@ -1,4 +1,5 @@
 {
+  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- src/ public/ hosting/ middleware.ts next.config.ts package.json package-lock.json postcss.config.mjs tsconfig.json vercel.json ':(exclude)src/**/__tests__'",
   "git": {
     "deploymentEnabled": {
       "snapshots": false
