@@ -137,7 +137,7 @@ export function LiveStanding({ wallet }: { wallet: string }) {
     typeof standing?.trustScore?.assurance01 === "number"
       ? standing.trustScore.assurance01
       : null;
-  const conformalLcb =
+  const assuranceFloor =
     !quarantined && score !== null && ciHalf !== null
       ? Math.max(0, Number((score - ciHalf).toFixed(1)))
       : null;
@@ -161,8 +161,8 @@ export function LiveStanding({ wallet }: { wallet: string }) {
           <p className="font-semibold">Upstream telemetry syncing (starter standing preserved)</p>
           <p className="mt-0.5 text-[11px] text-amber-100/85">
             {degradedFeeds.includes("world_usernames") || degradedFeeds.includes("world_id_service")
-              ? "World ID / directory lookup is experiencing temporary lag — your starter B1 escrow standing ($50 Human / $25 Guest) remains active."
-              : "Network history feeds are syncing — your starter B1 escrow standing ($50 Human / $25 Guest) remains active with zero false quarantine."}
+              ? "World ID / directory lookup is experiencing temporary lag: your starter B1 escrow standing ($50 Human / $25 Guest) remains active."
+              : "Network history feeds are syncing: your starter B1 escrow standing ($50 Human / $25 Guest) remains active with zero false quarantine."}
           </p>
         </div>
       ) : null}
@@ -203,16 +203,16 @@ export function LiveStanding({ wallet }: { wallet: string }) {
           </p>
           {!quarantined && (
             <span
-              data-testid="trust-bureau-conformal-lcb"
+              data-testid="trust-bureau-assurance-bound"
               className="inline-flex items-center rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-emerald-300"
             >
-              {conformalLcb !== null
-                ? `Conformal LCB ${conformalLcb}/100${
-                    assurance01 !== null ? ` · Assurance ${Math.round(assurance01 * 100)}%` : ""
-                  }`
+              {assuranceFloor !== null
+                ? `${
+                    assurance01 !== null ? `Assurance ${Math.round(assurance01 * 100)}% · ` : "Assurance · "
+                  }Verified Floor ${assuranceFloor}/100`
                 : assurance01 !== null && assurance01 > 0.15
-                  ? `Conformal LCB · Assurance ${Math.round(assurance01 * 100)}%`
-                  : "Conformal LCB · Calm B1 Prior"}
+                  ? `Assurance ${Math.round(assurance01 * 100)}%`
+                  : "Assurance · Calm B1 Prior"}
             </span>
           )}
         </div>

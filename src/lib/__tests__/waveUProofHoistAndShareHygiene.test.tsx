@@ -221,14 +221,15 @@ describe("Wave U (U1-U3): Proof Hoist, Anti-Scam Share Hygiene & Gauntlet Polish
     assertPrecedes(homeMultichain, homeCtas);
     unmountHome();
 
-    // 2) /trust/:wallet LiveStanding (including Conformal LCB chip)
+    // 2) /trust/:wallet LiveStanding (public Assurance calibrated bound chip, zero raw Conformal LCB)
     const { unmount: unmountLive } = render(<LiveStanding wallet="@builder" />);
-    const lcbChip = await screen.findByTestId("trust-bureau-conformal-lcb");
+    const assuranceChip = await screen.findByTestId("trust-bureau-assurance-bound");
     const standingBreakdown = await screen.findByTestId("standing-deep-breakdown");
     const standingMultichain = await screen.findByTestId("standing-multichain-proof");
     const standingCtas = await screen.findByTestId("standing-wiifm-strip");
 
-    expect(lcbChip.textContent).toContain("Conformal LCB 69.5/100");
+    expect(assuranceChip.textContent).toContain("Assurance 88% · Verified Floor 69.5/100");
+    expect(document.body.textContent ?? "").not.toMatch(/conformal\s*lcb/i);
     expect(standingBreakdown.closest("details")).toBeNull();
     expect(standingMultichain.closest("details")).toBeNull();
     assertPrecedes(standingBreakdown, standingMultichain);
@@ -272,12 +273,22 @@ describe("Wave U (U1-U3): Proof Hoist, Anti-Scam Share Hygiene & Gauntlet Polish
     ];
     const msgBrandRe = new RegExp(["wa\\." + "me", "whats" + "app"].join("|"), "i");
     const p2pBrandRe = new RegExp(["cash\\s*" + "app", "\\$cash" + "tag"].join("|"), "i");
-    const enclaveRe = new RegExp(["1\\." + "2462", "LCB90" + "_Q", "part1_subweights", "class_weights", "pchip_knots"].join("|"));
+    const enclaveRe = new RegExp(
+      [
+        "1\\." + "2462",
+        "LCB90" + "_Q",
+        "conformal\\s*" + "lcb",
+        "part1_subweights",
+        "class_weights",
+        "pchip_knots",
+      ].join("|"),
+      "i",
+    );
     for (const rel of filesToAudit) {
       const content = readFileSync(path.join(process.cwd(), rel), "utf8");
       expect(content, `${rel} must not contain banned messaging share hook`).not.toMatch(msgBrandRe);
       expect(content, `${rel} must not contain banned P2P brand dependency`).not.toMatch(p2pBrandRe);
-      expect(content, `${rel} must not leak Part-1 Enclave constants`).not.toMatch(enclaveRe);
+      expect(content, `${rel} must not leak Part-1 Enclave constants or raw Conformal LCB`).not.toMatch(enclaveRe);
     }
   });
 
