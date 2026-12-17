@@ -889,23 +889,6 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
             )}
           </div>
 
-          {pohVault?.pohCampaignLive && !isPohVerified ? (
-            <p
-              data-testid="save-poh-rate-teaser"
-              className="mt-1 text-[11px]"
-              style={{ color: "#F5F5F7" }}
-            >
-              Verified Human Rate: up to{" "}
-              {pohVault.pohBoostedApy == null ? "—" : pohVault.pohBoostedApy.toFixed(2)}% (+
-              {(pohVault.pohBoostDelta ?? 0).toFixed(2)}% on first 1,000 USDC/WLD) →{" "}
-              <a href="/profile#worldid-verify" className="underline" style={{ color: "#38BDF8" }}>
-                Verify World ID
-              </a>
-            </p>
-          ) : null}
-          <p className="mt-1 text-[10px]" style={{ color: "#8a8a93" }}>
-            Live Chain-480 Re7 vault balance
-          </p>
           <div
             data-testid="save-total-apy"
             className="rounded-xl p-3"
@@ -969,6 +952,23 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
             )}
           </div>
         </div>
+        {pohVault?.pohCampaignLive && !isPohVerified ? (
+          <p
+            data-testid="save-poh-rate-teaser"
+            className="mt-1 text-[11px]"
+            style={{ color: "#F5F5F7" }}
+          >
+            Verified Human Rate: up to{" "}
+            {pohVault.pohBoostedApy == null ? "—" : pohVault.pohBoostedApy.toFixed(2)}% (+
+            {(pohVault.pohBoostDelta ?? 0).toFixed(2)}% on first 1,000 USDC/WLD) →{" "}
+            <a href="/profile#worldid-verify" className="underline" style={{ color: "#38BDF8" }}>
+              Verify World ID
+            </a>
+          </p>
+        ) : null}
+        <p className="mt-1 text-[10px]" style={{ color: "#8a8a93" }}>
+          Live Chain-480 Re7 vault balance
+        </p>
 
         <div data-testid="save-lifetime-earnings" className="grid grid-cols-2 gap-2">
           <div
