@@ -1,5 +1,5 @@
 {
-  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . ':(exclude)docs' ':(exclude)audits' ':(exclude)proofs' ':(exclude)scripts' ':(exclude)contracts' ':(exclude)test' ':(exclude)tests' ':(exclude)e2e' ':(exclude)store-assets' ':(exclude).github' ':(exclude)README.md' ':(exclude)SECURITY.md' ':(exclude)PLAN_APP_v1.md' ':(exclude)VISION_NORTH_STAR.md' ':(exclude)src/**/__tests__'",
+  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- src/ public/ hosting/ middleware.ts next.config.ts package.json package-lock.json postcss.config.mjs tsconfig.json vercel.json ':(exclude)src/**/__tests__'",
   "git": {
     "deploymentEnabled": {
       "snapshots": false
