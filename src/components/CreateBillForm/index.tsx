@@ -1620,6 +1620,41 @@ const WLD_USD_REFERENCE = 0.4;
               Share link
             </button>
           </div>
+          {/* G1-F viral chips: 1-tap WhatsApp / Telegram / X beside the native
+              sheet. The Sacred Checkout watermark above stays clean — zero
+              $TANDA / stake / airdrop / Morpho / fee vocabulary in this card. */}
+          <div className="mt-2 flex flex-wrap gap-1.5" data-testid="create-share-chips">
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent('Split your bill with me on TandaBill — settled by contract, zero custody. ' + invite)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-tap-tight
+              data-testid="create-share-whatsapp"
+              className="inline-flex h-8 items-center rounded-lg bg-[#172554] px-2.5 text-[11px] font-semibold text-[#DBEAFE]"
+            >
+              WhatsApp
+            </a>
+            <a
+              href={`https://t.me/share/url?url=${encodeURIComponent(invite)}&text=${encodeURIComponent('Split your bill with me on TandaBill — settled by contract, zero custody.')}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-tap-tight
+              data-testid="create-share-telegram"
+              className="inline-flex h-8 items-center rounded-lg bg-[#3B82F6] px-2.5 text-[11px] font-semibold text-white"
+            >
+              Telegram
+            </a>
+            <a
+              href={`https://twitter.com/intent/tweet?text=${encodeURIComponent('Split your bill with me on TandaBill — settled by contract, zero custody.')}&url=${encodeURIComponent(invite)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-tap-tight
+              data-testid="create-share-x"
+              className="inline-flex h-8 items-center rounded-lg bg-[#93C5FD] px-2.5 text-[11px] font-semibold text-[#0B0D12]"
+            >
+              X
+            </a>
+          </div>
         </div>
       )}
 

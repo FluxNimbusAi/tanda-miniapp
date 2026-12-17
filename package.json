@@ -17,6 +17,7 @@
     "verify:ci": "tsc --noEmit && next lint --dir src && npx vitest run && npm run test:goldens && node e2e/lifecycle_leg.mts --mock && next build"
   },
   "dependencies": {
+    "@farcaster/miniapp-sdk": "^0.4.0",
     "@worldcoin/idkit": "4.6.0",
     "@worldcoin/idkit-core": "4.6.0",
     "@worldcoin/mini-apps-ui-kit-react": "1.6.0",
