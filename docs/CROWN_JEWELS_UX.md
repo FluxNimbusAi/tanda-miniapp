@@ -28,7 +28,7 @@ Deferred to post-Gate-A wiring (mount points below): the UI components.
 - **Server lane (spec):** `POST /api/notify` verifies the caller is an on-chain
   payer via the bill oracle, rate-limits 1/seat/10min, fires the World ID
   backend notification. **PORTAL ITEM:** needs the app_d3f03e8bce15b7c4580069bf4ea882c2
-  notification-action ruling — flagged [HUMAN_GATE] to @d3b0m3n by directive.
+  notification-action ruling — flagged [HUMAN_GATE] to IHITL by directive.
 - **Mount point post-freeze:** `src/components/BillScreen/index.tsx` seat grid
   (after `status.seat_wallets` census) + one row entry per unfunded seat.
 - **Acceptance:** 1 tap ≤ 400ms to sent-state; refusal reasons are human words
@@ -95,6 +95,6 @@ heard and what was done.
    sha256 to bridge, per item-1 law).
 
 ## [HUMAN_GATE] flags per directive
-- M5 audit/deploy (real-money surface) — @d3b0m3n.
-- app_d3f03e8bce15b7c4580069bf4ea882c2 portal notification-action ruling for the ping lane — @d3b0m3n.
-- Branch protection reset — @d3b0m3n.
+- M5 audit/deploy (real-money surface) — IHITL.
+- app_d3f03e8bce15b7c4580069bf4ea882c2 portal notification-action ruling for the ping lane — IHITL.
+- Branch protection reset — IHITL.

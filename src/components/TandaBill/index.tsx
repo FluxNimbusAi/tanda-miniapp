@@ -615,7 +615,7 @@ export const TandaBill = ({
 
   // BRIDGE-2 entrance gate (Flux COMMAND 2026-11-24): the panel stays dark
   // until the static factory address lands in the portal's Contract
-  // Entrypoints ([HUMAN_GATE] @d3b0m3n) - MiniKit would otherwise reject
+  // Entrypoints ([HUMAN_GATE] IHITL) - MiniKit would otherwise reject
   // registerSeat userops with invalid_contract in a real World App session.
   const SEAT_BURN_ENABLED = process.env.NEXT_PUBLIC_SEAT_BURN === "1";
 

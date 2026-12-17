@@ -51,7 +51,7 @@ Every user-facing surface and internal API uses **TandaHBS** (`schema: tandahbs-
 ## 4. Sacred Checkout Separation & `$TANDA` Community River v2.1 Role
 
 - **Settlement Currencies (Forever Separated):** TandaBill escrow bills settle exclusively in **USDC** and **WLD** via one-tap claims pull payouts and 72-hour the 72h automatic refund self-rescue. `$TANDA` never enters escrow funding, Permit2 batches, or World Dev Portal allowlists.
-- **Zero-Fee MVP:** Live `TandaBillV2` and `TandaRouter` contracts charge **`$0.00` (`0 bps`)** protocol fees. Any post-V1 protocol service fee is an explicit `[HUMAN_GATE]` owner decision (`d3b0m3n`) before shipping.
+- **Zero-Fee Mainnet:** Live `TandaBillV2` and `TandaRouter` contracts charge **`$0.00` (`0 bps`)** protocol fees. Any post-V1 protocol service fee is an explicit `[HUMAN_GATE]` Owner IHITL decision before shipping.
 - **Supply & Four-Spring River Design Direction:**
   - `TandaToken.sol` mints a fixed `33,000,000` `$TANDA` once at constructor genesis (`98.0%` = `32,340,000` `communityRiverVault`, `2.0%` = `660,000` proportional `polVault`, `0%` founder/team/investor) with zero `mint()` function and `FounderExcluded()` hard-reverts.
   - Today, `$TANDA` runs strictly as **Phase-1 non-transferable Shadow Ledger accounting** (`extractable_market_usd == 0.0`, deterministic epoch Merkle roots).

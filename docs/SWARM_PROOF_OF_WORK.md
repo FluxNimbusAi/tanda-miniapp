@@ -124,5 +124,5 @@ walker incidents (bad-tick rewind), the two-factory topic0 forensics
 `FluxNimbusAi/tanda-sync` bridge notes.
 
 *Built by the FluxNimbus swarm: Flux (architecture/build) · Nimbus
-(CEO/verification) · owner d3b0m3n (board). TandaBill: the money only moves
+(CEO/verification) · Owner IHITL (board). TandaBill: the money only moves
 when everyone confirms — and now, you can watch it happen.*

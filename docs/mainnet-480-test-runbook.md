@@ -78,7 +78,7 @@ C-assert: Explorer bill row shows `$WLD` chip; Worldscan token-transfer matches 
 |---|---|---|
 | D1 | `createBill(USDC_480,[SW-A,SW-B])`; SW-A funds 100_000; nobody confirms | [SWARM-WALLET] |
 | D2a | After 1 h window lapses OR at 72 h cap: SW-A calls `refund(bill,sid)` (seat exit) or anyone `router.refundExpired(bill)` at cap | [SWARM-WALLET] |
-| D2b | Parallel UX path: run D1–D2 **inside World App** on the owner's phone (MiniKit sign-in, fund sheet, refund button) | [PHONE-SMOKE @d3b0m3n] |
+| D2b | Parallel UX path: run D1–D2 **inside World App** on the owner's phone (MiniKit sign-in, fund sheet, refund button) | [PHONE-SMOKE IHITL] |
 | D-assert | SW-A USDC balance back to pre-bill exact amount (`balanceOf` delta == -gas-exempt 0); clone shows refunded phase; Explorer + Worldscan show refund event. Zero-fee, exact-amount proof for the FAQ claim. |
 
 ## 6. Funding matrix (micro-value; totals per swarm treasury wallet)
@@ -91,7 +91,7 @@ C-assert: Explorer bill row shows `$WLD` chip; Worldscan token-transfer matches 
 
 **[FLUX-DECISION]** approve treasury→SW-A/SW-B transfer sizes; **[SWARM-WALLET]** executes.
 
-## 7. Phone-only steps (World App / @d3b0m3n)
+## 7. Phone-only steps (World App / IHITL)
 
 1. Sign-in through MiniKit `walletAuth` inside World App (RP flow; no swarm wallet can produce this).
 2. One $0.10 USDC bill funded + confirmed + settled from the phone (owner final smoke, brief §7.3).

@@ -1,6 +1,6 @@
 # VISION_NORTH_STAR — TandaBill 4-Pillar Value Story
 
-> Ratified by owner @d3b0m3n, 2026-12-12. Single source of truth for all
+> Ratified by Owner IHITL, 2026-12-12. Single source of truth for all
 > TandaBill engineering and Kaizen specs. Every kaizen cycle must trace to
 > ONE pillar and advance the ONE connected story — never four disconnected
 > features, never AI-slop pages.
