@@ -59,9 +59,10 @@ const APPROVE = toFunctionSelector("approve(address,uint256)");
 // the fork's leg-3 tx succeeded because its script encoded the signature correctly.)
 const PERMIT2_APPROVE = toFunctionSelector("approve(address,address,uint160,uint48)");
 
-/** Permit2 pulls are uint160-bounded (V2 L325/L326); the standing grant uses the full bound.
+/** Permit2 pulls are uint160-bounded (SC2/SC3); client leg 1 never uses MAX_UINT160.
  *  String-form BigInt: no bigint literals in client TS (tsconfig < ES2020, ENGINE-97 rule). */
 const MAX_UINT160 = BigInt("1461501637330902918203684832716283019655932542975");
+export const MAX_TTL = DEPLOY_STATE_480.maxTtl;
 
 export interface WriteOp { to: string; data: string }
 
@@ -150,9 +151,9 @@ export function billActionData(bill: Address, fn: LiveFn, arg?: bigint): WriteOp
  * Permit2.transferFrom consumes its OWN internal allowance [payer][token][spender=bill],
  * so the ERC-20 approve alone reverts AllowanceExpired(0) 0xd81b2f2e).
  * Batch per docs.world.org/mini-apps/commands/send-transaction (MiniKit v2):
- *   1. ERC20.approve(PERMIT2, MAX_UINT160)         — token-level; World App auto-grants
- *      and forbids raw ERC20 approvals inside sendTransaction (pass skipTokenApprove: true),
- *      kept for browser wallets.
+ *   1. ERC20.approve(PERMIT2, exactAmount)         — token-level exact bound (CSO-P1-03);
+ *      World App forbids raw ERC20 approvals inside sendTransaction (pass skipTokenApprove: true),
+ *      kept exact-bound for browser wallets (never MAX_UINT160).
  *   2. PERMIT2.approve(token, bill, amount, exp)   — internal allowance for the clone as
  *      spender; defaults to `0` (World App same-tx requirement to prevent
  *      `permit_deadline_too_long`; Uniswap Permit2 converts expiration=0 to a same-block
@@ -165,7 +166,7 @@ export function billActionData(bill: Address, fn: LiveFn, arg?: bigint): WriteOp
 export function fundEscrowBatch(
   bill: Address,
   amount: bigint,
-  opts: { skipTokenApprove?: boolean; expiration?: number; token?: Address } = {},
+  opts: { skipTokenApprove?: boolean; expiration?: number; nowSec?: number; token?: Address } = {},
 ): WriteOp[] {
   // S29B-3-FIX (P0-1): a zero-amount fund batch is ALWAYS a bug — Permit2 leg 2
   // grants nothing and fundEscrowFromPermit2(0) reverts EscrowEmpty. The pre-fix
@@ -174,13 +175,23 @@ export function fundEscrowBatch(
   if (amount <= BigInt(0)) {
     throw new RangeError("fund amount must be > 0 (6-decimal USDC units)");
   }
-  if (amount > MAX_UINT160) {
-    throw new RangeError("fund amount exceeds uint160 Permit2 bound (V2 L325 Permit2AmountTooLarge)");
+  if (amount >= MAX_UINT160) {
+    throw new RangeError("fund amount violates exact uint160 Permit2 bound (SC2 infinite approval banned)");
+  }
+  const expiration = opts.expiration ?? 0;
+  if (expiration !== 0) {
+    if (!Number.isInteger(expiration) || expiration <= 0) {
+      throw new RangeError("Permit2 expiration must be 0 or positive unix seconds");
+    }
+    const refNow = opts.nowSec ?? Math.floor(Date.now() / 1000);
+    if (expiration < refNow || expiration > refNow + MAX_TTL) {
+      throw new RangeError(`Permit2 expiration exceeds MAX_TTL=${MAX_TTL}s (SC1)`);
+    }
   }
   const tok = opts.token ?? USDC;
   const legs: WriteOp[] = [];
   if (!opts.skipTokenApprove) {
-    legs.push({ to: tok, data: `${APPROVE}${addrArg(PERMIT2)}${uintArg(MAX_UINT160)}` as `0x${string}` });
+    legs.push({ to: tok, data: `${APPROVE}${addrArg(PERMIT2)}${uintArg(amount)}` as `0x${string}` });
   }
   // SHIP 3a: mainnet Router._fundFrom reads allowance(msg.sender, token, ROUTER) —
   // the permit2 spender must be the Router, not the clone. Rehearsal lane keeps the
@@ -188,7 +199,7 @@ export function fundEscrowBatch(
   const spender = CHAIN.isMainnet ? ROUTER_MAIN : bill;
   legs.push({
     to: PERMIT2,
-    data: `${PERMIT2_APPROVE}${addrArg(tok)}${addrArg(spender)}${uintArg(amount)}${uintArg(opts.expiration ?? 0)}` as `0x${string}`,
+    data: `${PERMIT2_APPROVE}${addrArg(tok)}${addrArg(spender)}${uintArg(amount)}${uintArg(expiration)}` as `0x${string}`,
   });
   if (CHAIN.isMainnet) {
     legs.push({

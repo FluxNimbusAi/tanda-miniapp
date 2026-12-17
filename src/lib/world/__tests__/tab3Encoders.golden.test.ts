@@ -121,10 +121,12 @@ describe('fundEscrowBatch — 3-leg Permit2 batch, no zero funds', () => {
     expect(() => fundEscrowBatch(BILL as Address, BigInt(0))).toThrow(RangeError);
     expect(() => fundEscrowBatch(BILL as Address, BigInt(-5))).toThrow(RangeError);
   });
-  it('legs in doctrine order: USDC.approve(permit2) → permit2.approve → callBill(fund…)', () => {
+  it('legs in doctrine order: ERC20.approve(permit2, exactAmt) → permit2.approve → callBill(fund…)', () => {
     const ops = fundEscrowBatch(BILL as Address, AMT);
     expect(ops.length).toBe(3);
     expect(ops[0].to.toLowerCase()).toBe(DEPLOY_STATE.usdc.toLowerCase());
+    expect(ops[0].data.endsWith(AMT.toString(16).padStart(64, '0'))).toBe(true);
+    expect(ops[0].data.toLowerCase()).not.toContain('ffffffffffffffffffffffffffffffffffffffff');
     expect(ops[1].to.toLowerCase()).toBe(DEPLOY_STATE.permit2.toLowerCase());
     expect(ops[2].to).toBe(DEPLOY_STATE.factory);
     const leg2 = decodeFunctionData({
@@ -136,6 +138,16 @@ describe('fundEscrowBatch — 3-leg Permit2 batch, no zero funds', () => {
     });
     expect(leg2.functionName).toBe('fundEscrowFromPermit2');
     expect((leg2.args as [bigint])[0]).toBe(AMT);
+  });
+  it('CSO-P1-03: rejects MAX_UINT160 sentinel and Permit2 expirations > nowSec + 300', () => {
+    const MAX_U160 = BigInt('1461501637330902918203684832716283019655932542975');
+    expect(() => fundEscrowBatch(BILL as Address, MAX_U160)).toThrow(RangeError);
+    expect(() =>
+      fundEscrowBatch(BILL as Address, AMT, { expiration: 1301, nowSec: 1000 }),
+    ).toThrow(RangeError);
+    expect(() =>
+      fundEscrowBatch(BILL as Address, AMT, { expiration: 1300, nowSec: 1000 }),
+    ).not.toThrow();
   });
 });
 

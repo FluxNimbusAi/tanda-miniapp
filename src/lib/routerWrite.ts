@@ -133,6 +133,7 @@ export function laneDeposit(args: {
     ops: fundEscrowBatch(args.bill, args.amount, {
       token: args.token,
       expiration: browserTtl,
+      nowSec: Math.floor(args.nowSec),
       skipTokenApprove:
         args.permit2Allowance !== null &&
         !shouldIncludeTokenApprove(args.permit2Allowance, args.amount),
