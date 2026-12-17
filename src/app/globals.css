@@ -9,21 +9,29 @@
   /* dp2 (#89): card surface + hairline lifted verbatim from design/design.css
      (--surface #12141d, border rgba(255,255,255,.07)). BillsDashboard rows off
      raw neutral-800/900 onto these. */
-  --surface: #111520;
-  --color-surface-2: #171C2B; /* FIX-5: expose surface-2 as a Tailwind color token (bg-surface-2) */
---surface-2: #171C2B;
-  --surface-3: #1F2636;
-  --line: rgba(255, 255, 255, 0.07);
+  --surface: #0D1526;
+  --color-surface-2: #131E35; /* FIX-5: expose surface-2 as a Tailwind color token (bg-surface-2) */
+--surface-2: #131E35;
+  --surface-3: #1A2742;
+  --line: rgba(148, 163, 184, 0.14);
+  /* Wave 1 Obsidian Instrument Glass semantic tokens */
+  --obsidian-canvas: #070B14;
+  --obsidian-surface: #0D1526;
+  --obsidian-surface-raised: #131E35;
+  --obsidian-rose: #EC4899;
+  --obsidian-cyan: #38BDF8;
+  --obsidian-emerald: #10B981;
+  --obsidian-border: rgba(148, 163, 184, 0.18);
   /* Night Ledger v2 semantic tokens [t_9c901007] */
   --nl-bg: #090B10;
-  --nl-surface: #111520;
-  --nl-surface-raised: #171C2B;
+  --nl-surface: #0D1526;
+  --nl-surface-raised: #131E35;
   --nl-border: rgba(255, 255, 255, 0.12);
   --nl-text: #F4F6FB;
   --nl-text-muted: #A7ADC0;
   --nl-blue: #3EC8FF;
   --nl-pink: #FF3B9A;
-  --nl-mint: #34D399;
+  --nl-mint: #10B981;
   --nl-amber: #F59E0B;
   --nl-cta-ink: #090B10;
   /* WAVE V1-C (owner decree 2026-12-14, card t_9d121051): the 80/20
@@ -31,12 +39,12 @@
      Neutral Slate hairlines; 20% = semantic accents, one job per accent:
      Pink commits, Zima in-app jumps, Orange money-live, Emerald settled,
      Amber comfort, Dark Blue outbound website links. */
-  --v1c-obsidian: #0B0D12;
-  --v1c-midnight: #0F172A;
+  --v1c-obsidian: #070B14;
+  --v1c-midnight: #0D1526;
   --v1c-crisp: #F8FAFC;
   --v1c-slate: #94A3B8;
   --v1c-hairline: #1E293B;
-  --v1c-pink: #FF3B9A;
+  --v1c-pink: #EC4899;
   --v1c-zima: #38BDF8;
   --v1c-orange: #F7931A;
   --v1c-emerald: #10B981;
@@ -975,4 +983,36 @@ dialog[data-qr-launch-dialog]::backdrop {
   overscroll-behavior: contain;
   background-color: rgba(2, 6, 23, 0.78);
   backdrop-filter: blur(4px);
+}
+
+/* Wave 1 Obsidian Instrument Glass surfaces & Modern Web Guidance tab indicator */
+.obsidian-glass {
+  background-color: var(--obsidian-surface);
+  border: 1px solid var(--obsidian-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 18px 44px rgba(0, 0, 0, 0.48);
+}
+
+.obsidian-passport-card {
+  background: linear-gradient(160deg, #0D1526 0%, #070B14 100%);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 16px 36px rgba(0, 0, 0, 0.5);
+  font-variant-numeric: tabular-nums;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+[role="tablist"].obsidian-tablist [role="tab"] {
+  position: relative;
+  background: transparent;
+  border-width: 0 0 2px 0;
+  border-style: solid;
+  border-color: transparent;
+  color: #94A3B8;
+}
+
+[role="tablist"].obsidian-tablist [role="tab"][aria-selected="true"] {
+  color: #38BDF8;
+  border-color: #38BDF8;
 }

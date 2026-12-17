@@ -368,3 +368,22 @@ export function assessBillComfort(
     summary: `Total exceeds current ${profile.band.id} (${profile.band.label}) cap of $${profile.effectiveCapUsdc.toLocaleString("en-US")} USDC. Split into smaller bills or verify to unlock higher bands; escrow safety stays identical.`,
   };
 }
+
+export function formatRiverStatusLabel(status?: string | null): string {
+  switch (status) {
+    case "b1_poh_gate_required":
+      return "Verify World ID & 1st split to unlock";
+    case "building_b1":
+      return "Building Band B1 standing";
+    case "eligible":
+      return "Active standing";
+    case "quarantined":
+      return "Blocked ($0 Cap) · Quarantined";
+    case "founder_neutral":
+      return "Founder Neutrality Baseline";
+    default: {
+      const cleaned = (status ?? "").replace(/_/g, " ").trim();
+      return cleaned || "Starter standing";
+    }
+  }
+}

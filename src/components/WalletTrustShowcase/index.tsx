@@ -13,6 +13,8 @@ import {
   WIIFMIconSvg,
   useChainMarkPrefix,
 } from "@/components/HbsDossierGraphics";
+import { HomeSnapshotPassport, type PassportStandingSummary } from "@/components/HomeSnapshotPassport";
+import { formatRiverStatusLabel } from "@/lib/hbsBand";
 import type {
   FairnessAuditResult,
   FreshnessWatermark,
@@ -163,6 +165,9 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
   const [copiedAttestation, setCopiedAttestation] = useState<string>("");
   // G1-F (decree t_9d121222): Verified Freelancer Escrow Badge copy feedback.
   const [copiedBadge, setCopiedBadge] = useState<string>("");
+  const [depthTab, setDepthTab] = useState<"graphic" | "badge">("graphic");
+  const [copiedPortableBadge, setCopiedPortableBadge] = useState<string>("");
+  const [selfStanding, setSelfStanding] = useState<PassportStandingSummary | null>(null);
   const [scanSource, setScanSource] = useState<"example" | "live">(
     signedIn && walletAddress ? "live" : "example",
   );
@@ -453,6 +458,21 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
         }
         scanCacheRef.current.set(cacheKey, { body, atMs: Date.now() });
         setData(body);
+        if (walletAddress && body.address?.toLowerCase() === walletAddress.toLowerCase()) {
+          setSelfStanding({
+            address: body.address,
+            worldHandle: body.worldHandle,
+            verified: body.verified,
+            quarantined: (body.trustScore?.score100 ?? 50) === 0 || body.band?.humanCapUsdc === 0,
+            bandId: body.band?.id,
+            bandLabel: body.band?.label,
+            score100: body.trustScore?.score100,
+            humanCapUsdc: body.band?.humanCapUsdc,
+            guestCapUsdc: body.band?.guestCapUsdc,
+            settledBills: body.twoPartScore?.part2TandaBillUsage?.status === "active" ? 1 : 0,
+            compositeScore100: body.internalRewards?.compositeScore100,
+          });
+        }
         stampUpdatedTime();
       } catch (err) {
         setErrorMsg(
@@ -576,7 +596,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
       id="wallet-trust-showcase"
       data-testid="wallet-trust-showcase"
       aria-labelledby="showcase-heading"
-      className="mt-0 w-full min-w-0 rounded-2xl border border-slate-800/80 bg-[#0B1220] px-4 py-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_18px_44px_rgba(0,0,0,0.45)] sm:px-6 sm:py-6"
+      className="obsidian-glass mt-0 w-full min-w-0 rounded-2xl border border-slate-800/80 bg-[#0D1526] px-4 py-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_18px_44px_rgba(0,0,0,0.45)] sm:px-6 sm:py-6"
     >
       {compactOnHome && (
         <div
@@ -596,6 +616,30 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
             Anyone, or any AI agent, can spin up a new wallet in seconds. TandaHBS Wallet Trust Scan was built by AI for every person and every agent to verify real 6-chain reliability before money moves: $0, balances kept private, and recognizing verified humans (PoH) and active contributors (PoC) who build honest history across the app and the World ecosystem.
           </p>
         </div>
+      )}
+      {compactOnHome && (
+        <HomeSnapshotPassport
+          signedIn={signedIn}
+          walletAddress={walletAddress}
+          standing={
+            selfStanding ??
+            (signedIn && walletAddress && data?.address?.toLowerCase() === walletAddress.toLowerCase()
+              ? {
+                  address: data.address,
+                  worldHandle: data.worldHandle,
+                  verified: data.verified,
+                  quarantined: vetoZero || data.band?.humanCapUsdc === 0,
+                  bandId: data.band?.id,
+                  bandLabel: data.band?.label,
+                  score100: scoreVal,
+                  humanCapUsdc: data.band?.humanCapUsdc,
+                  guestCapUsdc: data.band?.guestCapUsdc,
+                  settledBills: tp?.part2TandaBillUsage?.status === "active" ? 1 : 0,
+                  compositeScore100: data.internalRewards?.compositeScore100,
+                }
+              : null)
+          }
+        />
       )}
       <div className="flex flex-nowrap items-center justify-between gap-2">
         <h2
@@ -804,7 +848,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                         }`}
                       >
                         {vetoZero
-                          ? "Quarantined · Registry Veto ($0 Cap)"
+                          ? "Blocked ($0 Cap) · Quarantined"
                           : isPublicWhale
                             ? "Info: Public High-Traffic Wallet"
                             : (ts?.classificationLabel ?? "Baseline")}
@@ -832,7 +876,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                           data-testid="showcase-archetype-pill"
                           className="rounded-md border border-sky-500/35 bg-sky-500/10 px-2 py-0.5 text-[11px] font-semibold text-sky-300"
                         >
-                          {scoreVal === 0 ? "Quarantined · Registry Veto ($0 Cap)" : hi.archetypeLabel}
+                          {scoreVal === 0 ? "Blocked ($0 Cap) · Quarantined" : hi.archetypeLabel}
                         </span>
                       ) : undefined
                     }
@@ -881,6 +925,42 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                 </HbsCredentialHero>
               </div>
 
+              <div
+                role="tablist"
+                aria-label="Trust dossier depth layers"
+                data-testid="dossier-depth-tabs"
+                className="obsidian-tablist mt-4 grid grid-cols-2 gap-1 border-b border-slate-800/80"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  data-tap-tight="true"
+                  data-testid="dossier-tab-graphic"
+                  aria-selected={depthTab === "graphic"}
+                  onClick={() => setDepthTab("graphic")}
+                  className="min-h-[44px] px-2 text-center text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
+                >
+                  8-Axis Dossier
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  data-tap-tight="true"
+                  data-testid="dossier-tab-badge"
+                  aria-selected={depthTab === "badge"}
+                  onClick={() => setDepthTab("badge")}
+                  className="min-h-[44px] px-2 text-center text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
+                >
+                  Portable SVG Badge
+                </button>
+              </div>
+
+              <div
+                role="tabpanel"
+                aria-label="8-Axis Dossier"
+                data-testid="dossier-panel-graphic"
+                hidden={depthTab !== "graphic"}
+              >
               {/* Caution / public-whale Info strip (no nested outer borders) */}
               {(cautions.length > 0 || isPublicWhale) && (
                 <div
@@ -1128,7 +1208,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                             </div>
                             <div className="mt-0.5 text-[15px] font-semibold text-slate-50">
                               Composite {ir.compositeScore100}/100 · Band {ir.internalBand} ·{" "}
-                              {ir.riverStatus.replace(/_/g, " ")}
+                              {formatRiverStatusLabel(ir.riverStatus)}
                             </div>
                           </div>
                           <span className="rounded-md border border-amber-400/35 bg-amber-500/10 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-amber-300">
@@ -1241,6 +1321,58 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                   </div>
                 </div>
               )}
+              </div>
+
+              <div
+                role="tabpanel"
+                aria-label="Portable SVG Badge"
+                data-testid="dossier-panel-badge"
+                hidden={depthTab !== "badge"}
+                className="mt-4 space-y-3 rounded-xl border border-slate-800/80 bg-[#070B14]/75 p-4"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#38BDF8]">
+                    Portable TandaHBS SVG Shield
+                  </span>
+                  <span className="font-mono text-[10px] text-slate-400">
+                    GitHub READMEs, proposals &amp; agent cards
+                  </span>
+                </div>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={`/api/badge/${encodeURIComponent(shareTargetToken)}`}
+                  alt={`Portable TandaHBS SVG badge for ${shareTargetToken}`}
+                  width={340}
+                  height={88}
+                  loading="lazy"
+                  className="h-auto w-full max-w-[340px] rounded-xl border border-slate-800/80"
+                />
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    data-tap-tight="true"
+                    data-testid="showcase-portable-badge-copy"
+                    onClick={() => {
+                      const badgeMd = `[![TandaHBS Standing](https://app.tandabill.world/api/badge/${encodeURIComponent(shareTargetToken)})](https://app.tandabill.world/trust/${encodeURIComponent(shareTargetToken)})`;
+                      void navigator.clipboard?.writeText(badgeMd).catch(() => {});
+                      setCopiedPortableBadge("Copied Markdown ✓");
+                      setTimeout(() => setCopiedPortableBadge(""), 2200);
+                    }}
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[#38BDF8]/50 bg-[#38BDF8]/12 px-3.5 text-xs font-bold text-[#38BDF8] hover:bg-[#38BDF8]/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
+                  >
+                    {copiedPortableBadge || "Copy Portable GitHub Badge"}
+                  </button>
+                  <a
+                    href={`/api/badge/${encodeURIComponent(shareTargetToken)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-tap-tight="true"
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-slate-700 bg-slate-900 px-3.5 text-xs font-semibold text-slate-200 hover:border-[#38BDF8]"
+                  >
+                    Open SVG Shield ↗
+                  </a>
+                </div>
+              </div>
 
               {/* Wave U1: 3 Compact Action CTAs placed right below the proof */}
               {scoreVal > 0 && !vetoZero && (

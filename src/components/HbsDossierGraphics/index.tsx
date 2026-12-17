@@ -154,27 +154,30 @@ export function HbsBehavioralRadarSvg({
   part2Subcategories,
   part1Score,
   part2Score,
+  quarantined,
 }: {
   part1Subcategories?: RadarSubcategoryPoint[];
   part2Subcategories?: RadarSubcategoryPoint[];
   part1Score: number;
   part2Score: number;
+  quarantined?: boolean;
 }) {
   const vals: number[] = [];
   for (let i = 0; i < 4; i++) {
-    vals.push(clampScore(part1Subcategories?.[i]?.score100 ?? part1Score));
+    vals.push(quarantined ? 0 : clampScore(part1Subcategories?.[i]?.score100 ?? part1Score));
   }
   for (let i = 0; i < 4; i++) {
-    vals.push(clampScore(part2Subcategories?.[i]?.score100 ?? part2Score));
+    vals.push(quarantined ? 0 : clampScore(part2Subcategories?.[i]?.score100 ?? part2Score));
   }
+  const p1Display = quarantined ? 0 : clampScore(part1Score);
+  const p2Display = quarantined ? 0 : clampScore(part2Score);
 
-  // Split-wing polygons anchored through center so Part I (#38BDF8) and Part II (#2DD4BF) stay visually distinct
   const p1Coords = [0, 1, 2, 3].map((i) => {
-    const r = Math.max(6, (vals[i] / 100) * RADAR_R);
+    const r = quarantined ? 0 : Math.max(6, (vals[i] / 100) * RADAR_R);
     return polarPoint(RADAR_CX, RADAR_CY, r, RADAR_ANGLES[i]);
   });
   const p2Coords = [4, 5, 6, 7].map((i) => {
-    const r = Math.max(6, (vals[i] / 100) * RADAR_R);
+    const r = quarantined ? 0 : Math.max(6, (vals[i] / 100) * RADAR_R);
     return polarPoint(RADAR_CX, RADAR_CY, r, RADAR_ANGLES[i]);
   });
   const p1Poly = [
@@ -189,33 +192,49 @@ export function HbsBehavioralRadarSvg({
   ]
     .map((p) => p.join(","))
     .join(" ");
+  const p1Dots = p1Coords.map((pt) => `M${pt[0]} ${pt[1]}h.01`).join("");
+  const p2Dots = p2Coords.map((pt) => `M${pt[0]} ${pt[1]}h.01`).join("");
 
   return (
     <div
       className="flex shrink-0 flex-col items-center gap-1"
       role="img"
-      aria-label={`Behavioral radar: Part I ${clampScore(part1Score)} out of 100, Part II ${clampScore(part2Score)} out of 100`}
+      aria-label={`Behavioral radar: Part I ${p1Display} out of 100, Part II ${p2Display} out of 100`}
     >
       <svg viewBox="0 0 116 104" width={108} height={96} aria-hidden="true">
         <polygon points={RADAR_OUTER_PTS} fill="none" stroke="#1E293B" strokeWidth={1} />
         <polygon points={RADAR_INNER_PTS} fill="none" stroke="#1E293B" strokeWidth={0.75} strokeDasharray="2 2" />
         <path d={RADAR_SPOKE_PATH} fill="none" stroke="#1E293B" strokeWidth={0.75} />
-        <polygon points={p1Poly} fill="#38BDF8" fillOpacity={0.22} stroke="#38BDF8" strokeWidth={1.5} />
-        <polygon points={p2Poly} fill="#2DD4BF" fillOpacity={0.22} stroke="#2DD4BF" strokeWidth={1.5} />
-        {p1Coords.map((pt, idx) => (
-          <circle key={`p1-${idx}`} cx={pt[0]} cy={pt[1]} r={2} fill="#38BDF8" />
-        ))}
-        {p2Coords.map((pt, idx) => (
-          <circle key={`p2-${idx}`} cx={pt[0]} cy={pt[1]} r={2} fill="#2DD4BF" />
-        ))}
+        <polygon
+          points={p1Poly}
+          fill={quarantined ? "#FB7185" : "#38BDF8"}
+          fillOpacity={0.22}
+          stroke={quarantined ? "#FB7185" : "#38BDF8"}
+          strokeWidth={1.5}
+        />
+        <polygon
+          points={p2Poly}
+          fill={quarantined ? "#FB7185" : "#2DD4BF"}
+          fillOpacity={0.22}
+          stroke={quarantined ? "#FB7185" : "#2DD4BF"}
+          strokeWidth={1.5}
+        />
+        <path d={p1Dots} stroke={quarantined ? "#FB7185" : "#38BDF8"} strokeLinecap="round" strokeWidth={4} />
+        <path d={p2Dots} stroke={quarantined ? "#FB7185" : "#2DD4BF"} strokeLinecap="round" strokeWidth={4} />
       </svg>
       <div className="flex items-center gap-2 font-mono text-[9px] text-slate-400">
         <span className="inline-flex items-center gap-1">
-          <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#38BDF8]" aria-hidden="true" />
+          <span
+            className={`inline-block h-1.5 w-1.5 rounded-full ${quarantined ? "bg-rose-400" : "bg-[#38BDF8]"}`}
+            aria-hidden="true"
+          />
           6-Chain
         </span>
         <span className="inline-flex items-center gap-1">
-          <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#2DD4BF]" aria-hidden="true" />
+          <span
+            className={`inline-block h-1.5 w-1.5 rounded-full ${quarantined ? "bg-rose-400" : "bg-[#2DD4BF]"}`}
+            aria-hidden="true"
+          />
           Chain-480
         </span>
       </div>
@@ -345,6 +364,7 @@ export function HbsCredentialHero({
           part2Score={part2Score}
           part1Subcategories={part1Subcategories}
           part2Subcategories={part2Subcategories}
+          quarantined={quarantined}
         />
       </div>
       <div className="min-w-0 flex-1 space-y-2">{children}</div>
