@@ -93,7 +93,7 @@ describe("WalletTrustShowcase example labeling + full-address truth (t_b33e73db)
     expect(addr.textContent).toBe(FULL_ADDRESS);
   });
 });
-// KZ-001 (Gate A, d3b0m3n directive): tap-feedback matrix for the Trust Scan
+// KZ-001 (Gate A, Owner IHITL directive): tap-feedback matrix for the Trust Scan
 // form — binary acceptance P1–P3 from the approved spec.
 describe("KZ-001 tap feedback matrix", () => {
   const SCAN_BTN = () => screen.getByTestId("showcase-scan-btn");
