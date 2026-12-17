@@ -94,6 +94,9 @@ describe("LearnHub Scientific HCI, BigInt Math & Calibrated Web3 UX", () => {
       "$25.00 each · exact split",
     );
     expect(screen.getByTestId("learn-walkthrough")).toHaveTextContent("72h self-rescue");
+    expect(screen.getByTestId("learn-walkthrough")).toHaveTextContent(
+      "0-penalty 72h refund receipt — standing stays intact.",
+    );
 
     fireEvent.click(screen.getByTestId("learn-pillar-save"));
     expect(screen.getByTestId("learn-pillar-panel")).toHaveTextContent("TandaSave");

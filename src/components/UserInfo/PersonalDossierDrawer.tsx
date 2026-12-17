@@ -196,9 +196,9 @@ export function PersonalDossierDrawer({
       data-testid="profile-personal-dossier"
       className="tb-disclosure px-4 py-3"
     >
-      <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between rounded-lg text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
+      <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-2 rounded-lg text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
         <span>Personal Standing Dossier &amp; Local Receipts</span>
-        <span className="ml-auto text-xs font-medium text-slate-400">
+        <span className="ml-auto mr-2 shrink-0 text-xs font-medium text-slate-400">
           {localBills.length} saved
         </span>
       </summary>
