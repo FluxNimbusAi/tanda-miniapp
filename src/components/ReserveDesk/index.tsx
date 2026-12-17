@@ -21,7 +21,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isAddress } from "viem";
-import { UnifiedAuthDock } from "@/components/UnifiedAuthDock";
+import { PhoneLaunchQrDialog, UnifiedAuthDock, isDesktopBrowser } from "@/components/UnifiedAuthDock";
+import { probeCapability } from "@/lib/capability";
+import { signInAtIntent } from "@/lib/signInIntent";
+import { buildWorldAppLaunch } from "@/lib/worldAppLaunch";
 import {
   PINNED_SAVE_VAULTS_480,
   buildMerklClaimOps,
@@ -229,9 +232,14 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
   // V1-C (t_9d121052): browser-writes capability (post-mount probe) +
   // Sovereign Exit auto-populated bill checklist.
   const [browserWritesReady, setBrowserWritesReady] = useState(false);
+  const [vaultConnectBusy, setVaultConnectBusy] = useState(false);
+  const [vaultQrOpen, setVaultQrOpen] = useState(false);
   const [autoBills, setAutoBills] = useState<AutoEscrowBill[]>([]);
   const [autoBillsState, setAutoBillsState] = useState<"idle" | "loading" | "ok" | "error">("idle");
   const [selectedAutoBills, setSelectedAutoBills] = useState<Record<string, boolean>>({});
+  const saveLaunchUrl =
+    buildWorldAppLaunch("/save")?.universal ??
+    "https://world.org/mini-app?app_id=app_d3f03e8bce15b7c4580069bf4ea882c2&path=%2Fsave";
 
   const activeAddress =
     address && isAddress(address)
@@ -1003,10 +1011,33 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
                 </div>
               ) : (
                 <div className="space-y-1.5">
-                  <p className="text-sm font-bold" style={{ color: SLATE_TEXT }}>
-                    Connect wallet to read vaults
-                  </p>
+                  <button
+                    type="button"
+                    data-testid="save-connect-vaults-btn"
+                    data-tap-tight="true"
+                    disabled={vaultConnectBusy}
+                    onClick={() => {
+                      if (probeCapability() === "plain" && isDesktopBrowser()) {
+                        setVaultQrOpen(true);
+                        return;
+                      }
+                      setVaultConnectBusy(true);
+                      void signInAtIntent("/save").finally(() => setVaultConnectBusy(false));
+                    }}
+                    className="inline-flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border border-[#38BDF8]/45 bg-[#38BDF8]/10 px-3 py-2 text-left text-xs font-bold text-[#38BDF8] transition hover:bg-[#38BDF8]/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 disabled:opacity-60"
+                  >
+                    <span>{vaultConnectBusy ? "Connecting wallet…" : "Connect wallet to read vaults"}</span>
+                    <span aria-hidden="true">→</span>
+                  </button>
                   <UnifiedAuthDock variant="inline" redirectPath="/save" compact />
+                  {vaultQrOpen && (
+                    <PhoneLaunchQrDialog
+                      open={vaultQrOpen}
+                      url={saveLaunchUrl}
+                      onClose={() => setVaultQrOpen(false)}
+                      title="Open TandaSave on your phone"
+                    />
+                  )}
                 </div>
               )}
             </div>

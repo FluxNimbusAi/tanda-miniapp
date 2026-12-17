@@ -39,7 +39,7 @@ export const HomeHero = ({
       <article
         data-testid="crown-card-escrow"
         style={{ borderColor: "#FF3B9A" }}
-        className="flex min-w-0 flex-col justify-between gap-2 overflow-hidden rounded-2xl border bg-surface p-3"
+        className="obsidian-glass flex min-w-0 flex-col justify-between gap-2 overflow-hidden rounded-2xl border bg-[#0D1526] p-3"
       >
         <div className="min-w-0 space-y-1.5">
           <h1
@@ -49,7 +49,7 @@ export const HomeHero = ({
             TandaBill Escrow
           </h1>
           <p className="min-w-0 text-xs leading-relaxed text-slate-300">
-            Split tabs &amp; P2P work safely. Funds move only when every seat confirms — or 100% auto-refunds after 72h.
+            Split tabs &amp; P2P work safely. Funds move only when every seat confirms, or 100% auto-refunds after 72h.
           </p>
         </div>
         <button
@@ -67,14 +67,14 @@ export const HomeHero = ({
       <article
         data-testid="crown-card-save"
         style={{ borderColor: "#38BDF8" }}
-        className="flex min-w-0 flex-col justify-between gap-2 overflow-hidden rounded-2xl border bg-surface p-3"
+        className="obsidian-glass flex min-w-0 flex-col justify-between gap-2 overflow-hidden rounded-2xl border bg-[#0D1526] p-3"
       >
         <div className="min-w-0 space-y-1.5">
           <h2 className="min-w-0 text-sm font-bold leading-snug tracking-tight text-foreground">
             TandaSave Reserves
           </h2>
           <p className="min-w-0 text-xs leading-relaxed text-slate-300">
-            Set aside USDC or WLD in non-custodial Morpho vaults — always liquid, always your keys.
+            Set aside USDC or WLD in non-custodial Morpho vaults. Always liquid, always your keys.
           </p>
         </div>
         <Link

@@ -1369,13 +1369,13 @@ export function BillScreen({ billId }: { billId: string }) {
             <div>
               <p className="text-sm font-semibold text-neutral-100">
                 {signedOut || viewerSeatIdx < 0
-                  ? "Participant payout claim — settlement ready for participants to claim"
+                  ? "Participant payout claim: settlement ready for participants to claim"
                   : "Your settlement payout is ready to claim"}
               </p>
               <p className="text-xs text-neutral-400">
                 {signedOut || viewerSeatIdx < 0
-                  ? "Executed on World Chain — seated participants can claim their share into their wallet."
-                  : "Executed on-chain — pull your share straight into your wallet."}
+                  ? "Executed on World Chain. Seated participants can claim their share into their wallet."
+                  : "Executed on-chain. Pull your share straight into your wallet."}
               </p>
             </div>
             <button
@@ -1470,24 +1470,41 @@ export function BillScreen({ billId }: { billId: string }) {
           : status.bill_owner && isAddress(status.bill_owner)
             ? shortChecksumAddr(status.bill_owner)
             : 'the bill creator';
+        const isObserver = signedOut || viewerSeatIdx < 0;
         const turnInfo = (() => {
           if (status.claimable && !viewerClaimed) {
-            return {
-              step: 4,
-              badge: 'Your turn · Payout ready',
-              badgeCls: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300',
-              title: 'Step 4 of 4 — Claim your share to your wallet',
-              detail: 'Settlement executed on-chain. Tap Claim payout to pull your share directly out of escrow ($0 platform fee).',
-            };
+            return isObserver
+              ? {
+                  step: 4,
+                  badge: 'Payout ready · Participant claim',
+                  badgeCls: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300',
+                  title: 'Step 4 of 4: Seated participants claim their share',
+                  detail: 'Settlement executed on World Chain. Seated participants can sign in to claim their share directly from escrow ($0 platform fee).',
+                }
+              : {
+                  step: 4,
+                  badge: 'Your turn · Payout ready',
+                  badgeCls: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300',
+                  title: 'Step 4 of 4: Claim your share to your wallet',
+                  detail: 'Settlement executed on-chain. Tap Claim payout to pull your share directly out of escrow ($0 platform fee).',
+                };
           }
           if (status.executable) {
-            return {
-              step: 4,
-              badge: 'Your turn · Anyone can finish',
-              badgeCls: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300',
-              title: 'Step 4 of 4 — Safety timer complete, release payouts',
-              detail: 'All seats confirmed and the safety window elapsed. Tap Execute below to unlock payouts for every seat.',
-            };
+            return isObserver
+              ? {
+                  step: 4,
+                  badge: 'Payout release ready',
+                  badgeCls: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300',
+                  title: 'Step 4 of 4: Safety timer complete, payouts ready to release',
+                  detail: 'All seats confirmed and the safety window elapsed. Seated participants can sign in to release payouts.',
+                }
+              : {
+                  step: 4,
+                  badge: 'Your turn · Anyone can finish',
+                  badgeCls: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300',
+                  title: 'Step 4 of 4: Safety timer complete, release payouts',
+                  detail: 'All seats confirmed and the safety window elapsed. Tap Execute below to unlock payouts for every seat.',
+                };
           }
           if (STAGES[2].done && status.fully_confirmed) {
             return {

@@ -181,7 +181,7 @@ export function LiveStanding({ wallet }: { wallet: string }) {
   return (
     <div
       data-testid="standing-dossier-surface"
-      className="mt-1 flex w-full flex-col rounded-2xl border border-slate-800/80 bg-[#0B1220] px-4 py-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_18px_44px_rgba(0,0,0,0.45)] sm:px-6 sm:py-6"
+      className="obsidian-glass mt-1 flex w-full flex-col rounded-2xl border border-slate-800/80 bg-[#0D1526] px-4 py-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_18px_44px_rgba(0,0,0,0.45)] sm:px-6 sm:py-6"
     >
       {isDegraded && !quarantined ? (
         <div
@@ -237,7 +237,7 @@ export function LiveStanding({ wallet }: { wallet: string }) {
                 {quarantined ? (
                   <span className="text-xs font-semibold text-rose-300">
                     {" "}
-                    · Quarantined ($0 Cap)
+                    · Blocked ($0 Cap) · Quarantined
                   </span>
                 ) : bandId || bandLabel ? (
                   <span className="text-xs text-slate-400">

@@ -1929,25 +1929,26 @@ export async function evaluateMultichainAndTwoPart(input: {
     indepRaw = Math.min(indepRaw, hasSevere ? 48.0 : 64.0);
   }
 
-  // KZ-004 P2 S3: WTS V_risk binds the headline trust score MULTIPLICATIVELY ONLY
-  // (quarantine -> 0, never additive; constitution: band cap $0 only, settlement and
-  // 72h self-rescue rights untouched). Legacy isQuarantined path preserved byte-identical.
-  const independentScore = multiplicativeVeto(Math.round(indepRaw), wtsTerm.quarantined);
+  // KZ-004 P2 S3 + Gauntlet Pass #35: any registry veto (isQuarantined or WTS V_risk)
+  // binds headline, Part I/II, composite, and all 8 subcategory radar axes to 0 while
+  // keeping non-custodial exits and 72h self-rescue unaffected.
+  const hardVeto = isQuarantined || wtsTerm.quarantined;
+  const independentScore = multiplicativeVeto(Math.round(indepRaw), hardVeto);
   const part1Int = multiplicativeVeto(
-    isQuarantined ? 10 : Math.round(clampScore(part1Raw, 5.0, 99.0)),
+    isQuarantined ? 0 : Math.round(clampScore(part1Raw, 5.0, 99.0)),
     wtsTerm.quarantined,
   );
-  const part2Int = isQuarantined ? 10 : Math.round(part2Score);
+  const part2Int = hardVeto ? 0 : Math.round(part2Score);
 
-  let compositeRaw = isQuarantined ? 10.0 : icw.wallet_hbs * independentScore + icw.tandabill_activity * part2Int;
-  if (cautionIndicators.length > 0 && !isQuarantined) {
+  let compositeRaw = hardVeto ? 0.0 : icw.wallet_hbs * independentScore + icw.tandabill_activity * part2Int;
+  if (cautionIndicators.length > 0 && !hardVeto) {
     compositeRaw = Math.min(compositeRaw, hasSevere ? 44.0 : 62.0);
   }
-  const compositeInt = isQuarantined ? 10 : Math.round(clampScore(compositeRaw, 5.0, 99.0));
-  const internalBand = input.settledBills >= 1 && !isQuarantined ? input.bandId : "B1";
-  const pohNonBypassEnforced = input.settledBills === 0 || isQuarantined;
+  const compositeInt = hardVeto ? 0 : Math.round(clampScore(compositeRaw, 5.0, 99.0));
+  const internalBand = input.settledBills >= 1 && !hardVeto ? input.bandId : "B1";
+  const pohNonBypassEnforced = input.settledBills === 0 || hardVeto;
   const riverStatus =
-    isQuarantined || hasSevere
+    hardVeto || hasSevere
       ? "quarantined"
       : internalBand !== "B1" && cautionIndicators.length === 0
         ? "eligible"
@@ -1955,14 +1956,14 @@ export async function evaluateMultichainAndTwoPart(input: {
           ? "building_b1"
           : "b1_poh_gate_required";
 
-  const breadthInt = Math.round(breadthScore);
-  const depthInt = Math.round(depthScore);
-  const econInt = Math.round(economicScore);
-  const hygieneInt = Math.round(hygieneScore);
-  const relInt = Math.round(relScore);
-  const divInt = Math.round(divScore);
-  const stewInt = Math.round(stewScore);
-  const pohKInt = Math.round(pohKScore);
+  const breadthInt = hardVeto ? 0 : Math.round(breadthScore);
+  const depthInt = hardVeto ? 0 : Math.round(depthScore);
+  const econInt = hardVeto ? 0 : Math.round(economicScore);
+  const hygieneInt = hardVeto ? 0 : Math.round(hygieneScore);
+  const relInt = hardVeto ? 0 : Math.round(relScore);
+  const divInt = hardVeto ? 0 : Math.round(divScore);
+  const stewInt = hardVeto ? 0 : Math.round(stewScore);
+  const pohKInt = hardVeto ? 0 : Math.round(pohKScore);
   const assurance01 = computeEpistemicAssurance01({
     isFounder: false,
     isNew: false,
@@ -1984,7 +1985,7 @@ export async function evaluateMultichainAndTwoPart(input: {
   const historicInsights = buildHistoricInsights({
     lower,
     isFounder: false,
-    isQuarantined,
+    isQuarantined: hardVeto,
     networks,
     chain480,
     chainsActive,
@@ -2046,21 +2047,21 @@ export async function evaluateMultichainAndTwoPart(input: {
             id: "chain_breadth",
             label: "Multi-Chain Ecosystem Breadth",
             score100: breadthInt,
-            tier: tierForSubscore(breadthInt),
+            tier: hardVeto ? "Caution" : tierForSubscore(breadthInt),
             detail: `${chainsActive} of ${SCAN_CHAINS.length} scanned EVM networks active${ethTxs > 0 ? " including Ethereum L1" : ""}.`,
           },
           {
             id: "alltime_depth",
             label: "All-Time Tx Depth & Vintage",
             score100: depthInt,
-            tier: tierForSubscore(depthInt),
+            tier: hardVeto ? "Caution" : tierForSubscore(depthInt),
             detail: `${totalVerifiedTxs.toLocaleString("en-US")} verified outbound txs${vintage1yActive ? " · 1y+ World Chain vintage" : vintage90dActive ? " · 90d+ vintage" : ""}.`,
           },
           {
             id: "economic_posture",
             label: "Economic & Stablecoin Posture",
             score100: econInt,
-            tier: tierForSubscore(econInt),
+            tier: hardVeto ? "Caution" : tierForSubscore(econInt),
             detail: !anyBalanceKnown
               ? "Read-only nonce & contract mode (balance snapshot skipped)."
               : `${nativeFunded} active chain${nativeFunded === 1 ? "" : "s"} with native gas · ${stableFunded} chain${stableFunded === 1 ? "" : "s"} with USDC/WLD.`,
@@ -2069,9 +2070,9 @@ export async function evaluateMultichainAndTwoPart(input: {
             id: "hygiene_shield",
             label: "Contract Hygiene & Risk Shield",
             score100: hygieneInt,
-            tier: cautionIndicators.length > 0 ? "Caution" : tierForSubscore(hygieneInt),
+            tier: hardVeto || cautionIndicators.length > 0 ? "Caution" : tierForSubscore(hygieneInt),
             detail:
-              cautionIndicators.length > 0
+              hardVeto || cautionIndicators.length > 0
                 ? `${cautionIndicators.length} observable risk caution signal${cautionIndicators.length === 1 ? "" : "s"} active.`
                 : (chain480?.hasContractCode ?? input.chain480Fallback?.isContract)
                   ? "Smart Contract / AA bytecode verified: zero EIP-7702 delegation overrides, zero burner sweep signals."
@@ -2088,7 +2089,7 @@ export async function evaluateMultichainAndTwoPart(input: {
             id: "settlement_reliability",
             label: "Escrow Settlement Reliability",
             score100: relInt,
-            tier: part2Status === "uninitiated" ? "Baseline" : tierForSubscore(relInt),
+            tier: hardVeto ? "Caution" : part2Status === "uninitiated" ? "Baseline" : tierForSubscore(relInt),
             detail:
               input.settledBills > 0
                 ? `${input.settledBills} completed settlement${input.settledBills === 1 ? "" : "s"} pulled cleanly with one-tap claims.`
@@ -2098,7 +2099,7 @@ export async function evaluateMultichainAndTwoPart(input: {
             id: "circle_diversity",
             label: "Counterparty Graph Diversity",
             score100: divInt,
-            tier: part2Status === "uninitiated" ? "Baseline" : tierForSubscore(divInt),
+            tier: hardVeto ? "Caution" : part2Status === "uninitiated" ? "Baseline" : tierForSubscore(divInt),
             detail:
               input.distinctCounterparties > 0
                 ? `${input.distinctCounterparties} unique counterparty circle${input.distinctCounterparties === 1 ? "" : "s"} (wash loops netted to 0).`
@@ -2108,7 +2109,7 @@ export async function evaluateMultichainAndTwoPart(input: {
             id: "escrow_stewardship",
             label: "72h Self-Rescue Stewardship",
             score100: stewInt,
-            tier: part2Status === "uninitiated" ? "Baseline" : tierForSubscore(stewInt),
+            tier: hardVeto ? "Caution" : part2Status === "uninitiated" ? "Baseline" : tierForSubscore(stewInt),
             detail:
               input.refundedSelfRescues > 0
                 ? `${input.refundedSelfRescues} clean 72h automatic refund${input.refundedSelfRescues === 1 ? "" : "s"} recorded with zero penalty.`
@@ -2118,7 +2119,7 @@ export async function evaluateMultichainAndTwoPart(input: {
             id: "poh_kaizen_mastery",
             label: "World PoH & Curated Mastery",
             score100: pohKInt,
-            tier: part2Status === "uninitiated" ? "Baseline" : tierForSubscore(pohKInt),
+            tier: hardVeto ? "Caution" : part2Status === "uninitiated" ? "Baseline" : tierForSubscore(pohKInt),
             detail: input.worldUsername
               ? `@${input.worldUsername} anchored on World Chain 480.`
               : "Link World App Proof-of-Human + World Chain bills to unlock B2-B5 & $TANDA River tiers.",
@@ -2134,8 +2135,9 @@ export async function evaluateMultichainAndTwoPart(input: {
       riverStatus,
       participantMultipliers: { ...PUBLIC_PARTICIPANT_MULTIPLIERS },
       earnToBurnBound: PUBLIC_EARN_TO_BURN_BOUND,
-      synthesisNote:
-        pohNonBypassEnforced && input.settledBills === 0
+      synthesisNote: hardVeto
+        ? "Blocked ($0 Cap) · Quarantined by synced sanctions and exploit registry. Non-custodial exits and 72h self-rescue stay unaffected."
+        : pohNonBypassEnforced && input.settledBills === 0
           ? `Multi-chain wallet score is ${independentScore}/100, while internal $TANDA rewards stay anchored at B1 until verified World Chain Proof-of-Human settlements complete.`
           : `Internal $TANDA HBS Index (${compositeInt}/100 · ${internalBand}) combines 6-chain HBS trust (${independentScore}/100) with cooperative TandaBill standing (${part2Int}/100) backed by verified usage.`,
     },
@@ -2146,3 +2148,6 @@ export async function evaluateMultichainAndTwoPart(input: {
     cautionIndicators,
   };
 }
+
+export { formatRiverStatusLabel } from "@/lib/hbsBand";
+

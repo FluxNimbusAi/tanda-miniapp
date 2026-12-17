@@ -1118,10 +1118,14 @@ export const LiveExplorer = ({
         )}
       </div>
 
-      {recentBills && (
+      {recentBills && (() => {
+        const settledInViewCount = recentBills.filter(
+          (row) => row.status === "executed" && (settledAmountByBill.get(row.bill_id) ?? 0) > 0,
+        ).length;
+        return (
         <section className="grid gap-3">
           <h2 className="text-lg font-semibold text-foreground">
-            Recent activity · showing {recentBills.length} of {billsTotal ?? recentBills.length} bills · {settlementsTotal ?? seedSettlements?.length ?? 0} settlements
+            Recent activity · showing {recentBills.length} of {billsTotal ?? recentBills.length} bills · {settledInViewCount} settled in view
           </h2>
           <p className="text-xs text-slate-400">
             The real ledger on {CHAIN.displayName}. Each card shows what
@@ -1327,7 +1331,8 @@ export const LiveExplorer = ({
             </button>
           )}
         </section>
-      )}
+        );
+      })()}
 
       {seedLoading && (!seedRows || seedRows.length === 0) ? (
         <section

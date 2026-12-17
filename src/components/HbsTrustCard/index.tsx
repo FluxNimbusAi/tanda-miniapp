@@ -1045,6 +1045,7 @@ export function HbsTrustCard({
                       part2Score={liveStanding.twoPartScore.part2TandaBillUsage.score100}
                       part1Subcategories={liveStanding.twoPartScore.part1WalletUsage.subcategories}
                       part2Subcategories={liveStanding.twoPartScore.part2TandaBillUsage.subcategories}
+                      quarantined={Boolean(liveStanding.quarantined)}
                     />
                   </div>
 
