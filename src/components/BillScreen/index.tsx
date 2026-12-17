@@ -42,6 +42,7 @@ import { InvitePanel } from '@/components/InvitePanel';
 import { parseInviteParams } from '@/lib/inviteLink';
 import { fireHaptic } from '@/lib/haptics';
 
+import { MiniKit } from '@worldcoin/minikit-js';
 import { isWorldAppRuntime } from '@/lib/worldAppRuntime';
 import { signInAtIntent } from '@/lib/signInIntent';
 import { SEAT_JOIN_ACTION } from '@/lib/seatJoin';
@@ -1858,6 +1859,7 @@ export function BillScreen({ billId }: { billId: string }) {
 
       {(settledReleased || status?.refunded || status?.settled || expiredUnfundedDraft) && !dead && status && isAddress(billId) && (() => {
         const explorerHref = `${CHAIN.explorerBase}/address/${getAddress(billId)}`;
+        const receiptShareUrl = `https://app.tandabill.world/bills/${getAddress(billId)}`;
         const receiptQr = qrSvg(explorerHref, { modulePx: 3 });
         return (
           <section
@@ -1925,6 +1927,76 @@ export function BillScreen({ billId }: { billId: string }) {
               >
                 {proofCopied ? "Proof link copied ✓" : "Copy proof link"}
               </button>
+              {/* G1-F (decree t_9d121222): 1-tap Share receipt — MiniKit.share
+                  in World App, navigator.share elsewhere, clipboard fallback. */}
+              <button
+                type="button"
+                data-testid="closed-receipt-share"
+                onClick={() => {
+                  void (async () => {
+                    const shareUrl =
+                      typeof window !== "undefined" && window.location.href
+                        ? window.location.href
+                        : receiptShareUrl;
+                    const payload = {
+                      title: "TandaBill living receipt",
+                      text: "Settled on-chain per seat. Zero custody.",
+                      url: shareUrl,
+                    };
+                    try {
+                      if (isWorldAppRuntime() && typeof MiniKit.share === "function") {
+                        await MiniKit.share(payload);
+                        return;
+                      }
+                      if (
+                        typeof navigator !== "undefined" &&
+                        typeof navigator.share === "function"
+                      ) {
+                        await navigator.share(payload);
+                        return;
+                      }
+                    } catch {
+                      /* sheet dismissed - clipboard fallback below */
+                    }
+                    void navigator.clipboard?.writeText(shareUrl).catch(() => {});
+                  })();
+                }}
+                className="inline-flex min-h-[44px] items-center rounded-xl border border-sky-500/40 px-3 text-xs font-semibold text-sky-300"
+              >
+                Share receipt
+              </button>
+              <div className="flex flex-wrap items-center gap-1.5" data-testid="closed-receipt-share-chips">
+                <a
+                  href={`https://wa.me/?text=${encodeURIComponent(`Settled on-chain per seat. Zero custody. ${receiptShareUrl}`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-tap-tight
+                  data-testid="closed-receipt-whatsapp"
+                  className="inline-flex h-8 items-center rounded-lg bg-[#172554] px-2.5 text-[11px] font-semibold text-[#DBEAFE]"
+                >
+                  WhatsApp
+                </a>
+                <a
+                  href={`https://t.me/share/url?url=${encodeURIComponent(receiptShareUrl)}&text=${encodeURIComponent("Settled on-chain per seat. Zero custody.")}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-tap-tight
+                  data-testid="closed-receipt-telegram"
+                  className="inline-flex h-8 items-center rounded-lg bg-[#3B82F6] px-2.5 text-[11px] font-semibold text-white"
+                >
+                  Telegram
+                </a>
+                <a
+                  href={`https://twitter.com/intent/tweet?text=${encodeURIComponent("Settled on-chain per seat. Zero custody.")}&url=${encodeURIComponent(receiptShareUrl)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-tap-tight
+                  data-testid="closed-receipt-x"
+                  className="inline-flex h-8 items-center rounded-lg bg-[#93C5FD] px-2.5 text-[11px] font-semibold text-[#0B0D12]"
+                >
+                  X
+                </a>
+              </div>
               {(() => {
                 const sessionHandle = (
                   session.data?.user as { username?: string } | undefined

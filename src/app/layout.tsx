@@ -62,6 +62,25 @@ export const metadata: Metadata = {
   // source set live under /public/brand. Receipts pinned in proofs/batonB-brand.sha256.
   icons: { icon: '/brand/favicon-32.png', apple: '/brand/apple-touch-icon.png' },
   manifest: MANIFEST_URL,
+  // G1-F (decree t_9d121222): Farcaster / Base Mini App embed metadata. Cold
+  // web + World App renders bundle 0 KiB of the SDK — it is dynamically
+  // imported only inside a Farcaster iframe host (src/providers/index.tsx).
+  other: {
+    "fc:miniapp": JSON.stringify({
+      version: "1",
+      imageUrl: "https://app.tandabill.world/brand/og-banner-1824x912.png",
+      button: {
+        title: "Scan Wallet ($0)",
+        action: {
+          type: "launch_miniapp",
+          name: "TandaBill",
+          url: "https://app.tandabill.world",
+          splashImageUrl: "https://app.tandabill.world/brand/splash-512.png",
+          splashBackgroundColor: "#0B0D12",
+        },
+      },
+    }),
+  },
   alternates: { canonical: 'https://app.tandabill.world/' },
 };
 

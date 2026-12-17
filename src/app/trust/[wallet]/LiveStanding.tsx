@@ -33,6 +33,8 @@ export function LiveStanding({ wallet }: { wallet: string }) {
   const [bandId, setBandId] = useState<string | null>(null);
   const [bandLabel, setBandLabel] = useState<string | null>(null);
   const [asOf, setAsOf] = useState<string | null>(null);
+  // G1-F (decree t_9d121222): Verified Freelancer Escrow Badge copy feedback.
+  const [badgeCopied, setBadgeCopied] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -189,6 +191,57 @@ export function LiveStanding({ wallet }: { wallet: string }) {
         >
           Start a Protected Split -&gt;
         </Link>
+      ) : null}
+      {/* G1-F (decree t_9d121222): Copy Verified Freelancer Escrow Badge —
+          gated strictly to !quarantined && score > 0. */}
+      {score !== null && score > 0 && !quarantined ? (
+        <div className="flex flex-col gap-1.5" data-testid="standing-freelancer-badge">
+          <button
+            type="button"
+            data-testid="standing-badge-copy"
+            onClick={() => {
+              const badgeMd = `[![TandaHBS](https://fluxnimbusai.com/api/trust-og?wallet=${encodeURIComponent(wallet)})](https://fluxnimbusai.com/tandabill/trust/?wallet=${encodeURIComponent(wallet)})`;
+              void navigator.clipboard?.writeText(badgeMd).catch(() => {});
+              setBadgeCopied(true);
+              setTimeout(() => setBadgeCopied(false), 2200);
+            }}
+            className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 text-xs font-bold text-emerald-300"
+          >
+            {badgeCopied ? "Badge copied ✓" : "Copy Verified Freelancer Escrow Badge"}
+          </button>
+          <div className="flex flex-wrap justify-center gap-1.5" data-testid="standing-share-chips">
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent(`My TandaHBS Verified Freelancer trust score — https://fluxnimbusai.com/tandabill/trust/?wallet=${encodeURIComponent(wallet)}`)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-tap-tight
+              data-testid="standing-badge-whatsapp"
+              className="inline-flex h-8 items-center rounded-lg bg-[#172554] px-2.5 text-[11px] font-semibold text-[#DBEAFE]"
+            >
+              WhatsApp
+            </a>
+            <a
+              href={`https://t.me/share/url?url=${encodeURIComponent(`https://fluxnimbusai.com/tandabill/trust/?wallet=${encodeURIComponent(wallet)}`)}&text=${encodeURIComponent("My TandaHBS Verified Freelancer trust score")}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-tap-tight
+              data-testid="standing-badge-telegram"
+              className="inline-flex h-8 items-center rounded-lg bg-[#3B82F6] px-2.5 text-[11px] font-semibold text-white"
+            >
+              Telegram
+            </a>
+            <a
+              href={`https://twitter.com/intent/tweet?text=${encodeURIComponent("My TandaHBS Verified Freelancer trust score")}&url=${encodeURIComponent(`https://fluxnimbusai.com/tandabill/trust/?wallet=${encodeURIComponent(wallet)}`)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-tap-tight
+              data-testid="standing-badge-x"
+              className="inline-flex h-8 items-center rounded-lg bg-[#93C5FD] px-2.5 text-[11px] font-semibold text-[#0B0D12]"
+            >
+              X
+            </a>
+          </div>
+        </div>
       ) : null}
     </div>
   );

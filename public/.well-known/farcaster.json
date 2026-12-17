@@ -1,0 +1,19 @@
+{
+  "version": "1",
+  "name": "TandaBill",
+  "iconUrl": "https://app.tandabill.world/icon-512.png",
+  "homeUrl": "https://app.tandabill.world",
+  "imageUrl": "https://app.tandabill.world/brand/og-banner-1824x912.png",
+  "buttonTitle": "Scan Wallet ($0)",
+  "splashImageUrl": "https://app.tandabill.world/brand/splash-512.png",
+  "splashBackgroundColor": "#0B0D12",
+  "screenshotUrls": [
+    "https://app.tandabill.world/brand/store-content-card-1035x720.png"
+  ],
+  "webhookUrl": "https://app.tandabill.world/api/farcaster/webhook",
+  "accountAssociation": {
+    "header": "",
+    "payload": "",
+    "signature": ""
+  }
+}

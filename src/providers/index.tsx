@@ -37,6 +37,21 @@ export default function ClientProviders({
     }
   }, []);
 
+  // G1-F (owner decree t_9d121222): Farcaster mini-app readiness. The dynamic
+  // import fires ONLY inside a Farcaster/Base iframe or ReactNativeWebView host
+  // and never inside World App, so cold web + World App renders bundle 0 KiB
+  // of @farcaster/miniapp-sdk (lazy chunk resolved at call time, never on SSR).
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const inFarcasterHost =
+      window !== window.parent || 'ReactNativeWebView' in window;
+    const inWorldApp = !!(window as Window & { WorldApp?: unknown }).WorldApp;
+    if (!inFarcasterHost || inWorldApp) return;
+    void import('@farcaster/miniapp-sdk')
+      .then(({ sdk }) => sdk.actions.ready())
+      .catch(() => {});
+  }, []);
+
   const content = <SessionProvider session={session}>{children}</SessionProvider>;
 
   if (!inWorldApp) {
