@@ -3,6 +3,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { CONFIG } from "@/lib/config";
+import {
+  ChainNetworkMarkSvg,
+  ChainNetworkSpriteDefs,
+  HbsBehavioralRadarSvg,
+  HbsCadenceHistogram,
+  HbsCiWhiskerSvg,
+  WIIFMIconSvg,
+  useChainMarkPrefix,
+} from "@/components/HbsDossierGraphics";
 import type {
   FairnessAuditResult,
   FreshnessWatermark,
@@ -283,6 +292,7 @@ export function HbsTrustCard({
   const [copiedAttestation, setCopiedAttestation] = useState<string>("");
   const attCopyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const attLastMsgRef = useRef<string>("");
+  const chainPrefix = useChainMarkPrefix();
 
   useEffect(() => {
     return () => {
@@ -976,50 +986,66 @@ export function HbsTrustCard({
                   data-testid="hbs-twopart-panel"
                   className="space-y-5 border-t border-slate-800/70 pt-5"
                 >
-                  <div className="space-y-2.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-sky-400">
-                        8-Subcategory Breakdown, 4-Horizon Cadence &amp; $TANDA Index
-                      </span>
-                      <span className="shrink-0 whitespace-nowrap rounded-md border border-slate-700/80 bg-slate-900/90 px-2.5 py-1 font-mono text-[13px] font-semibold tabular-nums text-slate-100">
-                        Wallet Trust {liveStanding.trustScore?.score100 ?? liveStanding.twoPartScore.part1WalletUsage.score100}/100
-                      </span>
-                    </div>
-                    {(liveStanding.historicInsights ||
-                      liveStanding.trustScore?.assurance01 !== undefined ||
-                      liveStanding.trustAttestation) && (
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {liveStanding.historicInsights && (
-                          <span
-                            data-testid="hbs-archetype-pill"
-                            className="rounded-md border border-sky-500/35 bg-sky-500/10 px-2 py-0.5 text-[11px] font-semibold text-sky-300"
-                          >
-                            {liveStanding.historicInsights.archetypeLabel}
-                          </span>
-                        )}
-                        {liveStanding.trustScore?.assurance01 !== undefined && (
-                          <span
-                            data-testid="hbs-assurance-pill"
-                            className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-emerald-300"
-                          >
-                            {liveStanding.trustScore.assurance01 <= 0.15
-                              ? "Calm B1 Prior · Early Sample"
-                              : `Assurance ${Math.round(liveStanding.trustScore.assurance01 * 100)}% · +/-${(liveStanding.trustScore.ci90Halfwidth ?? liveStanding.fairnessAudit?.ci90Halfwidth ?? 0).toFixed(1)}`}
-                          </span>
-                        )}
-                        {liveStanding.trustAttestation && (
-                          <span
-                            data-testid="hbs-eip712-seal"
-                            className="rounded-md border border-sky-500/35 bg-sky-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-sky-300"
-                          >
-                            EIP-712 Signed Standing
-                          </span>
-                        )}
-                        <span className="text-[11px] font-semibold text-amber-300">
-                          $TANDA never buys or affects TandaHBS standing
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0 flex-1 space-y-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-sky-400">
+                          8-Subcategory Breakdown, 4-Horizon Cadence &amp; $TANDA Index
+                        </span>
+                        <span className="shrink-0 whitespace-nowrap rounded-md border border-slate-700/80 bg-slate-900/90 px-2.5 py-1 font-mono text-[13px] font-semibold tabular-nums text-slate-100">
+                          Wallet Trust {liveStanding.trustScore?.score100 ?? liveStanding.twoPartScore.part1WalletUsage.score100}/100
                         </span>
                       </div>
-                    )}
+                      {(liveStanding.historicInsights ||
+                        liveStanding.trustScore?.assurance01 !== undefined ||
+                        liveStanding.trustAttestation) && (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {liveStanding.historicInsights && (
+                            <span
+                              data-testid="hbs-archetype-pill"
+                              className="rounded-md border border-sky-500/35 bg-sky-500/10 px-2 py-0.5 text-[11px] font-semibold text-sky-300"
+                            >
+                              {liveStanding.historicInsights.archetypeLabel}
+                            </span>
+                          )}
+                          {liveStanding.trustScore?.assurance01 !== undefined && (
+                            <span
+                              data-testid="hbs-assurance-pill"
+                              className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-emerald-300"
+                            >
+                              {liveStanding.trustScore.assurance01 <= 0.15
+                                ? "Calm B1 Prior · Early Sample"
+                                : `Assurance ${Math.round(liveStanding.trustScore.assurance01 * 100)}% · +/-${(liveStanding.trustScore.ci90Halfwidth ?? liveStanding.fairnessAudit?.ci90Halfwidth ?? 0).toFixed(1)}`}
+                            </span>
+                          )}
+                          {liveStanding.trustScore?.assurance01 !== undefined && liveStanding.trustScore.assurance01 > 0.15 && (
+                            <span className="inline-flex items-center rounded-md border border-emerald-500/25 bg-slate-900/80 px-1.5 py-1">
+                              <HbsCiWhiskerSvg
+                                score100={liveStanding.trustScore.score100}
+                                halfwidth={liveStanding.trustScore.ci90Halfwidth ?? liveStanding.fairnessAudit?.ci90Halfwidth ?? 0}
+                              />
+                            </span>
+                          )}
+                          {liveStanding.trustAttestation && (
+                            <span
+                              data-testid="hbs-eip712-seal"
+                              className="rounded-md border border-sky-500/35 bg-sky-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-sky-300"
+                            >
+                              EIP-712 Signed Standing
+                            </span>
+                          )}
+                          <span className="text-[11px] font-semibold text-amber-300">
+                            $TANDA never buys or affects TandaHBS standing
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                    <HbsBehavioralRadarSvg
+                      part1Score={liveStanding.twoPartScore.part1WalletUsage.score100}
+                      part2Score={liveStanding.twoPartScore.part2TandaBillUsage.score100}
+                      part1Subcategories={liveStanding.twoPartScore.part1WalletUsage.subcategories}
+                      part2Subcategories={liveStanding.twoPartScore.part2TandaBillUsage.subcategories}
+                    />
                   </div>
 
                   <div className="grid grid-cols-1 gap-0 sm:grid-cols-2 sm:gap-6">
@@ -1155,32 +1181,7 @@ export function HbsTrustCard({
                           {liveStanding.historicInsights.narrative}
                         </p>
                         {liveStanding.historicInsights.cadence480.available && (
-                          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                            <div className="rounded-lg bg-slate-900/65 px-2.5 py-2">
-                              <div className="text-[10px] text-neutral-400">1y+ Prior</div>
-                              <div className="font-mono text-xs font-bold tabular-nums text-neutral-100">
-                                {liveStanding.historicInsights.cadence480.prior1y}
-                              </div>
-                            </div>
-                            <div className="rounded-lg bg-slate-900/65 px-2.5 py-2">
-                              <div className="text-[10px] text-neutral-400">90d-1y</div>
-                              <div className="font-mono text-xs font-bold tabular-nums text-neutral-100">
-                                {liveStanding.historicInsights.cadence480.window90_365d}
-                              </div>
-                            </div>
-                            <div className="rounded-lg bg-slate-900/65 px-2.5 py-2">
-                              <div className="text-[10px] text-neutral-400">30d-90d</div>
-                              <div className="font-mono text-xs font-bold tabular-nums text-neutral-100">
-                                {liveStanding.historicInsights.cadence480.window30_90d}
-                              </div>
-                            </div>
-                            <div className="rounded-lg bg-slate-900/65 px-2.5 py-2">
-                              <div className="text-[10px] text-neutral-400">Last 30d</div>
-                              <div className="font-mono text-xs font-bold tabular-nums text-sky-300">
-                                {liveStanding.historicInsights.cadence480.window0_30d}
-                              </div>
-                            </div>
-                          </div>
+                          <HbsCadenceHistogram cadence={liveStanding.historicInsights.cadence480} />
                         )}
                         <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-neutral-300">
                           <span className="rounded-md border border-slate-700/80 bg-slate-900/90 px-2 py-0.5">
@@ -1303,6 +1304,7 @@ export function HbsTrustCard({
                       </span>
                     )}
                   </div>
+                  <ChainNetworkSpriteDefs prefix={chainPrefix} />
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                     {liveStanding.multichainScan.networks.map((n) => (
                       <div
@@ -1318,7 +1320,10 @@ export function HbsTrustCard({
                         <div className="text-[10px] text-neutral-400">
                           {n.pohRoot ? `PoH Root · ${n.chainId}` : `Chain ${n.chainId}`}
                         </div>
-                        <div className="font-semibold text-neutral-100">{n.name}</div>
+                        <div className="mt-0.5 flex items-center gap-1.5 font-semibold text-neutral-100">
+                          <ChainNetworkMarkSvg chainId={n.chainId} prefix={chainPrefix} active={n.active} />
+                          <span className="min-w-0 truncate">{n.name}</span>
+                        </div>
                         <div className="mt-0.5 font-mono text-[10px] text-sky-300">
                           {n.eip7702Delegated
                             ? "7702 Caution"
@@ -1354,26 +1359,30 @@ export function HbsTrustCard({
                           }
                           data-testid="hbs-split-in-escrow-link"
                           data-tap-tight="true"
-                          className="inline-flex h-9 min-h-[36px] items-center justify-center rounded-lg border border-[#38BDF8] bg-[#0C2D48] px-3 text-[11px] font-bold text-[#38BDF8]"
+                          className="inline-flex h-9 min-h-[36px] items-center justify-center gap-1.5 rounded-lg border border-[#38BDF8] bg-[#38BDF8] px-3 text-[11px] font-bold text-[#06090F]"
+                          style={{ backgroundColor: "#38BDF8", borderColor: "#38BDF8", color: "#06090F" }}
                         >
-                          Split in Escrow →
+                          <WIIFMIconSvg kind="split" />
+                          <span>Split in Escrow →</span>
                         </Link>
                       )}
                       <Link
                         href="/save"
                         data-testid="hbs-earn-tandasave-link"
                         data-tap-tight="true"
-                        className="inline-flex h-9 min-h-[36px] items-center justify-center rounded-lg border border-[#38BDF8]/50 bg-[#38BDF8]/12 px-3 text-[11px] font-bold text-[#38BDF8]"
+                        className="inline-flex h-9 min-h-[36px] items-center justify-center gap-1.5 rounded-lg border border-[#38BDF8]/50 bg-[#38BDF8]/12 px-3 text-[11px] font-bold text-[#38BDF8]"
                       >
-                        Earn on TandaSave →
+                        <WIIFMIconSvg kind="save" />
+                        <span>Earn on TandaSave →</span>
                       </Link>
                       <Link
                         href={verified ? "/save#tandariver" : "/profile#worldid-verify"}
                         data-testid="hbs-verify-tanda-link"
                         data-tap-tight="true"
-                        className="inline-flex h-9 min-h-[36px] items-center justify-center rounded-lg border border-[#38BDF8]/50 bg-[#38BDF8]/12 px-3 text-[11px] font-bold text-[#38BDF8]"
+                        className="inline-flex h-9 min-h-[36px] items-center justify-center gap-1.5 rounded-lg border border-[#38BDF8]/50 bg-[#38BDF8]/12 px-3 text-[11px] font-bold text-[#38BDF8]"
                       >
-                        Verify &amp; Earn $TANDA →
+                        <WIIFMIconSvg kind="tanda" />
+                        <span>Verify &amp; Earn $TANDA →</span>
                       </Link>
                     </div>
                   )}

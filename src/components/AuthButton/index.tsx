@@ -108,7 +108,7 @@ export const AuthButton = ({ redirectTo }: { redirectTo?: string }) => {
             data-testid="auth-error"
             className="mt-2 text-center text-xs text-amber-300"
           >
-            {errorMsg ?? 'Sign-in did not complete — tap above to try again.'}
+            {errorMsg ?? 'Sign-in did not complete. Tap above to try again.'}
           </p>
         )}
       </div>
@@ -119,13 +119,12 @@ export const AuthButton = ({ redirectTo }: { redirectTo?: string }) => {
     <div className="w-full" data-testid="auth-plain">
       {/* A2 (owner 12-13): world.org launch anchor REMOVED from plain mode —
           off the 5-domain allowlist. Inside WA this component self-hid anyway
-          (MiniKit.isInWorldApp); the in-WA MiniKit branch above is untouched.
-          Copy de-promised to match: no "one tap" button remains here. */}
+          (MiniKit.isInWorldApp); the in-WA MiniKit branch above is untouched. */}
       <p
         className="mt-2 text-center text-xs text-neutral-400"
         data-testid="auth-plain-note"
       >
-        TandaBill signs you in with your World ID wallet.
+        Open inside World App on mobile or connect MetaMask or an EVM browser wallet to sign in.
       </p>
       {cap === 'eip1193' && (
         <div
@@ -149,7 +148,7 @@ export const AuthButton = ({ redirectTo }: { redirectTo?: string }) => {
               data-testid="auth-connect-wallet"
               className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-neutral-700 bg-neutral-800/80 px-4 py-2 text-sm font-medium text-neutral-100 hover:bg-neutral-800 disabled:opacity-60"
             >
-              Sign in with browser wallet
+              Sign in with MetaMask or EVM wallet
             </button>
           </LiveFeedback>
           {authState === 'failed' && (
@@ -158,7 +157,7 @@ export const AuthButton = ({ redirectTo }: { redirectTo?: string }) => {
               data-testid="auth-error"
               className="mt-2 text-center text-xs text-amber-300"
             >
-              {errorMsg ?? 'Sign-in did not complete — tap above to try again.'}
+              {errorMsg ?? 'Sign-in did not complete. Tap above to try again.'}
             </p>
           )}
         </div>

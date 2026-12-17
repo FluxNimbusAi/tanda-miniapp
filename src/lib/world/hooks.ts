@@ -13,6 +13,7 @@ import { sendBrowserOps } from "@/lib/browserWrite";
 import { probeCapability } from "@/lib/capability";
 import { classifySendOpsError, type OpsFailReason } from "@/lib/deadEnds";
 import { readPreferredRdns } from "@/lib/preferredWallet";
+import { normalizeRelayerPoll } from "@/lib/userOpStatus";
 
 // Pins consumed from the deployState SSOT (issue #100 consolidation law + t_daacbe13
 // Option A): the web3 surface imports coordinates, never defines them.
@@ -37,7 +38,7 @@ const R_REFUND = toFunctionSelector("refund(address,uint256)");
 const R_ADD_EXPENSE = toFunctionSelector("addExpense(address,uint256)");
 const R_INITIATE = toFunctionSelector("initiateSettlement(address)");
 const R_REFUND_EXPIRED = toFunctionSelector("refundExpired(address)");
-const R_FUND_AND_INITIATE = toFunctionSelector("fundAndInitiate(address,address,uint256)");
+export const R_FUND_FROM = toFunctionSelector("fundFrom(address,address,uint256)");
 /** Inner-sig -> Router pass-through selector (TandaRouterV2 L92-120, each _requireVerifiedClone). */
 const ROUTER_BY_SIG: Record<string, string> = {
   "confirmSettlement(uint256)": R_CONFIRM,
@@ -184,8 +185,8 @@ export function fundEscrowBatch(
       throw new RangeError("Permit2 expiration must be 0 or positive unix seconds");
     }
     const refNow = opts.nowSec ?? Math.floor(Date.now() / 1000);
-    if (expiration < refNow || expiration > refNow + MAX_TTL) {
-      throw new RangeError(`Permit2 expiration exceeds MAX_TTL=${MAX_TTL}s (SC1)`);
+    if (expiration <= refNow || expiration > refNow + MAX_TTL) {
+      throw new RangeError(`Permit2 expiration must be strictly inside (nowSec, nowSec + ${MAX_TTL}s] (SC1)`);
     }
   }
   const tok = opts.token ?? USDC;
@@ -204,7 +205,7 @@ export function fundEscrowBatch(
   if (CHAIN.isMainnet) {
     legs.push({
       to: ROUTER_MAIN,
-      data: `${R_FUND_AND_INITIATE}${addrArg(bill)}${addrArg(tok)}${uintArg(amount)}` as `0x${string}`,
+      data: `${R_FUND_FROM}${addrArg(bill)}${addrArg(tok)}${uintArg(amount)}` as `0x${string}`,
     });
   } else {
     legs.push(callBillData(bill, inner("fundEscrowFromPermit2(uint256)", uintArg(amount))));
@@ -289,6 +290,112 @@ export async function sendOps(
   }
 }
 
+export type WriteConfirmationResult = {
+  confirmed: boolean;
+  txHash?: string;
+  via: "minikit_relayer" | "chain_receipt";
+  error?: string;
+};
+
+export async function pollWriteConfirmation(
+  result: OpsResult,
+  opts: {
+    txStatusPath?: string;
+    rpcUrl?: string;
+    intervalMs?: number;
+    timeoutMs?: number;
+    fetchImpl?: typeof fetch;
+  } = {},
+): Promise<WriteConfirmationResult> {
+  if (!result.ok || !result.hash) {
+    return {
+      confirmed: false,
+      via: "minikit_relayer",
+      error: !result.ok ? result.detail : "missing_hash",
+    };
+  }
+  const fetchFn = opts.fetchImpl ?? fetch;
+  const intervalMs = opts.intervalMs ?? 1500;
+  const timeoutMs = opts.timeoutMs ?? 60000;
+  const deadline = Date.now() + timeoutMs;
+
+  if (result.lane === "eip1193") {
+    const rpcUrl = opts.rpcUrl ?? CHAIN.rpcUrl;
+    for (;;) {
+      try {
+        const res = await fetchFn(rpcUrl, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            jsonrpc: "2.0",
+            id: 1,
+            method: "eth_getTransactionReceipt",
+            params: [result.hash],
+          }),
+          cache: "no-store",
+        });
+        if (res.ok) {
+          const payload = (await res.json().catch(() => null)) as {
+            result?: { status?: string; transactionHash?: string } | null;
+          } | null;
+          const receipt = payload?.result;
+          if (receipt) {
+            if (receipt.status === "0x1") {
+              return {
+                confirmed: true,
+                txHash: receipt.transactionHash ?? result.hash,
+                via: "chain_receipt",
+              };
+            }
+            if (receipt.status === "0x0") {
+              return {
+                confirmed: false,
+                txHash: receipt.transactionHash ?? result.hash,
+                via: "chain_receipt",
+                error: "transaction_reverted",
+              };
+            }
+          }
+        }
+      } catch {
+        // transient RPC failure; keep polling until timeoutMs
+      }
+      if (Date.now() >= deadline) {
+        return {
+          confirmed: false,
+          txHash: result.hash,
+          via: "chain_receipt",
+          error: "confirmation_timeout",
+        };
+      }
+      await new Promise((resolve) => setTimeout(resolve, intervalMs));
+    }
+  }
+
+  const base = (opts.txStatusPath ?? "/api/v2/minikit/transaction").replace(/\/+$/, "");
+  for (;;) {
+    try {
+      const res = await fetchFn(`${base}/${result.hash}`, { cache: "no-store" });
+      if (res.ok) {
+        const body = await res.json().catch(() => null);
+        const poll = normalizeRelayerPoll(body);
+        if (poll.relayer === "completed") {
+          return { confirmed: true, txHash: poll.txHash, via: "minikit_relayer" };
+        }
+        if (poll.relayer === "failed") {
+          return { confirmed: false, via: "minikit_relayer", error: poll.detail };
+        }
+      }
+    } catch {
+      // transient relayer error; keep polling until timeoutMs
+    }
+    if (Date.now() >= deadline) {
+      return { confirmed: false, via: "minikit_relayer", error: "confirmation_timeout" };
+    }
+    await new Promise((resolve) => setTimeout(resolve, intervalMs));
+  }
+}
+
 export function refundExpiredCallBillData(bill: Address): WriteOp {
-  return callBillData(bill, inner('refundExpired()', ''));
+  return callBillData(bill, inner("refundExpired()", ""));
 }

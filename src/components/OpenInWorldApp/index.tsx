@@ -25,6 +25,7 @@
 import { useEffect, useState } from "react";
 import { MiniKit } from "@worldcoin/minikit-js";
 import { buildWorldAppLaunch } from "@/lib/worldAppLaunch";
+import { isDesktopBrowser, PhoneLaunchQrDialog } from "@/components/UnifiedAuthDock";
 
 export function OpenInWorldApp({
   path,
@@ -39,6 +40,7 @@ export function OpenInWorldApp({
   label?: string;
 }) {
   const [href, setHref] = useState<string | null>(null);
+  const [qrOpen, setQrOpen] = useState(false);
 
   useEffect(() => {
     if (MiniKit.isInWorldApp()) return; // already inside — no fallback needed
@@ -47,14 +49,29 @@ export function OpenInWorldApp({
 
   if (!href) return null;
   return (
-    <a
-      href={href}
-      data-cta
-      data-testid={testId}
-      className={`flex min-h-[44px] items-center justify-center bg-rose-500 text-background hover:bg-rose-600 ${className}`}
-    >
-      {label}
-    </a>
+    <>
+      <a
+        href={href}
+        data-cta
+        data-testid={testId}
+        onClick={(e) => {
+          if (isDesktopBrowser()) {
+            e.preventDefault();
+            setQrOpen(true);
+          }
+        }}
+        className={`flex min-h-[44px] items-center justify-center bg-rose-500 text-background hover:bg-rose-600 ${className}`}
+      >
+        {label}
+      </a>
+      {qrOpen && (
+        <PhoneLaunchQrDialog
+          open={qrOpen}
+          url={href}
+          onClose={() => setQrOpen(false)}
+        />
+      )}
+    </>
   );
 }
 

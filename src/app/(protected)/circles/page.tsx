@@ -5,6 +5,7 @@ import { Page } from "@/components/PageLayout";
 import { TopBar } from "@worldcoin/mini-apps-ui-kit-react";
 import { WorldCircleStudio } from "@/components/WorldCircleStudio";
 import { HeaderAccountPill } from "@/components/HeaderAccountPill";
+import { UnifiedAuthDock } from "@/components/UnifiedAuthDock";
 
 export default async function CirclesPage() {
   const session = await auth().catch(() => null);
@@ -28,7 +29,12 @@ export default async function CirclesPage() {
               data-testid="navbar-brand-mark"
             />
           }
-          endAdornment={<HeaderAccountPill />}
+          endAdornment={
+            <div className="flex items-center gap-1.5">
+              <HeaderAccountPill />
+              <UnifiedAuthDock variant="topbar" redirectPath="/circles" compact />
+            </div>
+          }
         />
       </Page.Header>
       <Page.Main

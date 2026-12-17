@@ -21,6 +21,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isAddress } from "viem";
+import { UnifiedAuthDock } from "@/components/UnifiedAuthDock";
 import {
   PINNED_SAVE_VAULTS_480,
   buildMerklClaimOps,
@@ -1001,9 +1002,12 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
                   </p>
                 </div>
               ) : (
-                <p className="text-sm font-bold" style={{ color: SLATE_TEXT }}>
-                  Connect wallet to read vaults
-                </p>
+                <div className="space-y-1.5">
+                  <p className="text-sm font-bold" style={{ color: SLATE_TEXT }}>
+                    Connect wallet to read vaults
+                  </p>
+                  <UnifiedAuthDock variant="inline" redirectPath="/save" compact />
+                </div>
               )}
             </div>
           </div>

@@ -3,6 +3,7 @@ import { auth } from "@/auth";
 import { Page } from '@/components/PageLayout';
 import { TopBar } from '@worldcoin/mini-apps-ui-kit-react';
 import { HeaderAccountPill } from "@/components/HeaderAccountPill";
+import { UnifiedAuthDock } from "@/components/UnifiedAuthDock";
 import { CreateBillForm } from '@/components/CreateBillForm';
 import { HbsTrustCard } from '@/components/HbsTrustCard';
 import { LiveExplorer } from '@/components/Explorer';
@@ -23,7 +24,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Create a Protected Bill · TandaBill",
     description:
-      "Lock seats in escrow and split the tab — money moves only when the whole circle confirms.",
+      "Lock seats in escrow and split the tab: money moves only when the whole circle confirms.",
     url: "https://app.tandabill.world/create",
   },
   twitter: {
@@ -69,7 +70,12 @@ export default async function CreatePage({
           startAdornment={
             <Image src="/brand/navbar-mark.png" alt="TandaBill brand mark" width={36} height={36} unoptimized className="object-contain" data-testid="navbar-brand-mark" />
           }
-          endAdornment={<HeaderAccountPill />}
+          endAdornment={
+            <div className="flex items-center gap-1.5">
+              <HeaderAccountPill />
+              <UnifiedAuthDock variant="topbar" redirectPath="/create" compact />
+            </div>
+          }
         />
       </Page.Header>
       <Page.Main className="flex flex-col gap-4 mb-20 px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]">

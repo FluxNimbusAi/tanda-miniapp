@@ -12,6 +12,7 @@ import { WalletTrustShowcase } from "@/components/WalletTrustShowcase";
 import { HowItWorks } from "@/components/Home/HowItWorks";
 import { BottomStrip } from "@/components/BottomStrip";
 import { HeaderAccountPill } from "@/components/HeaderAccountPill";
+import { UnifiedAuthDock } from "@/components/UnifiedAuthDock";
 import { TopBar } from "@worldcoin/mini-apps-ui-kit-react";
 
 // UX-TRUST P0 (owner brief 2026-12-03) — ONE canonical Home. History: root
@@ -93,7 +94,12 @@ export default async function Home({
           // into the TopBar corner (owner decree supersedes the 12-02 safe-zone
           // yield; M55-4 golden updated in lockstep). The pill self-guards:
           // renders null signed-out.
-          endAdornment={<HeaderAccountPill hideUsername={Boolean(greeting)} />}
+          endAdornment={
+            <div className="flex items-center gap-1.5">
+              <HeaderAccountPill hideUsername={Boolean(greeting)} />
+              <UnifiedAuthDock variant="topbar" redirectPath="/" compact />
+            </div>
+          }
         />
       </Page.Header>
       <Page.Main className="flex w-full max-w-md flex-col items-center justify-start gap-2.5 px-4 overscroll-none">

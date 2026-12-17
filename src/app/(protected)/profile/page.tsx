@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { TopBar } from "@worldcoin/mini-apps-ui-kit-react";
 import { HeaderAccountPill } from "@/components/HeaderAccountPill";
+import { UnifiedAuthDock } from "@/components/UnifiedAuthDock";
 import { ViewPermissions } from "@/components/ViewPermissions";
 import { CommunityCard } from "@/components/CommunityCard";
 import { Page } from "@/components/PageLayout";
@@ -87,7 +88,12 @@ export default function ProfilePage() {
           startAdornment={
             <Image src="/brand/navbar-mark.png" alt="TandaBill brand mark" width={36} height={36} priority unoptimized className="h-9 w-9 shrink-0 object-contain" data-testid="navbar-brand-mark" />
           }
-          endAdornment={<HeaderAccountPill />}
+          endAdornment={
+            <div className="flex items-center gap-1.5">
+              <HeaderAccountPill />
+              <UnifiedAuthDock variant="topbar" redirectPath="/profile" compact />
+            </div>
+          }
         />
       </Page.Header>
       <Page.Main className="flex flex-col gap-4 px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
@@ -166,6 +172,7 @@ export default function ProfilePage() {
                   No wallet yet? Install the World App and open TandaBill
                   inside it. World ID connects you automatically.
                 </p>
+                <UnifiedAuthDock variant="card" redirectPath="/profile" signedInOverride={false} />
                 <div className="w-full [&_button]:w-full">
                   <AuthButton />
                 </div>

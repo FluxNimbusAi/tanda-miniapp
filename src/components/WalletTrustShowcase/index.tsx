@@ -4,6 +4,15 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { getAddress } from "viem";
 import { AddressVerifiedBadge } from "@/components/AddressVerifiedBadge";
+import {
+  ChainNetworkMarkSvg,
+  ChainNetworkSpriteDefs,
+  HbsCadenceHistogram,
+  HbsCredentialHero,
+  HbsCryptoSealBar,
+  WIIFMIconSvg,
+  useChainMarkPrefix,
+} from "@/components/HbsDossierGraphics";
 import type {
   FairnessAuditResult,
   FreshnessWatermark,
@@ -181,6 +190,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
   // matches /create; OFF keeps targets-only and appends &includeMe=0 to the CTA.
   const [groupIncludeMe, setGroupIncludeMe] = useState(true);
   const groupAutoRanRef = useRef(false);
+  const chainPrefix = useChainMarkPrefix();
 
   const announceBusyState = useCallback((baseMessage: string) => {
     if (!baseMessage) {
@@ -512,7 +522,6 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
   // live Trust Scanner. Quarantine/caution stays rose; bands: >=70 green,
   // 50-69 amber, <50 red; contribution_use folds into green.
   const tier = isCaution && !isPublicWhale ? "red" : (scoreVal >= 70 || isContrib) ? "green" : scoreVal >= 50 ? "amber" : "red";
-  const ringColor = isPublicWhale ? "#38bdf8" : isCaution ? "#FF3B9A" : tier === "green" ? "#4ade80" : tier === "amber" ? "#fbbf24" : "#f87171";
   const clsBadgeClass = isPublicWhale
     ? "border-sky-500/50 bg-sky-500/15 text-sky-300"
     : isCaution || tier === "red"
@@ -760,82 +769,75 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
 
           {data && (
             <div className="mt-5" aria-busy={loading ? "true" : undefined}>
-              {/* Institutional Credential Banner (no nested sub-box border) */}
+              {/* Institutional Credential Banner (2-column Wave V-GRAPHIC hero, no nested border box) */}
               <div className="border-t border-slate-800/70 pt-5">
-                <div className="flex items-start gap-3.5">
-                  <div className="relative grid shrink-0 place-items-center">
-                    <progress
-                      className="hbs-ring"
-                      data-testid="showcase-ring-score"
-                      max={100}
-                      value={scoreVal}
-                      aria-label="Independent Wallet Trust Score"
-                      aria-valuetext={`${scoreVal} out of 100`}
-                      style={
-                        {
-                          "--hbs-ring-val": scoreVal,
-                          "--fill": ringColor,
-                          "--size": "68px",
-                          "--thickness": "6px",
-                        } as React.CSSProperties
-                      }
-                    />
-                    <span
-                      aria-hidden="true"
-                      data-testid="showcase-independent-score"
-                      className="absolute font-mono text-xl font-bold tabular-nums text-slate-50"
-                    >
-                      {scoreVal}
-                    </span>
+                <HbsCredentialHero
+                  score={scoreVal}
+                  lcb100={
+                    !vetoZero && typeof (ts?.ci90Halfwidth ?? fa?.ci90Halfwidth) === "number"
+                      ? Math.max(0, Math.round(scoreVal - (ts?.ci90Halfwidth ?? fa?.ci90Halfwidth ?? 0)))
+                      : null
+                  }
+                  quarantined={vetoZero}
+                  dialBandLabel={isPublicWhale ? "INFO" : `BAND ${data.band.id}`}
+                  scoreTestId="showcase-independent-score"
+                  ringTestId="showcase-ring-score"
+                  part1Score={tp?.part1WalletUsage.score100 ?? scoreVal}
+                  part2Score={tp?.part2TandaBillUsage.score100 ?? 0}
+                  part1Subcategories={tp?.part1WalletUsage.subcategories}
+                  part2Subcategories={tp?.part2TandaBillUsage.subcategories}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {scanSource === "example" && (
+                        <span
+                          data-testid="showcase-example-badge"
+                          className="rounded-md border border-amber-400/45 bg-amber-500/12 px-2 py-0.5 text-[11px] font-semibold text-amber-300"
+                        >
+                          Example scan · illustrative only
+                        </span>
+                      )}
+                      <span
+                        data-testid="showcase-classification"
+                        className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold ${
+                          vetoZero ? "border-rose-500/50 bg-rose-500/15 text-rose-300" : clsBadgeClass
+                        }`}
+                      >
+                        {vetoZero
+                          ? "Quarantined · Registry Veto ($0 Cap)"
+                          : isPublicWhale
+                            ? "Info: Public High-Traffic Wallet"
+                            : (ts?.classificationLabel ?? "Baseline")}
+                      </span>
+                    </div>
+                    {updatedLabel && (
+                      <p
+                        data-testid="showcase-updated-stamp"
+                        className="shrink-0 font-mono text-[10px] font-semibold tabular-nums text-slate-400"
+                      >
+                        Updated {updatedLabel}
+                      </p>
+                    )}
                   </div>
 
-                  <div className="min-w-0 flex-1 space-y-2">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {scanSource === "example" && (
-                          <span
-                            data-testid="showcase-example-badge"
-                            className="rounded-md border border-amber-400/45 bg-amber-500/12 px-2 py-0.5 text-[11px] font-semibold text-amber-300"
-                          >
-                            Example scan · illustrative only
-                          </span>
-                        )}
-                        <span
-                          data-testid="showcase-classification"
-                          className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold ${
-                            vetoZero ? "border-rose-500/50 bg-rose-500/15 text-rose-300" : clsBadgeClass
-                          }`}
-                        >
-                          {vetoZero
-                            ? "Quarantined · Registry Veto ($0 Cap)"
-                            : isPublicWhale
-                              ? "Info: Public High-Traffic Wallet"
-                              : (ts?.classificationLabel ?? "Baseline")}
-                        </span>
-                      </div>
-                      {updatedLabel && (
-                        <p
-                          data-testid="showcase-updated-stamp"
-                          className="shrink-0 font-mono text-[10px] font-semibold tabular-nums text-slate-400"
-                        >
-                          Updated {updatedLabel}
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="rounded-md border border-slate-700/80 bg-slate-900/90 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-200">
-                        PoH Band {data.band.id} · {data.band.label}
-                      </span>
-                      {hi && (
+                  <HbsCryptoSealBar
+                    eip712Present={Boolean(att)}
+                    sealTestId="showcase-eip712-seal"
+                    bandLabel={`PoH Band ${data.band.id} · ${data.band.label}`}
+                    score100={scoreVal}
+                    ciHalfwidth={!vetoZero && ts && ts.assurance01 > 0.15 ? (ts.ci90Halfwidth ?? fa?.ci90Halfwidth ?? 0) : null}
+                    archetypeNode={
+                      hi ? (
                         <span
                           data-testid="showcase-archetype-pill"
                           className="rounded-md border border-sky-500/35 bg-sky-500/10 px-2 py-0.5 text-[11px] font-semibold text-sky-300"
                         >
                           {scoreVal === 0 ? "Quarantined · Registry Veto ($0 Cap)" : hi.archetypeLabel}
                         </span>
-                      )}
-                      {ts && (
+                      ) : undefined
+                    }
+                    assuranceNode={
+                      ts ? (
                         <span
                           data-testid="showcase-assurance-pill"
                           className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-emerald-300"
@@ -844,47 +846,39 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                             ? "Calm B1 Prior · Early Sample"
                             : `Assurance ${Math.round(ts.assurance01 * 100)}% · +/-${(ts.ci90Halfwidth ?? fa?.ci90Halfwidth ?? 0).toFixed(1)}`}
                         </span>
-                      )}
-                      {att && (
-                        <span
-                          data-testid="showcase-eip712-seal"
-                          className="rounded-md border border-sky-500/35 bg-sky-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-sky-300"
-                        >
-                          EIP-712 Signed Standing
-                        </span>
-                      )}
-                    </div>
+                      ) : undefined
+                    }
+                  />
 
-                    {subjectHandle && (
-                      <div className="text-xs font-semibold text-slate-100" data-testid="showcase-subject-handle">
-                        {subjectHandle}
-                      </div>
-                    )}
-                    {subjectAddress && (
-                      <div className="flex items-start gap-2">
-                        <span
-                          data-testid="showcase-subject-address"
-                          className="min-w-0 break-all font-mono text-[11px] text-slate-300"
-                        >
-                          {displayAddress}
-                        </span>
-                        <button
-                          type="button"
-                          data-tap-tight="true"
-                          data-testid="showcase-copy-address"
-                          onClick={() => void handleCopyAddress()}
-                          className="shrink-0 rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] font-semibold text-slate-300 hover:border-slate-500"
-                        >
-                          {addrCopyMsg || "Copy"}
-                        </button>
-                      </div>
-                    )}
-                    <p className="text-xs leading-relaxed text-slate-300">
-                      {data.fairEscrowGuideline?.verdict ??
-                        `Fair Escrow Comfort: Human ${data.band.humanCapUsdc.toLocaleString("en-US")} USDC · Guest ${data.band.guestCapUsdc.toLocaleString("en-US")} USDC`}
-                    </p>
-                  </div>
-                </div>
+                  {subjectHandle && (
+                    <div className="text-xs font-semibold text-slate-100" data-testid="showcase-subject-handle">
+                      {subjectHandle}
+                    </div>
+                  )}
+                  {subjectAddress && (
+                    <div className="flex items-start gap-2">
+                      <span
+                        data-testid="showcase-subject-address"
+                        className="min-w-0 break-all font-mono text-[11px] text-slate-300"
+                      >
+                        {displayAddress}
+                      </span>
+                      <button
+                        type="button"
+                        data-tap-tight="true"
+                        data-testid="showcase-copy-address"
+                        onClick={() => void handleCopyAddress()}
+                        className="shrink-0 rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] font-semibold text-slate-300 hover:border-slate-500"
+                      >
+                        {addrCopyMsg || "Copy"}
+                      </button>
+                    </div>
+                  )}
+                  <p className="text-xs leading-relaxed text-slate-300">
+                    {data.fairEscrowGuideline?.verdict ??
+                      `Fair Escrow Comfort: Human ${data.band.humanCapUsdc.toLocaleString("en-US")} USDC · Guest ${data.band.guestCapUsdc.toLocaleString("en-US")} USDC`}
+                  </p>
+                </HbsCredentialHero>
               </div>
 
               {/* Caution / public-whale Info strip (no nested outer borders) */}
@@ -1071,32 +1065,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                         </div>
                         <p className="text-xs leading-relaxed text-slate-300">{hi.narrative}</p>
                         {hi.cadence480.available && (
-                          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                            <div className="rounded-lg bg-slate-900/65 px-2.5 py-2">
-                              <div className="text-[10px] text-slate-400">1y+ Prior</div>
-                              <div className="font-mono text-xs font-bold tabular-nums text-slate-100">
-                                {hi.cadence480.prior1y}
-                              </div>
-                            </div>
-                            <div className="rounded-lg bg-slate-900/65 px-2.5 py-2">
-                              <div className="text-[10px] text-slate-400">90d-1y</div>
-                              <div className="font-mono text-xs font-bold tabular-nums text-slate-100">
-                                {hi.cadence480.window90_365d}
-                              </div>
-                            </div>
-                            <div className="rounded-lg bg-slate-900/65 px-2.5 py-2">
-                              <div className="text-[10px] text-slate-400">30d-90d</div>
-                              <div className="font-mono text-xs font-bold tabular-nums text-slate-100">
-                                {hi.cadence480.window30_90d}
-                              </div>
-                            </div>
-                            <div className="rounded-lg bg-slate-900/65 px-2.5 py-2">
-                              <div className="text-[10px] text-slate-400">Last 30d</div>
-                              <div className="font-mono text-xs font-bold tabular-nums text-sky-300">
-                                {hi.cadence480.window0_30d}
-                              </div>
-                            </div>
-                          </div>
+                          <HbsCadenceHistogram cadence={hi.cadence480} />
                         )}
                         {hi.dominantChain && (
                           <div className="text-[12px] text-slate-400 tabular-nums">
@@ -1230,6 +1199,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                       )}
                     </div>
                   </div>
+                  <ChainNetworkSpriteDefs prefix={chainPrefix} />
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                     {mc.networks.map((n) => (
                       <div
@@ -1245,7 +1215,10 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                         <div className="text-[10px] text-slate-400">
                           {n.pohRoot ? `PoH Root · ${n.chainId}` : `Chain ${n.chainId}`}
                         </div>
-                        <div className="font-semibold text-slate-100">{n.name}</div>
+                        <div className="mt-0.5 flex items-center gap-1.5 font-semibold text-slate-100">
+                          <ChainNetworkMarkSvg chainId={n.chainId} prefix={chainPrefix} active={n.active} />
+                          <span className="min-w-0 truncate">{n.name}</span>
+                        </div>
                         <div className="mt-0.5 font-mono text-[11px] text-sky-300">
                           {n.eip7702Delegated
                             ? "7702 Caution"
@@ -1282,27 +1255,30 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                       data-testid="wiifm-split-escrow"
                       data-btn-tone="sky"
                       data-tap-tight="true"
-                      className="inline-flex h-9 min-h-[36px] items-center justify-center rounded-lg border border-[#38BDF8] bg-[#0C2D48] px-3 text-center text-xs font-bold text-[#38BDF8] transition hover:brightness-110"
-                      style={{ backgroundColor: "#0C2D48", borderColor: "#38BDF8", color: "#38BDF8" }}
+                      className="inline-flex h-9 min-h-[36px] items-center justify-center gap-1.5 rounded-lg border border-[#38BDF8] bg-[#38BDF8] px-3 text-center text-xs font-bold text-[#06090F] transition hover:brightness-110"
+                      style={{ backgroundColor: "#38BDF8", borderColor: "#38BDF8", color: "#06090F" }}
                     >
-                      Split in Escrow →
+                      <WIIFMIconSvg kind="split" />
+                      <span>Split in Escrow →</span>
                     </Link>
                   )}
                   <Link
                     href="/save"
                     data-testid="wiifm-tandasave"
                     data-tap-tight="true"
-                    className="inline-flex h-9 min-h-[36px] items-center justify-center rounded-lg border border-[#38BDF8]/50 bg-[#38BDF8]/12 px-3 text-center text-xs font-bold text-[#38BDF8] transition hover:bg-[#38BDF8]/20"
+                    className="inline-flex h-9 min-h-[36px] items-center justify-center gap-1.5 rounded-lg border border-[#38BDF8]/50 bg-[#38BDF8]/12 px-3 text-center text-xs font-bold text-[#38BDF8] transition hover:bg-[#38BDF8]/20"
                   >
-                    Earn on TandaSave →
+                    <WIIFMIconSvg kind="save" />
+                    <span>Earn on TandaSave →</span>
                   </Link>
                   <Link
                     href={signedIn ? "/save#tandariver" : "/profile#worldid-verify"}
                     data-testid="wiifm-tanda-verify"
                     data-tap-tight="true"
-                    className="inline-flex h-9 min-h-[36px] items-center justify-center rounded-lg border border-[#38BDF8]/50 bg-[#38BDF8]/12 px-3 text-center text-xs font-bold text-[#38BDF8] transition hover:bg-[#38BDF8]/20"
+                    className="inline-flex h-9 min-h-[36px] items-center justify-center gap-1.5 rounded-lg border border-[#38BDF8]/50 bg-[#38BDF8]/12 px-3 text-center text-xs font-bold text-[#38BDF8] transition hover:bg-[#38BDF8]/20"
                   >
-                    Verify &amp; Earn $TANDA →
+                    <WIIFMIconSvg kind="tanda" />
+                    <span>Verify &amp; Earn $TANDA →</span>
                   </Link>
                 </div>
               )}
@@ -1373,7 +1349,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                         rel="noopener noreferrer"
                         data-tap-tight
                         data-testid="showcase-badge-telegram"
-                        className="inline-flex h-8 items-center rounded-lg bg-[#3B82F6] px-2.5 text-[11px] font-semibold text-white"
+                        className="inline-flex h-8 items-center rounded-lg bg-[#3B82F6] px-2.5 text-[11px] font-semibold text-[#06090F]"
                       >
                         Telegram
                       </a>
@@ -1636,7 +1612,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                     )}&amount=${encodeURIComponent(prefillAmount)}${groupIncludeMe ? "" : "&includeMe=0"}`}
                     data-testid="group-split-cta"
                     aria-disabled="false"
-                    className="mt-2 inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-[#FF3B9A] px-5 text-sm font-bold text-white shadow-md transition hover:brightness-110"
+                    className="mt-2 inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-[#FF3B9A] px-5 text-sm font-bold text-[#06090F] shadow-md transition hover:brightness-110"
                   >
                     Split with Vetted Group →
                   </a>
