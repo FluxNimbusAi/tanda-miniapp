@@ -334,6 +334,7 @@ export function HbsCredentialHero({
   part2Score,
   part1Subcategories,
   part2Subcategories,
+  showRadar = true,
   children,
 }: {
   score: number;
@@ -346,6 +347,7 @@ export function HbsCredentialHero({
   part2Score: number;
   part1Subcategories?: RadarSubcategoryPoint[];
   part2Subcategories?: RadarSubcategoryPoint[];
+  showRadar?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -359,13 +361,15 @@ export function HbsCredentialHero({
           scoreTestId={scoreTestId}
           ringTestId={ringTestId}
         />
-        <HbsBehavioralRadarSvg
-          part1Score={part1Score}
-          part2Score={part2Score}
-          part1Subcategories={part1Subcategories}
-          part2Subcategories={part2Subcategories}
-          quarantined={quarantined}
-        />
+        {showRadar && (
+          <HbsBehavioralRadarSvg
+            part1Score={part1Score}
+            part2Score={part2Score}
+            part1Subcategories={part1Subcategories}
+            part2Subcategories={part2Subcategories}
+            quarantined={quarantined}
+          />
+        )}
       </div>
       <div className="min-w-0 flex-1 space-y-2">{children}</div>
     </div>

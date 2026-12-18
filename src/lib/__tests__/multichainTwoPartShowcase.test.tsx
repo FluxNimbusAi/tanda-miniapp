@@ -155,7 +155,7 @@ describe("TandaHBS v2.0 Two-Part Multi-Chain Engine & Home Showcase", () => {
 
     const queryInput = screen.getByTestId("showcase-query-input") as HTMLInputElement;
     expect(queryInput.value).toBe("");
-    expect(queryInput.placeholder).toBe("@username or 0x...");
+    expect(queryInput.placeholder).toBe("@username, .eth, or 0x wallet");
     expect(screen.getByRole("button", { name: "World Handle (@samaltman)" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Public Whale · vitalik.eth" })).toBeTruthy();
     expect(screen.getByTestId("wallet-trust-showcase").textContent).not.toMatch(/@harry/i);

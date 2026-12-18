@@ -1016,3 +1016,63 @@ dialog[data-qr-launch-dialog]::backdrop {
   color: #38BDF8;
   border-color: #38BDF8;
 }
+
+/* Wave V-CLEAN Obsidian Chapters visual architecture utilities */
+.obsidian-chapter-obsidian {
+  background-color: #070B14;
+}
+
+.obsidian-chapter-midnight {
+  background-color: #0C1424;
+  border-top: 1px solid rgba(148, 163, 184, 0.08);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+}
+
+.obsidian-tonal-well {
+  background-color: rgba(255, 255, 255, 0.03);
+  border: 0;
+}
+
+.obsidian-btn-quiet {
+  background-color: rgba(15, 23, 42, 0.72);
+  color: #E2E8F0;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.obsidian-btn-quiet:hover {
+  background-color: rgba(30, 41, 59, 0.85);
+  border-color: rgba(56, 189, 248, 0.42);
+  color: #F8FAFC;
+}
+
+.obsidian-chip-rail {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.obsidian-chip-rail::-webkit-scrollbar {
+  display: none;
+}
+
+.obsidian-tabular-row {
+  min-height: 44px;
+  font-variant-numeric: tabular-nums;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+}
+
+.obsidian-tabular-row:last-child {
+  border-bottom: 0;
+}
+
+@media (min-width: 960px) {
+  main,
+  main[data-b6-scroller][class*="overflow-y-auto"] {
+    padding-bottom: 3.5rem;
+    margin-bottom: 0;
+  }
+}
+

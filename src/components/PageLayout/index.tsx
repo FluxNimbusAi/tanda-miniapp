@@ -1,6 +1,7 @@
 import clsx from "clsx";
 import { ReactNode } from "react";
 import { twMerge } from "tailwind-merge";
+import { DesktopTopNav } from "@/components/DesktopTopNav";
 
 /**
  * This component is a simple page layout component to help with design consistency
@@ -8,7 +9,7 @@ import { twMerge } from "tailwind-merge";
  */
 export const Page = (props: { children: ReactNode; className?: string }) => {
   return (
-    <div className={twMerge(clsx("flex h-dvh w-full max-w-md mx-auto flex-col", props.className))}>
+    <div className={twMerge(clsx("flex h-dvh w-full max-w-md mx-auto flex-col min-[960px]:max-w-none", props.className))}>
       {props.children}
     </div>
   );
@@ -18,19 +19,17 @@ const Header = (props: { children: ReactNode; className?: string }) => {
   return (
     <header
       className={twMerge(
-        /* BATON-C-8 (t_860e8e63): band was vendor `bg-white` + inherited
-           black text — full-width white stripe over the Night Ledger canvas
-           on all 6 Page.Header routes (run755/756 CDP: rgb(255,255,255), h=72).
-           Dark trio: bg-transparent (canvas shows through), text-foreground
-           (--foreground #F1F5F9), topbar-clearance (the C-Polish class that
-           shipped with zero DOM consumers — this is its wiring point).
-           NOTE: census strips block comments only — keep light literals
-           quoted inside THIS style, never // line comments. */
-        "bg-transparent text-foreground topbar-clearance flex flex-col justify-center px-6 pt-6 pb-3 z-10",
+        /* BATON-C-8 (t_860e8e63): dark trio background-transparent, text-foreground,
+           topbar-clearance preserved while centering header content at 1080px on desktop.
+           Zero light literals in CSS classes. */
+        "bg-transparent text-foreground topbar-clearance flex flex-col justify-center px-5 pt-5 pb-2 z-10 min-[960px]:border-b min-[960px]:border-slate-800/70",
         clsx(props.className),
       )}
     >
-      {props.children}
+      <div className="flex w-full flex-col min-[960px]:mx-auto min-[960px]:max-w-[1080px] min-[960px]:px-8">
+        {props.children}
+        <DesktopTopNav />
+      </div>
     </header>
   );
 };
@@ -41,7 +40,10 @@ const Main = (props: { children: ReactNode; className?: string; id?: string }) =
       id={props.id ?? "main-content"}
       tabIndex={-1}
       className={twMerge(
-        clsx("grow overflow-y-auto p-6 pt-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden focus:outline-none", props.className),
+        clsx(
+          "grow overflow-y-auto px-5 pt-4 min-[960px]:mx-auto min-[960px]:w-full min-[960px]:max-w-[1080px] min-[960px]:px-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden focus:outline-none",
+          props.className,
+        ),
         "pb-[calc(7rem+env(safe-area-inset-bottom))]",
       )}
       data-b6-scroller=""

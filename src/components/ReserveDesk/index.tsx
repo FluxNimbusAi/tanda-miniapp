@@ -21,7 +21,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isAddress } from "viem";
-import { PhoneLaunchQrDialog, UnifiedAuthDock, isDesktopBrowser } from "@/components/UnifiedAuthDock";
+import { PhoneLaunchQrDialog, isDesktopBrowser } from "@/components/UnifiedAuthDock";
 import { probeCapability } from "@/lib/capability";
 import { signInAtIntent } from "@/lib/signInIntent";
 import { buildWorldAppLaunch } from "@/lib/worldAppLaunch";
@@ -781,7 +781,7 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
       aria-label="TandaSave Earn Dashboard"
     >
       {/* ===== Portfolio Header ===== */}
-      <div data-testid="save-portfolio-header" className="space-y-3">
+      <div data-testid="save-portfolio-header" className="space-y-4">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-bold" style={{ color: "#F5F5F7" }}>
             TandaSave · Earn
@@ -803,12 +803,12 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
           <div
             role="status"
             data-testid="save-degraded-upstream-banner"
-            className="rounded-xl p-2.5 text-xs"
-            style={{ border: `1px solid ${ORANGE}66`, background: "#1b1610", color: "#f6d8ae" }}
+            className="obsidian-tonal-well rounded-xl p-3 text-xs"
+            style={{ color: "#f6d8ae" }}
           >
             <p className="font-semibold">
               {!morpho?.ok
-                ? "Morpho rate feed temporarily syncing — vault principal remains 100% non-custodial"
+                ? "Morpho rate feed temporarily syncing: vault principal remains 100% non-custodial"
                 : "Using fallback Morpho vault feed while primary rate oracle syncs"}
             </p>
             <p className="mt-0.5 text-[11px]" style={{ color: "#d5bfa0" }}>
@@ -817,11 +817,10 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
           </div>
         )}
 
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 gap-3 min-[960px]:grid-cols-12">
           <div
             data-testid="save-total-balance"
-            className="rounded-xl p-3"
-            style={{ border: "1px solid #26262e", background: "#141419" }}
+            className="obsidian-tonal-well rounded-xl p-4 min-[960px]:col-span-7"
           >
             <p
               className="text-[10px] uppercase tracking-wide"
@@ -836,7 +835,7 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
                   className="mt-1 text-xs font-semibold"
                   style={{ color: ORANGE }}
                 >
-                  Unavailable — tap Retry sync
+                  Unavailable: tap Retry sync
                 </p>
               ) : readState === "loading" && !positions ? (
                 <p className="mt-1 text-xs font-semibold" style={{ color: "#8a8a93" }}>
@@ -859,8 +858,8 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
                 </div>
               )
             ) : (
-              <div className="mt-1 space-y-1">
-                <div className="flex items-center gap-1">
+              <div className="mt-2 space-y-1.5">
+                <div className="flex items-center gap-2">
                   <input
                     data-testid="save-lookup-input"
                     inputMode="text"
@@ -868,23 +867,15 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
                     onChange={(e) => setLookup(e.target.value)}
                     placeholder="0x address · @username · name.eth"
                     aria-label="Balance lookup (0x address, @username or name.eth)"
-                    className="min-h-[36px] w-full rounded-lg px-2 text-xs"
-                    style={{
-                      border: "1px solid #26262e",
-                      background: "#0B0B0F",
-                      color: "#F5F5F7",
-                    }}
+                    className="tb-input min-h-[44px] min-w-0 flex-1 px-3 text-xs text-slate-100"
                   />
                   <button
                     type="button"
                     data-testid="save-lookup-go"
+                    data-tap-tight="true"
                     disabled={!lookup}
                     onClick={handleLookupGo}
-                    className="min-h-[36px] rounded-lg px-2 text-xs font-bold"
-                    style={{
-                      background: lookup ? "#38BDF8" : "#26262e",
-                      color: lookup ? "#0B0B0F" : "#8a8a93",
-                    }}
+                    className="obsidian-btn-quiet min-h-[44px] shrink-0 rounded-full px-4 text-xs font-semibold disabled:opacity-50"
                   >
                     Check
                   </button>
@@ -900,8 +891,7 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
 
           <div
             data-testid="save-total-apy"
-            className="rounded-xl p-3"
-            style={{ border: "1px solid #26262e", background: "#141419" }}
+            className="obsidian-tonal-well rounded-xl p-4 min-[960px]:col-span-5"
           >
             <div className="flex items-center justify-between gap-2 text-[10px] uppercase tracking-wide text-[#8a8a93]">
               <span>
@@ -963,7 +953,7 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
             style={{ color: "#F5F5F7" }}
           >
             Verified Human Rate: USDC up to{" "}
-            {pohVault.pohBoostedApy == null ? "—" : pohVault.pohBoostedApy.toFixed(2)}% (+
+            {pohVault.pohBoostedApy == null ? "Pending" : pohVault.pohBoostedApy.toFixed(2)}% (+
             {(pohVault.pohBoostDelta ?? 0).toFixed(2)}% on first 1,000 USDC/WLD) →{" "}
             <a href="/profile#worldid-verify" className="underline" style={{ color: "#38BDF8" }}>
               Verify World ID
@@ -971,11 +961,8 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
           </p>
         ) : null}
 
-        <div data-testid="save-lifetime-earnings" className="grid grid-cols-2 gap-2">
-          <div
-            className="rounded-xl p-3"
-            style={{ border: "1px solid #26262e", background: "#141419" }}
-          >
+        <div data-testid="save-lifetime-earnings" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="obsidian-tonal-well rounded-xl p-4">
             <p
               className="text-[10px] uppercase tracking-wide"
               style={{ color: "#8a8a93" }}
@@ -985,10 +972,10 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
             <p className="mt-0.5 text-[10px] text-[#8a8a93]">
               Live Chain-480 Re7 vault balance
             </p>
-            <div className="mt-1 tabular-nums" data-testid="save-morpho-earnings">
+            <div className="mt-2 tabular-nums" data-testid="save-morpho-earnings">
               {readState === "error" ? (
                 <p className="text-sm font-bold" style={{ color: ORANGE }}>
-                  {readErr ?? "Network read failed — tap Retry sync"}
+                  {readErr ?? "Network read failed: tap Retry sync"}
                 </p>
               ) : readState === "loading" && !positions ? (
                 <p className="text-sm font-bold" style={{ color: SLATE_TEXT }}>
@@ -1010,7 +997,7 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
                   </p>
                 </div>
               ) : (
-                <div className="space-y-1.5">
+                <div>
                   <button
                     type="button"
                     data-testid="save-connect-vaults-btn"
@@ -1024,12 +1011,11 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
                       setVaultConnectBusy(true);
                       void signInAtIntent("/save").finally(() => setVaultConnectBusy(false));
                     }}
-                    className="inline-flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border border-[#38BDF8]/45 bg-[#38BDF8]/10 px-3 py-2 text-left text-xs font-bold text-[#38BDF8] transition hover:bg-[#38BDF8]/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 disabled:opacity-60"
+                    className="obsidian-btn-quiet inline-flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl px-4 py-2 text-left text-xs font-semibold text-sky-200 disabled:opacity-60"
                   >
                     <span>{vaultConnectBusy ? "Connecting wallet…" : "Connect wallet to read vaults"}</span>
                     <span aria-hidden="true">→</span>
                   </button>
-                  <UnifiedAuthDock variant="inline" redirectPath="/save" compact />
                   {vaultQrOpen && (
                     <PhoneLaunchQrDialog
                       open={vaultQrOpen}
@@ -1042,10 +1028,7 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
               )}
             </div>
           </div>
-          <div
-            className="rounded-xl p-3"
-            style={{ border: "1px solid #26262e", background: "#141419" }}
-          >
+          <div className="obsidian-tonal-well rounded-xl p-4">
             <p
               className="text-[10px] uppercase tracking-wide"
               style={{ color: "#8a8a93" }}

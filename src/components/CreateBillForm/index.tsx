@@ -966,10 +966,7 @@ const WLD_USD_REFERENCE = 0.4;
   }
 
   return (
-    <div className="flex flex-col gap-4" data-testid="create-form" style={{ borderTop: "2px solid #FF3B9A" }}>
-      {/* P2A-DEVICE-4 (owner phone catch 12-15): the two-paragraph intro is ONE
-          crisp line so Amount + the USDC/WLD picker sit above the fold; the
-          hold duration is derived from the contract constant, never typed in. */}
+    <div className="flex flex-col gap-4" data-testid="create-form">
       <p data-testid="create-explainer" className="text-sm text-neutral-400">
         Funds stay locked in a neutral contract until everyone confirms, or
         refund in full {refundAfter}.
@@ -978,7 +975,7 @@ const WLD_USD_REFERENCE = 0.4;
         data-testid="create-step-strip"
         role="list"
         aria-label="Split creation steps"
-        className="grid grid-cols-3 gap-1.5 rounded-xl border border-neutral-800 bg-neutral-900/70 p-2 text-xs"
+        className="obsidian-tonal-well grid grid-cols-3 gap-1.5 rounded-xl p-2 text-xs"
       >
         {[
           { label: '1. Circle', accent: '#38BDF8', done: seatsView > 0 },
@@ -989,14 +986,18 @@ const WLD_USD_REFERENCE = 0.4;
             key={step.label}
             role="listitem"
             data-done={step.done ? 'yes' : 'no'}
-            style={{ borderColor: step.accent }}
-            className={`rounded-lg border px-2 py-1 text-center font-semibold ${
+            className={`flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-center font-semibold ${
               step.done
-                ? 'border-sky-500/40 bg-sky-500/15 text-sky-200'
-                : 'border-neutral-800 bg-neutral-950/60 text-neutral-300'
+                ? 'bg-sky-500/15 text-sky-200'
+                : 'bg-[#070B14]/60 text-neutral-300'
             }`}
           >
-            {step.done ? `✓ ${step.label}` : step.label}
+            <span
+              aria-hidden="true"
+              className="inline-block h-1.5 w-1.5 rounded-full"
+              style={{ backgroundColor: step.accent }}
+            />
+            <span>{step.done ? `✓ ${step.label}` : step.label}</span>
           </div>
         ))}
       </div>
@@ -1650,17 +1651,17 @@ const WLD_USD_REFERENCE = 0.4;
               so split links never trigger third-party messaging anti-phishing locks. */}
           <div className="mt-2 flex flex-wrap gap-1.5" data-testid="create-share-chips">
             <a
-              href={`https://t.me/share/url?url=${encodeURIComponent(invite)}&text=${encodeURIComponent('Split your bill with me on TandaBill — settled by contract, zero custody.')}`}
+              href={`https://t.me/share/url?url=${encodeURIComponent(invite)}&text=${encodeURIComponent('Split your bill with me on TandaBill: settled by contract, zero custody.')}`}
               target="_blank"
               rel="noopener noreferrer"
               data-tap-tight
               data-testid="create-share-telegram"
-              className="inline-flex h-8 items-center rounded-lg bg-[#3B82F6] px-2.5 text-[11px] font-semibold text-white"
+              className="inline-flex h-8 items-center rounded-lg bg-[#3B82F6] px-2.5 text-[11px] font-semibold text-slate-100"
             >
               Telegram
             </a>
             <a
-              href={`https://twitter.com/intent/tweet?text=${encodeURIComponent('Split your bill with me on TandaBill — settled by contract, zero custody.')}&url=${encodeURIComponent(invite)}`}
+              href={`https://twitter.com/intent/tweet?text=${encodeURIComponent('Split your bill with me on TandaBill: settled by contract, zero custody.')}&url=${encodeURIComponent(invite)}`}
               target="_blank"
               rel="noopener noreferrer"
               data-tap-tight
