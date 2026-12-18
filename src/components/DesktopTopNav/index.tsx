@@ -54,7 +54,7 @@ export function DesktopTopNav() {
     <nav
       aria-label="Primary desktop navigation"
       data-testid="desktop-top-nav"
-      className="hidden min-[960px]:flex items-center gap-1.5 border-t border-slate-800/60 py-2"
+      className="tb-desktop-top-nav min-[960px]:flex items-center gap-1.5 border-t border-slate-800/60 py-2"
     >
       {NAV_ITEMS.map((item) => {
         const active = item.matches(pathname);

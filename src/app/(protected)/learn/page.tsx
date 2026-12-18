@@ -167,6 +167,17 @@ export default async function LearnPage({
         />
       </Page.Header>
       <Page.Main className="flex flex-col gap-4 mb-20 px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] overscroll-none" data-testid="tab-learn">
+        <div>
+          <p
+            data-testid="learn-chain-badge"
+            className="text-[11px] font-medium text-[#F7931A]"
+          >
+            World Chain · 480
+          </p>
+          <h1 className="mt-0.5 text-lg font-bold tracking-tight text-foreground">
+            Learn &amp; Simulate
+          </h1>
+        </div>
         <LearnHub
           lang={lang}
           initialLocale={lang}

@@ -101,8 +101,7 @@ describe("VPGPS v5 Scientific HCI Passport", () => {
     expect(pill.className).toContain("#38BDF8"); // O2-F1a: Zima in-app jump intent (was Barbie Pink)
 
     await waitFor(() => {
-      expect(pill.textContent).toContain("78/100");
-      expect(pill.textContent).toContain("B3");
+      expect(pill.textContent).toContain("B3 · 78");
     });
 
     cleanup();

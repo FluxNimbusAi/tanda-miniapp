@@ -15,7 +15,7 @@ const pulse = rd("src/lib/worldCommunityPulse.ts");
 
 describe("M-2 /profile glass & copy polish", () => {
   it("BUG1: wallet addr is overflow-locked with 6+4 formatter + full title", () => {
-    expect(hbs).toContain("shield-rim overflow-hidden rounded-2xl");
+    expect(hbs).toContain("tb-instrument-card overflow-hidden rounded-2xl");
     expect(hbs).toContain('className="min-w-0 max-w-full flex-1"');
     expect(hbs).toContain("displayAddr.slice(0, 6)");
     expect(hbs).toContain("displayAddr.slice(-4)");
@@ -76,7 +76,7 @@ describe("M-2 /profile glass & copy polish", () => {
 
   it("P1-N2: unclip pin, no dangling dot, accordion toggle, rounded-lg secondaries", () => {
     const hbsSrc = rd("src/components/HbsTrustCard/index.tsx");
-    expect(hbsSrc).toContain("shield-rim overflow-hidden rounded-2xl");
+    expect(hbsSrc).toContain("tb-instrument-card overflow-hidden rounded-2xl");
     expect(hbsSrc).toContain("shrink-0 h-auto min-h-fit");
     expect(hbsSrc).not.toContain(') : ""} · Proprietary');
     expect(hbsSrc).toContain('className="group-open:hidden">+</span>');

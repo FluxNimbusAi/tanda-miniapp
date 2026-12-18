@@ -57,9 +57,10 @@ describe("BATON-6 glass law [t_b6000001]", () => {
     expect(form).not.toContain("per seat");
   });
 
-  it("/profile: sr-only h1; owner-ordered WA deep link mounted (U6-A 12-14)", () => {
+  it("/profile: visible Save-standard h1; owner-ordered WA deep link mounted (Wave V-CONTINUITY)", () => {
     const page = src("app/(protected)/profile/page.tsx");
-    expect(page).toMatch(/<h1 className="sr-only"/);
+    expect(page).toMatch(/<h1[^>]*data-testid="profile-heading"/);
+    expect(page).toMatch(/Passport &(?:amp;)? Standing/);
     expect(page).toContain("<AuthButton />");
     // U6-A (owner directive 2026-12-14, gm_20261214_flux_0256 item 3)
     // SUPERSEDES the OG-POLISH 12-04 absence pin: the owner now orders the

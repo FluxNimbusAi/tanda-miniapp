@@ -14,7 +14,7 @@ import OpenInWorldApp from "@/components/OpenInWorldApp";
 export default function Loading() {
   const [timedOut, setTimedOut] = useState(false);
   useEffect(() => {
-    // #379 fix content (CoS redirect 2026-12-13): 10s named exit — a cold
+    // #379 fix content (CoS redirect 2026-12-13): 10s named exit: a cold
     // visitor never waits 20s in a silent gate before the exit names itself.
     const t = setTimeout(() => setTimedOut(true), 10000);
     return () => clearTimeout(t);
@@ -26,7 +26,7 @@ export default function Loading() {
         className="flex min-h-[60vh] flex-col items-center justify-center gap-4 px-6"
         data-testid="route-loading-timeout"
       >
-        <p className="text-sm text-slate-300">World App connection timed out — viewing read-only preview.</p>
+        <p className="text-sm text-slate-300">World App connection timed out. Viewing read-only preview.</p>
         <p className="text-xs opacity-60">
           Your bill data may still be updating. Retry, or open inside the World App for a live bridge.
         </p>
@@ -58,7 +58,7 @@ export default function Loading() {
       <div className="h-4 w-64 animate-pulse rounded bg-white/10" />
       <div className="h-4 w-52 animate-pulse rounded bg-white/10" />
       <p className="text-xs opacity-60">loading live state...</p>
-      <p className="text-[10px] opacity-40">live update pending — read-only until the bridge connects</p>
+      <p className="text-[10px] opacity-40">live update pending: read-only until the bridge connects</p>
     </main>
   );
 }

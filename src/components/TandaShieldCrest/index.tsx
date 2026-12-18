@@ -66,6 +66,51 @@ export function renderTandaShieldInnerPaths({
   );
 }
 
+export function TandaShieldSvgGroup({
+  bandId = "B1",
+  actorKind = "newcomer",
+  pocActive = false,
+  quarantined = false,
+  transform,
+}: {
+  bandId?: string;
+  actorKind?: ShieldActorKind;
+  pocActive?: boolean;
+  quarantined?: boolean;
+  transform?: string;
+}) {
+  const { rim, crown, heart } = resolveShieldColors({
+    bandId,
+    actorKind,
+    pocActive,
+    quarantined,
+  });
+
+  return (
+    <g transform={transform}>
+      <path
+        d="M10 9l3-5 5 3 5-3 3 5Z"
+        fill={pocActive && !quarantined ? crown : "none"}
+        stroke={pocActive && !quarantined ? undefined : crown}
+        strokeWidth={pocActive && !quarantined ? undefined : 1.4}
+      />
+      <path
+        d="M18 11l11 4v8c0 7-5 12-11 14c-6-2-11-7-11-14v-8Z"
+        fill="#070B14"
+        stroke={rim}
+        strokeWidth={1.8}
+      />
+      <path
+        d={heartPathD(actorKind, quarantined)}
+        fill="none"
+        stroke={heart}
+        strokeWidth={1.6}
+        strokeLinecap="round"
+      />
+    </g>
+  );
+}
+
 export function TandaShieldCrest({
   bandId = "B1",
   actorKind = "newcomer",
@@ -81,12 +126,6 @@ export function TandaShieldCrest({
   size?: number;
   testId?: string;
 }) {
-  const { rim, crown, heart } = resolveShieldColors({
-    bandId,
-    actorKind,
-    pocActive,
-    quarantined,
-  });
   const height = Math.round((size * 40) / 36);
   const label = quarantined
     ? "Blocked Shield"
@@ -102,23 +141,11 @@ export function TandaShieldCrest({
       data-testid={testId}
       fill="none"
     >
-      <path
-        d="M10 9l3-5 5 3 5-3 3 5Z"
-        fill={pocActive && !quarantined ? crown : undefined}
-        stroke={pocActive && !quarantined ? undefined : crown}
-        strokeWidth={pocActive && !quarantined ? undefined : 1.4}
-      />
-      <path
-        d="M18 11l11 4v8c0 7-5 12-11 14c-6-2-11-7-11-14v-8Z"
-        fill="#070B14"
-        stroke={rim}
-        strokeWidth={1.8}
-      />
-      <path
-        d={heartPathD(actorKind, quarantined)}
-        stroke={heart}
-        strokeWidth={1.6}
-        strokeLinecap="round"
+      <TandaShieldSvgGroup
+        bandId={bandId}
+        actorKind={actorKind}
+        pocActive={pocActive}
+        quarantined={quarantined}
       />
     </svg>
   );

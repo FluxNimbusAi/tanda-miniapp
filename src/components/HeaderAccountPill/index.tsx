@@ -118,7 +118,7 @@ export function HeaderAccountPill({ hideUsername = true }: { hideUsername?: bool
   return (
     <div
       data-testid="header-account-controls"
-      className="inline-flex flex-nowrap items-center gap-1.5"
+      className="inline-flex flex-nowrap items-center gap-1"
     >
       {!hideUsername && cleanHandle && (
         <span
@@ -133,11 +133,9 @@ export function HeaderAccountPill({ hideUsername = true }: { hideUsername?: bool
         data-testid="hbs-header-pill"
         data-tap-tight="true"
         aria-label={ariaLabel}
-        className="inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-full bg-[#38BDF8]/15 !px-2 text-[11px] font-bold text-[#38BDF8] ring-1 ring-inset ring-[#38BDF8]/60 transition-colors hover:bg-[#38BDF8]/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+        className="inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-full bg-[#38BDF8]/15 !px-2 text-[11px] font-bold tabular-nums text-[#38BDF8] ring-1 ring-inset ring-[#38BDF8]/60 transition-colors hover:bg-[#38BDF8]/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
       >
-        HBS
-        {score !== null ? ` ${score}/100` : ""}
-        {band ? ` · ${band}` : ""}
+        {score !== null ? `${band ? `${band} · ` : "HBS · "}${score}` : "HBS"}
       </Link>
       <button
         type="button"
@@ -146,7 +144,7 @@ export function HeaderAccountPill({ hideUsername = true }: { hideUsername?: bool
         onClick={() => {
           void signOut({ callbackUrl: "/" });
         }}
-        className="inline-flex h-6 items-center whitespace-nowrap rounded-full border border-slate-700 bg-slate-900/80 !px-2 text-[11px] font-semibold text-slate-300 transition hover:bg-slate-800"
+        className="inline-flex h-6 items-center whitespace-nowrap rounded-full border border-slate-700 bg-slate-900/80 !px-2 text-[10px] font-semibold text-slate-300 transition hover:bg-slate-800"
       >
         Sign Out
       </button>

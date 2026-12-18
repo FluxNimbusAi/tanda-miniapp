@@ -6,8 +6,8 @@ import { Navigation } from "@/components/Navigation";
 export const BottomStrip = () => (
   /* M6B (t_9d4e6a12): bottom var(--kb-inset) lifts strip clear of the
      iOS keyboard, and min-[960px]:hidden yields to DesktopTopNav on wide screens. */
-  <nav data-bottom-strip="" className="fixed bottom-0 inset-x-0 z-50 border-t border-white/5 bg-background pb-[max(var(--kb-inset,0px),env(safe-area-inset-bottom))] min-[960px]:hidden">
-    <div className="mx-auto w-full max-w-md">
+  <nav data-bottom-strip="" className="tb-bottom-strip fixed bottom-0 inset-x-0 z-50 border-t border-white/5 bg-background pb-[max(var(--kb-inset,0px),env(safe-area-inset-bottom))] min-[960px]:hidden">
+    <div className="mx-auto w-full max-w-md tb-bottom-strip-inner min-[640px]:max-w-[720px]">
       <Navigation />
     </div>
   </nav>

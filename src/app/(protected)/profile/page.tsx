@@ -99,8 +99,21 @@ export default function ProfilePage() {
           }
         />
       </Page.Header>
-      <Page.Main className="flex flex-col gap-4 px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-        <h1 className="sr-only" data-testid="profile-heading">Personal TandaHBS Passport</h1>
+      <Page.Main className="flex flex-col gap-4 px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+        <div>
+          <p
+            data-testid="profile-chain-badge"
+            className="text-[11px] font-medium text-[#F7931A]"
+          >
+            World Chain · 480
+          </p>
+          <h1
+            className="mt-0.5 text-lg font-bold tracking-tight text-foreground"
+            data-testid="profile-heading"
+          >
+            Passport &amp; Standing
+          </h1>
+        </div>
         <h2
           data-testid="profile-group-identity"
           className="text-xs font-bold uppercase tracking-wider text-slate-400"
@@ -114,7 +127,7 @@ export default function ProfilePage() {
           </>
         ) : (
           <div
-            className="obsidian-passport-card grid gap-4 rounded-2xl p-5"
+            className="tb-instrument-card grid gap-4 rounded-2xl border border-line bg-[#0B0B0F] p-5"
             data-testid="profile-signed-out"
           >
             <div className="flex items-center gap-3">
@@ -153,7 +166,7 @@ export default function ProfilePage() {
                     <span className="text-[11px] font-bold uppercase tracking-wider text-[#FF3B9A]">
                       World ID human standing
                     </span>
-                    <span className="rounded-full bg-[#38BDF8]/12 px-2.5 py-0.5 text-[11px] font-semibold text-[#38BDF8]">
+                    <span className="font-mono text-[11px] font-semibold text-[#38BDF8]">
                       Up to $15,000 human cap
                     </span>
                   </div>
@@ -224,7 +237,7 @@ export default function ProfilePage() {
         <section
           data-testid="tanda-poc-hub"
           aria-labelledby="tanda-poc-hub-heading"
-          className="rounded-2xl border border-slate-800/80 bg-[#0D1526]/85 px-4 py-4"
+          className="tb-instrument-card rounded-2xl border border-line bg-[#0B0B0F] px-4 py-4"
         >
           <h2
             id="tanda-poc-hub-heading"

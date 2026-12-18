@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { getAddress } from "viem";
 import { CONFIG } from "@/lib/config";
 import {
   ChainNetworkMarkSvg,
@@ -199,23 +200,6 @@ const DEFAULT_HISTORY_BY_CLASS: Record<UiClassChoice, Omit<HbsHistoryInput, "act
     },
   },
 };
-
-function tierBadgeClass(tier: string): string {
-  const t = tier.toLowerCase();
-  if (t === "exemplary" || t === "strong" || t === "clean") {
-    return "border-emerald-500/35 bg-emerald-500/12 text-emerald-300";
-  }
-  if (t === "established" || t === "steady") {
-    return "border-sky-500/35 bg-sky-500/12 text-sky-300";
-  }
-  if (t === "building") {
-    return "border-amber-500/35 bg-amber-500/12 text-amber-300";
-  }
-  if (t === "caution") {
-    return "border-rose-500/40 bg-rose-500/15 text-rose-300";
-  }
-  return "border-slate-700/80 bg-slate-800/80 text-slate-300";
-}
 
 const DEFAULT_PILLARS: LiveStandingResponse["pillars"] = [
   {
@@ -540,10 +524,19 @@ export function HbsTrustCard({
           ? "#38BDF8"
           : "#F59E0B";
   const nextBandSpec = HBS_BANDS[Math.min(HBS_BANDS.length - 1, profile.band.order)] ?? profile.band;
-  const displayAddr =
+  const rawDisplayAddr =
     activeLookup && liveStanding?.address
       ? liveStanding.address
       : walletAddress ?? liveStanding?.address ?? null;
+  const displayAddr = (() => {
+    if (!rawDisplayAddr) return null;
+    if (!/^0x[a-fA-F0-9]{40}$/.test(rawDisplayAddr)) return rawDisplayAddr;
+    try {
+      return getAddress(rawDisplayAddr);
+    } catch {
+      return rawDisplayAddr;
+    }
+  })();
   const displayHandle = liveStanding?.worldHandle ?? null;
   const reportTarget = activeLookup
     ? (liveStanding?.address ?? activeLookup)
@@ -568,7 +561,7 @@ export function HbsTrustCard({
   return (
     <article
       data-testid={rootTestId}
-      className="shield-rim overflow-hidden rounded-2xl border border-slate-800/80 bg-[#0B1220] px-4 py-5 text-neutral-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] shrink-0 h-auto min-h-fit sm:px-6 sm:py-6"
+      className="tb-instrument-card overflow-hidden rounded-2xl border border-line bg-[#0B0B0F] px-4 py-5 text-neutral-200 shrink-0 h-auto min-h-fit sm:px-6 sm:py-6"
     >
       <header className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0 max-w-full flex-1">
@@ -992,8 +985,8 @@ export function HbsTrustCard({
                         <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-sky-400">
                           8-Subcategory Breakdown, 4-Horizon Cadence &amp; $TANDA Index
                         </span>
-                        <span className="shrink-0 whitespace-nowrap rounded-md border border-slate-700/80 bg-slate-900/90 px-2.5 py-1 font-mono text-[13px] font-semibold tabular-nums text-slate-100">
-                          Wallet Trust {liveStanding.trustScore?.score100 ?? liveStanding.twoPartScore.part1WalletUsage.score100}/100
+                        <span className="shrink-0 whitespace-nowrap font-mono text-[13px] font-semibold tabular-nums text-sky-300">
+                          Headline Wallet Trust {liveStanding.trustScore?.score100 ?? liveStanding.twoPartScore.part1WalletUsage.score100}/100
                         </span>
                       </div>
                       {(liveStanding.historicInsights ||
@@ -1057,13 +1050,13 @@ export function HbsTrustCard({
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-sky-400">
-                            Part I · 6-Chain Wallet Trust
+                            Part I · 6-Chain Activity Base
                           </div>
                           <h3 className="mt-0.5 text-[17px] font-semibold leading-snug tracking-tight text-slate-50">
-                            Wallet Trust
+                            Part I Sub-Part Average
                           </h3>
                         </div>
-                        <span className="shrink-0 whitespace-nowrap rounded-md border border-slate-700/80 bg-slate-900/90 px-2.5 py-1 font-mono text-[13px] font-semibold tabular-nums text-sky-300">
+                        <span className="shrink-0 whitespace-nowrap font-mono text-[13px] font-semibold tabular-nums text-sky-300">
                           {liveStanding.twoPartScore.part1WalletUsage.score100}/100
                         </span>
                       </div>
@@ -1076,15 +1069,10 @@ export function HbsTrustCard({
                               </span>
                               <span
                                 data-sub-score-cluster={sub.id}
-                                className="flex shrink-0 items-center gap-1.5 whitespace-nowrap"
+                                className="flex shrink-0 items-center whitespace-nowrap"
                               >
                                 <span className="font-mono text-[13px] font-semibold tabular-nums text-slate-100">
                                   {sub.score100}/100
-                                </span>
-                                <span
-                                  className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-semibold leading-none tracking-wide ${tierBadgeClass(sub.tier)}`}
-                                >
-                                  {sub.tier}
                                 </span>
                               </span>
                             </div>
@@ -1112,13 +1100,13 @@ export function HbsTrustCard({
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-teal-300">
-                            Part II · TandaBill Cooperative Usage
+                            Part II · TandaBill Split Activity
                           </div>
                           <h3 className="mt-0.5 text-[17px] font-semibold leading-snug tracking-tight text-slate-50">
-                            TandaBill App Usage
+                            Part II Sub-Part Average
                           </h3>
                         </div>
-                        <span className="shrink-0 whitespace-nowrap rounded-md border border-slate-700/80 bg-slate-900/90 px-2.5 py-1 font-mono text-[13px] font-semibold tabular-nums text-teal-300">
+                        <span className="shrink-0 whitespace-nowrap font-mono text-[13px] font-semibold tabular-nums text-teal-300">
                           {liveStanding.twoPartScore.part2TandaBillUsage.score100}/100
                         </span>
                       </div>
@@ -1131,15 +1119,10 @@ export function HbsTrustCard({
                               </span>
                               <span
                                 data-sub-score-cluster={sub.id}
-                                className="flex shrink-0 items-center gap-1.5 whitespace-nowrap"
+                                className="flex shrink-0 items-center whitespace-nowrap"
                               >
                                 <span className="font-mono text-[13px] font-semibold tabular-nums text-slate-100">
                                   {sub.score100}/100
-                                </span>
-                                <span
-                                  className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-semibold leading-none tracking-wide ${tierBadgeClass(sub.tier)}`}
-                                >
-                                  {sub.tier}
                                 </span>
                               </span>
                             </div>
@@ -1184,12 +1167,12 @@ export function HbsTrustCard({
                         {liveStanding.historicInsights.cadence480.available && (
                           <HbsCadenceHistogram cadence={liveStanding.historicInsights.cadence480} />
                         )}
-                        <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-neutral-300">
-                          <span className="rounded-md border border-slate-700/80 bg-slate-900/90 px-2 py-0.5">
+                        <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] text-neutral-300">
+                          <span>
                             Permit2: {liveStanding.historicInsights.permit2Hygiene.label} · 0 penalty
                           </span>
                           {liveStanding.historicInsights.dominantChain && (
-                            <span className="rounded-md border border-slate-700/80 bg-slate-900/90 px-2 py-0.5 tabular-nums">
+                            <span className="tabular-nums">
                               Primary: {liveStanding.historicInsights.dominantChain.name} ({liveStanding.historicInsights.dominantChain.txCount} txs)
                             </span>
                           )}
@@ -1205,14 +1188,14 @@ export function HbsTrustCard({
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2 font-semibold text-neutral-100">
                         <span className="text-amber-300">
-                          Internal $TANDA HBS: {liveStanding.internalRewards.compositeScore100}/100 ({liveStanding.internalRewards.internalBand})
+                          $TANDA Recognition · Band {liveStanding.internalRewards.internalBand}
                         </span>
                         <span className="font-mono text-[10px] text-neutral-300">
                           Sustainable Pool · Verified Usage Funded
                         </span>
                       </div>
                       <p className="text-xs leading-relaxed text-neutral-300">
-                        {liveStanding.internalRewards.synthesisNote}
+                        Verified usage recognition only; $TANDA never alters TandaHBS standing or checkout fees.
                       </p>
                     </div>
                   )}

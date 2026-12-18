@@ -26,44 +26,38 @@ const geistMono = localFont({
 });
 
 // PERF-PASS 2026-11-28 (brief dayshift_PERF-PASS_20261128_1115): the PWA manifest
-// was the top finding — a cold-discovery hop on the network dependency tree
+// was the top finding: a cold-discovery hop on the network dependency tree
 // (audit scored 0). Preload must target exactly the metadata URL; wrong `as`
 // double-fetches, so URL and attributes are pinned in perfPassManifest.golden.test.ts.
-// FIX-TICK 2026-11-28: const MUST precede metadata — `const` is block-scoped,
+// FIX-TICK 2026-11-28: const MUST precede metadata, since `const` is block-scoped,
 // declaring it below caused TS2448/TS2454 (CI red on PR #90).
 const MANIFEST_URL = '/manifest.webmanifest';
 
 export const metadata: Metadata = {
-  title: 'TandaBill — Split Bills in Escrow on World Chain',
+  title: 'TandaBill · Split Bills in Escrow on World Chain',
   description:
-    'Settled by contract, not trust: every seat is a World ID, every payout a pull-claim on-chain receipt. Group bills run the same escrow law — USDC from day one, zero fees, no custody.',
-  // QUALITY WAVE 1 (I2): link previews + canonical identity. OG image reuses
-  // the brand icon until a designed card ships (backlog I-list #14); honest
-  // copy law applies to og:description exactly as to <title>.
+    'Settled by contract, not trust: every seat is a World ID, every payout a pull-claim on-chain receipt. Group bills run the same escrow law: USDC from day one, zero fees, no custody.',
   openGraph: {
-    title: 'TandaBill — escrowed settlement between verified humans',
+    title: 'TandaBill: escrowed settlement between verified humans',
     description:
       'Every seat is a World ID. Every payout is an on-chain pull-claim. USDC escrow from day one.',
     url: 'https://app.tandabill.world/',
     siteName: 'TandaBill',
     type: 'website',
-    // OG-POLISH (owner brief 2026-12-04): native 1824×912 meta banner,
-    // programmatically rendered (seamless #0E1017 canvas, master shield left,
-    // calling banner right) — public/brand/og-banner-1824x912.png.
-    images: [{ url: '/brand/og-banner-1824x912.png', width: 1824, height: 912, alt: 'TandaBill — split bills in escrow on World Chain' }],
+    images: [{ url: '/brand/og-banner-1824x912.png', width: 1824, height: 912, alt: 'TandaBill: split bills in escrow on World Chain' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'TandaBill',
     description: 'Escrowed settlement between verified humans.',
-    images: [{ url: '/brand/og-banner-1824x912.png', width: 1824, height: 912, alt: 'TandaBill — split bills in escrow on World Chain' }],
+    images: [{ url: '/brand/og-banner-1824x912.png', width: 1824, height: 912, alt: 'TandaBill: split bills in escrow on World Chain' }],
   },
   // BATON-B (brand integration, chainB): canonical brand assets from the owner
   // source set live under /public/brand. Receipts pinned in proofs/batonB-brand.sha256.
   icons: { icon: '/brand/favicon-32.png', apple: '/brand/apple-touch-icon.png' },
   manifest: MANIFEST_URL,
   // G1-F (decree t_9d121222): Farcaster / Base Mini App embed metadata. Cold
-  // web + World App renders bundle 0 KiB of the SDK — it is dynamically
+  // web + World App renders bundle 0 KiB of the SDK: it is dynamically
   // imported only inside a Farcaster iframe host (src/providers/index.tsx).
   other: {
     "fc:miniapp": JSON.stringify({
@@ -117,11 +111,11 @@ const APP_JSON_LD = {
 };
 
 // SSR-SHELL (V5 audit card 1, white-screen kill): an unbounded `await auth()`
-// in the root layout blocks time-to-first-byte for EVERY lane — inside World
+// in the root layout blocks time-to-first-byte for EVERY lane: inside World
 // App on a mid-range phone the served body was title-only until the IdP
 // returned. Session is an enhancement, not a gate: race it against a 1.5s
 // budget and fall through with null (ClientProviders already types
-// session: Session | null — signed-out is a supported state, blank is not).
+// session: Session | null: signed-out is a supported state, blank is not).
 const SESSION_BUDGET_MS = 1500;
 
 async function sessionWithBudget() {
@@ -156,7 +150,7 @@ export default async function RootLayout({
       <body>
         <TrackOpen />
         {/* M-1 fix-forward (Gate-B 54/60): inset publisher mounts at the ROOT
-            shell — BottomStrip renders on public routes too (/, /privacy, /terms,
+            shell: BottomStrip renders on public routes too (/, /privacy, /terms,
             /trust/[wallet]), so --vv-bottom-offset must publish everywhere. */}
         <KeyboardInsetWatcher />
         <ClientProviders session={session}>{children}</ClientProviders>

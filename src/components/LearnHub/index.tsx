@@ -307,14 +307,14 @@ export function LearnHub({
         <div
           role="tabpanel"
           data-testid="learn-pillar-panel"
-          className="rounded-2xl border border-slate-800/80 bg-[#0D1526]/90 p-5"
+          className="tb-instrument-card rounded-2xl border border-line bg-[#0B0B0F] p-5"
         >
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
               <p className="text-base font-bold text-slate-50">{active.title}</p>
               <p className="mt-0.5 text-xs text-sky-300/90">{active.subtitle}</p>
             </div>
-            <span className="obsidian-tonal-well rounded-full px-3 py-1 font-mono text-[10px] font-semibold text-emerald-300">
+            <span className="font-mono text-[11px] font-semibold text-emerald-300">
               {active.valueProp}
             </span>
           </div>
@@ -355,7 +355,7 @@ export function LearnHub({
       </div>
 
       {/* Card 2: Interactive Split & 72h Rescue Simulator */}
-      <div data-testid="learn-cyoa" className="rounded-2xl border border-slate-800/80 bg-[#0D1526]/90 p-5">
+      <div data-testid="learn-cyoa" className="tb-instrument-card rounded-2xl border border-line bg-[#0B0B0F] p-5">
         <h2 className="text-base font-bold text-slate-100">Interactive Split &amp; 72h Rescue Simulator</h2>
         <p className="mt-1 text-xs text-slate-400">Pick a role, pick an outcome, watch the split move.</p>
 
