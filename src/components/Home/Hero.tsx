@@ -1,20 +1,23 @@
 "use client";
 
-// IHITL Home Tab Restructure (2026-12-17): Two Crowns top row above TandaHBS
-// ethical centerpiece & live 6-chain scanner, deleting the old redundant
-// slogan card while keeping sign-in AT INTENT via signInAtIntent("/create")
-// and preserving dark-ink (text-background) + Fitts >=44px touch floors.
+import type React from "react";
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { signInAtIntent } from "@/lib/signInIntent";
+
+const HERO_PROOFS = [
+  "$0 Protocol Fee",
+  "5-Min Exact Approvals",
+  "72h Auto-Refund",
+  "6 Chains Keyless",
+] as const;
 
 export const HomeHero = ({
   signedIn,
   liveBillHref,
 }: {
   signedIn: boolean;
-  /** Strictly Mainnet-profile proof href resolved server-side in app/page.tsx. */
   liveBillHref: string;
 }) => {
   const router = useRouter();
@@ -34,58 +37,91 @@ export const HomeHero = ({
     <section
       data-testid="home-hero"
       aria-label="TandaBill flagship products"
-      className="grid w-full min-w-0 grid-cols-2 gap-2.5"
+      className="flex w-full min-w-0 flex-col gap-6"
     >
-      <article
-        data-testid="crown-card-escrow"
-        style={{ borderColor: "#FF3B9A" }}
-        className="obsidian-glass flex min-w-0 flex-col justify-between gap-2 overflow-hidden rounded-2xl border bg-[#0D1526] p-3"
-      >
-        <div className="min-w-0 space-y-1.5">
-          <h1
-            data-testid="home-hero-headline"
-            className="min-w-0 text-sm font-bold leading-snug tracking-tight text-foreground"
-          >
-            TandaBill Escrow
-          </h1>
-          <p className="min-w-0 text-xs leading-relaxed text-slate-300">
-            Split tabs &amp; P2P work safely. Funds move only when every seat confirms, or 100% auto-refunds after 72h.
-          </p>
-        </div>
-        <button
-          type="button"
-          data-cta
-          data-testid="empty-cta-create"
-          disabled={busy}
-          onClick={onCreate}
-          className="mt-auto inline-flex min-h-[44px] w-full min-w-0 items-center justify-center rounded-xl bg-rose-500 px-2.5 py-2 text-center text-xs font-bold leading-tight text-background hover:bg-rose-600 disabled:opacity-60"
+      <div className="space-y-4">
+        <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#38BDF8]">
+          01 · Non-Custodial Escrow
+        </p>
+        <h1
+          data-testid="home-hero-headline"
+          className="max-w-2xl text-2xl font-bold leading-tight tracking-tight text-foreground min-[960px]:text-4xl"
         >
-          {busy ? "Opening sign-in…" : "Create a split →"}
-        </button>
-      </article>
+          Split bills and work in non-custodial escrow.
+        </h1>
+        <p className="max-w-xl text-sm leading-relaxed text-slate-300">
+          Funds move on World Chain only when every seat confirms, or 100% auto-refunds after 72 hours at $0 fee.
+        </p>
 
-      <article
-        data-testid="crown-card-save"
-        style={{ borderColor: "#38BDF8" }}
-        className="obsidian-glass flex min-w-0 flex-col justify-between gap-2 overflow-hidden rounded-2xl border bg-[#0D1526] p-3"
-      >
-        <div className="min-w-0 space-y-1.5">
-          <h2 className="min-w-0 text-sm font-bold leading-snug tracking-tight text-foreground">
-            TandaSave Reserves
-          </h2>
-          <p className="min-w-0 text-xs leading-relaxed text-slate-300">
-            Set aside USDC or WLD in non-custodial Morpho vaults. Always liquid, always your keys.
-          </p>
+        <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center">
+          <button
+            type="button"
+            data-cta
+            data-testid="empty-cta-create"
+            disabled={busy}
+            onClick={onCreate}
+            className="inline-flex h-12 min-h-[44px] items-center justify-center rounded-full bg-rose-500 px-6 text-sm font-bold text-background transition hover:bg-rose-600 disabled:opacity-60"
+          >
+            {busy ? "Opening sign-in…" : "Create a split →"}
+          </button>
+          <Link
+            href="/save"
+            data-testid="crown-cta-save"
+            className="obsidian-btn-quiet inline-flex h-12 min-h-[44px] items-center justify-center rounded-full px-6 text-sm font-semibold text-slate-200"
+          >
+            Open TandaSave reserves →
+          </Link>
         </div>
-        <Link
-          href="/save"
-          data-btn-tone="sky"
-          data-testid="crown-cta-save"
-          className="mt-auto inline-flex min-h-[44px] w-full min-w-0 items-center justify-center rounded-xl bg-[#38BDF8] px-2.5 py-2 text-center text-xs font-bold leading-tight text-background hover:bg-[#0EA5E9]"
+
+        <ul
+          data-testid="hero-proof-strip"
+          aria-label="Protocol safety guarantees"
+          className="flex flex-wrap gap-2 pt-1"
         >
-          Open reserves →
-        </Link>
-      </article>
+          {HERO_PROOFS.map((proof) => (
+            <li
+              key={proof}
+              className="obsidian-tonal-well rounded-full px-3 py-1.5 font-mono text-[11px] font-medium text-slate-300"
+            >
+              {proof}
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 min-[960px]:grid-cols-2 min-[960px]:gap-5">
+        <article
+          data-testid="crown-card-escrow"
+          style={{ "--crown-accent": "#FF3B9A" } as React.CSSProperties}
+          className="obsidian-glass flex min-w-0 flex-col justify-between gap-2 rounded-2xl border border-slate-800/80 bg-[#0D1526]/85 p-4"
+        >
+          <div className="flex items-center gap-2">
+            <span className="inline-block h-2 w-2 rounded-full bg-[#FF3B9A]" aria-hidden="true" />
+            <h2 className="text-sm font-bold tracking-tight text-foreground">
+              TandaBill Escrow
+            </h2>
+          </div>
+          <p className="text-xs leading-relaxed text-slate-300">
+            Group dinners, rent, and P2P milestones settle atomically once every confirmed seat signs in USDC or WLD.
+          </p>
+        </article>
+
+        <article
+          data-testid="crown-card-save"
+          style={{ "--crown-accent": "#38BDF8" } as React.CSSProperties}
+          className="obsidian-glass flex min-w-0 flex-col justify-between gap-2 rounded-2xl border border-slate-800/80 bg-[#0D1526]/85 p-4"
+        >
+          <div className="flex items-center gap-2">
+            <span className="inline-block h-2 w-2 rounded-full bg-[#38BDF8]" aria-hidden="true" />
+            <h2 className="text-sm font-bold tracking-tight text-foreground">
+              TandaSave Reserves
+            </h2>
+          </div>
+          <p className="text-xs leading-relaxed text-slate-300">
+            Park idle USDC or WLD in non-custodial Morpho vaults on World Chain. Liquid at all times under your own keys.
+          </p>
+        </article>
+      </div>
     </section>
   );
 };

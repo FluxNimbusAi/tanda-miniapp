@@ -55,8 +55,8 @@ describe("UI Perfection /save lockstep (t_9d121211)", () => {
     expect(reserveDesk).not.toContain("▾");
   });
 
-  it("apy card sits INSIDE grid-cols-2 as row-1 partner of balance; teaser below grid", () => {
-    const gridOpen = reserveDesk.indexOf('<div className="grid grid-cols-2 gap-2">');
+  it("apy card sits INSIDE responsive row-1 grid as partner of balance; teaser below grid", () => {
+    const gridOpen = reserveDesk.indexOf('<div className="grid grid-cols-1 gap-3 min-[960px]:grid-cols-12">');
     const bal = reserveDesk.indexOf('data-testid="save-total-balance"');
     const apy = reserveDesk.indexOf('data-testid="save-total-apy"');
     const teaser = reserveDesk.indexOf('data-testid="save-poh-rate-teaser"');

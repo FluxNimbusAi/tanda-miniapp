@@ -7,6 +7,7 @@ import { AddressVerifiedBadge } from "@/components/AddressVerifiedBadge";
 import {
   ChainNetworkMarkSvg,
   ChainNetworkSpriteDefs,
+  HbsBehavioralRadarSvg,
   HbsCadenceHistogram,
   HbsCredentialHero,
   HbsCryptoSealBar,
@@ -165,7 +166,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
   const [copiedAttestation, setCopiedAttestation] = useState<string>("");
   // G1-F (decree t_9d121222): Verified Freelancer Escrow Badge copy feedback.
   const [copiedBadge, setCopiedBadge] = useState<string>("");
-  const [depthTab, setDepthTab] = useState<"graphic" | "badge">("graphic");
+  const [depthTab, setDepthTab] = useState<"summary" | "graphic" | "chains" | "badge">("summary");
   const [copiedPortableBadge, setCopiedPortableBadge] = useState<string>("");
   const [selfStanding, setSelfStanding] = useState<PassportStandingSummary | null>(null);
   const [scanSource, setScanSource] = useState<"example" | "live">(
@@ -575,20 +576,19 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
     !isCaution &&
     !!subjectAddress;
 
-  const presets: Array<{ label: string; target: string; source: "example" | "live" }> = [
+  const presets: Array<{ label: string; ariaLabel?: string; target: string; source: "example" | "live" }> = [
     ...(signedIn && walletAddress
       ? [{ label: "My Wallet", target: walletAddress, source: "live" as const }]
       : []),
-    { label: "Active Contributor", target: DEFAULT_SHOWCASE_WALLET, source: "example" },
-    { label: "World Handle (@samaltman)", target: SAM_HANDLE, source: "example" },
-    { label: "Public Whale · vitalik.eth", target: VITALIK_BENCHMARK_WALLET, source: "example" },
-    { label: "New (0 Activity)", target: FRESH_WALLET, source: "example" },
-    { label: "Founder Neutral", target: FOUNDER_NEUTRAL_TARGET, source: "example" },
+    { label: "Active Steward", target: DEFAULT_SHOWCASE_WALLET, source: "example" },
+    { label: "@samaltman", ariaLabel: "World Handle (@samaltman)", target: SAM_HANDLE, source: "example" },
+    { label: "vitalik.eth", ariaLabel: "Public Whale · vitalik.eth", target: VITALIK_BENCHMARK_WALLET, source: "example" },
+    { label: "Newcomer 50", target: FRESH_WALLET, source: "example" },
+    { label: "Founder Pin", target: FOUNDER_NEUTRAL_TARGET, source: "example" },
   ];
 
   const shareTargetToken = data?.worldHandle ?? data?.address ?? DEFAULT_SHOWCASE_WALLET;
   const prefilledCreateHref = `/create?to=${encodeURIComponent(shareTargetToken)}`;
-  // SHIP #402: native /trust/[wallet] Bureau Card (no off-domain bounce).
   const bureauHref = `/trust/${encodeURIComponent(shareTargetToken)}`;
 
   return (
@@ -596,710 +596,824 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
       id="wallet-trust-showcase"
       data-testid="wallet-trust-showcase"
       aria-labelledby="showcase-heading"
-      className="obsidian-glass mt-0 w-full min-w-0 rounded-2xl border border-slate-800/80 bg-[#0D1526] px-4 py-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_18px_44px_rgba(0,0,0,0.45)] sm:px-6 sm:py-6"
+      className={
+        compactOnHome
+          ? "w-full min-w-0"
+          : "obsidian-glass mt-0 w-full min-w-0 rounded-2xl border border-slate-800/80 bg-[#0D1526] px-4 py-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_18px_44px_rgba(0,0,0,0.45)] sm:px-6 sm:py-6"
+      }
     >
       {compactOnHome && (
         <div
           data-testid="showcase-ethical-hook"
-          className="mb-4 border-b border-slate-800/70 pb-4"
+          className="mb-8 space-y-2"
         >
+          <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#38BDF8]">
+            02 · TandaHBS Trust Oracle
+          </p>
           <h2
             data-testid="showcase-ethical-headline"
-            className="text-base font-bold leading-snug tracking-tight text-slate-50 sm:text-lg"
+            className="text-xl font-bold leading-snug tracking-tight text-slate-50 min-[960px]:text-2xl"
           >
-            How do you know which wallets to trust?
+            Know which wallets and AI agents to trust.
           </h2>
           <p
             data-testid="showcase-ethical-subcopy"
-            className="mt-1.5 text-xs leading-relaxed text-slate-300"
+            className="max-w-2xl text-sm leading-relaxed text-slate-300"
           >
-            Anyone, or any AI agent, can spin up a new wallet in seconds. TandaHBS Wallet Trust Scan was built by AI for every person and every agent to verify real 6-chain reliability before money moves: $0, balances kept private, and recognizing verified humans (PoH) and active contributors (PoC) who build honest history across the app and the World ecosystem.
+            How do you know which wallets to trust? Scan any address across 6 chains for free to recognize verified humans (PoH) and active contributors (PoC) while balances stay private.
           </p>
         </div>
       )}
-      {compactOnHome && (
-        <HomeSnapshotPassport
-          signedIn={signedIn}
-          walletAddress={walletAddress}
-          standing={
-            selfStanding ??
-            (signedIn && walletAddress && data?.address?.toLowerCase() === walletAddress.toLowerCase()
-              ? {
-                  address: data.address,
-                  worldHandle: data.worldHandle,
-                  verified: data.verified,
-                  quarantined: vetoZero || data.band?.humanCapUsdc === 0,
-                  bandId: data.band?.id,
-                  bandLabel: data.band?.label,
-                  score100: scoreVal,
-                  humanCapUsdc: data.band?.humanCapUsdc,
-                  guestCapUsdc: data.band?.guestCapUsdc,
-                  settledBills: tp?.part2TandaBillUsage?.status === "active" ? 1 : 0,
-                  compositeScore100: data.internalRewards?.compositeScore100,
-                }
-              : null)
-          }
-        />
-      )}
-      <div className="flex flex-nowrap items-center justify-between gap-2">
-        <h2
-          id="showcase-heading"
-          className="truncate text-[16px] font-bold tracking-tight text-slate-50 sm:text-lg"
-        >
-          TandaHBS Wallet Trust Scan
-        </h2>
-        <div className="flex shrink-0 items-center gap-1.5">
-          <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md border border-sky-500/35 bg-sky-500/10 px-2 py-0.5 text-[10px] font-semibold text-sky-300">
-            $0 · 6-Chain
-          </span>
-          {/* WAVE V1-C: the shield chip hides below sm (390px title width). */}
-          <span
-            data-testid="showcase-privacy-shield"
-            className="hidden items-center rounded-md border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-300 sm:inline-flex"
-          >
-            Balances Private · Comfort Verified
-          </span>
-        </div>
-      </div>
-      {/* WAVE V1-B (slice 3-2): passive Chain-480 AddressBook human-standing
-          badge; fail-open, renders nothing when unverified, never gates. */}
-      <div className="mt-1.5" data-testid="showcase-address-verified-row">
-        <AddressVerifiedBadge wallet={activeTarget} enabled={!loading && !!data} />
-      </div>
-      <p
-        aria-live="polite"
-        data-testid="showcase-loading-status"
-        className="sr-only"
-      >
-        {loadingAnnouncement}
-      </p>
-      <p className="mt-1 truncate text-xs text-slate-400">
-        Check any @username or 0x wallet across 6 chains.
-      </p>
-      {/* U6-C (owner 12-14, card t_9d121030): Single Wallet | Group Check
-          (2-8 Seats) toggle; group mode reuses the Circle Pre-Check roster
-          evaluator (/api/trust-circle); seats prefill from ?to=w1,w2,w3. */}
-      <div
-        role="group"
-        aria-label="Scan mode"
-        data-testid="scan-mode-toggle"
-        className="mt-3 grid w-full grid-cols-2 gap-1 rounded-xl border border-slate-800/90 bg-[#06090F] p-1"
-      >
-        {(
-          [
-            { key: "single" as const, label: "Single Wallet" },
-            { key: "group" as const, label: "Group (2-8)" },
-          ]
-        ).map((opt) => (
-          <button
-            key={opt.key}
-            type="button"
-            data-tap-tight="true"
-            data-testid={`scan-mode-${opt.key}`}
-            aria-pressed={scanMode === opt.key}
-            onClick={() => setScanMode(opt.key)}
-            style={
-              scanMode === opt.key
-                ? {
-                    backgroundColor: "#38BDF8",
-                    borderColor: "#38BDF8",
-                    color: "#06090F",
-                  }
-                : {
-                    backgroundColor: "transparent",
-                    borderColor: "transparent",
-                    color: "#94A3B8",
-                  }
-            }
-            className="min-h-[44px] w-full whitespace-nowrap rounded-lg border px-2 text-xs font-bold transition"
-          >
-            {opt.label}
-          </button>
-        ))}
-      </div>
-      {scanMode === "single" && (
-        <>
-          <div role="search" className="mt-3 block">
-            <form onSubmit={handleSubmit} className="flex flex-row items-center gap-2" noValidate>
-              <label htmlFor="showcase-wallet-query" className="sr-only">
-                World @username or wallet address
-              </label>
-              <input
-                id="showcase-wallet-query"
-                data-testid="showcase-query-input"
-                type="text"
-                value={queryInput}
-                onChange={(e) => setQueryInput(e.target.value)}
-                placeholder="@username or 0x..."
-                autoComplete="off"
-                autoCorrect="off"
-                autoCapitalize="none"
-                spellCheck={false}
-                enterKeyHint="search"
-                aria-invalid={errorMsg ? true : undefined}
-                aria-describedby={errorMsg ? "showcase-query-error" : undefined}
-                className="tb-input min-h-[45px] min-w-0 flex-1 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500"
-              />
-              <div className="flex shrink-0 items-center gap-1.5">
-                {queryInput.length > 0 && !loading && (
-                  <button
-                    type="button"
-                    data-tap-tight="true"
-                    data-testid="showcase-clear-btn"
-                    onClick={() => {
-                      setQueryInput("");
-                      setErrorMsg(null);
-                      const el = document.getElementById("showcase-wallet-query");
-                      el?.focus();
-                    }}
-                    className="min-h-[45px] shrink-0 rounded-xl border border-slate-700 bg-slate-900 px-2.5 text-xs font-semibold text-slate-300 hover:border-slate-500"
-                  >
-                    Clear
-                  </button>
-                )}
-                <button
-                  type="submit"
-                  data-tap-tight="true"
-                  data-testid="showcase-scan-btn"
-                  data-btn-tone="sky"
-                  disabled={loading}
-                  className="min-h-[45px] flex-1 shrink-0 rounded-xl px-4 text-sm font-bold transition disabled:opacity-60 sm:flex-none"
-                >
-                  {loading ? "Scanning 6 Chains..." : "Scan 6 Chains"}
-                </button>
-              </div>
-            </form>
+
+      <div className="grid grid-cols-1 gap-6 min-[960px]:grid-cols-12 min-[960px]:items-start min-[960px]:gap-8">
+        <div className={compactOnHome ? "min-w-0 min-[960px]:col-span-7" : "min-w-0 min-[960px]:col-span-12"}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2
+              id="showcase-heading"
+              className="text-base font-bold tracking-tight text-slate-50 sm:text-lg"
+            >
+              TandaHBS Wallet Trust Scan
+            </h2>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <span className="obsidian-tonal-well inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2.5 py-0.5 font-mono text-[10px] font-semibold text-sky-300">
+                $0 · 6 Chains
+              </span>
+              <span
+                data-testid="showcase-privacy-shield"
+                className="obsidian-tonal-well hidden items-center rounded-full px-2.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-300 sm:inline-flex"
+              >
+                Balances Private
+              </span>
+            </div>
           </div>
 
+          <div className="mt-1.5" data-testid="showcase-address-verified-row">
+            <AddressVerifiedBadge wallet={activeTarget} enabled={!loading && !!data} />
+          </div>
           <p
-            className="mt-2.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-amber-300"
-            data-testid="showcase-example-label"
+            aria-live="polite"
+            data-testid="showcase-loading-status"
+            className="sr-only"
           >
-            Example targets · illustrative scans
+            {loadingAnnouncement}
           </p>
+          <p className="mt-1 text-xs text-slate-400">
+            Scan any @username, .eth name, or 0x wallet across 6 chains before escrow starts.
+          </p>
+
           <div
-            data-testid="showcase-presets-strip"
-            className="mt-1.5 flex flex-wrap items-center gap-1.5 pb-0 [&>button]:whitespace-nowrap"
-            aria-label="Sample wallet presets"
+            role="group"
+            aria-label="Scan mode"
+            data-testid="scan-mode-toggle"
+            className="mt-4 grid w-full max-w-sm grid-cols-2 gap-1 rounded-full bg-[#070B14] p-1"
           >
-            {presets.map((p) => (
+            {(
+              [
+                { key: "single" as const, label: "Single Wallet" },
+                { key: "group" as const, label: "Group (2 to 8)" },
+              ]
+            ).map((opt) => (
               <button
-                key={p.label}
+                key={opt.key}
                 type="button"
                 data-tap-tight="true"
-                aria-pressed={activeTarget.trim().toLowerCase() === p.target.toLowerCase()}
-                onClick={() => {
-                  setQueryInput(p.target);
-                  setActiveTarget(p.target);
-                  setScanSource(p.source);
-                  void runScan(p.target, { preferCache: true });
-                }}
-                className="h-[34px] min-h-[34px] rounded-lg !px-2.5 text-[11px] font-semibold transition"
+                data-testid={`scan-mode-${opt.key}`}
+                aria-pressed={scanMode === opt.key}
+                onClick={() => setScanMode(opt.key)}
+                className={`min-h-[44px] w-full whitespace-nowrap rounded-full px-3 text-xs font-semibold transition ${
+                  scanMode === opt.key
+                    ? "bg-slate-800 text-slate-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+                    : "bg-transparent text-slate-400 hover:text-slate-200"
+                }`}
               >
-                {p.label}
+                {opt.label}
               </button>
             ))}
           </div>
 
-          {errorMsg && (
-            <p
-              id="showcase-query-error"
-              role="alert"
-              className="mt-2 text-xs font-semibold text-rose-400"
-            >
-              {errorMsg}
-            </p>
-          )}
-
-          {data && (
-            <div className="mt-5" aria-busy={loading ? "true" : undefined}>
-              {/* Institutional Credential Banner (2-column Wave V-GRAPHIC hero, no nested border box) */}
-              <div className="border-t border-slate-800/70 pt-5">
-                <HbsCredentialHero
-                  score={scoreVal}
-                  lcb100={
-                    !vetoZero && typeof (ts?.ci90Halfwidth ?? fa?.ci90Halfwidth) === "number"
-                      ? Math.max(0, Math.round(scoreVal - (ts?.ci90Halfwidth ?? fa?.ci90Halfwidth ?? 0)))
-                      : null
-                  }
-                  quarantined={vetoZero}
-                  dialBandLabel={isPublicWhale ? "INFO" : `BAND ${data.band.id}`}
-                  scoreTestId="showcase-independent-score"
-                  ringTestId="showcase-ring-score"
-                  part1Score={tp?.part1WalletUsage.score100 ?? scoreVal}
-                  part2Score={tp?.part2TandaBillUsage.score100 ?? 0}
-                  part1Subcategories={tp?.part1WalletUsage.subcategories}
-                  part2Subcategories={tp?.part2TandaBillUsage.subcategories}
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {scanSource === "example" && (
-                        <span
-                          data-testid="showcase-example-badge"
-                          className="rounded-md border border-amber-400/45 bg-amber-500/12 px-2 py-0.5 text-[11px] font-semibold text-amber-300"
-                        >
-                          Example scan · illustrative only
-                        </span>
-                      )}
-                      <span
-                        data-testid="showcase-classification"
-                        className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold ${
-                          vetoZero ? "border-rose-500/50 bg-rose-500/15 text-rose-300" : clsBadgeClass
-                        }`}
-                      >
-                        {vetoZero
-                          ? "Blocked ($0 Cap) · Quarantined"
-                          : isPublicWhale
-                            ? "Info: Public High-Traffic Wallet"
-                            : (ts?.classificationLabel ?? "Baseline")}
-                      </span>
-                    </div>
-                    {updatedLabel && (
-                      <p
-                        data-testid="showcase-updated-stamp"
-                        className="shrink-0 font-mono text-[10px] font-semibold tabular-nums text-slate-400"
-                      >
-                        Updated {updatedLabel}
-                      </p>
-                    )}
-                  </div>
-
-                  <HbsCryptoSealBar
-                    eip712Present={Boolean(att)}
-                    sealTestId="showcase-eip712-seal"
-                    bandLabel={`PoH Band ${data.band.id} · ${data.band.label}`}
-                    score100={scoreVal}
-                    ciHalfwidth={!vetoZero && ts && ts.assurance01 > 0.15 ? (ts.ci90Halfwidth ?? fa?.ci90Halfwidth ?? 0) : null}
-                    archetypeNode={
-                      hi ? (
-                        <span
-                          data-testid="showcase-archetype-pill"
-                          className="rounded-md border border-sky-500/35 bg-sky-500/10 px-2 py-0.5 text-[11px] font-semibold text-sky-300"
-                        >
-                          {scoreVal === 0 ? "Blocked ($0 Cap) · Quarantined" : hi.archetypeLabel}
-                        </span>
-                      ) : undefined
-                    }
-                    assuranceNode={
-                      ts ? (
-                        <span
-                          data-testid="showcase-assurance-pill"
-                          className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-emerald-300"
-                        >
-                          {ts.assurance01 <= 0.15
-                            ? "Calm B1 Prior · Early Sample"
-                            : `Assurance ${Math.round(ts.assurance01 * 100)}% · +/-${(ts.ci90Halfwidth ?? fa?.ci90Halfwidth ?? 0).toFixed(1)}`}
-                        </span>
-                      ) : undefined
-                    }
+          {scanMode === "single" && (
+            <>
+              <div role="search" className="mt-3 block">
+                <form onSubmit={handleSubmit} className="flex flex-col gap-2 sm:flex-row sm:items-center" noValidate>
+                  <label htmlFor="showcase-wallet-query" className="sr-only">
+                    World @username or wallet address
+                  </label>
+                  <input
+                    id="showcase-wallet-query"
+                    data-testid="showcase-query-input"
+                    type="text"
+                    value={queryInput}
+                    onChange={(e) => setQueryInput(e.target.value)}
+                    placeholder="@username, .eth, or 0x wallet"
+                    autoComplete="off"
+                    autoCorrect="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    enterKeyHint="search"
+                    aria-invalid={errorMsg ? true : undefined}
+                    aria-describedby={errorMsg ? "showcase-query-error" : undefined}
+                    className="tb-input min-h-[46px] min-w-0 flex-1 px-3.5 py-2 text-sm text-slate-100 placeholder:text-slate-500"
                   />
-
-                  {subjectHandle && (
-                    <div className="text-xs font-semibold text-slate-100" data-testid="showcase-subject-handle">
-                      {subjectHandle}
-                    </div>
-                  )}
-                  {subjectAddress && (
-                    <div className="flex items-start gap-2">
-                      <span
-                        data-testid="showcase-subject-address"
-                        className="min-w-0 break-all font-mono text-[11px] text-slate-300"
-                      >
-                        {displayAddress}
-                      </span>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    {queryInput.length > 0 && !loading && (
                       <button
                         type="button"
                         data-tap-tight="true"
-                        data-testid="showcase-copy-address"
-                        onClick={() => void handleCopyAddress()}
-                        className="shrink-0 rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] font-semibold text-slate-300 hover:border-slate-500"
+                        data-testid="showcase-clear-btn"
+                        onClick={() => {
+                          setQueryInput("");
+                          setErrorMsg(null);
+                          const el = document.getElementById("showcase-wallet-query");
+                          el?.focus();
+                        }}
+                        className="obsidian-btn-quiet min-h-[44px] shrink-0 rounded-full px-3 text-xs font-semibold"
                       >
-                        {addrCopyMsg || "Copy"}
+                        Clear
                       </button>
-                    </div>
-                  )}
-                  <p className="text-xs leading-relaxed text-slate-300">
-                    {data.fairEscrowGuideline?.verdict ??
-                      `Fair Escrow Comfort: Human ${data.band.humanCapUsdc.toLocaleString("en-US")} USDC · Guest ${data.band.guestCapUsdc.toLocaleString("en-US")} USDC`}
-                  </p>
-                </HbsCredentialHero>
+                    )}
+                    <button
+                      type="submit"
+                      data-tap-tight="true"
+                      data-testid="showcase-scan-btn"
+                      disabled={loading}
+                      className="obsidian-btn-quiet min-h-[46px] flex-1 shrink-0 rounded-full px-5 text-sm font-semibold text-sky-200 disabled:opacity-60 sm:flex-none"
+                    >
+                      {loading ? "Scanning 6 Chains..." : "Scan 6 Chains"}
+                    </button>
+                  </div>
+                </form>
               </div>
 
-              <div
-                role="tablist"
-                aria-label="Trust dossier depth layers"
-                data-testid="dossier-depth-tabs"
-                className="obsidian-tablist mt-4 grid grid-cols-2 gap-1 border-b border-slate-800/80"
+              <p
+                className="mt-3 text-[10px] font-semibold uppercase tracking-[0.1em] text-amber-300"
+                data-testid="showcase-example-label"
               >
-                <button
-                  type="button"
-                  role="tab"
-                  data-tap-tight="true"
-                  data-testid="dossier-tab-graphic"
-                  aria-selected={depthTab === "graphic"}
-                  onClick={() => setDepthTab("graphic")}
-                  className="min-h-[44px] px-2 text-center text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
-                >
-                  8-Axis Dossier
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  data-tap-tight="true"
-                  data-testid="dossier-tab-badge"
-                  aria-selected={depthTab === "badge"}
-                  onClick={() => setDepthTab("badge")}
-                  className="min-h-[44px] px-2 text-center text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
-                >
-                  Portable SVG Badge
-                </button>
+                Example targets · illustrative scans
+              </p>
+              <div
+                data-testid="showcase-presets-strip"
+                className="obsidian-chip-rail mt-1.5 flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 [&>button]:whitespace-nowrap"
+                aria-label="Sample wallet presets"
+              >
+                {presets.map((p) => {
+                  const pressed = activeTarget.trim().toLowerCase() === p.target.toLowerCase();
+                  return (
+                    <button
+                      key={p.label}
+                      type="button"
+                      data-tap-tight="true"
+                      aria-label={p.ariaLabel}
+                      aria-pressed={pressed}
+                      onClick={() => {
+                        setQueryInput(p.target);
+                        setActiveTarget(p.target);
+                        setScanSource(p.source);
+                        void runScan(p.target, { preferCache: true });
+                      }}
+                      className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-full px-3.5 text-xs font-semibold transition ${
+                        pressed
+                          ? "bg-sky-500/15 text-sky-200 shadow-[inset_0_0_0_1px_rgba(56,189,248,0.4)]"
+                          : "obsidian-tonal-well text-slate-300 hover:text-slate-100"
+                      }`}
+                    >
+                      {p.label}
+                    </button>
+                  );
+                })}
               </div>
 
-              <div
-                role="tabpanel"
-                aria-label="8-Axis Dossier"
-                data-testid="dossier-panel-graphic"
-                hidden={depthTab !== "graphic"}
-              >
-              {/* Caution / public-whale Info strip (no nested outer borders) */}
-              {(cautions.length > 0 || isPublicWhale) && (
-                <div
-                  data-testid="showcase-cautions"
-                  className={`mt-5 border-t pt-4 text-xs ${
-                    isPublicWhale
-                      ? "border-sky-500/35 text-sky-100"
-                      : "border-rose-500/40 text-rose-200"
+              {errorMsg && (
+                <p
+                  id="showcase-query-error"
+                  role="alert"
+                  className="mt-2 text-xs font-semibold text-rose-400"
+                >
+                  {errorMsg}
+                </p>
+              )}
+            </>
+          )}
+        </div>
+
+        {compactOnHome && (
+          <div className="min-w-0 min-[960px]:col-span-5">
+            <HomeSnapshotPassport
+              signedIn={signedIn}
+              walletAddress={walletAddress}
+              standing={
+                selfStanding ??
+                (signedIn && walletAddress && data?.address?.toLowerCase() === walletAddress.toLowerCase()
+                  ? {
+                      address: data.address,
+                      worldHandle: data.worldHandle,
+                      verified: data.verified,
+                      quarantined: vetoZero || data.band?.humanCapUsdc === 0,
+                      bandId: data.band?.id,
+                      bandLabel: data.band?.label,
+                      score100: scoreVal,
+                      humanCapUsdc: data.band?.humanCapUsdc,
+                      guestCapUsdc: data.band?.guestCapUsdc,
+                      settledBills: tp?.part2TandaBillUsage?.status === "active" ? 1 : 0,
+                      compositeScore100: data.internalRewards?.compositeScore100,
+                    }
+                  : null)
+              }
+            />
+          </div>
+        )}
+      </div>
+
+      {scanMode === "single" && data && (
+        <div
+          className="mt-6 rounded-2xl border border-slate-800/80 bg-[#0D1526]/90 p-4 sm:p-6"
+          aria-busy={loading ? "true" : undefined}
+        >
+          <HbsCredentialHero
+            score={scoreVal}
+            showRadar={false}
+            lcb100={
+              !vetoZero && typeof (ts?.ci90Halfwidth ?? fa?.ci90Halfwidth) === "number"
+                ? Math.max(0, Math.round(scoreVal - (ts?.ci90Halfwidth ?? fa?.ci90Halfwidth ?? 0)))
+                : null
+            }
+            quarantined={vetoZero}
+            dialBandLabel={isPublicWhale ? "INFO" : `BAND ${data.band.id}`}
+            scoreTestId="showcase-independent-score"
+            ringTestId="showcase-ring-score"
+            part1Score={tp?.part1WalletUsage.score100 ?? scoreVal}
+            part2Score={tp?.part2TandaBillUsage.score100 ?? 0}
+            part1Subcategories={tp?.part1WalletUsage.subcategories}
+            part2Subcategories={tp?.part2TandaBillUsage.subcategories}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {scanSource === "example" && (
+                  <span
+                    data-testid="showcase-example-badge"
+                    className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-300"
+                  >
+                    Example scan · illustrative only
+                  </span>
+                )}
+                <span
+                  data-testid="showcase-classification"
+                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                    vetoZero ? "bg-rose-500/15 text-rose-300" : clsBadgeClass
                   }`}
                 >
-                  <div
-                    className={`text-[11px] font-bold uppercase tracking-[0.08em] ${
-                      isPublicWhale ? "text-sky-300" : "text-rose-300"
-                    }`}
-                  >
-                    {isPublicWhale
+                  {vetoZero
+                    ? "Blocked ($0 Cap) · Quarantined"
+                    : isPublicWhale
                       ? "Info: Public High-Traffic Wallet"
-                      : "Caution Indicators Detected"}
+                      : (ts?.classificationLabel ?? "Baseline")}
+                </span>
+              </div>
+              {updatedLabel && (
+                <p
+                  data-testid="showcase-updated-stamp"
+                  className="shrink-0 font-mono text-[10px] font-semibold tabular-nums text-slate-400"
+                >
+                  Updated {updatedLabel}
+                </p>
+              )}
+            </div>
+
+            <HbsCryptoSealBar
+              eip712Present={Boolean(att)}
+              sealTestId="showcase-eip712-seal"
+              bandLabel={`PoH Band ${data.band.id} · ${data.band.label}`}
+              score100={scoreVal}
+              ciHalfwidth={!vetoZero && ts && ts.assurance01 > 0.15 ? (ts.ci90Halfwidth ?? fa?.ci90Halfwidth ?? 0) : null}
+              archetypeNode={
+                hi ? (
+                  <span
+                    data-testid="showcase-archetype-pill"
+                    className="obsidian-tonal-well rounded-full px-2.5 py-0.5 text-[11px] font-semibold text-sky-300"
+                  >
+                    {scoreVal === 0 ? "Blocked ($0 Cap) · Quarantined" : hi.archetypeLabel}
+                  </span>
+                ) : undefined
+              }
+              assuranceNode={
+                ts ? (
+                  <span
+                    data-testid="showcase-assurance-pill"
+                    className="obsidian-tonal-well rounded-full px-2.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-emerald-300"
+                  >
+                    {ts.assurance01 <= 0.15
+                      ? "Calm B1 Prior · Early Sample"
+                      : `Assurance ${Math.round(ts.assurance01 * 100)}% · +/-${(ts.ci90Halfwidth ?? fa?.ci90Halfwidth ?? 0).toFixed(1)}`}
+                  </span>
+                ) : undefined
+              }
+            />
+
+            {subjectHandle && (
+              <div className="text-xs font-semibold text-slate-100" data-testid="showcase-subject-handle">
+                {subjectHandle}
+              </div>
+            )}
+            {subjectAddress && (
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  data-testid="showcase-subject-address"
+                  className="min-w-0 break-all font-mono text-[11px] text-slate-300"
+                >
+                  {displayAddress}
+                </span>
+                <button
+                  type="button"
+                  data-tap-tight="true"
+                  data-testid="showcase-copy-address"
+                  onClick={() => void handleCopyAddress()}
+                  className="obsidian-btn-quiet min-h-[44px] shrink-0 rounded-full px-3 text-[11px] font-semibold"
+                >
+                  {addrCopyMsg || "Copy"}
+                </button>
+              </div>
+            )}
+            <p className="text-xs leading-relaxed text-slate-300">
+              {data.fairEscrowGuideline?.verdict ??
+                `Fair Escrow Comfort: Human ${data.band.humanCapUsdc.toLocaleString("en-US")} USDC · Guest ${data.band.guestCapUsdc.toLocaleString("en-US")} USDC`}
+            </p>
+          </HbsCredentialHero>
+
+          {/* Progressive Dossier Lenses: Summary | 8-Axis Matrix | 6-Chain Ledger | SVG Badge */}
+          <div
+            role="tablist"
+            aria-label="Trust dossier depth layers"
+            data-testid="dossier-depth-tabs"
+            className="obsidian-tablist mt-5 grid grid-cols-2 gap-1 border-b border-slate-800/80 sm:grid-cols-4"
+          >
+            {(
+              [
+                { id: "summary" as const, testId: "dossier-tab-summary", label: "Summary" },
+                { id: "graphic" as const, testId: "dossier-tab-graphic", label: "8-Axis Matrix" },
+                { id: "chains" as const, testId: "dossier-tab-chains", label: "6-Chain Ledger" },
+                { id: "badge" as const, testId: "dossier-tab-badge", label: "SVG Badge" },
+              ]
+            ).map((tabItem) => (
+              <button
+                key={tabItem.id}
+                type="button"
+                role="tab"
+                data-tap-tight="true"
+                data-testid={tabItem.testId}
+                aria-selected={depthTab === tabItem.id}
+                onClick={() => setDepthTab(tabItem.id)}
+                className="min-h-[44px] whitespace-nowrap px-2 text-center text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
+              >
+                {tabItem.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Lens 1: Concise 1-Screen Summary */}
+          <div
+            role="tabpanel"
+            aria-label="Summary"
+            data-testid="dossier-panel-summary"
+            hidden={depthTab !== "summary"}
+            className="mt-5 space-y-5"
+          >
+            {tp && (
+              <div className="obsidian-tonal-well grid grid-cols-1 gap-4 rounded-xl p-4 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold text-slate-200">Part I · Wallet Trust</span>
+                    <span className="font-mono font-bold tabular-nums text-sky-300">
+                      {tp.part1WalletUsage.score100}/100
+                    </span>
                   </div>
-                  {isPublicWhale && (
-                    <p className="mt-1.5 leading-relaxed text-slate-300">
-                      A famous, heavily used public wallet: the signals below reflect
-                      network traffic, not personal risk. Splits stay enabled and
-                      non-custodial.
+                  <progress
+                    className="hbs-meter block h-[4px] w-full"
+                    data-meter-part="1"
+                    max={100}
+                    value={tp.part1WalletUsage.score100}
+                    aria-label="Part I Wallet Trust"
+                  />
+                  <p className="text-[11px] text-slate-400">6-chain reliability independent of TandaBill</p>
+                </div>
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold text-slate-200">Part II · TandaBill Usage</span>
+                    <span className="font-mono font-bold tabular-nums text-teal-300">
+                      {tp.part2TandaBillUsage.score100}/100
+                    </span>
+                  </div>
+                  <progress
+                    className="hbs-meter block h-[4px] w-full"
+                    data-meter-part="2"
+                    max={100}
+                    value={tp.part2TandaBillUsage.score100}
+                    aria-label="Part II TandaBill Usage"
+                  />
+                  <p className="text-[11px] text-slate-400">Verified World Chain split stewardship</p>
+                </div>
+              </div>
+            )}
+
+            {mc && mc.networks.length > 0 && (
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="font-semibold text-slate-200">
+                    6-Chain Scan Snapshot ({mc.chainsActive}/{mc.chainsScanned} active · {mc.totalVerifiedTxs.toLocaleString("en-US")} tx)
+                  </span>
+                  <button
+                    type="button"
+                    data-tap-tight="true"
+                    onClick={() => setDepthTab("chains")}
+                    className="min-h-[44px] bg-transparent px-1 text-xs font-semibold text-sky-300 hover:text-sky-200"
+                  >
+                    Inspect 6-Chain Ledger →
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {mc.networks.map((n) => (
+                    <span
+                      key={n.key}
+                      className={`obsidian-tonal-well inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-[11px] tabular-nums ${
+                        n.eip7702Delegated
+                          ? "text-rose-300"
+                          : n.active
+                            ? "text-emerald-300"
+                            : "text-slate-400"
+                      }`}
+                    >
+                      <span>{n.name}</span>
+                      <span>{n.chainId}</span>
+                      <span>{n.active ? `✓ ${n.txCount ?? 0} tx` : "0 tx"}</span>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {(cautions.length > 0 || isPublicWhale) && (
+              <div
+                className={`obsidian-tonal-well rounded-xl p-3.5 text-xs ${
+                  isPublicWhale ? "text-sky-200" : "text-rose-200"
+                }`}
+              >
+                <span className="font-bold">
+                  {isPublicWhale ? "Info: Public High-Traffic Wallet. " : "Caution Detected. "}
+                </span>
+                {cautions[0]?.detail ??
+                  "Network traffic reflects heavy public volume rather than personal risk."}
+              </div>
+            )}
+          </div>
+
+          {/* Lens 2: 8-Axis Behavioral Matrix & Internal $TANDA Standing */}
+          <div
+            role="tabpanel"
+            aria-label="8-Axis Matrix"
+            data-testid="dossier-panel-graphic"
+            hidden={depthTab !== "graphic"}
+            className="mt-5 space-y-6"
+          >
+            {(cautions.length > 0 || isPublicWhale) && (
+              <div
+                data-testid="showcase-cautions"
+                className={`obsidian-tonal-well rounded-xl p-4 text-xs ${
+                  isPublicWhale ? "text-sky-100" : "text-rose-200"
+                }`}
+              >
+                <div
+                  className={`text-[11px] font-bold uppercase tracking-[0.08em] ${
+                    isPublicWhale ? "text-sky-300" : "text-rose-300"
+                  }`}
+                >
+                  {isPublicWhale
+                    ? "Info: Public High-Traffic Wallet"
+                    : "Caution Indicators Detected"}
+                </div>
+                {isPublicWhale && (
+                  <p className="mt-1.5 leading-relaxed text-slate-300">
+                    A famous, heavily used public wallet: the signals below reflect
+                    network traffic, not personal risk. Splits stay enabled and
+                    non-custodial.
+                  </p>
+                )}
+                <ul className="mt-1.5 space-y-1 text-slate-300">
+                  {cautions.map((c) => (
+                    <li key={c.id}>
+                      <span className="font-semibold text-slate-100">
+                        [{c.severity.toUpperCase()}] {c.label}:
+                      </span>{" "}
+                      {c.detail}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            <div
+              data-testid="showcase-deep-breakdown"
+              className="mt-2 space-y-6 border-t border-slate-800/70 pt-5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-sky-400">
+                  8-Subcategory Matrix, 4-Horizon Cadence &amp; $TANDA Index
+                </span>
+                <span className="text-[11px] font-semibold text-amber-300">
+                  $TANDA never buys or affects TandaHBS standing
+                </span>
+              </div>
+
+              {depthTab === "graphic" && tp && (
+                <div className="obsidian-tonal-well flex flex-wrap items-center gap-6 rounded-xl p-4">
+                  <HbsBehavioralRadarSvg
+                    part1Score={tp.part1WalletUsage.score100}
+                    part2Score={tp.part2TandaBillUsage.score100}
+                    part1Subcategories={tp.part1WalletUsage.subcategories}
+                    part2Subcategories={tp.part2TandaBillUsage.subcategories}
+                    quarantined={vetoZero}
+                  />
+                  <div className="min-w-0 flex-1 space-y-1 text-xs text-slate-300">
+                    <p className="font-semibold text-slate-100">
+                      Symmetric 8-Axis Behavioral Profile
                     </p>
-                  )}
-                  <ul className="mt-1.5 space-y-1 text-slate-300">
-                    {cautions.map((c) => (
-                      <li key={c.id}>
-                        <span className="font-semibold text-slate-100">
-                          [{c.severity.toUpperCase()}] {c.label}:
-                        </span>{" "}
-                        {c.detail}
-                      </li>
-                    ))}
-                  </ul>
+                    <p className="leading-relaxed text-slate-400">
+                      Part I scores independent multi-chain reliability across four axes; Part II tracks verified World Chain split stewardship without leaking personal balances.
+                    </p>
+                  </div>
                 </div>
               )}
 
-              {(() => {
-                const deepBreakdown = (
-                  <>
-                    {/* Two-Part Proprietary Score Breakdown */}
-                    {tp && (
-                      <div
-                        data-testid="showcase-twopart-grid"
-                        className="mt-4 grid grid-cols-1 gap-0 md:grid-cols-2 md:gap-6"
-                      >
-                        {/* Part I: All-Time Multi-Chain Usage */}
-                        <div className="min-w-0 pb-5 md:pb-0">
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="min-w-0">
-                              <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-sky-400">
-                                Part I · Independent of TandaBill
-                              </div>
-                              <h3 className="mt-0.5 text-[17px] font-semibold leading-snug tracking-tight text-slate-50">
-                                Wallet Trust
-                              </h3>
-                            </div>
-                            <span className="shrink-0 whitespace-nowrap rounded-md border border-slate-700/80 bg-slate-900/90 px-2.5 py-1 font-mono text-[13px] font-semibold tabular-nums text-sky-300">
-                              {tp.part1WalletUsage.score100}/100
-                            </span>
-                          </div>
-                          <div className="mt-4 space-y-4">
-                            {tp.part1WalletUsage.subcategories.map((sub) => (
-                              <div key={sub.id}>
-                                <div className="flex items-center justify-between gap-3">
-                                  <span className="min-w-0 text-[14px] font-medium leading-snug text-slate-100">
-                                    {sub.label}
-                                  </span>
-                                  <span
-                                    data-sub-score-cluster={sub.id}
-                                    className="flex shrink-0 items-center gap-1.5 whitespace-nowrap"
-                                  >
-                                    <span className="font-mono text-[13px] font-semibold tabular-nums text-slate-100">
-                                      {sub.score100}/100
-                                    </span>
-                                    <span
-                                      className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-semibold leading-none tracking-wide ${tierBadgeClass(sub.tier)}`}
-                                    >
-                                      {sub.tier}
-                                    </span>
-                                  </span>
-                                </div>
-                                <progress
-                                  className="hbs-meter mt-2 block h-[3px] w-full"
-                                  data-meter-part="1"
-                                  max={100}
-                                  value={sub.score100}
-                                  aria-label={sub.label}
-                                />
-                                <p className="mt-1.5 text-[12px] leading-relaxed text-slate-400">
-                                  {sub.detail}
-                                </p>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-
-                        {/* Part II: TandaBill App Activity */}
-                        <div className="min-w-0 border-t border-slate-800/70 pt-5 md:border-l md:border-t-0 md:border-slate-800/70 md:pl-6 md:pt-0">
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="min-w-0">
-                              <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-teal-300">
-                                Part II ·{" "}
-                                {tp.part2TandaBillUsage.status === "active"
-                                  ? "Active on World Chain"
-                                  : tp.part2TandaBillUsage.status === "founder_excluded"
-                                    ? "Founder Baseline"
-                                    : "Uninitiated on World Chain"}
-                              </div>
-                              <h3 className="mt-0.5 text-[17px] font-semibold leading-snug tracking-tight text-slate-50">
-                                TandaBill App Usage
-                              </h3>
-                            </div>
-                            <span className="shrink-0 whitespace-nowrap rounded-md border border-slate-700/80 bg-slate-900/90 px-2.5 py-1 font-mono text-[13px] font-semibold tabular-nums text-teal-300">
-                              {tp.part2TandaBillUsage.score100}/100
-                            </span>
-                          </div>
-                          <div className="mt-4 space-y-4">
-                            {tp.part2TandaBillUsage.subcategories.map((sub) => (
-                              <div key={sub.id}>
-                                <div className="flex items-center justify-between gap-3">
-                                  <span className="min-w-0 text-[14px] font-medium leading-snug text-slate-100">
-                                    {sub.label}
-                                  </span>
-                                  <span
-                                    data-sub-score-cluster={sub.id}
-                                    className="flex shrink-0 items-center gap-1.5 whitespace-nowrap"
-                                  >
-                                    <span className="font-mono text-[13px] font-semibold tabular-nums text-slate-100">
-                                      {sub.score100}/100
-                                    </span>
-                                    <span
-                                      className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-semibold leading-none tracking-wide ${tierBadgeClass(sub.tier)}`}
-                                    >
-                                      {sub.tier}
-                                    </span>
-                                  </span>
-                                </div>
-                                <progress
-                                  className="hbs-meter mt-2 block h-[3px] w-full"
-                                  data-meter-part="2"
-                                  max={100}
-                                  value={sub.score100}
-                                  aria-label={sub.label}
-                                />
-                                <p className="mt-1.5 text-[12px] leading-relaxed text-slate-400">
-                                  {sub.detail}
-                                </p>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Historic Behavior Insights & 4-Horizon Cadence */}
-                    {hi && (
-                      <div
-                        data-testid="showcase-historic-insights"
-                        className="mt-5 space-y-3 border-t border-slate-800/70 pt-5"
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div>
-                            <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-sky-400">
-                              Historic Behavior Insights · 4-Horizon Cadence
-                            </div>
-                            <div className="mt-0.5 text-[15px] font-semibold text-slate-50">
-                              {hi.steadinessLabel} · Effective chains{" "}
-                              <span className="font-mono tabular-nums">{hi.hillEffectiveChains.toFixed(2)}</span>
-                            </div>
-                          </div>
-                          <div className="flex flex-wrap gap-1.5 text-[11px]">
-                            <span className="rounded-md border border-slate-700/80 bg-slate-900/90 px-2 py-0.5 text-slate-200">
-                              {hi.accountArchitecture}
-                            </span>
-                            <span className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-emerald-300">
-                              Permit2: {hi.permit2Hygiene.label} · 0 penalty
-                            </span>
-                          </div>
-                        </div>
-                        <p className="text-xs leading-relaxed text-slate-300">{hi.narrative}</p>
-                        {hi.cadence480.available && (
-                          <HbsCadenceHistogram cadence={hi.cadence480} />
-                        )}
-                        {hi.dominantChain && (
-                          <div className="text-[12px] text-slate-400 tabular-nums">
-                            Primary footprint: <span className="font-semibold text-slate-200">{hi.dominantChain.name}</span>{" "}
-                            ({hi.dominantChain.txCount.toLocaleString("en-US")} verified txs) · {hi.permit2Hygiene.detail}
-                          </div>
-                        )}
-                      </div>
-                    )}
-
-                    {/* Fair Evaluation Shields & Next-Band Path */}
-                    {fa && (
-                      <div
-                        data-testid="showcase-fairness-audit"
-                        className="mt-5 space-y-2.5 border-t border-slate-800/70 pt-5"
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-emerald-300">
-                            Fairness Shields · Dignity Floor {fa.dignityFloorScore}/100
-                          </div>
-                          <span className="font-mono text-[11px] text-slate-300 tabular-nums">
-                            0 human overrides · {fa.assuranceLabel}
-                          </span>
-                        </div>
-                        <p className="text-xs leading-relaxed text-slate-300">{fa.nextBandUnlock.summary}</p>
-                        <details className="rounded-lg border border-slate-800/80 bg-[#06090F]/70 px-3 py-1">
-                          <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between rounded text-xs font-semibold text-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
-                            <span>
-                              Fair Evaluation Guarantees ({fa.activeProtections.filter((p) => p.applied).length}/{fa.activeProtections.length} active · Zero paid boosts)
-                            </span>
-                            <span aria-hidden="true">+</span>
-                          </summary>
-                          <ul className="space-y-1.5 pb-2 text-xs text-slate-300">
-                            {fa.activeProtections.map((prot) => (
-                              <li key={prot.id} className="flex items-start justify-between gap-2">
-                                <div>
-                                  <span className="font-semibold text-slate-100">{prot.label}: </span>
-                                  <span>{prot.detail}</span>
-                                </div>
-                                <span className="shrink-0 rounded border border-emerald-500/35 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
-                                  {prot.applied ? "Active" : "Ready"}
-                                </span>
-                              </li>
-                            ))}
-                          </ul>
-                        </details>
-                      </div>
-                    )}
-
-                    {/* Internal $TANDA HBS Rewards Index Banner */}
-                    {ir && (
-                      <div
-                        data-testid="showcase-internal-rewards"
-                        className="mt-5 border-t border-slate-800/70 pt-5"
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div>
-                            <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-amber-400">
-                              TandaHBS Trust Index (Your Standing + TandaBill Activity)
-                            </div>
-                            <div className="mt-0.5 text-[15px] font-semibold text-slate-50">
-                              Composite {ir.compositeScore100}/100 · Band {ir.internalBand} ·{" "}
-                              {formatRiverStatusLabel(ir.riverStatus)}
-                            </div>
-                          </div>
-                          <span className="rounded-md border border-amber-400/35 bg-amber-500/10 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-amber-300">
-                            Sustainable Pool · Verified Usage Funded
-                          </span>
-                        </div>
-                        <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
-                          {ir.synthesisNote}
-                        </p>
-                        <div className="mt-2.5 flex flex-wrap gap-1.5 text-[11px] text-slate-300">
-                          <span className="rounded-md bg-slate-900/80 px-2 py-0.5">
-                            Verified Human
-                          </span>
-                          <span className="rounded-md bg-slate-900/80 px-2 py-0.5">
-                            Guest
-                          </span>
-                          <span className="rounded-md bg-slate-900/80 px-2 py-0.5">
-                            Sponsored Agent
-                          </span>
-                          <span className="rounded-md bg-slate-900/80 px-2 py-0.5">
-                            {ir.participantMultipliers.standaloneBot}x Standalone Bot
-                          </span>
-                        </div>
-                      </div>
-                    )}
-                  </>
-                );
-
-                return (
-                  <div
-                    data-testid="showcase-deep-breakdown"
-                    className="mt-5 border-t border-slate-800/70 pt-5"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-sky-400">
-                        8-Subcategory Breakdown, 4-Horizon Cadence &amp; $TANDA Index
-                      </span>
-                      <span className="text-[11px] font-semibold text-amber-300">
-                        $TANDA never buys or affects TandaHBS standing
-                      </span>
-                    </div>
-                    <div>{deepBreakdown}</div>
-                  </div>
-                );
-              })()}
-
-              {/* Wave U1: Permanently Expanded 6-Chain Live Proof (above CTAs) */}
-              {mc && mc.networks.length > 0 && (
+              {tp && (
                 <div
-                  data-testid="showcase-multichain-proof"
-                  className="mt-5 space-y-3 border-t border-slate-800/70 pt-5"
+                  data-testid="showcase-twopart-grid"
+                  className="grid grid-cols-1 gap-6 min-[960px]:grid-cols-2"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className="font-semibold text-sky-300">
-                      Free · 6 Chains Scanned · Balances Stay Private ({mc.chainsActive}/{mc.chainsScanned} active ·{" "}
-                      {mc.totalVerifiedTxs.toLocaleString("en-US")} verified transfers)
-                    </span>
-                    <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-slate-300">
-                      {hi?.accountArchitecture && (
-                        <span className="rounded-md border border-slate-700/80 bg-slate-900/90 px-2 py-0.5">
-                          {hi.accountArchitecture}
-                        </span>
-                      )}
-                      {typeof data.freshnessWatermark?.worldChainHeadBlock === "number" && (
-                        <span className="font-mono text-slate-400">
-                          Finalized #480:{data.freshnessWatermark.worldChainHeadBlock}
-                        </span>
-                      )}
+                  <div data-testid="showcase-part1" className="min-w-0">
+                    <div className="flex items-center justify-between gap-3 pb-2">
+                      <div>
+                        <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-sky-400">
+                          Part I · Independent
+                        </div>
+                        <h3 className="text-base font-semibold text-slate-50">Wallet Trust</h3>
+                      </div>
+                      <span className="font-mono text-sm font-bold tabular-nums text-sky-300">
+                        {tp.part1WalletUsage.score100}/100
+                      </span>
+                    </div>
+                    <div className="divide-y divide-slate-800/70">
+                      {tp.part1WalletUsage.subcategories.map((sub) => (
+                        <div key={sub.id} className="obsidian-tabular-row py-2.5">
+                          <div className="flex items-center justify-between gap-3">
+                            <div className="min-w-0">
+                              <div className="text-xs font-semibold text-slate-100">{sub.label}</div>
+                              <div className="text-[11px] text-slate-400">{sub.detail}</div>
+                            </div>
+                            <span
+                              data-sub-score-cluster={sub.id}
+                              className="flex shrink-0 items-center gap-2 whitespace-nowrap tabular-nums"
+                            >
+                              <span
+                                className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ${tierBadgeClass(sub.tier)}`}
+                              >
+                                {sub.tier}
+                              </span>
+                              <span className="font-mono text-xs font-bold text-slate-100">
+                                {sub.score100}/100
+                              </span>
+                            </span>
+                          </div>
+                          <progress
+                            className="hbs-meter mt-1.5 block h-[3px] w-full"
+                            data-meter-part="1"
+                            max={100}
+                            value={sub.score100}
+                            aria-label={sub.label}
+                          />
+                        </div>
+                      ))}
                     </div>
                   </div>
-                  <ChainNetworkSpriteDefs prefix={chainPrefix} />
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                    {mc.networks.map((n) => (
-                      <div
-                        key={n.key}
-                        className={`rounded-lg px-3 py-2 text-xs ${
-                          n.eip7702Delegated
-                            ? "bg-rose-500/12"
-                            : n.active
-                              ? "bg-emerald-500/10"
-                              : "bg-slate-900/65"
-                        }`}
-                      >
-                        <div className="text-[10px] text-slate-400">
-                          {n.pohRoot ? `PoH Root · ${n.chainId}` : `Chain ${n.chainId}`}
+
+                  <div data-testid="showcase-part2" className="min-w-0">
+                    <div className="flex items-center justify-between gap-3 pb-2">
+                      <div>
+                        <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-teal-300">
+                          Part II ·{" "}
+                          {tp.part2TandaBillUsage.status === "active"
+                            ? "Active on World Chain"
+                            : tp.part2TandaBillUsage.status === "founder_excluded"
+                              ? "Founder Baseline"
+                              : "Uninitiated on World Chain"}
                         </div>
-                        <div className="mt-0.5 flex items-center gap-1.5 font-semibold text-slate-100">
+                        <h3 className="text-base font-semibold text-slate-50">TandaBill App Usage</h3>
+                      </div>
+                      <span className="font-mono text-sm font-bold tabular-nums text-teal-300">
+                        {tp.part2TandaBillUsage.score100}/100
+                      </span>
+                    </div>
+                    <div className="divide-y divide-slate-800/70">
+                      {tp.part2TandaBillUsage.subcategories.map((sub) => (
+                        <div key={sub.id} className="obsidian-tabular-row py-2.5">
+                          <div className="flex items-center justify-between gap-3">
+                            <div className="min-w-0">
+                              <div className="text-xs font-semibold text-slate-100">{sub.label}</div>
+                              <div className="text-[11px] text-slate-400">{sub.detail}</div>
+                            </div>
+                            <span
+                              data-sub-score-cluster={sub.id}
+                              className="flex shrink-0 items-center gap-2 whitespace-nowrap tabular-nums"
+                            >
+                              <span
+                                className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ${tierBadgeClass(sub.tier)}`}
+                              >
+                                {sub.tier}
+                              </span>
+                              <span className="font-mono text-xs font-bold text-slate-100">
+                                {sub.score100}/100
+                              </span>
+                            </span>
+                          </div>
+                          <progress
+                            className="hbs-meter mt-1.5 block h-[3px] w-full"
+                            data-meter-part="2"
+                            max={100}
+                            value={sub.score100}
+                            aria-label={sub.label}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {hi && (
+                <div
+                  data-testid="showcase-historic-insights"
+                  className="space-y-3 border-t border-slate-800/70 pt-5"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-sky-400">
+                        Historic Behavior Insights · 4-Horizon Cadence
+                      </div>
+                      <div className="mt-0.5 text-sm font-semibold text-slate-50">
+                        {hi.steadinessLabel} · Effective chains{" "}
+                        <span className="font-mono tabular-nums">{hi.hillEffectiveChains.toFixed(2)}</span>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5 text-[11px]">
+                      <span className="obsidian-tonal-well rounded-full px-2.5 py-0.5 text-slate-200">
+                        {hi.accountArchitecture}
+                      </span>
+                      <span className="obsidian-tonal-well rounded-full px-2.5 py-0.5 text-emerald-300">
+                        Permit2: {hi.permit2Hygiene.label} · 0 penalty
+                      </span>
+                    </div>
+                  </div>
+                  <p className="text-xs leading-relaxed text-slate-300">{hi.narrative}</p>
+                  {hi.cadence480.available && <HbsCadenceHistogram cadence={hi.cadence480} />}
+                  {hi.dominantChain && (
+                    <div className="text-xs text-slate-400 tabular-nums">
+                      Primary footprint: <span className="font-semibold text-slate-200">{hi.dominantChain.name}</span>{" "}
+                      ({hi.dominantChain.txCount.toLocaleString("en-US")} verified txs) · {hi.permit2Hygiene.detail}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {fa && (
+                <div
+                  data-testid="showcase-fairness-audit"
+                  className="space-y-2.5 border-t border-slate-800/70 pt-5"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-emerald-300">
+                      Fairness Shields · Dignity Floor {fa.dignityFloorScore}/100
+                    </div>
+                    <span className="font-mono text-[11px] text-slate-300 tabular-nums">
+                      0 human overrides · {fa.assuranceLabel}
+                    </span>
+                  </div>
+                  <p className="text-xs leading-relaxed text-slate-300">{fa.nextBandUnlock.summary}</p>
+                  <details className="obsidian-tonal-well rounded-xl px-3.5 py-1">
+                    <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between rounded text-xs font-semibold text-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
+                      <span>
+                        Fair Evaluation Guarantees ({fa.activeProtections.filter((p) => p.applied).length}/{fa.activeProtections.length} active · Zero paid boosts)
+                      </span>
+                      <span aria-hidden="true">+</span>
+                    </summary>
+                    <ul className="space-y-1.5 pb-2 text-xs text-slate-300">
+                      {fa.activeProtections.map((prot) => (
+                        <li key={prot.id} className="flex items-start justify-between gap-2">
+                          <div>
+                            <span className="font-semibold text-slate-100">{prot.label}: </span>
+                            <span>{prot.detail}</span>
+                          </div>
+                          <span className="shrink-0 font-mono text-[10px] font-semibold text-emerald-300">
+                            {prot.applied ? "Active" : "Ready"}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                </div>
+              )}
+
+              {ir && (
+                <div
+                  data-testid="showcase-internal-rewards"
+                  className="border-t border-slate-800/70 pt-5"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-amber-400">
+                        TandaHBS Trust Index (Your Standing + TandaBill Activity)
+                      </div>
+                      <div className="mt-0.5 text-sm font-semibold text-slate-50">
+                        Composite {ir.compositeScore100}/100 · Band {ir.internalBand} ·{" "}
+                        {formatRiverStatusLabel(ir.riverStatus)}
+                      </div>
+                    </div>
+                    <span className="obsidian-tonal-well rounded-full px-2.5 py-0.5 font-mono text-[11px] font-semibold text-amber-300">
+                      Sustainable Pool · Verified Usage Funded
+                    </span>
+                  </div>
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
+                    {ir.synthesisNote}
+                  </p>
+                  <div className="mt-2.5 flex flex-wrap gap-1.5 text-[11px] text-slate-300">
+                    <span className="obsidian-tonal-well rounded-full px-2.5 py-0.5">Verified Human</span>
+                    <span className="obsidian-tonal-well rounded-full px-2.5 py-0.5">Guest</span>
+                    <span className="obsidian-tonal-well rounded-full px-2.5 py-0.5">Sponsored Agent</span>
+                    <span className="obsidian-tonal-well rounded-full px-2.5 py-0.5">
+                      {ir.participantMultipliers.standaloneBot}x Standalone Bot
+                    </span>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Lens 3: 6-Chain Ledger */}
+          <div
+            role="tabpanel"
+            aria-label="6-Chain Ledger"
+            data-testid="dossier-panel-chains"
+            hidden={depthTab !== "chains"}
+            className="mt-5"
+          >
+            {mc && mc.networks.length > 0 && (
+              <div
+                data-testid="showcase-multichain-proof"
+                className="space-y-3"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="font-semibold text-sky-300">
+                    Free · 6 Chains Scanned · Balances Stay Private ({mc.chainsActive}/{mc.chainsScanned} active ·{" "}
+                    {mc.totalVerifiedTxs.toLocaleString("en-US")} verified transfers)
+                  </span>
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-300">
+                    {hi?.accountArchitecture && (
+                      <span className="obsidian-tonal-well rounded-full px-2.5 py-0.5">
+                        {hi.accountArchitecture}
+                      </span>
+                    )}
+                    {typeof data.freshnessWatermark?.worldChainHeadBlock === "number" && (
+                      <span className="font-mono text-slate-400">
+                        Finalized #480:{data.freshnessWatermark.worldChainHeadBlock}
+                      </span>
+                    )}
+                  </div>
+                </div>
+                {depthTab === "chains" && <ChainNetworkSpriteDefs prefix={chainPrefix} />}
+                <div className="divide-y divide-slate-800/70">
+                  {mc.networks.map((n) => (
+                    <div
+                      key={n.key}
+                      className="obsidian-tabular-row flex items-center justify-between gap-3 py-2.5 text-xs"
+                    >
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        {depthTab === "chains" && (
                           <ChainNetworkMarkSvg chainId={n.chainId} prefix={chainPrefix} active={n.active} />
-                          <span className="min-w-0 truncate">{n.name}</span>
+                        )}
+                        <div className="min-w-0">
+                          <div className="truncate font-semibold text-slate-100">{n.name}</div>
+                          <div className="font-mono text-[10px] text-slate-400">
+                            {n.pohRoot ? `PoH Root · Chain ${n.chainId}` : `Chain ${n.chainId}`}
+                          </div>
                         </div>
-                        <div className="mt-0.5 font-mono text-[11px] text-sky-300">
+                      </div>
+                      <div className="shrink-0 text-right font-mono text-xs tabular-nums">
+                        <span
+                          className={
+                            n.eip7702Delegated
+                              ? "text-rose-300"
+                              : !n.reachable
+                                ? "text-amber-300"
+                                : n.active
+                                  ? "text-sky-300"
+                                  : "text-slate-500"
+                          }
+                        >
                           {n.eip7702Delegated
                             ? "7702 Caution"
                             : !n.reachable
@@ -1315,193 +1429,185 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                                       : ""
                                   }`
                                 : "0 tx"}
-                        </div>
+                        </span>
                       </div>
-                    ))}
-                  </div>
+                    </div>
+                  ))}
                 </div>
-              )}
               </div>
+            )}
+          </div>
 
-              <div
-                role="tabpanel"
-                aria-label="Portable SVG Badge"
-                data-testid="dossier-panel-badge"
-                hidden={depthTab !== "badge"}
-                className="mt-4 space-y-3 rounded-xl border border-slate-800/80 bg-[#070B14]/75 p-4"
+          {/* Lens 4: Portable SVG Badge */}
+          <div
+            role="tabpanel"
+            aria-label="Portable SVG Badge"
+            data-testid="dossier-panel-badge"
+            hidden={depthTab !== "badge"}
+            className="mt-5 space-y-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#38BDF8]">
+                Portable TandaHBS SVG Shield
+              </span>
+              <span className="font-mono text-[10px] text-slate-400">
+                GitHub READMEs, proposals &amp; agent cards
+              </span>
+            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={`/api/badge/${encodeURIComponent(shareTargetToken)}`}
+              alt={`Portable TandaHBS SVG badge for ${shareTargetToken}`}
+              width={340}
+              height={88}
+              loading="lazy"
+              className="h-auto w-full max-w-[340px] rounded-xl"
+            />
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                data-tap-tight="true"
+                data-testid="showcase-portable-badge-copy"
+                onClick={() => {
+                  const badgeMd = `[![TandaHBS Standing](https://app.tandabill.world/api/badge/${encodeURIComponent(shareTargetToken)})](https://app.tandabill.world/trust/${encodeURIComponent(shareTargetToken)})`;
+                  void navigator.clipboard?.writeText(badgeMd).catch(() => {});
+                  setCopiedPortableBadge("Copied Markdown ✓");
+                  setTimeout(() => setCopiedPortableBadge(""), 2200);
+                }}
+                className="obsidian-btn-quiet inline-flex min-h-[44px] items-center justify-center rounded-full px-4 text-xs font-semibold text-sky-200"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#38BDF8]">
-                    Portable TandaHBS SVG Shield
-                  </span>
-                  <span className="font-mono text-[10px] text-slate-400">
-                    GitHub READMEs, proposals &amp; agent cards
-                  </span>
-                </div>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={`/api/badge/${encodeURIComponent(shareTargetToken)}`}
-                  alt={`Portable TandaHBS SVG badge for ${shareTargetToken}`}
-                  width={340}
-                  height={88}
-                  loading="lazy"
-                  className="h-auto w-full max-w-[340px] rounded-xl border border-slate-800/80"
-                />
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    data-tap-tight="true"
-                    data-testid="showcase-portable-badge-copy"
-                    onClick={() => {
-                      const badgeMd = `[![TandaHBS Standing](https://app.tandabill.world/api/badge/${encodeURIComponent(shareTargetToken)})](https://app.tandabill.world/trust/${encodeURIComponent(shareTargetToken)})`;
-                      void navigator.clipboard?.writeText(badgeMd).catch(() => {});
-                      setCopiedPortableBadge("Copied Markdown ✓");
-                      setTimeout(() => setCopiedPortableBadge(""), 2200);
-                    }}
-                    className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[#38BDF8]/50 bg-[#38BDF8]/12 px-3.5 text-xs font-bold text-[#38BDF8] hover:bg-[#38BDF8]/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
-                  >
-                    {copiedPortableBadge || "Copy Portable GitHub Badge"}
-                  </button>
+                {copiedPortableBadge || "Copy Portable GitHub Badge"}
+              </button>
+              <a
+                href={`/api/badge/${encodeURIComponent(shareTargetToken)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-tap-tight="true"
+                className="obsidian-btn-quiet inline-flex min-h-[44px] items-center justify-center rounded-full px-4 text-xs font-semibold"
+              >
+                Open SVG Shield ↗
+              </a>
+            </div>
+
+            {freelancerBadgeEligible ? (
+              <div className="border-t border-slate-800/70 pt-3 flex flex-wrap items-center gap-2" data-testid="showcase-freelancer-badge">
+                <button
+                  type="button"
+                  data-tap-tight="true"
+                  data-testid="showcase-badge-copy"
+                  onClick={() => {
+                    const badgeAddr = subjectAddress;
+                    const badgeMd = `[![TandaHBS](https://fluxnimbusai.com/api/trust-og?wallet=${encodeURIComponent(badgeAddr)})](https://fluxnimbusai.com/tandabill/trust/?wallet=${encodeURIComponent(badgeAddr)})`;
+                    void navigator.clipboard?.writeText(badgeMd).catch(() => {});
+                    setCopiedBadge("Badge copied ✓");
+                    setTimeout(() => setCopiedBadge(""), 2200);
+                  }}
+                  className="obsidian-btn-quiet inline-flex min-h-[44px] items-center justify-center rounded-full px-4 text-xs font-semibold text-emerald-300"
+                >
+                  {copiedBadge || "Copy Verified Freelancer Escrow Badge"}
+                </button>
+                <div className="flex flex-wrap gap-1.5" data-testid="showcase-badge-chips">
                   <a
-                    href={`/api/badge/${encodeURIComponent(shareTargetToken)}`}
+                    href={`https://t.me/share/url?url=${encodeURIComponent(`https://fluxnimbusai.com/tandabill/trust/?wallet=${encodeURIComponent(subjectHandle ?? subjectAddress)}`)}&text=${encodeURIComponent("Verified TandaHBS escrow standing receipt")}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    data-tap-tight="true"
-                    className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-slate-700 bg-slate-900 px-3.5 text-xs font-semibold text-slate-200 hover:border-[#38BDF8]"
+                    data-tap-tight
+                    data-testid="showcase-badge-telegram"
+                    className="obsidian-btn-quiet inline-flex min-h-[44px] items-center rounded-full px-3 text-[11px] font-semibold text-sky-200"
                   >
-                    Open SVG Shield ↗
+                    Telegram
+                  </a>
+                  <a
+                    href={`https://twitter.com/intent/tweet?text=${encodeURIComponent("Verified TandaHBS escrow standing receipt")}&url=${encodeURIComponent(`https://fluxnimbusai.com/tandabill/trust/?wallet=${encodeURIComponent(subjectHandle ?? subjectAddress)}`)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-tap-tight
+                    data-testid="showcase-badge-x"
+                    className="obsidian-btn-quiet inline-flex min-h-[44px] items-center rounded-full px-3 text-[11px] font-semibold text-slate-200"
+                  >
+                    X
                   </a>
                 </div>
               </div>
+            ) : null}
+          </div>
 
-              {/* Wave U1: 3 Compact Action CTAs placed right below the proof */}
-              {scoreVal > 0 && !vetoZero && (
-                <div
-                  data-testid="showcase-wiifm-strip"
-                  aria-label="Recommended next steps"
-                  className="mt-5 grid grid-cols-1 gap-2 border-t border-slate-800/70 pt-5 sm:grid-cols-3"
-                >
-                  {(cls !== "risky_caution" || isPublicWhale) && (
-                    <Link
-                      href={prefilledCreateHref}
-                      data-testid="wiifm-split-escrow"
-                      data-btn-tone="sky"
-                      data-tap-tight="true"
-                      className="inline-flex h-9 min-h-[36px] items-center justify-center gap-1.5 rounded-lg border border-[#38BDF8] bg-[#38BDF8] px-3 text-center text-xs font-bold text-[#06090F] transition hover:brightness-110"
-                      style={{ backgroundColor: "#38BDF8", borderColor: "#38BDF8", color: "#06090F" }}
-                    >
-                      <WIIFMIconSvg kind="split" />
-                      <span>Split in Escrow →</span>
-                    </Link>
-                  )}
-                  <Link
-                    href="/save"
-                    data-testid="wiifm-tandasave"
-                    data-tap-tight="true"
-                    className="inline-flex h-9 min-h-[36px] items-center justify-center gap-1.5 rounded-lg border border-[#38BDF8]/50 bg-[#38BDF8]/12 px-3 text-center text-xs font-bold text-[#38BDF8] transition hover:bg-[#38BDF8]/20"
-                  >
-                    <WIIFMIconSvg kind="save" />
-                    <span>Earn on TandaSave →</span>
-                  </Link>
-                  <Link
-                    href={signedIn ? "/save#tandariver" : "/profile#worldid-verify"}
-                    data-testid="wiifm-tanda-verify"
-                    data-tap-tight="true"
-                    className="inline-flex h-9 min-h-[36px] items-center justify-center gap-1.5 rounded-lg border border-[#38BDF8]/50 bg-[#38BDF8]/12 px-3 text-center text-xs font-bold text-[#38BDF8] transition hover:bg-[#38BDF8]/20"
-                  >
-                    <WIIFMIconSvg kind="tanda" />
-                    <span>Verify &amp; Earn $TANDA →</span>
-                  </Link>
-                </div>
-              )}
-
-              {/* Secondary Utility & Receipt Bar */}
-              <div className="mt-4 flex flex-wrap gap-2">
+          {scoreVal > 0 && !vetoZero && (
+            <div
+              data-testid="showcase-wiifm-strip"
+              aria-label="Recommended next steps"
+              className="mt-5 grid grid-cols-1 gap-2 border-t border-slate-800/70 pt-5 sm:grid-cols-3"
+            >
+              {(cls !== "risky_caution" || isPublicWhale) && (
                 <Link
-                  href="/learn"
+                  href={prefilledCreateHref}
+                  data-testid="wiifm-split-escrow"
                   data-tap-tight="true"
-                  className="inline-flex h-9 min-h-[36px] items-center justify-center rounded-lg border border-slate-700 bg-slate-900 px-3.5 text-xs font-semibold text-slate-200 hover:border-sky-500"
+                  className="obsidian-btn-quiet inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full px-3.5 text-center text-xs font-semibold text-sky-200"
                 >
-                  See the 60-Second Demo
+                  <WIIFMIconSvg kind="split" />
+                  <span>Split in Escrow →</span>
                 </Link>
-                <a
-                  href={bureauHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  data-tap-tight="true"
-                  className="inline-flex h-9 min-h-[36px] items-center justify-center rounded-lg border border-[#60A5FA]/60 bg-[#172554] px-3.5 text-xs font-semibold text-[#93C5FD] hover:border-[#60A5FA]"
-                >
-                  Open Shareable Bureau Report ↗
-                </a>
-                {att && (
-                  <div className="inline-flex items-center gap-2">
-                    <button
-                      type="button"
-                      data-tap-tight="true"
-                      data-testid="showcase-copy-attestation"
-                      onClick={() => void handleCopyAttestation()}
-                      className="inline-flex h-9 min-h-[36px] items-center justify-center rounded-lg border border-sky-500/40 bg-slate-900 px-3.5 text-xs font-semibold text-sky-300 hover:border-sky-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
-                    >
-                      Copy verification receipt
-                    </button>
-                    <span
-                      role="status"
-                      className={`text-xs font-semibold transition-opacity ${
-                        copiedAttestation ? "opacity-100 text-emerald-300" : "opacity-0"
-                      }`}
-                    >
-                      {copiedAttestation}
-                    </span>
-                  </div>
-                )}
-                {/* CSO-P1-02a (card t_9d121251): Copy Verified Freelancer Escrow
-                    Badge; gated strictly to B2+ (humanCap >= $250), PoH-verified,
-                    non-caution and non-vetoed wallets (0-tx B1 burners never
-                    render/copy). Zero $TANDA / fee vocabulary in this surface. */}
-                {freelancerBadgeEligible ? (
-                  <div className="mt-2 flex flex-wrap items-center gap-2" data-testid="showcase-freelancer-badge">
-                    <button
-                      type="button"
-                      data-testid="showcase-badge-copy"
-                      onClick={() => {
-                        const badgeAddr = subjectAddress;
-                        const badgeMd = `[![TandaHBS](https://fluxnimbusai.com/api/trust-og?wallet=${encodeURIComponent(badgeAddr)})](https://fluxnimbusai.com/tandabill/trust/?wallet=${encodeURIComponent(badgeAddr)})`;
-                        void navigator.clipboard?.writeText(badgeMd).catch(() => {});
-                        setCopiedBadge("Badge copied ✓");
-                        setTimeout(() => setCopiedBadge(""), 2200);
-                      }}
-                      className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-emerald-500/40 bg-slate-900 px-4 text-xs font-semibold text-emerald-300 hover:border-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
-                    >
-                      {copiedBadge || "Copy Verified Freelancer Escrow Badge"}
-                    </button>
-                    <div className="flex flex-wrap gap-1.5" data-testid="showcase-badge-chips">
-                      <a
-                        href={`https://t.me/share/url?url=${encodeURIComponent(`https://fluxnimbusai.com/tandabill/trust/?wallet=${encodeURIComponent(subjectHandle ?? subjectAddress)}`)}&text=${encodeURIComponent("Verified TandaHBS escrow standing receipt")}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        data-tap-tight
-                        data-testid="showcase-badge-telegram"
-                        className="inline-flex h-8 items-center rounded-lg bg-[#3B82F6] px-2.5 text-[11px] font-semibold text-[#06090F]"
-                      >
-                        Telegram
-                      </a>
-                      <a
-                        href={`https://twitter.com/intent/tweet?text=${encodeURIComponent("Verified TandaHBS escrow standing receipt")}&url=${encodeURIComponent(`https://fluxnimbusai.com/tandabill/trust/?wallet=${encodeURIComponent(subjectHandle ?? subjectAddress)}`)}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        data-tap-tight
-                        data-testid="showcase-badge-x"
-                        className="inline-flex h-8 items-center rounded-lg bg-[#93C5FD] px-2.5 text-[11px] font-semibold text-[#0B0D12]"
-                      >
-                        X
-                      </a>
-                    </div>
-                  </div>
-                ) : null}
-              </div>
+              )}
+              <Link
+                href="/save"
+                data-testid="wiifm-tandasave"
+                data-tap-tight="true"
+                className="obsidian-btn-quiet inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full px-3.5 text-center text-xs font-semibold text-slate-200"
+              >
+                <WIIFMIconSvg kind="save" />
+                <span>Earn on TandaSave →</span>
+              </Link>
+              <Link
+                href={signedIn ? "/save#tandariver" : "/profile#worldid-verify"}
+                data-testid="wiifm-tanda-verify"
+                data-tap-tight="true"
+                className="obsidian-btn-quiet inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full px-3.5 text-center text-xs font-semibold text-slate-200"
+              >
+                <WIIFMIconSvg kind="tanda" />
+                <span>Verify &amp; Earn $TANDA →</span>
+              </Link>
             </div>
           )}
-        </>
+
+          <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-slate-800/60 pt-3 text-xs">
+            <Link
+              href="/learn"
+              className="inline-flex min-h-[44px] items-center font-semibold text-slate-300 hover:text-sky-300"
+            >
+              See the 60-Second Demo →
+            </Link>
+            <a
+              href={bureauHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[44px] items-center font-semibold text-sky-300 hover:text-sky-200"
+            >
+              Open Shareable Report ↗
+            </a>
+            {att && (
+              <div className="inline-flex items-center gap-2">
+                <button
+                  type="button"
+                  data-tap-tight="true"
+                  data-testid="showcase-copy-attestation"
+                  onClick={() => void handleCopyAttestation()}
+                  className="obsidian-btn-quiet inline-flex min-h-[44px] items-center justify-center rounded-full px-3.5 text-xs font-semibold"
+                >
+                  Copy verification receipt
+                </button>
+                <span
+                  role="status"
+                  className={`text-xs font-semibold transition-opacity ${
+                    copiedAttestation ? "opacity-100 text-emerald-300" : "opacity-0"
+                  }`}
+                >
+                  {copiedAttestation}
+                </span>
+              </div>
+            )}
+          </div>
+        </div>
       )}
 
       {scanMode === "group" && (
@@ -1583,11 +1689,10 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
           <button
             type="button"
             data-tap-tight="true"
-            data-btn-tone="sky"
             data-testid="group-check-run"
             disabled={groupBusy}
             onClick={() => void runGroupCheck(groupSeats, groupAmount)}
-            className="inline-flex min-h-[45px] items-center justify-center rounded-xl bg-sky-500 px-4 text-xs font-bold text-[#06090F] transition hover:bg-sky-400 disabled:opacity-60"
+            className="obsidian-btn-quiet inline-flex min-h-[46px] items-center justify-center rounded-full px-5 text-xs font-semibold text-sky-200 disabled:opacity-60"
           >
             {groupBusy ? "Checking roster…" : "Run circle pre-check"}
           </button>

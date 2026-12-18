@@ -49,15 +49,15 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("canonical Home 2-Crown Top Row & Ethical Hook [IHITL]", () => {
-  it("renders TandaBill Escrow (#FF3B9A) and TandaSave Reserves (#38BDF8) Crowns without old slogan, guide button, or wallet capsule", () => {
+  it("renders Chapter 01 single Rose CTA, quiet TandaSave outline pill, 4-pill proof strip, and responsive pillar cards", () => {
     render(<HomeHero signedIn liveBillHref="/bills/0xabc" />);
 
     const escrowCard = screen.getByTestId("crown-card-escrow");
     const saveCard = screen.getByTestId("crown-card-save");
     expect(escrowCard).toBeInTheDocument();
     expect(saveCard).toBeInTheDocument();
-    expect(escrowCard.getAttribute("style") ?? "").toMatch(/rgb\(255,\s*59,\s*154\)|#FF3B9A/i);
-    expect(saveCard.getAttribute("style") ?? "").toMatch(/rgb\(56,\s*189,\s*248\)|#38BDF8/i);
+    expect(escrowCard.getAttribute("style") ?? "").toMatch(/#FF3B9A/i);
+    expect(saveCard.getAttribute("style") ?? "").toMatch(/#38BDF8/i);
 
     const escrowCta = screen.getByTestId("empty-cta-create");
     expect(escrowCta).toHaveTextContent("Create a split →");
@@ -65,10 +65,13 @@ describe("canonical Home 2-Crown Top Row & Ethical Hook [IHITL]", () => {
     expect(escrowCta.className).toContain("min-h-[44px]");
 
     const saveCta = screen.getByTestId("crown-cta-save");
-    expect(saveCta).toHaveTextContent("Open reserves →");
+    expect(saveCta).toHaveTextContent("Open TandaSave reserves →");
     expect(saveCta.getAttribute("href")).toBe("/save");
-    expect(saveCta.getAttribute("data-btn-tone")).toBe("sky");
+    expect(saveCta).not.toHaveAttribute("data-cta");
+    expect(saveCta.className).toContain("obsidian-btn-quiet");
     expect(saveCta.className).toContain("min-h-[44px]");
+
+    expect(screen.getByTestId("hero-proof-strip")).toHaveTextContent("$0 Protocol Fee");
 
     const heroText = screen.getByTestId("home-hero").textContent ?? "";
     expect(heroText).toContain("TandaBill Escrow");
