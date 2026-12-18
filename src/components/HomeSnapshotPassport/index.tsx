@@ -278,7 +278,7 @@ export function HomeSnapshotPassport({
             data-testid={item.tabTestId}
             aria-selected={specimen === item.id}
             onClick={() => setSpecimen(item.id)}
-            className="min-h-[44px] whitespace-nowrap px-1.5 text-center text-[11px] font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
+            className="min-h-[44px] whitespace-nowrap px-1 text-center text-[10.5px] sm:px-2 sm:text-[11px] font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
           >
             {item.tabLabel}
           </button>

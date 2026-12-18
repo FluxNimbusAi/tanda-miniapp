@@ -50,7 +50,7 @@ export function TandaRiverShowcase({ address }: { address?: string | null }) {
         </p>
       )}
       <p className="mt-1 text-[11px]" style={{ color: "#8a8a93" }}>
-        AI-designed, AI-governed community token — mined by Proof-of-Contribution, pull-claimed, deflationary. Zero presale, zero paid boosts, $0 checkout fee.
+        AI-designed, AI-governed community token: mined by Proof-of-Contribution, pull-claimed, deflationary. Zero presale, zero paid boosts, $0 checkout fee.
       </p>
 
       {/* 2x2 metric grid */}
@@ -78,7 +78,7 @@ export function TandaRiverShowcase({ address }: { address?: string | null }) {
           <div className="space-y-2">
             <p className="text-xs font-bold" style={{ color: "#F5F5F7" }}>Pull-claim your PoC credit</p>
             <p className="text-[11px]" style={{ color: "#c9c9d1" }}>
-              Claimable balance: {claimable} ({claimSub}). $TANDA is never push-airdropped — you pull-claim, re-verifying TandaHBS standing at claim time.
+              Claimable balance: {claimable} ({claimSub}). $TANDA is never push-airdropped: you pull-claim, re-verifying TandaHBS standing at claim time.
             </p>
             <p className="text-[11px]" style={{ color: "#8a8a93" }}>
               Pull-claims bring builders back to check results; unclaimed stale allocations and slashed gaming pools burn deflationarily.
@@ -94,7 +94,7 @@ export function TandaRiverShowcase({ address }: { address?: string | null }) {
           <div className="space-y-2">
             <p className="text-xs font-bold" style={{ color: "#F5F5F7" }}>Earn via Kaizen</p>
             <p className="text-[11px]" style={{ color: "#c9c9d1" }}>
-              One-tap path to submit high-signal UX feedback and bug catches, plus diverse-split stewardship — the only way $TANDA is mined.
+              One-tap path to submit high-signal UX feedback and bug catches, plus diverse-split stewardship: the only way $TANDA is mined.
             </p>
             <a href="https://fluxnimbusai.com/tandabill/rewards/#contribute" target="_blank" rel="noopener noreferrer"
               data-testid="tandariver-earn-cta"
@@ -106,7 +106,7 @@ export function TandaRiverShowcase({ address }: { address?: string | null }) {
         )}
         {tab === "fairness" && (
           <ul className="space-y-1.5 text-[11px]" style={{ color: "#c9c9d1" }}>
-            <li>• Mined only via Proof-of-Contribution & pooled from commercial agent/ecosystem fees — basic P2P splits stay $0 fee.</li>
+            <li>• Mined only via Proof-of-Contribution & pooled from commercial agent/ecosystem fees: basic P2P splits stay $0 fee.</li>
             <li>• Pull-claims re-verify TandaHBS at claim time.</li>
             <li>• Deflationary: unclaimed and forfeited allocations burn.</li>
             <li>• Asymmetric Anti-Gaming Shield: positive contributions grow standing; wash loops, spam or exploit attempts instantly drop proprietary TandaHBS reward benefits.</li>
