@@ -96,6 +96,9 @@ describe("Wave V-POLISH: Dual-Channel Route Titles, Connect Clarity & Pre-Bridge
     const createLiveReceiptsMeta = await generateCreateMetadata({
       searchParams: Promise.resolve({ view: "live-receipts" }),
     });
+    const createMySplitsMeta = await generateCreateMetadata({
+      searchParams: Promise.resolve({ view: "my-splits" }),
+    });
 
     const matrix: Array<[string, typeof profileMetadata, string]> = [
       ["/profile", profileMetadata, ROUTE_TITLES.profile],
@@ -105,6 +108,7 @@ describe("Wave V-POLISH: Dual-Channel Route Titles, Connect Clarity & Pre-Bridge
       ["/save", saveMetadata, ROUTE_TITLES.save],
       ["/create", createDefaultMeta, ROUTE_TITLES.create],
       ["/create?view=live-receipts", createLiveReceiptsMeta, ROUTE_TITLES.explorer],
+      ["/create?view=my-splits", createMySplitsMeta, ROUTE_TITLES.mySplits],
       ["/learn", learnMetadata, ROUTE_TITLES.learn],
     ];
 
@@ -128,6 +132,7 @@ describe("Wave V-POLISH: Dual-Channel Route Titles, Connect Clarity & Pre-Bridge
       ["/proofs", "", ROUTE_TITLES.proofs],
       ["/explorer", "", ROUTE_TITLES.explorer],
       ["/create", "?view=live-receipts", ROUTE_TITLES.explorer],
+      ["/create", "?view=my-splits", ROUTE_TITLES.mySplits],
       ["/create", "#live-proofs", ROUTE_TITLES.proofs],
       ["/create", "", ROUTE_TITLES.create],
       ["/save", "", ROUTE_TITLES.save],
