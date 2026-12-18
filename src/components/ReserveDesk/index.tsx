@@ -779,14 +779,14 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
       data-testid="save-dashboard"
       className="mt-1 rounded-2xl border border-line p-3 min-[640px]:mt-3 min-[640px]:p-4"
       style={{ background: "#0B0B0F" }}
-      aria-label="TandaSave Earn Dashboard"
+      aria-label="TandaSave Reserves Dashboard"
     >
       {/* ===== Portfolio Header ===== */}
       <div data-testid="save-portfolio-header" className="space-y-2.5 min-[640px]:space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-sm font-bold" style={{ color: "#F5F5F7" }}>
-              TandaSave · Earn
+              TandaSave · Reserves
             </h2>
             {(morpho === null || readState === "loading") && (
               <span
