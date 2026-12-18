@@ -399,3 +399,7 @@ export async function pollWriteConfirmation(
 export function refundExpiredCallBillData(bill: Address): WriteOp {
   return callBillData(bill, inner("refundExpired()", ""));
 }
+
+export function addSeatCallBillData(bill: Address, seatWallet: Address): WriteOp {
+  return callBillData(bill, inner("addSeat(address)", addrArg(seatWallet)));
+}

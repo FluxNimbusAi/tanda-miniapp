@@ -58,7 +58,13 @@ import {
   resolveBillTokenPresentation,
 } from '@/lib/billTokenHydration';
 import { deadEndLine } from '@/lib/deadEnds';
-import { laneAction, laneCreateBill, laneDeposit, laneRefundExpired, cloneUsesRouter } from '@/lib/routerWrite';
+import { laneAction, laneAddSeat, laneCreateBill, laneDeposit, laneRefundExpired, cloneUsesRouter } from '@/lib/routerWrite';
+import { InAppAuthDialog } from '@/components/UnifiedAuthDock';
+import {
+  buildOpenTableClaimUrl,
+  parseOpenTableSearch,
+  type OpenTableSeatCount,
+} from '@/lib/openTableLink';
 import { maskBits } from '@/lib/chainBill';
 import { DEPLOY_STATE } from '@/config/deployState';
 import { DEFAULT_DEPOSIT_TTL, TANDA_ROUTER, tokensForChain } from '@/config/router2a';
@@ -282,6 +288,20 @@ export function BillScreen({ billId }: { billId: string }) {
   const [holdNow, setHoldNow] = useState(0);
   const [proofCopied, setProofCopied] = useState(false);
   const [coordsCopied, setCoordsCopied] = useState(false);
+  const [openTableUrlCfg, setOpenTableUrlCfg] = useState<{
+    openTable: boolean;
+    targetSeats: OpenTableSeatCount | null;
+  }>({ openTable: false, targetSeats: null });
+  const [openTableRecord, setOpenTableRecord] = useState<{
+    openTable: boolean;
+    targetSeats: OpenTableSeatCount;
+    claims: Array<{ wallet: string; handle: string | null; claimedAtIso: string }>;
+  } | null>(null);
+  const [openTableBusy, setOpenTableBusy] = useState(false);
+  const [openTableErr, setOpenTableErr] = useState<string | null>(null);
+  const [openTableCopied, setOpenTableCopied] = useState(false);
+  const [openTableAuthOpen, setOpenTableAuthOpen] = useState(false);
+  const [openTableHost, setOpenTableHost] = useState('app.tandabill.world');
   const lifecycle = useUserOpStatus();
   const handledSeq = useRef(0);
   const lastAction = useRef<string | null>(null);
@@ -294,6 +314,7 @@ export function BillScreen({ billId }: { billId: string }) {
   const router = useRouter();
   const session = useSession();
   const myWallet = (session.data?.user as { walletAddress?: string } | undefined)?.walletAddress;
+  const sessionHandle = (session.data?.user as { username?: string } | undefined)?.username ?? null;
 
   useEffect(() => {
     setSavedCtx(readBillContext(billId));
@@ -311,9 +332,37 @@ export function BillScreen({ billId }: { billId: string }) {
         who: parsed.who,
         token: sp.get('token'),
       });
+      const ot = parseOpenTableSearch(window.location.search);
+      setOpenTableUrlCfg({ openTable: ot.openTable, targetSeats: ot.targetSeats });
+      if (window.location.host) setOpenTableHost(window.location.host);
     } catch {
       /* ignore malformed search */
     }
+  }, [billId]);
+
+  useEffect(() => {
+    if (!isAddress(billId) || typeof fetch !== 'function') {
+      setOpenTableRecord(null);
+      return;
+    }
+    let cancelled = false;
+    fetch(`/api/open-table?bill=${encodeURIComponent(billId)}`, { cache: 'no-store' })
+      .then((r) => (r && r.ok ? r.json() : null))
+      .then((d) => {
+        if (!cancelled && d && d.schema === 'tanda-open-table/v1') {
+          setOpenTableRecord({
+            openTable: Boolean(d.openTable),
+            targetSeats: d.targetSeats,
+            claims: Array.isArray(d.claims) ? d.claims : [],
+          });
+        }
+      })
+      .catch(() => {
+        /* keep URL fallback openTable state if endpoint fails */
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [billId]);
 
   useEffect(() => {
@@ -1361,6 +1410,227 @@ export function BillScreen({ billId }: { billId: string }) {
           </ul>
         </section>
       )}
+
+      {!dead && !closed && !degraded && isAddress(billId) && (openTableUrlCfg.openTable || openTableRecord?.openTable === true) && (() => {
+        const otSeats = openTableRecord?.targetSeats ?? openTableUrlCfg.targetSeats ?? 3;
+        const otOpenLimit = Math.max(1, otSeats - 1);
+        const otClaims = openTableRecord?.claims ?? [];
+        const onChainLowers = new Set((status?.seat_wallets ?? []).map((w) => w.toLowerCase()));
+        const myLower = myWallet?.toLowerCase() ?? '';
+        const alreadyClaimed = !!myLower && otClaims.some((c) => c.wallet.toLowerCase() === myLower);
+        const alreadyOnChain = !!myLower && onChainLowers.has(myLower);
+        const otFull = otClaims.length >= otOpenLimit;
+        const otAmt = au > 0 || su > 0 ? fixedAmount(au > 0 ? au : su, dec, 6, undefined) : plannedAmount ?? undefined;
+        const otClaimUrl = buildOpenTableClaimUrl({
+          host: openTableHost,
+          bill: getAddress(billId),
+          seats: otSeats,
+          amount: otAmt,
+          token: sym === 'WLD' ? 'WLD' : 'USDC',
+        });
+        const otQr = qrSvg(otClaimUrl);
+        return (
+          <section
+            data-testid="bill-open-table-card"
+            aria-label="Open Table seat claim"
+            className="obsidian-tonal-well flex flex-col gap-3 rounded-2xl border border-sky-400/35 p-4"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-sm font-bold text-slate-50">Open Table Split</h3>
+                  <span
+                    data-testid="bill-open-table-counter"
+                    className="rounded-full border border-sky-400/40 bg-sky-500/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-sky-200"
+                  >
+                    {otClaims.length} / {otOpenLimit} open seats claimed ({otSeats} total)
+                  </span>
+                </div>
+                <p className="text-xs leading-relaxed text-slate-300">
+                  Organizer holds seat 1. Participants sign in with a wallet to claim an open chair, then the organizer approves each seat on-chain.
+                </p>
+              </div>
+              <div className="shrink-0 rounded-xl bg-[#F8FAFC] p-2">
+                <svg
+                  viewBox={`0 0 ${otQr.size} ${otQr.size}`}
+                  width={92}
+                  height={92}
+                  role="img"
+                  aria-label="Open Table split QR code"
+                  data-testid="bill-open-table-qr"
+                >
+                  <path d={otQr.d} fill="#06090F" />
+                </svg>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                data-testid="bill-open-table-copy"
+                onClick={() => {
+                  void navigator.clipboard?.writeText(otClaimUrl).catch(() => {});
+                  setOpenTableCopied(true);
+                  setTimeout(() => setOpenTableCopied(false), 1800);
+                }}
+                className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-sky-400/45 bg-sky-500/15 px-3.5 text-xs font-semibold text-sky-200 transition hover:border-sky-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
+              >
+                Copy Protected Link
+              </button>
+              <span
+                role="status"
+                aria-live="polite"
+                data-testid="bill-open-table-copy-status"
+                className="text-xs font-medium text-emerald-300"
+              >
+                {openTableCopied ? "Copied Open Table link" : ""}
+              </span>
+            </div>
+
+            {signedOut ? (
+              <button
+                type="button"
+                data-testid="bill-open-table-signin"
+                onClick={() => {
+                  if (isWorldAppRuntime()) {
+                    void signInAtIntent(`/bills/${billId}?openTable=1&seats=${otSeats}`);
+                  } else {
+                    setOpenTableAuthOpen(true);
+                  }
+                }}
+                className="inline-flex min-h-[48px] items-center justify-center rounded-xl bg-rose-500 px-4 text-sm font-bold text-[#0a0b10] transition hover:bg-rose-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
+              >
+                Sign in to claim open seat
+              </button>
+            ) : !alreadyOnChain && !alreadyClaimed && !otFull ? (
+              <button
+                type="button"
+                data-testid="bill-open-table-claim"
+                disabled={openTableBusy}
+                onClick={async () => {
+                  if (!myWallet) return;
+                  setOpenTableBusy(true);
+                  setOpenTableErr(null);
+                  try {
+                    const res = await fetch('/api/open-table', {
+                      method: 'POST',
+                      headers: { 'content-type': 'application/json' },
+                      body: JSON.stringify({
+                        action: 'claim',
+                        bill: billId,
+                        targetSeats: otSeats,
+                        wallet: myWallet,
+                        handle: myHandle ?? sessionHandle,
+                      }),
+                    });
+                    const payload = (await res.json()) as {
+                      error?: string;
+                      openTable?: boolean;
+                      targetSeats?: OpenTableSeatCount;
+                      claims?: Array<{ wallet: string; handle: string | null; claimedAtIso: string }>;
+                    };
+                    if (!res.ok) {
+                      setOpenTableErr(payload.error ?? 'Could not claim open seat.');
+                    } else if (Array.isArray(payload.claims)) {
+                      setOpenTableRecord({
+                        openTable: Boolean(payload.openTable ?? true),
+                        targetSeats: payload.targetSeats ?? otSeats,
+                        claims: payload.claims,
+                      });
+                    }
+                  } catch {
+                    setOpenTableErr('Could not reach Open Table service right now.');
+                  } finally {
+                    setOpenTableBusy(false);
+                  }
+                }}
+                className="inline-flex min-h-[48px] items-center justify-center rounded-xl bg-rose-500 px-4 text-sm font-bold text-[#0a0b10] transition hover:bg-rose-600 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
+              >
+                {openTableBusy ? "Claiming seat…" : "Claim open seat"}
+              </button>
+            ) : alreadyClaimed && !alreadyOnChain ? (
+              <p data-testid="bill-open-table-pending" className="text-xs font-medium text-amber-200">
+                Seat claimed · waiting for organizer on-chain approval.
+              </p>
+            ) : alreadyOnChain ? (
+              <p data-testid="bill-open-table-onchain" className="text-xs font-medium text-emerald-300">
+                You hold a confirmed seat on this split.
+              </p>
+            ) : null}
+
+            {openTableErr && (
+              <p role="alert" data-testid="bill-open-table-error" className="text-xs font-medium text-rose-300">
+                {openTableErr}
+              </p>
+            )}
+
+            {otClaims.length > 0 && (
+              <ul data-testid="bill-open-table-claims" className="flex flex-col gap-2 pt-1">
+                {otClaims.map((claim, claimIdx) => {
+                  const approved = onChainLowers.has(claim.wallet.toLowerCase());
+                  return (
+                    <li
+                      key={claim.wallet}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-neutral-800 bg-neutral-950/60 px-3 py-2 text-xs"
+                    >
+                      <div className="flex min-w-0 items-center gap-2">
+                        {claim.handle && (
+                          <span className="truncate font-semibold text-sky-200">@{claim.handle}</span>
+                        )}
+                        <span className="font-mono text-slate-200">{shortChecksumAddr(claim.wallet)}</span>
+                      </div>
+                      {approved ? (
+                        <span className="rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
+                          Approved on-chain ✓
+                        </span>
+                      ) : viewerIsOwner === true ? (
+                        <button
+                          type="button"
+                          data-testid={`bill-open-table-approve-${claimIdx}`}
+                          disabled={pending !== null || intent !== null}
+                          onClick={() => {
+                            const built = laneAddSeat(
+                              billId as Address,
+                              claim.wallet as Address,
+                              status?.bill_router,
+                            );
+                            setIntentOrigin('primary');
+                            setIntent({
+                              spec: {
+                                id: 'addSeat',
+                                label: 'Approve seat on-chain',
+                                hint: 'Registers the claimed participant wallet onto the bill roster.',
+                                verb: 'addSeat',
+                              },
+                              ops: built.ops,
+                            });
+                          }}
+                          className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-emerald-500/50 bg-emerald-500/15 px-3 text-xs font-semibold text-emerald-200 transition hover:border-emerald-400 disabled:opacity-40"
+                        >
+                          Approve seat on-chain
+                        </button>
+                      ) : (
+                        <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-amber-200">
+                          Waiting on organizer
+                        </span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+
+            {openTableAuthOpen && (
+              <InAppAuthDialog
+                open={openTableAuthOpen}
+                redirectPath={`/bills/${billId}?openTable=1&seats=${otSeats}`}
+                onClose={() => setOpenTableAuthOpen(false)}
+                title="Sign in to claim an open seat"
+              />
+            )}
+          </section>
+        );
+      })()}
 
       {status?.unclaimed_payouts === true && !viewerClaimed && !status?.refunded && !dead && !degraded && isAddress(billId) && (
         <section

@@ -22,6 +22,13 @@ import {
 import { FOUNDER_EXCLUDED_WALLET } from "@/lib/tandaRiverUtility";
 import { resolveBenchmarkHandle } from "@/lib/benchmarkHandles";
 import { resolveHandle } from "@/lib/worldUsernames";
+import { buildFreshnessWatermark } from "@/lib/server/trustAttestationSigner";
+import {
+  STANDING_STALE_MAX_TTL_SEC,
+  getCachedBadgeSubject,
+  purgeStandingCacheSubject,
+  setCachedBadgeSubject,
+} from "@/lib/server/standingResilienceCache";
 import {
   renderTandaShieldInnerPaths,
   resolveShieldColors,
@@ -212,6 +219,7 @@ function buildSvgBadge({
   actorKind,
   pocActive,
   quarantined,
+  cacheStatus = "fresh",
 }: {
   subjectLabel: string;
   bandId: string;
@@ -220,10 +228,12 @@ function buildSvgBadge({
   actorKind: ShieldActorKind;
   pocActive: boolean;
   quarantined: boolean;
+  cacheStatus?: string;
 }): string {
   const safeSubject = escapeXml(subjectLabel);
   const safeStatus = escapeXml(statusText);
   const safeBand = escapeXml(bandId);
+  const safeCacheStatus = escapeXml(cacheStatus);
   const { rim } = resolveShieldColors({ bandId, actorKind, pocActive, quarantined });
   const crestPaths = renderTandaShieldInnerPaths({
     bandId,
@@ -238,7 +248,7 @@ function buildSvgBadge({
   );
 
   return [
-    `<svg xmlns="http://www.w3.org/2000/svg" width="340" height="88" viewBox="0 0 340 88" role="img" aria-label="${aria}">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="340" height="88" viewBox="0 0 340 88" role="img" aria-label="${aria}" data-freshness-status="${safeCacheStatus}">`,
     `<rect width="340" height="88" rx="14" fill="#070B14"/>`,
     `<rect x="1.5" y="1.5" width="337" height="85" rx="12.5" fill="#0D1526" stroke="${rim}" stroke-opacity="0.45" stroke-width="1"/>`,
     `<line x1="18" y1="2" x2="322" y2="2" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1"/>`,
@@ -261,6 +271,12 @@ export async function GET(
   const resolved = await resolveSubjectWallet(wallet);
 
   if (!resolved.address) {
+    const watermark = buildFreshnessWatermark({
+      worldChainHeadBlock: null,
+      degradedUpstream: [],
+      cacheStatus: "fresh",
+      staleWhileRevalidateSec: STANDING_STALE_MAX_TTL_SEC,
+    });
     const svg = buildSvgBadge({
       subjectLabel: resolved.displayLabel,
       bandId: "B1",
@@ -269,6 +285,7 @@ export async function GET(
       actorKind: "newcomer",
       pocActive: false,
       quarantined: false,
+      cacheStatus: "fresh",
     });
     return new NextResponse(svg, {
       status: 200,
@@ -276,6 +293,10 @@ export async function GET(
         "Content-Type": "image/svg+xml; charset=utf-8",
         "Cache-Control": "public, max-age=60, s-maxage=120",
         "X-Content-Type-Options": "nosniff",
+        "X-TandaHBS-Cache-Status": "fresh",
+        "X-TandaHBS-Degraded": "false",
+        "X-TandaHBS-Quarantined": "false",
+        "X-TandaHBS-Freshness": JSON.stringify(watermark),
       },
     });
   }
@@ -299,6 +320,15 @@ export async function GET(
     (isQuarantinedAddress(lower) || wtsTerm.quarantined || humanVerification.stickyQuarantined);
 
   if (quarantined) {
+    purgeStandingCacheSubject(lower);
+    const watermark = buildFreshnessWatermark({
+      worldChainHeadBlock: null,
+      degradedUpstream: rpc.txCount === null ? ["world_chain_rpc"] : [],
+      cacheStatus: "quarantined_bypass",
+      cachedAtIso: null,
+      ageSec: 0,
+      staleWhileRevalidateSec: STANDING_STALE_MAX_TTL_SEC,
+    });
     const svg = buildSvgBadge({
       subjectLabel: resolved.displayLabel,
       bandId: "B1",
@@ -307,6 +337,7 @@ export async function GET(
       actorKind: "quarantined",
       pocActive: false,
       quarantined: true,
+      cacheStatus: "quarantined_bypass",
     });
     return new NextResponse(svg, {
       status: 200,
@@ -314,6 +345,10 @@ export async function GET(
         "Content-Type": "image/svg+xml; charset=utf-8",
         "Cache-Control": "no-store",
         "X-Content-Type-Options": "nosniff",
+        "X-TandaHBS-Cache-Status": "quarantined_bypass",
+        "X-TandaHBS-Degraded": "false",
+        "X-TandaHBS-Quarantined": "true",
+        "X-TandaHBS-Freshness": JSON.stringify(watermark),
       },
     });
   }
@@ -377,78 +412,138 @@ export async function GET(
       ? Math.max(0, Math.round(washGuard.netVolumeUsdc))
       : Math.max(0, Math.round(snapSettledUsdc));
 
+  const swrHit = rpc.txCount === null ? getCachedBadgeSubject(lower) : null;
+
   let score100 = isPublicWhale ? 64 : 50;
   let bandId = "B1";
   let humanCapUsdc = 50;
   let guestCapUsdc = 25;
-  try {
-    const derived = deriveHbsProfile({
-      actorClass: verified ? "verified_human" : "guest_bistander",
-      settledBills: founderExcluded ? 0 : standingSettledBills,
-      cleanEpochs: founderExcluded ? 0 : cleanEpochs,
-      distinctCounterparties: founderExcluded ? 0 : standingCounterparties,
-      earnedStandingUsdc: syntheticStandingUsdc,
-      victimSelfRescueRefunds: founderExcluded ? 0 : refundedSelfRescues,
-    });
-    bandId = derived.band.id;
-    humanCapUsdc = founderExcluded ? 50 : derived.band.humanCapUsdc;
-    guestCapUsdc = founderExcluded ? 25 : derived.band.guestCapUsdc;
+  let pocActive = !founderExcluded && standingSettledBills > 0;
+  let actorKind: ShieldActorKind =
+    verified || resolved.displayLabel.startsWith("@") ? "poh" : "newcomer";
+  let worldChainHeadBlock: number | null = null;
+  let twoPartSucceeded = false;
 
-    const twoPart = await Promise.race([
-      evaluateMultichainAndTwoPart({
-        address: lower,
-        verified,
-        founderExcluded,
-        bandId: derived.band.id,
-        settledBills,
-        refundedSelfRescues,
-        openBills,
-        distinctCounterparties: peers.size,
-        billsTotal: settledBills + refundedSelfRescues + openBills,
+  if (swrHit) {
+    score100 = swrHit.snapshot.score100;
+    bandId = swrHit.snapshot.bandId;
+    humanCapUsdc = swrHit.snapshot.humanCapUsdc;
+    guestCapUsdc = swrHit.snapshot.guestCapUsdc;
+    pocActive = swrHit.snapshot.pocActive;
+    actorKind = swrHit.snapshot.actorKind;
+    worldChainHeadBlock = swrHit.snapshot.worldChainHeadBlock;
+  } else {
+    try {
+      const derived = deriveHbsProfile({
+        actorClass: verified ? "verified_human" : "guest_bistander",
+        settledBills: founderExcluded ? 0 : standingSettledBills,
+        cleanEpochs: founderExcluded ? 0 : cleanEpochs,
+        distinctCounterparties: founderExcluded ? 0 : standingCounterparties,
         earnedStandingUsdc: syntheticStandingUsdc,
-        cleanEpochs,
-        worldUsername: resolved.displayLabel.startsWith("@")
-          ? resolved.displayLabel.slice(1)
-          : null,
-        chain480Fallback:
-          rpc.txCount !== null
-            ? { txCount: rpc.txCount, isContract: Boolean(rpc.isContract) }
+        victimSelfRescueRefunds: founderExcluded ? 0 : refundedSelfRescues,
+      });
+      bandId = derived.band.id;
+      humanCapUsdc = founderExcluded ? 50 : derived.band.humanCapUsdc;
+      guestCapUsdc = founderExcluded ? 25 : derived.band.guestCapUsdc;
+
+      const twoPart = await Promise.race([
+        evaluateMultichainAndTwoPart({
+          address: lower,
+          verified,
+          founderExcluded,
+          bandId: derived.band.id,
+          settledBills,
+          refundedSelfRescues,
+          openBills,
+          distinctCounterparties: peers.size,
+          billsTotal: settledBills + refundedSelfRescues + openBills,
+          earnedStandingUsdc: syntheticStandingUsdc,
+          cleanEpochs,
+          worldUsername: resolved.displayLabel.startsWith("@")
+            ? resolved.displayLabel.slice(1)
             : null,
-      }),
-      new Promise<null>((resolve) => setTimeout(() => resolve(null), 2200)),
-    ]);
-    if (twoPart) {
-      score100 = isPublicWhale ? 64 : twoPart.trustScore.score100;
+          chain480Fallback:
+            rpc.txCount !== null
+              ? { txCount: rpc.txCount, isContract: Boolean(rpc.isContract) }
+              : null,
+        }),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 2200)),
+      ]);
+      if (twoPart) {
+        score100 = isPublicWhale ? 64 : twoPart.trustScore.score100;
+        worldChainHeadBlock =
+          twoPart.multichainScan.networks.find((n) => n.chainId === CHAIN.chainId)
+            ?.headBlockNumber ?? null;
+        twoPartSucceeded = twoPart.multichainScan.chainsReachable > 0 || rpc.txCount !== null;
+      }
+    } catch {
+      score100 = isPublicWhale ? 64 : 50;
     }
-  } catch {
-    score100 = isPublicWhale ? 64 : 50;
   }
 
-  const pocActive = !founderExcluded && standingSettledBills > 0;
-  const actorKind: ShieldActorKind =
-    verified || resolved.displayLabel.startsWith("@") ? "poh" : "newcomer";
   const capLine = `$${humanCapUsdc.toLocaleString("en-US")} Human / $${guestCapUsdc.toLocaleString("en-US")} Guest`;
+  const statusText = swrHit
+    ? swrHit.snapshot.statusText
+    : founderExcluded
+      ? "Founder Neutrality ($50 Cap)"
+      : isPublicWhale
+        ? "Info · Public Wallet · Band B1"
+        : `Band ${bandId} · ${capLine}`;
+
+  const upstreamDegraded = rpc.txCount === null || !twoPartSucceeded;
+  const cacheStatus = swrHit
+    ? "stale_while_revalidate"
+    : upstreamDegraded
+      ? "degraded_starter_b1"
+      : "fresh";
+  const degraded = Boolean(swrHit || upstreamDegraded);
+
+  if (!upstreamDegraded && !swrHit) {
+    setCachedBadgeSubject(lower, {
+      subjectLabel: resolved.displayLabel,
+      bandId,
+      score100,
+      statusText,
+      actorKind,
+      pocActive,
+      humanCapUsdc,
+      guestCapUsdc,
+      worldChainHeadBlock,
+    });
+  }
+
+  const watermark = buildFreshnessWatermark({
+    worldChainHeadBlock,
+    degradedUpstream: rpc.txCount === null ? ["world_chain_rpc"] : [],
+    cacheStatus,
+    cachedAtIso: swrHit ? swrHit.snapshot.cachedAtIso : null,
+    ageSec: swrHit ? swrHit.ageSec : 0,
+    staleWhileRevalidateSec: STANDING_STALE_MAX_TTL_SEC,
+  });
 
   const svg = buildSvgBadge({
     subjectLabel: resolved.displayLabel,
     bandId,
     score100,
-    statusText: founderExcluded
-      ? "Founder Neutrality ($50 Cap)"
-      : isPublicWhale
-        ? "Info · Public Wallet · Band B1"
-        : `Band ${bandId} · ${capLine}`,
+    statusText,
     actorKind,
     pocActive,
     quarantined: false,
+    cacheStatus,
   });
 
   return new NextResponse(svg, {
     status: 200,
     headers: {
       "Content-Type": "image/svg+xml; charset=utf-8",
-      "Cache-Control": "public, max-age=60, s-maxage=300, stale-while-revalidate=600",
+      "Cache-Control": degraded
+        ? "public, max-age=30, s-maxage=60, stale-while-revalidate=900"
+        : "public, max-age=60, s-maxage=300, stale-while-revalidate=900",
       "X-Content-Type-Options": "nosniff",
+      "X-TandaHBS-Cache-Status": cacheStatus,
+      "X-TandaHBS-Degraded": String(degraded),
+      "X-TandaHBS-Quarantined": "false",
+      "X-TandaHBS-Freshness": JSON.stringify(watermark),
     },
   });
 }

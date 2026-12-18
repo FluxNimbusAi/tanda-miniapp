@@ -158,6 +158,10 @@ export function buildFreshnessWatermark(params: {
   asOfIso?: string;
   worldChainHeadBlock: number | null;
   degradedUpstream: UpstreamDegradationId[];
+  cacheStatus?: FreshnessWatermark["cacheStatus"];
+  cachedAtIso?: string | null;
+  ageSec?: number;
+  staleWhileRevalidateSec?: number;
 }): FreshnessWatermark {
   const head =
     typeof params.worldChainHeadBlock === "number" &&
@@ -172,6 +176,12 @@ export function buildFreshnessWatermark(params: {
     maxReorgDepthBlocks: MAX_REORG_DEPTH_BLOCKS,
     finalizedSafeBlock: head !== null ? Math.max(0, head - MAX_REORG_DEPTH_BLOCKS) : null,
     degradedUpstream: uniqueDegraded,
+    ...(params.cacheStatus !== undefined ? { cacheStatus: params.cacheStatus } : {}),
+    ...(params.cachedAtIso !== undefined ? { cachedAtIso: params.cachedAtIso } : {}),
+    ...(params.ageSec !== undefined ? { ageSec: params.ageSec } : {}),
+    ...(params.staleWhileRevalidateSec !== undefined
+      ? { staleWhileRevalidateSec: params.staleWhileRevalidateSec }
+      : {}),
   };
 }
 

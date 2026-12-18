@@ -125,7 +125,7 @@ export const AuthButton = ({ redirectTo }: { redirectTo?: string }) => {
         className="mt-2 text-center text-xs text-neutral-400"
         data-testid="auth-plain-note"
       >
-        Open inside World App on mobile or connect MetaMask or an EVM browser wallet to sign in.
+        Connect wallet or World App: open inside World App on mobile or connect MetaMask or an EVM browser wallet to sign in.
       </p>
       {cap === 'eip1193' && (
         <div

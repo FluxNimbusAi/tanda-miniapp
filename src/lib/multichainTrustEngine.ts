@@ -201,6 +201,14 @@ export interface FreshnessWatermark {
   maxReorgDepthBlocks: 64;
   finalizedSafeBlock: number | null;
   degradedUpstream: UpstreamDegradationId[];
+  cacheStatus?:
+    | "fresh"
+    | "stale_while_revalidate"
+    | "degraded_starter_b1"
+    | "quarantined_bypass";
+  cachedAtIso?: string | null;
+  ageSec?: number;
+  staleWhileRevalidateSec?: number;
 }
 
 export interface V1HardAttestationProof {

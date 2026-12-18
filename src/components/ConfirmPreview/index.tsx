@@ -14,6 +14,7 @@
 const VERBS: Record<string, string> = {
   fundEscrow: "Lock your share into the bill escrow",
   addExpense: "Record an expense on the bill",
+  addSeat: "Add claimed participant seat to the bill roster",
   approve: "Allow the bill contract to move exactly this amount",
   initiateSettlement: "Open a settlement round for this bill",
   confirmSettlement: "Confirm the current settlement payout vector",
@@ -25,6 +26,7 @@ const VERBS: Record<string, string> = {
 };
 
 const ZERO_OUTFLOW_NOTE: Record<string, string> = {
+  addSeat: "Wallet spend: 0.00 · Registers claimed participant seat on-chain",
   initiateSettlement: "Wallet spend: 0.00 · Opens settlement round on existing escrow",
   confirmSettlement: "Wallet spend: 0.00 · Confirms payout split on existing escrow",
   executeSettlement: "Wallet spend: 0.00 · Releases escrowed funds to seats",
