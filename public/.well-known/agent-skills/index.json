@@ -6,8 +6,8 @@
       "description": "When to use: Use this skill whenever a human or agent splits a group bill on World Chain (480), runs a tanda/vaquinha/arisan circle, checks counterparty TandaHBS standing, or rehearses TandaBill without connecting a wallet.",
       "type": "skill-md",
       "url": "https://app.tandabill.world/skills/tandabill-miniapp/SKILL.md",
-      "digest": "sha256:12bff345089a0b65f7990b2804e6eab16a33c69d0bf7625f3c05c8af5479c97c",
-      "sha256": "12bff345089a0b65f7990b2804e6eab16a33c69d0bf7625f3c05c8af5479c97c"
+      "digest": "sha256:f4bcd66ad80bb148b04e0f5462cd7a2c01315f8c9773bb1deb8d93346bdb34b9",
+      "sha256": "f4bcd66ad80bb148b04e0f5462cd7a2c01315f8c9773bb1deb8d93346bdb34b9"
     }
   ]
 }

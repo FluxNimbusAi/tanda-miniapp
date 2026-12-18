@@ -1,9 +1,9 @@
 "use client";
 
 // Tab 3 body: one bill, every settlement action. S29B-3-FIX rewrite.
-// Pre-fix audit verdict (t_a2dc02c1): every hand-rolled signature here —
+// Pre-fix audit verdict (t_a2dc02c1): every hand-rolled signature here :
 // expense-by-string, zero-arg confirm/execute, and a payout-claim name that
-// exists in NO contract version — reverted on-chain, the fund batch shipped
+// exists in NO contract version, reverted on-chain, the fund batch shipped
 // zero, the hash was dropped, and "sent" was a lie. Now:
 //  - encoders ONLY via the write-lane facade (laneAction/laneDeposit over the
 //    TxLane LIVE_SIGS family + PHASE 2A router bundles), byte-pinned against
@@ -15,7 +15,7 @@
 //    always fetched, which previously 404'd);
 //  - errors narrate via txErrorNarrator, raw stage strings pass through.
 // Every leg targets the SINGLE allowlisted factory (clones are never called
-// directly — World App fixed-address allowlist law).
+// directly, World App fixed-address allowlist law).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CHAIN } from "@/config/chainProfile";
 import { useSession } from 'next-auth/react';
@@ -111,7 +111,7 @@ type Status = {
   refundable?: boolean;
   claimable?: boolean;
   missing?: boolean;
-  /** PHASE 1C: 503 from the chain oracle — fail closed, banner + disable writes. */
+  /** PHASE 1C: 503 from the chain oracle, fail closed, banner + disable writes. */
   degraded?: boolean;
   settled_units?: number | string;
   /** PHASE 1C trust envelope (every payload carries it). */
@@ -135,7 +135,7 @@ type Status = {
   permit2Allowance?: string | null;
   ownerBalance?: string | null;
 
-  /** M6 (t_c7f2e3a5/t_d803f4b6): on-chain participant truth from the oracle —
+  /** M6 (t_c7f2e3a5/t_d803f4b6): on-chain participant truth from the oracle :
    *  the split-math denominator and the split-again draft roster. */
   active_seats?: number;
   seat_wallets?: string[];
@@ -155,9 +155,9 @@ type ActionSpec = {
   /** availability derived from the chain oracle; unknown status = enabled,
    *  the CONTRACT is the final gate and reverts narrate honestly. */
   available?: (s: NonNullable<Status>) => boolean;
-  /** W3-T9: money affordance — needs a live session before it may render hot. */
+  /** W3-T9: money affordance, needs a live session before it may render hot. */
   money?: boolean;
-  /** Logged-out button label ('Sign in to fund' etc.) — invitation, not failure. */
+  /** Logged-out button label ('Sign in to fund' etc.), invitation, not failure. */
   signLabel?: string;
 };
 
@@ -177,7 +177,7 @@ const ACTIONS: ActionSpec[] = [
   },
   {
     id: 'fund', label: 'Fund escrow', verb: 'fundEscrow', money: true, signLabel: 'Sign in to fund',
-    hint: 'Money is held by the contract — not the other person — before settlement releases.',
+    hint: 'Money is held by the contract, not the other person, before settlement releases.',
     amountField: 'fund',
     available: (s) =>
       !s.initiated &&
@@ -213,7 +213,7 @@ const ACTIONS: ActionSpec[] = [
   },
   {
     id: 'execute', label: 'Execute', verb: 'executeSettlement', money: true, signLabel: 'Sign in to execute',
-    hint: 'All seats confirmed and the safety window elapsed — release payouts for claiming.', fn: 'executeSettlement',
+    hint: 'All seats confirmed and the safety window elapsed: release payouts for claiming.', fn: 'executeSettlement',
     available: (s) => !!s.executable && !s.settled && !s.refunded,
   },
   {
@@ -376,7 +376,7 @@ export function BillScreen({ billId }: { billId: string }) {
     };
   }, [billId, status?.token]);
 
-  // W3-T9: only an EXPLICIT unauthenticated session locks money buttons —
+  // W3-T9: only an EXPLICIT unauthenticated session locks money buttons :
   // loading/unknown stays optimistic (same law as `available`: unknown = enabled).
   const signedOut = session.status === 'unauthenticated' && !myWallet;
 
@@ -422,7 +422,7 @@ export function BillScreen({ billId }: { billId: string }) {
   }, [intent, txState]);
 
   // Build the ops for one action AFTER input validation. Returns an ops list
-  // or a human error line — never a half-encoded send. fundEscrowBatch throws
+  // or a human error line, never a half-encoded send. fundEscrowBatch throws
   // RangeError on <=0 amounts by contract-encoder law; parse first anyway so
   // the user sees the sentence, not the exception.
   function buildOps(spec: ActionSpec): { ops: WriteOp[]; amount?: string } | string {
@@ -481,7 +481,7 @@ export function BillScreen({ billId }: { billId: string }) {
     const built = buildOps(spec);
     if (typeof built === 'string') { setTxState(built); return; }
     setTxState(null);
-    setIntent({ spec, ...built }); // ConfirmPreview gate — nothing signs yet
+    setIntent({ spec, ...built }); // ConfirmPreview gate, nothing signs yet
   }
 
   async function signAndTrack(i: { spec: ActionSpec; ops: WriteOp[] }) {
@@ -503,7 +503,7 @@ export function BillScreen({ billId }: { billId: string }) {
     setTxState("Sent. Confirming on World Chain…");
     // M6-MINIKIT-HAPTICS (t_e914a5c7) G5: one decoration beat when a settle
     // leg actually went out. fireHaptic is capability-gated (lib/capability)
-    // and a strict no-op in plain browsers — it can never throw here.
+    // and a strict no-op in plain browsers, it can never throw here.
     void fireHaptic('success');
     lifecycle.track(hash, { bill: billId });
   }
@@ -545,7 +545,7 @@ export function BillScreen({ billId }: { billId: string }) {
 
   // Terminal handler: apply each completed op EXACTLY ONCE (seq-gated, so a
   // retry that re-terminates re-applies). Success refreshes the chain oracle;
-  // failure NAMES the stuck stage and offers retry — never an empty spinner.
+  // failure NAMES the stuck stage and offers retry, never an empty spinner.
   useEffect(() => {
     const s = lifecycle.snapshot;
     if (!s.terminal || s.seq <= handledSeq.current) return;
@@ -573,7 +573,7 @@ export function BillScreen({ billId }: { billId: string }) {
         const qs = meta.amount ? `?amount=${encodeURIComponent(meta.amount)}` : '';
         router.push(`/bills/${nextAddr}${qs}`);
       } else {
-        setRecreateErr('New World App bill confirmed — open it from your Bills tab.');
+        setRecreateErr('New World App bill confirmed: open it from your Bills tab.');
       }
       return;
     }
@@ -632,12 +632,12 @@ export function BillScreen({ billId }: { billId: string }) {
   };
 
   // M3 CONSUMER RECEIPT (owner 2026-12-02): calm lifecycle story, not an ABI wall.
-  // Pure function of the chain oracle — stages never paint ahead of truth.
+  // Pure function of the chain oracle, stages never paint ahead of truth.
   const au = Number(status?.amount_units ?? 0);
   const su = Number(status?.settled_units ?? 0);
   // #321 (receipt-truth): 'Paid Out' means money PULLED to wallets (every seat
   // claimed), NOT merely escrow released at settlement execution. A settled-but-
-  // unclaimed bill must read 'Settled — ready to claim', never 'paid out in full'.
+  // unclaimed bill must read 'Settled, ready to claim', never 'paid out in full'.
   const seatTotal = status?.seat_wallets?.length ?? 0;
   const settledReleased = su > 0 && (au === 0 || su >= au);
   const allClaimed = settledReleased && seatTotal > 0 && claimedMaskBits.length >= seatTotal;
@@ -690,7 +690,7 @@ export function BillScreen({ billId }: { billId: string }) {
                       : "What happens next: the payer funds escrow so money sits with the contract, not a person.";
   // P2A-DEVICE-1 (owner phone catch 12-15): once a bill is SETTLED or EXPIRED
   // (refund door open past MAX_HOLD, or refunded), inviting more seats into
-  // this receipt is dead affordance — the whole 'Invite your bill' block hides
+  // this receipt is dead affordance, the whole 'Invite your bill' block hides
   // so the 'Split again' control fits the phone screen.
   const inviteSuppressed =
     !!status &&
@@ -699,7 +699,7 @@ export function BillScreen({ billId }: { billId: string }) {
       status.refunded === true ||
       hold?.kind === 'open');
   // #247 DEFECT-1 (owner phone walkthrough 12-03): a settled / paid-out /
-  // refunded receipt is CLOSED — zero active write buttons may survive inside
+  // refunded receipt is CLOSED, zero active write buttons may survive inside
   // Details & advanced actions (fund, confirm, execute, claim, refund) or the
   // next-action face. The oracle flags settled/refunded even when the painted
   // stage lags; any one of them closes the whole contract surface (dead ⊆).
@@ -1167,7 +1167,7 @@ export function BillScreen({ billId }: { billId: string }) {
         </p>
         {signedOut && (
           <p data-testid="bill-readonly-status" className="mt-2 rounded-lg border border-neutral-700 bg-neutral-900/60 px-3 py-2 text-[0.7rem] text-neutral-300">
-            Read-only view — this bill is shown for transparency. Sign in to fund, confirm or claim.
+            Read-only view: this bill is shown for transparency. Sign in to fund, confirm or claim.
           </p>
         )}
         {!signedOut && myWallet && !closed && !dead && (
@@ -1197,7 +1197,7 @@ export function BillScreen({ billId }: { billId: string }) {
             data-testid="bill-stewardship-callout"
             className="mt-2 rounded-xl border border-emerald-500/30 bg-emerald-950/20 px-3 py-2 text-[11px] leading-relaxed text-emerald-200"
           >
-            Community Stewardship: this step is permissionless on World Chain — any participant or Steward can complete it ($0 platform fee, no trust-score penalty, eligible for Stewardship recognition).
+            Community Stewardship: this step is permissionless on World Chain, any participant or Steward can complete it ($0 platform fee, no trust-score penalty, eligible for Stewardship recognition).
           </p>
         )}
         {status?.fully_confirmed && !status?.executable && !closed && safetyRemainingSec !== null && (
@@ -1393,7 +1393,9 @@ export function BillScreen({ billId }: { billId: string }) {
                         @{seatHandle.replace(/^@+/, '')}
                       </span>
                     )}
-                    <span className="font-mono text-neutral-200">{shortChecksumAddr(w)}</span>
+                    <span className={seatHandle ? "font-mono text-[10px] text-slate-400" : "font-mono text-neutral-200"}>
+                      {seatHandle ? `(${shortChecksumAddr(w)})` : shortChecksumAddr(w)}
+                    </span>
                     {isCreator && <span className="text-[0.65rem] text-neutral-400">· Creator</span>}
                     {isYou && (
                       <span className="rounded-full border border-sky-500/40 bg-sky-500/10 px-2 py-0.5 text-[0.65rem] font-semibold text-sky-300">
@@ -1577,7 +1579,9 @@ export function BillScreen({ billId }: { billId: string }) {
                         {claim.handle && (
                           <span className="truncate font-semibold text-sky-200">@{claim.handle}</span>
                         )}
-                        <span className="font-mono text-slate-200">{shortChecksumAddr(claim.wallet)}</span>
+                        <span className={claim.handle ? "font-mono text-[10px] text-slate-400" : "font-mono text-slate-200"}>
+                          {claim.handle ? `(${shortChecksumAddr(claim.wallet)})` : shortChecksumAddr(claim.wallet)}
+                        </span>
                       </div>
                       {approved ? (
                         <span className="rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
@@ -1783,7 +1787,7 @@ export function BillScreen({ billId }: { billId: string }) {
               step: 3,
               badge: 'Safety timer active',
               badgeCls: 'border-sky-500/40 bg-sky-500/15 text-sky-300',
-              title: 'Step 3 of 4 — Everyone confirmed, waiting on timer',
+              title: 'Step 3 of 4: Everyone confirmed, waiting on timer',
               detail: 'When the countdown hits 0:00, anyone in the circle can tap Execute to unlock claims.',
             };
           }
@@ -1793,7 +1797,7 @@ export function BillScreen({ billId }: { billId: string }) {
                 step: 3,
                 badge: 'Your turn · Confirm split',
                 badgeCls: 'border-rose-500/40 bg-rose-500/15 text-rose-300',
-                title: 'Step 3 of 4 — Confirm the final split amount',
+                title: 'Step 3 of 4: Confirm the final split amount',
                 detail: 'Tap Confirm settlement below to agree on the total and start the safety release timer.',
               };
             }
@@ -1801,7 +1805,7 @@ export function BillScreen({ billId }: { billId: string }) {
               step: 3,
               badge: 'Waiting on remaining seats',
               badgeCls: 'border-amber-500/40 bg-amber-500/15 text-amber-300',
-              title: 'Step 3 of 4 — Your confirmation is locked',
+              title: 'Step 3 of 4: Your confirmation is locked',
               detail: 'Waiting on the remaining seat(s) to confirm from their wallet before payouts can unlock.',
             };
           }
@@ -1813,8 +1817,8 @@ export function BillScreen({ billId }: { billId: string }) {
                 badge: 'Your turn · Creator step',
                 badgeCls: 'border-rose-500/40 bg-rose-500/15 text-rose-300',
                 title: hasTotal
-                  ? 'Step 2 of 4 — Open confirmations for everyone'
-                  : 'Step 2 of 4 — Confirm final total & start settlement',
+                  ? 'Step 2 of 4: Open confirmations for everyone'
+                  : 'Step 2 of 4: Confirm final total & start settlement',
                 detail: hasTotal
                   ? 'Tap Start settlement below to freeze the split so every seat can confirm.'
                   : 'Escrow is funded. Tap Log expense (pre-filled to match escrow), then tap Start settlement so your circle can confirm.',
@@ -1824,17 +1828,17 @@ export function BillScreen({ billId }: { billId: string }) {
               step: 2,
               badge: 'Waiting on creator',
               badgeCls: 'border-amber-500/40 bg-amber-500/15 text-amber-300',
-              title: `Step 2 of 4 — Waiting on ${creatorLabel} to lock the split`,
+              title: `Step 2 of 4: Waiting on ${creatorLabel} to lock the split`,
               detail: hasTotal
                 ? `The final total is set. Once ${creatorLabel} taps Start settlement, your Confirm button appears right here.`
-                : `Escrow holds funds. Only bill creator ${creatorLabel} can lock the expense total and open confirmations — you are up next in Step 3.`,
+                : `Escrow holds funds. Only bill creator ${creatorLabel} can lock the expense total and open confirmations, you are up next in Step 3.`,
             };
           }
           return {
             step: 1,
             badge: 'Your turn · Fund share',
             badgeCls: 'border-sky-500/40 bg-sky-500/15 text-sky-300',
-            title: 'Step 1 of 4 — Deposit your share into escrow',
+            title: 'Step 1 of 4: Deposit your share into escrow',
             detail: 'Review or adjust your amount below and tap Sign. Funds sit in neutral escrow until every seat confirms (or refund after the 72h hold).',
           };
         })();
@@ -2025,7 +2029,7 @@ export function BillScreen({ billId }: { billId: string }) {
                       </p>
                       {enteredUnits !== null && enteredUnits > BigInt(0) && enteredUnits > ownerBalUnits && (
                         <p data-testid="bill-balance-shortfall" role="status" className="text-xs text-amber-300">
-                          This wallet holds {balDisplay} {sym} on {CHAIN.displayName} — add {sym} or adjust the amount before signing.
+                          This wallet holds {balDisplay} {sym} on {CHAIN.displayName}: add {sym} or adjust the amount before signing.
                         </p>
                       )}
                       {enteredUnits !== null && enteredUnits > BigInt(0) && enteredUnits <= ownerBalUnits && (
@@ -2117,7 +2121,7 @@ export function BillScreen({ billId }: { billId: string }) {
 
       {/* M6-REPEAT-GROUP-SPLIT-AGAIN (t_d803f4b6) G4/G8: settled receipts offer
           a DRAFT-ONLY restart. This click touches no signer, no TxLane import,
-          no intent state — it only navigates to /create with prefilled form
+          no intent state, it only navigates to /create with prefilled form
           state. The roster comes from the on-chain seat truth on the oracle. */}
       {settledReleased && !dead && status && isAddress(billId) && ( // #321: split-again at settlement, not claim-gated
         <section
@@ -2172,7 +2176,7 @@ export function BillScreen({ billId }: { billId: string }) {
                   {status.refunded
                     ? "Returned to funders via permissionless 72h self-rescue. Zero TandaHBS penalty."
                     : expiredUnfundedDraft
-                      ? "Expired with 0.00 USDC funded — zero funds moved, zero TandaHBS penalty."
+                      ? "Expired with 0.00 USDC funded: zero funds moved, zero TandaHBS penalty."
                       : "Settled on-chain per seat. Zero custody."}
                 </p>
               </div>
@@ -2223,7 +2227,7 @@ export function BillScreen({ billId }: { billId: string }) {
               >
                 {proofCopied ? "Proof link copied ✓" : "Copy proof link"}
               </button>
-              {/* G1-F (decree t_9d121222): 1-tap Share receipt — MiniKit.share
+              {/* G1-F (decree t_9d121222): 1-tap Share receipt, MiniKit.share
                   in World App, navigator.share elsewhere, clipboard fallback. */}
               <button
                 type="button"
@@ -2309,7 +2313,7 @@ export function BillScreen({ billId }: { billId: string }) {
         );
       })()}
 
-      {/* M3 specialist catch #3: a settled bill shows no open identity CTA — verification is history here, not a task.
+      {/* M3 specialist catch #3: a settled bill shows no open identity CTA, verification is history here, not a task.
           #247 DEFECT-1: extended to closed (settled/refunded-flagged) receipts, not just painted-paid-out. */}
       {!closed && (
       <section data-testid="action-verify" className="rounded-2xl border border-neutral-800 bg-neutral-900/75 p-4">
@@ -2335,7 +2339,7 @@ export function BillScreen({ billId }: { billId: string }) {
               />
             ) : (
               <p className="text-xs text-neutral-500" data-testid="verify-honest-label">
-                World ID verification opens inside World App with your wallet connected — here we show the roster status only.
+                World ID verification opens inside World App with your wallet connected. Here we show the roster status only.
               </p>
             )}
           </details>

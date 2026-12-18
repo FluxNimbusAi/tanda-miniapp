@@ -83,7 +83,7 @@ export function nextAction(events: FeedEvent[], seatTotal = 0): { cta: string; n
   if (events.some((e) => e.event === "ExpiredRescueCompleted" || e.event === "SettlementRefunded")) {
     return {
       cta: "",
-      note: "Closed via self-rescue — every funded share returned in full.",
+      note: "Closed via self-rescue: every funded share returned in full.",
     };
   }
   const steps = lifecycleSteps(events, seatTotal);
@@ -107,9 +107,9 @@ export function nextAction(events: FeedEvent[], seatTotal = 0): { cta: string; n
     case "claimed":
       return {
         cta: "Claim your payout",
-        note: "Pull-claim: the on-chain event is your receipt.",
+        note: "Seated participants pull-claim payouts on-chain: the settlement event is your receipt.",
       };
     default:
-      return { cta: "", note: "Lifecycle complete - every payout claimed." };
+      return { cta: "", note: "Lifecycle complete: every payout claimed." };
   }
 }

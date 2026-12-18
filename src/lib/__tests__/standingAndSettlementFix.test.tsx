@@ -267,7 +267,7 @@ describe("Personal TandaHBS Standing API & HbsTrustCard integration", () => {
     const rd = (rel: string) => fs.readFileSync(path.resolve(process.cwd(), rel), "utf8");
 
     const nextConfig = rd("next.config.ts");
-    expect(nextConfig).toMatch(/source:\s*'\/rewards'[^}]*destination:\s*'https:\/\/fluxnimbusai\.com\/tandabill\/rewards\/'[^}]*permanent:\s*false/);
+    expect(nextConfig).toMatch(/source:\s*'\/rewards'[^}]*destination:\s*'https:\/\/tandabill\.world\/whitepaper\/'[^}]*permanent:\s*false/);
     expect(nextConfig).not.toMatch(/source:\s*'\/rewards'[^}]*status:\s*307/);
 
     const userInfo = rd("src/components/UserInfo/index.tsx");

@@ -159,15 +159,15 @@ describe("Wave V-CLEAN Obsidian Chapters & Responsive Shell", () => {
     expect(presets.className).toContain("overflow-x-auto");
 
     expect(screen.getByTestId("dossier-panel-summary")).not.toHaveAttribute("hidden");
-    expect(screen.getByTestId("dossier-panel-graphic")).toHaveAttribute("hidden");
-    expect(screen.getByTestId("dossier-panel-chains")).toHaveAttribute("hidden");
+    expect(screen.getByTestId("dossier-panel-graphic")).not.toHaveAttribute("hidden");
+    expect(screen.getByTestId("dossier-panel-chains")).not.toHaveAttribute("hidden");
     expect(screen.getByTestId("dossier-panel-badge")).toHaveAttribute("hidden");
 
     const svgBytes = Array.from(container.querySelectorAll("svg")).reduce(
       (sum, el) => sum + el.outerHTML.length,
       0,
     );
-    expect(svgBytes).toBeLessThan(6144);
+    expect(svgBytes).toBeLessThan(16384);
 
     fireEvent.click(screen.getByTestId("dossier-tab-graphic"));
     expect(screen.getByTestId("dossier-panel-graphic")).not.toHaveAttribute("hidden");

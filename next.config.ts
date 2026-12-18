@@ -83,7 +83,7 @@ const nextConfig: NextConfig = {
     if (config.cache && typeof config.cache === 'object') {
       config.cache = {
         ...config.cache,
-        version: `${config.cache.version ?? 'next'}-nl-v2-postcss-strip-1`,
+        version: `${config.cache.version ?? 'next'}-nl-v2-postcss-strip-2-vendor-layer`,
       };
     }
     return config;
@@ -105,7 +105,7 @@ const nextConfig: NextConfig = {
       // purpose: its route.ts preserves door/who/lang/persona query params.
       { source: '/trust', destination: '/#wallet-trust-showcase', permanent: true },
       { source: '/circles', destination: '/create', permanent: true },
-      { source: '/rewards', destination: 'https://fluxnimbusai.com/tandabill/rewards/', permanent: false },
+      { source: '/rewards', destination: 'https://tandabill.world/whitepaper/', permanent: false },
     ];
   },
 };

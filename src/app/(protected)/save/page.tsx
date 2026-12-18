@@ -38,7 +38,7 @@ export default async function SavePage() {
           }
           endAdornment={
             <div className="flex min-w-0 max-w-full items-center gap-1 sm:gap-1.5">
-              <HeaderAccountPill />
+              <HeaderAccountPill hideUsername={false} />
               <UnifiedAuthDock variant="topbar" redirectPath="/save" compact />
             </div>
           }

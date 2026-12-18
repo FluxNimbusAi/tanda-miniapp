@@ -511,7 +511,7 @@ describe("contact-aware prefills, signed-in bills clarity, and Explorer v2", () 
               distinctCounterparties: 3,
             },
             backgroundCheck: { entityLabel: "World App human" },
-            trustBureauUrl: "https://fluxnimbusai.com/tandabill/trust/?q=alex",
+            trustBureauUrl: "https://tandabill.world/trust/?q=alex",
           });
         }
         if (url.includes("/api/bills-for")) {

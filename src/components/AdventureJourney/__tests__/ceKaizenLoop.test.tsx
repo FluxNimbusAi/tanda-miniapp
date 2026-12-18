@@ -360,7 +360,7 @@ describe("Curated Experiences (CEs), Gate-0 Airlock & Earn-to-Burn Kaizen Loop",
     expect(savedBox).toHaveTextContent("KZ-20261208-SIMPLER-CAFE42");
     expect(screen.getByTestId("demo-portal-link")).toHaveAttribute(
       "href",
-      "https://fluxnimbusai.com/tandabill/rewards/#contribute",
+      "https://tandabill.world/whitepaper/#contribute",
     );
 
     const stored = JSON.parse(window.localStorage.getItem("tandabill.kaizen.receipts.v1") || "[]");

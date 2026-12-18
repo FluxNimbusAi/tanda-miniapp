@@ -95,7 +95,7 @@ const APP_JSON_LD = {
       '@type': 'Organization',
       name: 'FluxNimbusAi',
       url: 'https://fluxnimbusai.com/',
-      email: 'support@fluxnimbusai.com',
+      email: 'tandabill-support@agentmail.to',
       sameAs: ['https://github.com/FluxNimbusAi', 'https://github.com/FluxNimbusAi/tanda', 'https://tandabill.world/'],
     },
     {

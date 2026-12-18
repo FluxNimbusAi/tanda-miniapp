@@ -69,9 +69,9 @@ export default function Terms() {
           Support and data requests:{" "}
           <a
             className="text-sky-500 underline"
-            href="mailto:support@fluxnimbusai.com"
+            href="mailto:tandabill-support@agentmail.to"
           >
-            support@fluxnimbusai.com
+            tandabill-support@agentmail.to
           </a>
           . We answer in the order received.
         </p>
@@ -102,7 +102,7 @@ export default function Terms() {
           Terms
         </Link>
         <a
-          href="https://fluxnimbusai.com/tandabill/support"
+          href="https://tandabill.world/trust/#support"
           target="_blank"
           rel="noreferrer"
           className="inline-flex min-h-[44px] items-center rounded-xl border border-line bg-surface px-3.5 text-xs font-medium text-slate-300 hover:border-sky-500/40"

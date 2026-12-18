@@ -175,14 +175,14 @@ const writeSnapshot = (body: LiveStatus): number => {
 
 const fmtUSDC = (units: unknown, decimals = DEFAULT_DECIMALS, symbol = "USDC"): string => {
   const raw = tokenAmount(units, decimals);
-  if (raw === null) return "—";
+  if (raw === null) return "n/a";
   const trimmed = raw.includes(".") ? raw.replace(/0+$/, "").replace(/\.$/, "") : raw;
   return `${trimmed} ${symbol}`;
 };
 
 const fmtMoney = (units: unknown, decimals = DEFAULT_DECIMALS, symbol = "USDC"): string => {
   const s = fmtUSDC(units, decimals, symbol);
-  if (s === "—") return s;
+  if (s === "n/a") return s;
   const i = s.lastIndexOf(" ");
   const num = s.slice(0, i);
   const sym = s.slice(i);
@@ -192,7 +192,7 @@ const fmtMoney = (units: unknown, decimals = DEFAULT_DECIMALS, symbol = "USDC"):
 
 const short = (v: unknown): string => {
   const s = String(v ?? "");
-  return s.length > 16 ? `${s.slice(0, 10)}…${s.slice(-6)}` : s || "—";
+  return s.length > 16 ? `${s.slice(0, 10)}…${s.slice(-6)}` : s || "n/a";
 };
 
 const fmtAsOf = (sec: number): string =>
@@ -548,7 +548,7 @@ export const LiveExplorer = ({
   const settlementsTotal = data?.settlements ?? seedSettlementsTotal;
   const settledDisplayTotal = data?.bills_resolved ?? settlementsTotal;
   const chip = (v: number | null | undefined): string =>
-    v === null || v === undefined || Number.isNaN(v) ? "—" : String(v);
+    v === null || v === undefined || Number.isNaN(v) ? "n/a" : String(v);
 
   const viewerLower = viewerAddress ? viewerAddress.toLowerCase() : null;
 
@@ -631,8 +631,8 @@ export const LiveExplorer = ({
     seedStamp === null
       ? ""
       : seedStamp === 0
-        ? "from the ledger build"
-        : `updated ${fmtAge(seedStamp)}`;
+        ? "Synced ledger build"
+        : `Synced ${fmtAge(seedStamp)}`;
 
   const filterOptions: Array<{ key: LedgerFilter; label: string }> = [
     { key: "all", label: "All" },
@@ -1209,6 +1209,16 @@ export const LiveExplorer = ({
                 const creatorHandle = meta?.creator ? handles[meta.creator] : undefined;
                 const isYourCircle =
                   !!viewerLower && !!meta && meta.participants.includes(viewerLower);
+                const isProtocolCanary =
+                  executedHere &&
+                  billTokenLabel(cardToken ? { token: cardToken } : null) === "USDC" &&
+                  settled > 0 &&
+                  settled <= 10_000;
+                const rowBlock = (row as { block?: number }).block;
+                const settledAgeTag =
+                  typeof rowBlock === "number" && rowBlock > 1_000_000_000
+                    ? `Settled ${fmtAge(rowBlock)}`
+                    : null;
 
                 return (
                   <li
@@ -1244,9 +1254,25 @@ export const LiveExplorer = ({
                       >
                         {pillText}
                       </span>
+                      {isProtocolCanary && (
+                        <span
+                          data-testid="explorer-protocol-canary"
+                          className="rounded-full border border-slate-500/40 bg-slate-800/70 px-2 py-0.5 text-[10px] font-semibold text-slate-300"
+                        >
+                          Protocol Canary
+                        </span>
+                      )}
                       {isYourCircle && (
                         <span className="rounded-full border border-sky-500/40 bg-sky-500/15 px-2 py-0.5 text-[10px] font-semibold text-sky-300">
                           Your circle
+                        </span>
+                      )}
+                      {settledAgeTag && (
+                        <span
+                          data-settled-age
+                          className="text-[10px] text-slate-300 tabular-nums"
+                        >
+                          {settledAgeTag}
                         </span>
                       )}
                       {seedAgeTag && (
@@ -1257,17 +1283,27 @@ export const LiveExplorer = ({
                           {seedAgeTag}
                         </span>
                       )}
-                      <span className="w-full font-mono text-[11px] text-slate-400">
-                        {short(row.bill_id)} ·{" "}
-                        {kids.length === 1 ? "1 settlement" : `${kids.length} settlements`}
-                        {meta
-                          ? ` · ${meta.seat_count} ${
-                              meta.seat_count === 1 ? "seat" : "seats"
-                            } · ${
-                              creatorHandle ? `@${creatorHandle}` : short(meta.creator)
-                            }`
-                          : ""}{" "}
-                        ↴
+                      <span className="w-full text-[11px] text-slate-400">
+                        {meta ? (
+                          <>
+                            {creatorHandle ? (
+                              <>
+                                <span className="font-semibold text-slate-200">
+                                  @{creatorHandle}
+                                </span>{" "}
+                                <span className="font-mono text-slate-500">
+                                  ({short(meta.creator)})
+                                </span>
+                              </>
+                            ) : (
+                              <span className="font-mono">{short(meta.creator)}</span>
+                            )}
+                            {" · "}
+                            {meta.seat_count} {meta.seat_count === 1 ? "seat" : "seats"} ·{" "}
+                          </>
+                        ) : null}
+                        <span className="font-mono">{short(row.bill_id)}</span> ·{" "}
+                        {kids.length === 1 ? "1 settlement" : `${kids.length} settlements`} ↴
                       </span>
                     </Link>
                     {kids.length > 0 && (

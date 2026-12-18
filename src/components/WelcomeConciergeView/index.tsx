@@ -162,7 +162,7 @@ export function WelcomeConciergeView({
             : null,
         trustBureauUrl:
           data.trustBureauUrl ??
-          `https://fluxnimbusai.com/tandabill/trust/?lang=${activeLang}&q=${encodeURIComponent(clean)}`,
+          `https://tandabill.world/trust/?lang=${activeLang}&q=${encodeURIComponent(clean)}`,
         verdict:
           data.fairEscrowGuideline?.verdict ??
           "Zero custody escrow with one-tap claims and 72h automatic refund.",

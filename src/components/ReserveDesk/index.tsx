@@ -440,6 +440,11 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
 
   const handleDepositAction = async () => {
     setDepositMsg(null);
+    if (!WRITES_LIVE && !isBrowserWritesReady() && !amount.trim()) {
+      setAmount("100");
+      setReceiptOpen(true);
+      return;
+    }
     const parsed = parseTokenAmount(amount, depositDec);
     if (parsed === null || parsed <= BigInt(0)) {
       setDepositMsg(`Enter a valid ${selectedToken} amount above zero.`);
@@ -1194,6 +1199,76 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
                 Use Max
               </button>
             </div>
+            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Quick principal amounts">
+              {["25", "100", "500", "1000"].map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  data-tap-tight=""
+                  data-testid={`save-calc-preset-${preset}`}
+                  aria-pressed={amount.trim() === preset}
+                  onClick={() => {
+                    setAmount(preset);
+                    setReceiptOpen(false);
+                    setDepositMsg(null);
+                  }}
+                  className="min-h-[34px] rounded-lg px-2.5 text-[11px] font-semibold tabular-nums transition"
+                  style={
+                    amount.trim() === preset
+                      ? {
+                          background: "rgba(56,189,248,0.16)",
+                          border: `1px solid ${ZIMA}`,
+                          color: ZIMA,
+                        }
+                      : {
+                          border: `1px solid ${SLATE_BORDER}`,
+                          background: SLATE_BG,
+                          color: SLATE_TEXT,
+                        }
+                  }
+                >
+                  {selectedToken === "USDC" ? `$${preset}` : `${preset} WLD`}
+                </button>
+              ))}
+              {!WRITES_LIVE && (
+                <span
+                  data-testid="save-v11-rollout-badge"
+                  className="ml-auto rounded-full border border-sky-400/35 bg-sky-400/10 px-2 py-0.5 text-[10px] font-semibold text-sky-300"
+                >
+                  V1.1 Vault Write Rollout
+                </span>
+              )}
+            </div>
+            <div
+              data-testid="save-rate-calculator-panel"
+              className="obsidian-tonal-well grid grid-cols-2 gap-2 rounded-lg p-2.5 text-[11px]"
+            >
+              <div>
+                <span className="block text-[10px] uppercase tracking-wider text-slate-400">
+                  Open Tier Projection
+                </span>
+                <span className="font-mono font-semibold text-slate-100 tabular-nums">
+                  {selectedApy !== null
+                    ? `${selectedApy.toFixed(2)}% var · ${((Number(amount || "100") || 100) * selectedApy / 100 / 12).toFixed(2)}/mo`
+                    : "Syncing live rate"}
+                </span>
+              </div>
+              <div>
+                <span className="block text-[10px] uppercase tracking-wider text-slate-400">
+                  Verified Human (World ID)
+                </span>
+                <span className="font-mono font-semibold text-emerald-300 tabular-nums">
+                  {pohVault?.pohCampaignLive && typeof pohVault.pohBoostedApy === "number"
+                    ? `${pohVault.pohBoostedApy.toFixed(2)}% up to ${pohVault.pohCapUnits ?? 1000}`
+                    : selectedApy !== null
+                      ? `${selectedApy.toFixed(2)}% var · 0% fee`
+                      : "Same base rate"}
+                </span>
+              </div>
+              <p className="col-span-2 text-[10px] text-slate-400">
+                0% principal fee · $0 checkout fee · ERC-4626 non-custodial vault on World Chain 480.
+              </p>
+            </div>
             <p
               data-testid="save-projected-earnings"
               className="text-[11px]"
@@ -1216,11 +1291,8 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
               data-testid="save-deposit-cta"
               disabled={
                 depositPending ||
-                !amount.trim() ||
-                !(Number(amount) > 0) ||
-                (typeof window !== "undefined" &&
-                  (window as { MiniKit?: unknown }).MiniKit !== undefined &&
-                  !WRITES_LIVE)
+                ((WRITES_LIVE || browserWritesReady) &&
+                  (!amount.trim() || !(Number(amount) > 0)))
               }
               onClick={() => void handleDepositAction()}
               className="inline-flex min-h-[48px] w-full items-center justify-center rounded-xl text-sm font-bold disabled:opacity-50"
@@ -1230,16 +1302,15 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
                 ? "Submitting Deposit…"
                 : WRITES_LIVE || browserWritesReady
                   ? `Deposit ${selectedToken}`
-                  : "Preview Vault Deposit"}
+                  : !amount.trim()
+                    ? `Calculate 100 ${selectedToken} Reserve Projection`
+                    : "Preview Vault Deposit"}
             </button>
-            {typeof window !== "undefined" &&
-              (window as { MiniKit?: unknown }).MiniKit !== undefined &&
-              !WRITES_LIVE && (
-                <p className="mt-1 h-auto min-h-fit whitespace-normal leading-relaxed text-[11px]" style={{ color: SLATE_TEXT }}>
-                  Browser-wallet signing only while World App writes are paused; no MiniKit
-                  writes are attempted against unwhitelisted vaults.
-                </p>
-              )}
+            {!WRITES_LIVE && (
+              <p className="mt-1 h-auto min-h-fit whitespace-normal leading-relaxed text-[11px]" style={{ color: SLATE_TEXT }}>
+                Interactive World Chain Reserve &amp; Rate Calculator active during V1.1 Vault Write Rollout. World Chain 480 escrow splits are live today at $0 checkout fee.
+              </p>
+            )}
             {depositMsg && (
               <p
                 role="status"
@@ -1530,7 +1601,7 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
           style={{ border: `1px solid ${ORANGE}40`, background: "#141419" }}
         >
           <p className="text-xs font-bold" style={{ color: ORANGE }}>
-            Worldcoin (WLD)
+            World (WLD)
           </p>
           <p className="mt-1 text-[11px]" style={{ color: "#c9c9d1" }}>
             World Chain ERC-4626 vault · Merkl rewards ·{" "}

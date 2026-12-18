@@ -43,5 +43,5 @@ Payouts execute via explicit one-tap claims; unexecuted escrows auto-unlock full
 ## Support & Governance
 
 - **Co-Builder feedback (issue 385, <24h SLA):** https://github.com/FluxNimbusAi/tanda/issues/385
-- **Support:** support@fluxnimbusai.com
+- **Support:** tandabill-support@agentmail.to
 - **Code is code:** open source, auditable, no hidden deployment state.

@@ -3,6 +3,10 @@ import { ReactNode } from "react";
 import { twMerge } from "tailwind-merge";
 import { DesktopTopNav } from "@/components/DesktopTopNav";
 import { RouteTitleSync } from "@/components/RouteTitleSync";
+import { MiniKitHeaderClearance } from "@/components/PageLayout/MiniKitHeaderClearance";
+import { PageSignatureFooter } from "@/components/PageLayout/PageSignatureFooter";
+
+export const PAGE_SIGNATURE_FOOTER_TESTID = "page-signature-footer";
 
 /**
  * This component is a simple page layout component to help with design consistency
@@ -28,10 +32,10 @@ const Header = (props: { children: ReactNode; className?: string }) => {
         clsx(props.className),
       )}
     >
-      <div className="tb-page-band flex w-full flex-col min-[640px]:mx-auto min-[640px]:max-w-[720px] min-[960px]:max-w-[1080px] min-[960px]:px-8">
+      <MiniKitHeaderClearance>
         {props.children}
         <DesktopTopNav />
-      </div>
+      </MiniKitHeaderClearance>
     </header>
   );
 };
@@ -51,24 +55,7 @@ const Main = (props: { children: ReactNode; className?: string; id?: string }) =
       data-b6-scroller=""
     >
       {props.children}
-      <div
-        role="contentinfo"
-        data-testid="page-signature-footer"
-        className="mx-auto mt-8 flex min-h-[36px] w-full max-w-[1080px] items-center justify-center border-t border-slate-400/10 px-4 py-2 text-center text-xs text-slate-400"
-      >
-        <span>
-          ~brought to you by{" "}
-          <a
-            href="https://fluxnimbusai.com"
-            target="_blank"
-            rel="noopener noreferrer"
-            data-testid="page-signature-footer-link"
-            className="font-medium text-slate-300 underline-offset-2 transition hover:text-sky-300 hover:underline"
-          >
-            FluxNimbusAi.com
-          </a>
-        </span>
-      </div>
+      <PageSignatureFooter testId={PAGE_SIGNATURE_FOOTER_TESTID} creditPrefix="~brought to you by" />
     </main>
   );
 };

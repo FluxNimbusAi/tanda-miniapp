@@ -100,7 +100,7 @@ export const QCFIX_SURFACES: QcFixSurface[] = [
     id: "web-rewards",
     app: "fluxnimbusai-web",
     path: "/tandabill/rewards/",
-    url: "https://fluxnimbusai.com/tandabill/rewards/",
+    url: "https://tandabill.world/whitepaper/",
     focusChecks: [
       "Gate-0 Airlock /api/contributions form validation & HTML5 pattern",
       "Interactive Positive-Sum & Comeback Arc slider",
@@ -111,7 +111,7 @@ export const QCFIX_SURFACES: QcFixSurface[] = [
     id: "web-trust",
     app: "fluxnimbusai-web",
     path: "/tandabill/trust/",
-    url: "https://fluxnimbusai.com/tandabill/trust/",
+    url: "https://tandabill.world/trust/",
     focusChecks: [
       "Wallet Behavior Trust Bureau @username + 0x lookup",
       "Band B1-B5 caps ($50/$250/$1,500/$5,000/$15,000) & Guest caps ($25-$500)",

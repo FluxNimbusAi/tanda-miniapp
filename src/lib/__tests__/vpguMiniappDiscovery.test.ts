@@ -40,9 +40,9 @@ describe("VPGU app.tandabill.world agent & co-builder discovery surface", () => 
     expect(llms).toContain("https://app.tandabill.world/learn");
     expect(llms).toContain("https://app.tandabill.world/api/og/welcome");
     expect(llms).toContain("https://app.tandabill.world/skills/tandabill-miniapp/SKILL.md");
-    expect(llms).toContain("https://fluxnimbusai.com/tandabill/invite/");
+    expect(llms).toContain("https://tandabill.world/invite/");
     expect(llms).toContain("https://github.com/FluxNimbusAi/tanda/issues/385");
-    expect(llms).toContain("support@fluxnimbusai.com");
+    expect(llms).toContain("tandabill-support@agentmail.to");
     expect(llms).toContain("claimSettlement()");
     expect(llms).toContain("refundExpired()");
     expect(llms).not.toMatch(/\$WLD|TBTS|\bstreaks\b|sepolia|testnet|4801/i);
@@ -68,13 +68,13 @@ describe("VPGU app.tandabill.world agent & co-builder discovery surface", () => 
     expect(agent.endpoints.welcome_og_card).toBe("https://app.tandabill.world/api/og/welcome");
     expect(agent.endpoints.trust_studio).toBe("https://app.tandabill.world/trust");
     expect(agent.endpoints.circles_studio).toBe("https://app.tandabill.world/create");
-    expect(agent.endpoints.qr_invite_kit).toBe("https://fluxnimbusai.com/tandabill/invite/");
+    expect(agent.endpoints.qr_invite_kit).toBe("https://tandabill.world/invite/");
     expect(agent.endpoints.skill_md).toBe("https://app.tandabill.world/skills/tandabill-miniapp/SKILL.md");
     expect(agent.contribution_ethos.mvp_protocol_fee_usd).toBe("0.00");
     expect(agent.contribution_ethos.supported_settlement_tokens).toEqual(["USDC", "WLD"]);
     expect(agent.contribution_ethos.immediate_click_points).toBe(0);
     expect(agent.contribution_ethos.shipped_feedback_pr_attribution).toBe(true);
-    expect(agent.contribution_ethos.support_email).toBe("support@fluxnimbusai.com");
+    expect(agent.contribution_ethos.support_email).toBe("tandabill-support@agentmail.to");
     expect(agent.governance.code_is_code).toBe(true);
     expect(agent.governance.chain_id).toBe(480);
   });
@@ -88,7 +88,7 @@ describe("VPGU app.tandabill.world agent & co-builder discovery surface", () => 
     expect(skillMd).not.toContain("https://app.tandabill.world/try");
     expect(skillMd).toContain("claimSettlement()");
     expect(skillMd).toContain("refundExpired()");
-    expect(skillMd).toContain("support@fluxnimbusai.com");
+    expect(skillMd).toContain("tandabill-support@agentmail.to");
     expect(skillMd).not.toMatch(/\$WLD|TBTS|\bstreaks\b|sepolia|testnet|4801/i);
 
     const expectedSha = createHash("sha256").update(skillMd, "utf8").digest("hex");

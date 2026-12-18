@@ -45,14 +45,14 @@ export const CONFIG = {
   social: {
     x: "https://x.com/TandaBill",
     telegram: "https://t.me/TandaBill",
-    email: "support@fluxnimbusai.com",
+    email: "tandabill-support@agentmail.to",
   },
-  faqUrl: "https://fluxnimbusai.com/tandabill/support",
-  supportUrl: "https://fluxnimbusai.com/tandabill/support",
+  faqUrl: "https://tandabill.world/trust/#support",
+  supportUrl: "https://tandabill.world/trust/#support",
   // Track C item 2 follow-up (Flux decision rule): once /tandabill/rewards
   // shipped (fluxnimbusai-web #5, live 2026-12-04), the CommunityCard guide
   // points at the dedicated Rewards Guide; faqUrl stays the Security FAQ.
-  rewardsGuideUrl: "https://fluxnimbusai.com/tandabill/rewards",
+  rewardsGuideUrl: "https://tandabill.world/whitepaper/",
   ledger: {
     /** Snapshot ages past this are labeled "stale" on /proofs — the
      *  bad-tick incident proved silent walker failure is a real failure mode. */

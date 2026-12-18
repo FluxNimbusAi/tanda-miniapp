@@ -1081,8 +1081,8 @@ export function TrustDossierStudio({
     if (activeLang !== "en") params.set("lang", activeLang);
     const qs = params.toString();
     return qs
-      ? `https://fluxnimbusai.com/tandabill/trust/compare/?${qs}`
-      : "https://fluxnimbusai.com/tandabill/trust/compare/";
+      ? `https://tandabill.world/trust/?${qs}`
+      : "https://tandabill.world/trust/";
   }, [activeLang, billTotalUsdc, circleWalletsText]);
 
   const scoreValue = dossier?.trustScore?.score100 ?? null;

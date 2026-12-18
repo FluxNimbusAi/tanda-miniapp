@@ -198,7 +198,7 @@ export function HbsContributionLab({
       `Persona: ${latest.persona} | Eligibility: ${latest.eligibility}`,
       `Total Saved Receipts: ${savedReceipts.length}`,
       `Simulated Standing Preview: ${profile.band.id} (${profile.band.label}) · $${profile.effectiveCapUsdc} cap`,
-      "Portal: https://fluxnimbusai.com/tandabill/rewards/#contribute",
+      "Portal: https://tandabill.world/whitepaper/#contribute",
     ].join("\n");
     try {
       await navigator.clipboard?.writeText(summary);
@@ -404,7 +404,7 @@ export function HbsContributionLab({
                 </p>
               </div>
               <a
-                href="https://fluxnimbusai.com/tandabill/rewards/#contribute"
+                href="https://tandabill.world/whitepaper/#contribute"
                 target="_blank"
                 rel="noreferrer"
                 data-testid="demo-contrib-portal-cta"

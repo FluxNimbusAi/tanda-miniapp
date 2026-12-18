@@ -348,10 +348,10 @@ describe("Deliverables A, B, C, D unified 5-tab UX contracts", () => {
 
   it("Deliverable B: External links on LearnHub + /circles point to live pages and TandaRiver exposes #tandariver", () => {
     const learn = readSrc("src/components/LearnHub/index.tsx");
-    expect(learn).toContain("https://fluxnimbusai.com/tandabill/#save");
-    expect(learn).toContain("https://fluxnimbusai.com/tandabill/rewards/");
-    expect(learn).not.toContain('https://fluxnimbusai.com/tandabill/save"');
-    expect(learn).not.toContain('https://fluxnimbusai.com/tandabill/tanda"');
+    expect(learn).toContain("https://tandabill.world/#save");
+    expect(learn).toContain("https://tandabill.world/whitepaper/");
+    expect(learn).not.toContain('https://tandabill.world/save"');
+    expect(learn).not.toContain('https://tandabill.world/tanda"');
 
     const circles = readSrc("src/app/(protected)/circles/page.tsx");
     expect(circles).toContain('permanentRedirect("/create")');
