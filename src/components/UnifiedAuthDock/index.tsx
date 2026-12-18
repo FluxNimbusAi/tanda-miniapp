@@ -419,6 +419,7 @@ function UnifiedAuthDockInner({
   const [webBusy, setWebBusy] = useState(false);
   const [webNotice, setWebNotice] = useState<string | null>(null);
   const [qrOpen, setQrOpen] = useState(false);
+  const [inAppAuthOpen, setInAppAuthOpen] = useState(false);
 
   useEffect(() => {
     setInWorldApp(MiniKit.isInWorldApp());
@@ -455,6 +456,7 @@ function UnifiedAuthDockInner({
       return;
     }
     setWebNotice("No EVM browser wallet detected here. Open with MetaMask or scan App QR.");
+    setInAppAuthOpen(true);
   };
 
   if (signedIn && variant === "topbar") {
@@ -591,6 +593,14 @@ function UnifiedAuthDockInner({
           open={qrOpen}
           url={launchUrl}
           onClose={() => setQrOpen(false)}
+        />
+      )}
+
+      {inAppAuthOpen && (
+        <InAppAuthDialog
+          open={inAppAuthOpen}
+          redirectPath={redirectPath}
+          onClose={() => setInAppAuthOpen(false)}
         />
       )}
     </div>

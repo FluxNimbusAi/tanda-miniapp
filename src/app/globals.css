@@ -1,3 +1,4 @@
+@layer vendor, theme, base, components, utilities;
 @import "tailwindcss";
 
 :root {
@@ -194,6 +195,10 @@ main[class*="overflow-y-auto"]::-webkit-scrollbar {
 
 main {
     color: var(--foreground);
+  }
+
+  :where(div, section, article, aside, header, footer, nav, main, ul, ol, li, dl, dt, dd, table, thead, tbody, tr, th, td, details, summary, dialog, fieldset, hr, pre, code, form) {
+    border-color: var(--obsidian-border);
   }
 
 }
@@ -1095,6 +1100,19 @@ dialog[data-qr-launch-dialog]::backdrop {
   display: none;
 }
 
+@media (max-width: 639px) {
+  .obsidian-chip-rail {
+    mask-image: linear-gradient(to right, #000 88%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, #000 88%, transparent 100%);
+    padding-inline-end: 1.5rem;
+  }
+
+  main [data-testid="save-poh-rate-teaser"] a.underline {
+    min-height: 28px;
+    padding-block: 2px;
+  }
+}
+
 .obsidian-tabular-row {
   min-height: 44px;
   font-variant-numeric: tabular-nums;
@@ -1326,14 +1344,53 @@ header div:has(> div > [data-testid="navbar-brand-mark"]) > :nth-child(3) {
     padding-inline: 0;
   }
 
-  header div:has(> div > [data-testid="navbar-brand-mark"]) {
-    padding-inline: 0;
-    gap: 1rem;
+  header > .tb-page-band {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.25rem;
+    min-height: 3.25rem;
+  }
+
+  header > .tb-page-band > div:has(> div > [data-testid="navbar-brand-mark"]) {
+    display: contents;
+  }
+
+  header > .tb-page-band > div:has(> div > [data-testid="navbar-brand-mark"]) > :nth-child(1) {
+    order: 1;
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+  }
+
+  header > .tb-page-band > div:has(> div > [data-testid="navbar-brand-mark"]) > :nth-child(2) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  header > .tb-page-band > div:has(> div > [data-testid="navbar-brand-mark"]) > :nth-child(3) {
+    order: 3;
+    margin-inline-start: 0;
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
   }
 
   [data-testid="desktop-top-nav"],
   .tb-desktop-top-nav {
     display: flex;
+    order: 2;
+    margin-inline: auto;
+    border-top: 0;
+    padding-block: 0;
   }
 
   nav[data-bottom-strip],

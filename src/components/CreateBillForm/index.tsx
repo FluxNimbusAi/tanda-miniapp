@@ -725,19 +725,6 @@ const WLD_USD_REFERENCE = 0.4;
     tokenSym === 'WLD' && perSeatUsdc !== null && Number.isFinite(perSeatUsdc) && perSeatUsdc > 0
       ? ` · ≈ $${(perSeatUsdc * WLD_USD_REFERENCE).toFixed(2)} USD-eq`
       : '';
-  const openShareSeats = () => {
-    userEditedAmount.current = true;
-    setAmount('50');
-    setSeatMode(true);
-    setOpenTableMode(true);
-    const nextUrl = buildOpenTableDraftUrl({
-      host: clientOrigin,
-      seats: openTableSeats,
-      amount: '50',
-      token: tokenSym,
-    });
-    void navigator.clipboard?.writeText(nextUrl).catch(() => {});
-  };
   const [seatMode, setSeatMode] = useState(false);
   // Phase 1.5-F: the honest group figure for the pill + seat rows. Wire math
   // (chainDenom/preview above) stays untouched, display only, and it always
@@ -1437,18 +1424,6 @@ const WLD_USD_REFERENCE = 0.4;
           </button>
         </div>
       </div>
-      {/* Owner V1-C 12-14: Open share-link seats moved into the Seat Mode area. */}
-      <div data-testid="create-scenarios" className="flex flex-wrap items-center gap-1.5 pb-1">
-        <button
-          type="button"
-          data-tap-tight
-          data-testid="create-open-share-seats"
-          onClick={openShareSeats}
-          className="min-h-[44px] rounded-full border border-sky-400/50 bg-sky-400/10 px-3.5 text-xs font-semibold text-sky-300"
-        >
-          Open share-link seats
-        </button>
-      </div>
       {openTableMode && (() => {
         const openTableUrl = created && isAddress(created)
           ? buildOpenTableClaimUrl({
@@ -1980,6 +1955,48 @@ const WLD_USD_REFERENCE = 0.4;
           idempotencyKey={macroKey}
         />
       )}
+      {!signedIn && !created && (() => {
+        const previewSeats = openTableMode ? openTableSeats : Math.max(2, circle.length + 1);
+        const parsedTotal = Number(amount);
+        const totalCents =
+          amountOk && Number.isFinite(parsedTotal) && parsedTotal > 0
+            ? Math.round(parsedTotal * 100)
+            : 3000;
+        const perSeatCents = Math.floor(totalCents / previewSeats);
+        const remCents = totalCents - perSeatCents * previewSeats;
+        const fmtCents = (c: number) => `$${(c / 100).toFixed(2)}`;
+        const totalLabel =
+          tokenInfo.symbol === "USDC"
+            ? `${fmtCents(totalCents)} USDC`
+            : `${(totalCents / 100).toFixed(2)} ${tokenInfo.symbol}`;
+        const perSeatLabel =
+          tokenInfo.symbol === "USDC"
+            ? fmtCents(perSeatCents)
+            : `${(perSeatCents / 100).toFixed(2)} ${tokenInfo.symbol}`;
+        return (
+          <section
+            data-testid="create-preauth-split-preview"
+            aria-label="Pre-sign-in participant claim preview"
+            className="obsidian-tonal-well space-y-1.5 rounded-xl p-3 text-xs text-slate-200 tabular-nums"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-[#38BDF8]">
+                Participant Claim Preview
+              </span>
+              <span className="font-mono text-[10px] text-emerald-300">
+                $0.00 fee · 72h self-rescue
+              </span>
+            </div>
+            <p className="text-xs leading-snug text-slate-100">
+              {totalLabel} across {previewSeats} seats: <strong className="font-semibold text-slate-50">{perSeatLabel}</strong> each
+              {remCents > 0 ? ` (+${tokenInfo.symbol === "USDC" ? fmtCents(remCents) : `${(remCents / 100).toFixed(2)} ${tokenInfo.symbol}`} exact remainder on seat 1)` : ""}.
+            </p>
+            <p className="text-[11px] text-slate-400">
+              Draft amount and seats stay intact when you sign in. {amountOk ? "" : "Showing $30.00 example split until you enter an amount."}
+            </p>
+          </section>
+        );
+      })()}
       <button
         type="button"
         data-testid="create-submit"
@@ -1999,7 +2016,7 @@ const WLD_USD_REFERENCE = 0.4;
         // button visually live. opacity-40 + native disabled attribute now.
         className={`rounded-xl px-4 py-3 text-sm font-bold disabled:opacity-40 ${
           !signedIn
-            ? "bg-surface-2 text-slate-400"
+            ? "border border-sky-400/35 bg-surface-2 text-slate-100 hover:border-sky-400/60"
             : ready
               ? "bg-rose-500 hover:bg-rose-600 text-[#0a0b10]"
               : "bg-surface-2 text-slate-500"

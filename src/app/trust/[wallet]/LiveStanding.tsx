@@ -619,19 +619,24 @@ export function LiveStanding({ wallet }: { wallet: string }) {
             </div>
             <svg
               xmlns="http://www.w3.org/2000/svg"
-              width={340}
+              width={380}
               height={88}
-              viewBox="0 0 340 88"
+              viewBox="0 0 380 88"
               role="img"
               data-testid="standing-inline-badge-svg"
               aria-label={`TandaHBS Portable Badge for ${badgeLabel}: ${badgeScore} of 100, ${badgeStatus}`}
-              className="h-auto w-full max-w-[340px] rounded-xl"
+              className="h-auto w-full max-w-[380px] rounded-xl"
             >
-              <rect width="340" height="88" rx="14" fill="#070B14" />
+              <defs>
+                <clipPath id="tb-standing-badge-clip">
+                  <rect x="60" y="12" width="222" height="66" />
+                </clipPath>
+              </defs>
+              <rect width="380" height="88" rx="14" fill="#070B14" />
               <rect
                 x="1.5"
                 y="1.5"
-                width="337"
+                width="377"
                 height="85"
                 rx="12.5"
                 fill="#0D1526"
@@ -642,7 +647,7 @@ export function LiveStanding({ wallet }: { wallet: string }) {
               <line
                 x1="18"
                 y1="2"
-                x2="322"
+                x2="362"
                 y2="2"
                 stroke="#FFFFFF"
                 strokeOpacity="0.14"
@@ -655,39 +660,41 @@ export function LiveStanding({ wallet }: { wallet: string }) {
                 pocActive={badgePocActive}
                 quarantined={quarantined}
               />
-              <text
-                x="62"
-                y="27"
-                fill="#38BDF8"
-                fontFamily="ui-monospace,SFMono-Regular,Menlo,monospace"
-                fontSize="10"
-                fontWeight="700"
-                letterSpacing="1"
-              >
-                TANDAHBS STANDING
-              </text>
-              <text
-                x="62"
-                y="47"
-                fill="#F8FAFC"
-                fontFamily="system-ui,-apple-system,sans-serif"
-                fontSize="14"
-                fontWeight="700"
-              >
-                {badgeLabel}
-              </text>
-              <text
-                x="62"
-                y="67"
-                fill={quarantined ? "#FDA4AF" : "#10B981"}
-                fontFamily="system-ui,-apple-system,sans-serif"
-                fontSize="11"
-                fontWeight="600"
-              >
-                {badgeStatus}
-              </text>
+              <g clipPath="url(#tb-standing-badge-clip)">
+                <text
+                  x="62"
+                  y="27"
+                  fill="#38BDF8"
+                  fontFamily="ui-monospace,SFMono-Regular,Menlo,monospace"
+                  fontSize="10"
+                  fontWeight="700"
+                  letterSpacing="1"
+                >
+                  TANDAHBS STANDING
+                </text>
+                <text
+                  x="62"
+                  y="47"
+                  fill="#F8FAFC"
+                  fontFamily="system-ui,-apple-system,sans-serif"
+                  fontSize="14"
+                  fontWeight="700"
+                >
+                  {badgeLabel}
+                </text>
+                <text
+                  x="62"
+                  y="67"
+                  fill={quarantined ? "#FDA4AF" : "#10B981"}
+                  fontFamily="system-ui,-apple-system,sans-serif"
+                  fontSize="11"
+                  fontWeight="600"
+                >
+                  {badgeStatus}
+                </text>
+              </g>
               <rect
-                x="250"
+                x="290"
                 y="16"
                 width="76"
                 height="56"
@@ -697,7 +704,7 @@ export function LiveStanding({ wallet }: { wallet: string }) {
                 strokeOpacity="0.5"
               />
               <text
-                x="288"
+                x="328"
                 y="44"
                 textAnchor="middle"
                 fill={quarantined ? "#FB7185" : "#38BDF8"}
@@ -708,7 +715,7 @@ export function LiveStanding({ wallet }: { wallet: string }) {
                 {badgeScore}
               </text>
               <text
-                x="288"
+                x="328"
                 y="62"
                 textAnchor="middle"
                 fill="#94A3B8"

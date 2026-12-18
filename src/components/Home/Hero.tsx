@@ -68,7 +68,7 @@ export const HomeHero = ({
         >
           TandaBill
         </h1>
-        <p className="max-w-2xl text-xs leading-snug text-slate-300 min-[640px]:text-sm min-[640px]:leading-relaxed">
+        <p className="max-w-2xl text-balance text-xs leading-snug text-slate-300 min-[640px]:text-sm min-[640px]:leading-relaxed">
           Split group bills and milestones in non-custodial escrow, or earn variable yield in Morpho vaults under your own keys.
         </p>
       </div>
@@ -148,7 +148,7 @@ export const HomeHero = ({
               </p>
             </div>
             <div className="flex items-center justify-end pt-0.5">
-              <span className="obsidian-tonal-well inline-flex min-h-[40px] min-[640px]:min-h-[44px] items-center rounded-xl px-3.5 text-xs font-semibold text-[#38BDF8] transition group-hover:text-sky-200">
+              <span className="obsidian-btn-quiet inline-flex min-h-[40px] min-[640px]:min-h-[44px] items-center rounded-xl px-3.5 text-xs font-semibold text-sky-200">
                 Open Vaults →
               </span>
             </div>

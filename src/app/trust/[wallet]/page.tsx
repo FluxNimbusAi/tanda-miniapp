@@ -6,6 +6,8 @@ import { LiveStanding } from "./LiveStanding";
 import { AddressVerifiedBadge } from "@/components/AddressVerifiedBadge";
 import { TopBar } from "@worldcoin/mini-apps-ui-kit-react";
 import { BottomStrip } from "@/components/BottomStrip";
+import { HeaderAccountPill } from "@/components/HeaderAccountPill";
+import { UnifiedAuthDock } from "@/components/UnifiedAuthDock";
 
 // SHIP #402 (owner directive): public, shareable /trust/[wallet] Bureau Card,
 // the viral deep-link twin of the protected Trust Scanner. Indexable OG metadata
@@ -84,12 +86,24 @@ export default async function TrustBureauPage({
               data-testid="navbar-brand-mark"
             />
           }
-          endAdornment={null}
+          endAdornment={
+            <div className="flex min-w-0 max-w-full items-center gap-1 sm:gap-1.5">
+              <HeaderAccountPill />
+              <UnifiedAuthDock
+                variant="topbar"
+                redirectPath={`/trust/${encodeURIComponent(decoded)}`}
+                compact
+              />
+            </div>
+          }
         />
       </Page.Header>
-      <Page.Main className="flex w-full max-w-md flex-col items-start gap-4 mb-24 px-4 overscroll-none">
+      <Page.Main className="flex w-full flex-col items-start gap-4 mb-24 overscroll-none">
         <h1 className="text-xl font-bold text-foreground">TandaBureau Card</h1>
-        <p className="text-sm text-slate-300" data-testid="trust-bureau-subject">
+        <p
+          className="max-w-full overflow-hidden rounded-lg bg-slate-900/75 px-3 py-1.5 text-xs text-slate-300"
+          data-testid="trust-bureau-subject"
+        >
           Subject: <span className="font-mono break-all">{decoded}</span>
         </p>
         <p className="text-xs opacity-70">

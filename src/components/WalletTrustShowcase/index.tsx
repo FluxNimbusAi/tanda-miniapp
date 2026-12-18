@@ -190,6 +190,14 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
   const [groupIncludeMe, setGroupIncludeMe] = useState(true);
   const groupAutoRanRef = useRef(false);
   const chainPrefix = useChainMarkPrefix();
+  const [x402Busy, setX402Busy] = useState(false);
+  const [x402Result, setX402Result] = useState<{
+    decision: string;
+    actorClass?: string;
+    effectiveCapUsdc?: string | number | null;
+    reasonCode?: string;
+    error?: string;
+  } | null>(null);
 
   const announceBusyState = useCallback((baseMessage: string) => {
     if (!baseMessage) {
@@ -829,15 +837,19 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
 
       {scanMode === "single" && !data && (
         <div className="tb-instrument-card mt-5 rounded-2xl border border-line bg-[#0B0B0F] p-4 sm:p-6">
-          <HomeSnapshotPassport
-            signedIn={signedIn}
-            walletAddress={walletAddress}
-            standing={passportStanding}
-            activeScanMode={livePassportActive}
-            embedded
-            isPublicWhale={isPublicWhale}
-            scoreTestId={livePassportActive ? "showcase-independent-score" : undefined}
-          />
+          <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">
+            Tier Ladder Preview · tap any preset to inspect live
+          </p>
+          <div className="mx-auto w-full max-w-[400px] min-[960px]:mx-0">
+            <HomeSnapshotPassport
+              signedIn={signedIn}
+              walletAddress={walletAddress}
+              standing={passportStanding}
+              activeScanMode={livePassportActive}
+              isPublicWhale={isPublicWhale}
+              scoreTestId={livePassportActive ? "showcase-independent-score" : undefined}
+            />
+          </div>
         </div>
       )}
 
@@ -847,32 +859,40 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
           className="tb-instrument-card mt-5 rounded-2xl border border-line bg-[#0B0B0F] p-4 sm:p-6"
           aria-busy={loading ? "true" : undefined}
         >
-          <HomeSnapshotPassport
-            signedIn={signedIn}
-            walletAddress={walletAddress}
-            standing={passportStanding}
-            activeScanMode={livePassportActive}
-            embedded
-            isPublicWhale={isPublicWhale}
-            scoreTestId={livePassportActive ? "showcase-independent-score" : undefined}
-            onResetSpecimen={
-              userSelectedTarget
-                ? () => {
-                    if (signedIn && walletAddress) {
-                      setUserSelectedTarget(false);
-                      setActiveTarget(walletAddress);
-                      setQueryInput("");
-                      setScanSource("live");
-                      void runScan(walletAddress, { preferCache: true });
-                    } else {
-                      setUserSelectedTarget(false);
-                    }
-                  }
-                : undefined
-            }
-          />
+          <div className="grid grid-cols-1 gap-5 min-[960px]:grid-cols-[380px_minmax(0,1fr)] min-[960px]:items-start min-[960px]:gap-6">
+            <div className="mx-auto w-full max-w-[400px] space-y-2 min-[960px]:mx-0">
+              {!livePassportActive && (
+                <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">
+                  Tier Ladder Preview · tap any preset to inspect live
+                </p>
+              )}
+              <HomeSnapshotPassport
+                signedIn={signedIn}
+                walletAddress={walletAddress}
+                standing={passportStanding}
+                activeScanMode={livePassportActive}
+                isPublicWhale={isPublicWhale}
+                scoreTestId={livePassportActive ? "showcase-independent-score" : undefined}
+                onResetSpecimen={
+                  userSelectedTarget
+                    ? () => {
+                        if (signedIn && walletAddress) {
+                          setUserSelectedTarget(false);
+                          setActiveTarget(walletAddress);
+                          setQueryInput("");
+                          setScanSource("live");
+                          void runScan(walletAddress, { preferCache: true });
+                        } else {
+                          setUserSelectedTarget(false);
+                        }
+                      }
+                    : undefined
+                }
+              />
+            </div>
 
-          <div className="mt-4 space-y-2.5 border-t border-slate-800/70 pt-4">
+            <div className="min-w-0">
+              <div className="space-y-2.5 border-t border-slate-800/70 pt-4 min-[960px]:border-t-0 min-[960px]:pt-0">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 {!livePassportActive && (
@@ -1398,6 +1418,9 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                     )}
                   </div>
                 </div>
+                <p className="text-[11px] leading-snug text-slate-400">
+                  Public RPC transfer and token check only. Private keys and off-chain balances are never requested.
+                </p>
                 {depthTab === "chains" && <ChainNetworkSpriteDefs prefix={chainPrefix} />}
                 <div className="divide-y divide-slate-800/70">
                   {mc.networks.map((n) => (
@@ -1418,6 +1441,11 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                       </div>
                       <div className="shrink-0 text-right font-mono text-xs tabular-nums">
                         <span
+                          title={
+                            n.eip7702Delegated
+                              ? "EIP-7702 code delegation active on this EOA; verify delegated contract hygiene before high-cap splits."
+                              : undefined
+                          }
                           className={
                             n.eip7702Delegated
                               ? "text-rose-300"
@@ -1429,7 +1457,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                           }
                         >
                           {n.eip7702Delegated
-                            ? "7702 Caution"
+                            ? "7702 Delegated Code"
                             : !n.reachable
                               ? "Offline fallback"
                               : n.active
@@ -1494,17 +1522,22 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
               return (
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
-                  width={340}
+                  width={380}
                   height={88}
-                  viewBox="0 0 340 88"
+                  viewBox="0 0 380 88"
                   role="img"
                   data-testid="showcase-inline-badge-svg"
                   aria-label={`TandaHBS Portable Badge for ${badgeLabel}: ${scoreVal} of 100, ${badgeStatus}`}
-                  className="h-auto w-full max-w-[340px] rounded-xl"
+                  className="h-auto w-full max-w-[380px] rounded-xl"
                 >
-                  <rect width="340" height="88" rx="14" fill="#070B14" />
-                  <rect x="1.5" y="1.5" width="337" height="85" rx="12.5" fill="#0D1526" stroke={rim} strokeOpacity="0.45" strokeWidth="1" />
-                  <line x1="18" y1="2" x2="322" y2="2" stroke="#FFFFFF" strokeOpacity="0.14" strokeWidth="1" />
+                  <defs>
+                    <clipPath id="tb-showcase-badge-clip">
+                      <rect x="60" y="12" width="222" height="66" />
+                    </clipPath>
+                  </defs>
+                  <rect width="380" height="88" rx="14" fill="#070B14" />
+                  <rect x="1.5" y="1.5" width="377" height="85" rx="12.5" fill="#0D1526" stroke={rim} strokeOpacity="0.45" strokeWidth="1" />
+                  <line x1="18" y1="2" x2="362" y2="2" stroke="#FFFFFF" strokeOpacity="0.14" strokeWidth="1" />
                   <TandaShieldSvgGroup
                     transform="translate(14 22)"
                     bandId={badgeBandId}
@@ -1512,20 +1545,22 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                     pocActive={badgePocActive}
                     quarantined={vetoZero}
                   />
-                  <text x="62" y="27" fill="#38BDF8" fontFamily="ui-monospace,SFMono-Regular,Menlo,monospace" fontSize="10" fontWeight="700" letterSpacing="1">
-                    TANDAHBS STANDING
-                  </text>
-                  <text x="62" y="47" fill="#F8FAFC" fontFamily="system-ui,-apple-system,sans-serif" fontSize="14" fontWeight="700">
-                    {badgeLabel}
-                  </text>
-                  <text x="62" y="67" fill={vetoZero ? "#FDA4AF" : "#10B981"} fontFamily="system-ui,-apple-system,sans-serif" fontSize="11" fontWeight="600">
-                    {badgeStatus}
-                  </text>
-                  <rect x="250" y="16" width="76" height="56" rx="10" fill="#070B14" stroke={rim} strokeOpacity="0.5" />
-                  <text x="288" y="44" textAnchor="middle" fill={vetoZero ? "#FB7185" : "#38BDF8"} fontFamily="ui-monospace,SFMono-Regular,Menlo,monospace" fontSize="22" fontWeight="700">
+                  <g clipPath="url(#tb-showcase-badge-clip)">
+                    <text x="62" y="27" fill="#38BDF8" fontFamily="ui-monospace,SFMono-Regular,Menlo,monospace" fontSize="10" fontWeight="700" letterSpacing="1">
+                      TANDAHBS STANDING
+                    </text>
+                    <text x="62" y="47" fill="#F8FAFC" fontFamily="system-ui,-apple-system,sans-serif" fontSize="14" fontWeight="700">
+                      {badgeLabel}
+                    </text>
+                    <text x="62" y="67" fill={vetoZero ? "#FDA4AF" : "#10B981"} fontFamily="system-ui,-apple-system,sans-serif" fontSize="11" fontWeight="600">
+                      {badgeStatus}
+                    </text>
+                  </g>
+                  <rect x="290" y="16" width="76" height="56" rx="10" fill="#070B14" stroke={rim} strokeOpacity="0.5" />
+                  <text x="328" y="44" textAnchor="middle" fill={vetoZero ? "#FB7185" : "#38BDF8"} fontFamily="ui-monospace,SFMono-Regular,Menlo,monospace" fontSize="22" fontWeight="700">
                     {scoreVal}
                   </text>
-                  <text x="288" y="62" textAnchor="middle" fill="#94A3B8" fontFamily="ui-monospace,SFMono-Regular,Menlo,monospace" fontSize="10" fontWeight="700">
+                  <text x="328" y="62" textAnchor="middle" fill="#94A3B8" fontFamily="ui-monospace,SFMono-Regular,Menlo,monospace" fontSize="10" fontWeight="700">
                     {vetoZero ? "VETO" : `BAND ${badgeBandId}`}
                   </text>
                 </svg>
@@ -1555,7 +1590,92 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
               >
                 Open SVG Shield ↗
               </a>
+              <button
+                type="button"
+                data-tap-tight="true"
+                data-testid="showcase-verify-x402-btn"
+                disabled={x402Busy}
+                onClick={() => {
+                  if (!att) {
+                    setX402Result({
+                      decision: "UNAVAILABLE",
+                      reasonCode: "NO_SIGNED_LEASE",
+                      error: "Signed attestation not attached to this preview scan.",
+                    });
+                    return;
+                  }
+                  setX402Busy(true);
+                  setX402Result(null);
+                  fetch("/api/verify-receipt", {
+                    method: "POST",
+                    headers: { "content-type": "application/json" },
+                    body: JSON.stringify({
+                      attestation: att,
+                      requestedAmountMicros: "25000000",
+                    }),
+                  })
+                    .then(async (res) => {
+                      const body = (await res.json().catch(() => ({}))) as {
+                        decision?: string;
+                        approved?: boolean;
+                        actorClass?: string;
+                        effectiveCapUsdc?: string | number | null;
+                        maxPerBillMicros?: string | number | null;
+                        reasonCode?: string;
+                      };
+                      const capMicros = body.maxPerBillMicros;
+                      const computedCap =
+                        body.effectiveCapUsdc ??
+                        (capMicros != null && Number.isFinite(Number(capMicros))
+                          ? `$${(Number(capMicros) / 1e6).toLocaleString("en-US")}`
+                          : null);
+                      setX402Result({
+                        decision:
+                          body.decision ??
+                          (body.approved ? "ALLOW" : res.ok ? "REVIEW" : "BLOCK_QUARANTINED"),
+                        actorClass: body.actorClass,
+                        effectiveCapUsdc: computedCap,
+                        reasonCode: body.reasonCode ?? `HTTP_${res.status}`,
+                      });
+                    })
+                    .catch(() => {
+                      setX402Result({
+                        decision: "ERROR",
+                        reasonCode: "NETWORK_UNAVAILABLE",
+                        error: "Verification endpoint could not be reached.",
+                      });
+                    })
+                    .finally(() => setX402Busy(false));
+                }}
+                className="obsidian-btn-quiet inline-flex min-h-[44px] items-center justify-center rounded-xl px-4 text-xs font-semibold text-emerald-300 disabled:opacity-60"
+              >
+                {x402Busy ? "Verifying Lease…" : "Verify Signed Lease (x402)"}
+              </button>
             </div>
+            {x402Result && (
+              <div
+                role="status"
+                data-testid="showcase-verify-x402-result"
+                className="obsidian-tonal-well space-y-1 rounded-xl p-3 font-mono text-[11px] tabular-nums text-slate-200"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-semibold text-sky-300">Decision: {x402Result.decision}</span>
+                  {x402Result.reasonCode && (
+                    <span className="text-slate-400">{x402Result.reasonCode}</span>
+                  )}
+                </div>
+                {(x402Result.actorClass || x402Result.effectiveCapUsdc != null) && (
+                  <p className="text-slate-300">
+                    {x402Result.actorClass ? `Actor: ${x402Result.actorClass}` : ""}
+                    {x402Result.actorClass && x402Result.effectiveCapUsdc != null ? " · " : ""}
+                    {x402Result.effectiveCapUsdc != null ? `Cap: ${String(x402Result.effectiveCapUsdc)}` : ""}
+                  </p>
+                )}
+                {x402Result.error && (
+                  <p className="font-sans text-amber-300">{x402Result.error}</p>
+                )}
+              </div>
+            )}
 
             {freelancerBadgeEligible ? (
               <div className="flex flex-wrap items-center gap-2 border-t border-slate-800/70 pt-3" data-testid="showcase-freelancer-badge">
@@ -1598,6 +1718,8 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                 </div>
               </div>
             ) : null}
+          </div>
+          </div>
           </div>
 
           {scoreVal > 0 && !vetoZero && (
@@ -1685,9 +1807,9 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
           className="mt-4 flex flex-col gap-3 border-t border-slate-800/70 pt-4"
         >
           <p className="text-xs leading-relaxed text-slate-400">
-            Check 2-8 seats before you split: the circle roster evaluator
+            Check 2 to 8 seats before you split: the circle roster evaluator
             scores every seat, the weakest-link cap and a readiness verdict
-            for the whole group. Seats prefill from ?to=w1,w2,w3.
+            for the whole group. Confirmed seats carry straight into your multi-sig split.
           </p>
           <label
             htmlFor="group-seats"
