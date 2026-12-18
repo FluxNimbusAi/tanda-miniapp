@@ -1347,3 +1347,18 @@ header div:has(> div > [data-testid="navbar-brand-mark"]) > :nth-child(3) {
   }
 }
 
+/* P0-A COLD-LOAD GATE FIX: the route fallback effect never arms on streaming
+   initial load, so the root-layout watchdog reveals the pre-rendered named
+   exit by flipping the html class at the 10s budget. */
+.tb-exit-hidden {
+  display: none;
+}
+
+html.tb-cold-timeout .tb-exit-hidden {
+  display: flex;
+}
+
+html.tb-cold-timeout [data-testid="route-loading"] {
+  display: none;
+}
+
