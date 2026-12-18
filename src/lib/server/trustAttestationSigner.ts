@@ -115,6 +115,39 @@ export function getActiveServerAttesterAddress(overridePrivateKey?: Hex): Hex {
   return privateKeyToAccount(privateKey).address.toLowerCase() as Hex;
 }
 
+export async function signTypedDataWithServerAttester(args: {
+  domain: {
+    name: string;
+    version: string;
+    chainId: number;
+    verifyingContract?: Hex;
+  };
+  types: Record<string, readonly { readonly name: string; readonly type: string }[]>;
+  primaryType: string;
+  message: Record<string, unknown>;
+  overridePrivateKey?: Hex;
+}): Promise<{
+  signature: Hex;
+  attester: Hex;
+  keyEpoch: number;
+  keySource: "configured_attester" | "ephemeral_dev_ci";
+}> {
+  const resolvedKey = resolveServerAttesterKey(args.overridePrivateKey);
+  const account = privateKeyToAccount(resolvedKey.privateKey);
+  const signature = await account.signTypedData({
+    domain: args.domain,
+    types: args.types,
+    primaryType: args.primaryType,
+    message: args.message,
+  });
+  return {
+    signature,
+    attester: account.address.toLowerCase() as Hex,
+    keyEpoch: resolvedKey.attesterEpoch,
+    keySource: resolvedKey.keySource,
+  };
+}
+
 export function generateActuationNonce(): Hex {
   return `0x${randomBytes(32).toString("hex")}` as Hex;
 }
