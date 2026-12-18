@@ -30,7 +30,7 @@ export const HomeHero = ({
         setMorphoPayload(body);
       })
       .catch(() => {
-        /* fail closed to Live Morpho APY syncing label */
+        /* fail closed to Live Morpho rates syncing label */
       });
     return () => {
       alive = false;
@@ -69,7 +69,7 @@ export const HomeHero = ({
           TandaBill
         </h1>
         <p className="max-w-2xl text-balance text-xs leading-snug text-slate-300 min-[640px]:text-sm min-[640px]:leading-relaxed">
-          Split group bills and milestones in non-custodial escrow, or earn variable yield in Morpho vaults under your own keys.
+          Split group bills and milestones in non-custodial escrow, or keep control of your own keys while vault routing stays disclosed before you sign.
         </p>
       </div>
 
@@ -90,7 +90,7 @@ export const HomeHero = ({
               <div className="flex items-center gap-2">
                 <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-[#FF3B9A]" aria-hidden="true" />
                 <h2 className="text-sm font-bold tracking-tight text-foreground">
-                  TandaBill · Multi-Sig Escrow
+                  TandaBill · Verified Escrow
                 </h2>
               </div>
               <p
@@ -100,7 +100,7 @@ export const HomeHero = ({
                 $0 Fee · Multi-Seat Split
               </p>
               <p className="text-[11px] leading-snug text-slate-300 min-[640px]:text-xs min-[640px]:leading-relaxed">
-                Lock USDC or WLD on World Chain. Funds release only when every seat confirms, or 100% auto-refunds in 72h.
+                Pay with USDC or WLD on World Chain. Funds release only when every seat confirms, or 100% auto-refunds in 72h.
               </p>
             </div>
             <div className="flex items-center justify-end pt-0.5">
@@ -139,12 +139,12 @@ export const HomeHero = ({
               </p>
               <p
                 data-testid="hero-save-utc-stamp"
-                className="font-mono text-[10px] text-slate-400 tabular-nums"
+                className="font-mono text-[10px] text-slate-300 tabular-nums"
               >
                 {utcStamp}
               </p>
               <p className="text-[11px] leading-snug text-slate-300 min-[640px]:text-xs min-[640px]:leading-relaxed">
-                Earn variable yield in non-custodial Morpho vaults under your own keys. Instant exit, zero lockups.
+                Non-custodial Morpho vault routing, disclosed before you sign. Instant exit, zero lockups.
               </p>
             </div>
             <div className="flex items-center justify-end pt-0.5">
@@ -158,9 +158,9 @@ export const HomeHero = ({
 
       <p
         data-testid="hero-proof-strip"
-        className="font-mono text-[10px] leading-snug text-slate-400 tabular-nums min-[640px]:text-[11px]"
+        className="font-mono text-[10px] leading-snug text-slate-300 tabular-nums min-[640px]:text-[11px]"
       >
-        $0 Protocol Fee · 5-Min Exact Permit2 · 72h Self-Rescue · 6 Chains Keyless
+        $0 Protocol Fee · 5-min setup · 72h Self-Rescue · 6 Chains Keyless
       </p>
     </section>
   );

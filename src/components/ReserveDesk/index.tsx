@@ -151,7 +151,7 @@ function estimateYearlyYieldText(
     rateLabel = `first ${blend.capUnits} at ${blend.boostedApy.toFixed(2)}%, above at ${(apyPct ?? 0).toFixed(2)}%`;
   } else {
     yearlyUnits = (units * openBps) / BigInt(10000);
-    rateLabel = `${(apyPct ?? 0).toFixed(2)}% APY`;
+    rateLabel = `${(apyPct ?? 0).toFixed(2)}%`;
   }
   return `Est. variable return at ${rateLabel}: +${fixedAmount(yearlyUnits, decimals, 2, "0.00")}/yr + $TANDA stewardship`;
 }
@@ -948,13 +948,13 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
               <p className="text-base font-bold" style={{ color: ZIMA }}>
                 {rateLabel(usdcApy)}{" "}
                 <span className="text-[10px] font-semibold" style={{ color: SLATE_TEXT }}>
-                  USDC APY
+                  USDC rate
                 </span>
               </p>
               <p className="text-base font-bold" style={{ color: ZIMA }}>
                 {rateLabel(wldApy)}{" "}
                 <span className="text-[10px] font-semibold" style={{ color: SLATE_TEXT }}>
-                  WLD APY
+                  WLD rate
                 </span>
               </p>
             </div>
@@ -1763,7 +1763,7 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
         Powered by autonomous, non-custodial Morpho vaults on World Chain.
       </p>
       <p data-testid="save-disclaimers" className="mt-2 text-[10px]" style={{ color: "#6a6a73" }}>
-        Variable APY · non-custodial vaults · your funds stay under your control; nothing is a guaranteed yield.
+        Morpho rates · non-custodial vaults · your funds stay under your control; nothing is a guaranteed yield.
       </p>
 
       {/* V1-C (t_9d121052): save-escrow-footer REMOVED per owner directive —

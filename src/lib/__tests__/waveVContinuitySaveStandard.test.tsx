@@ -143,7 +143,7 @@ describe("Wave V-CONTINUITY: 5-Tab Save Standard, Shell Tiers & 1:1 Score Parity
     expect(saveLink.className).toContain("tb-instrument-card");
     expect(screen.getByTestId("hero-escrow-metric")).toHaveTextContent("$0 Fee · Multi-Seat Split");
     await waitFor(() => {
-      expect(screen.getByTestId("hero-save-metric")).toHaveTextContent("7.12% USDC · 1.55% WLD APY");
+      expect(screen.getByTestId("hero-save-metric")).toHaveTextContent("7.12% USDC · 1.55% WLD");
     });
     expect(screen.getByTestId("hero-proof-strip").tagName).toBe("P");
   });
