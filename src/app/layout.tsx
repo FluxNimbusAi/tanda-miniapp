@@ -6,6 +6,7 @@ import localFont from 'next/font/local';
 import './globals.css';
 import { TrackOpen } from "@/components/TrackOpen";
 import { KeyboardInsetWatcher } from "@/components/KeyboardInsetWatcher";
+import { RouteTitleSync } from "@/components/RouteTitleSync";
 
 // PERF-WAVE (Lighthouse mobile 69 → ≥90): Google Fonts was a render-blocking
 // network waterfall (FCP 3.1s). Self-hosted next/font/local: zero network fetch,
@@ -149,6 +150,7 @@ export default async function RootLayout({
 
       <body>
         <TrackOpen />
+        <RouteTitleSync />
         {/* M-1 fix-forward (Gate-B 54/60): inset publisher mounts at the ROOT
             shell: BottomStrip renders on public routes too (/, /privacy, /terms,
             /trust/[wallet]), so --vv-bottom-offset must publish everywhere. */}

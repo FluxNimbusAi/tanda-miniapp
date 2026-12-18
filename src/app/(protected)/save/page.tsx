@@ -7,20 +7,21 @@ import { auth } from '@/auth';
 import { ReserveDesk } from '@/components/ReserveDesk';
 import { TandaRiverShowcase } from '@/components/TandaRiverShowcase';
 import type { Metadata } from "next";
+import { ROUTE_TITLES } from "@/lib/routeTitleMatrix";
 
 export const metadata: Metadata = {
-  title: "TandaSave Reserves · TandaBill",
+  title: ROUTE_TITLES.save,
   description:
     "TandaSave Reserves: non-custodial USDC & WLD reserves on the Morpho variable protocol. $0 principal fee, 0 paid boosts.",
   openGraph: {
-    title: "TandaSave Reserves · TandaBill",
+    title: ROUTE_TITLES.save,
     description:
       "Non-custodial USDC & WLD reserves on the Morpho variable protocol: $0 principal fee, 0 paid boosts.",
     url: "https://app.tandabill.world/save",
   },
   twitter: {
     card: "summary_large_image",
-    title: "TandaSave Reserves \u00b7 TandaBill",
+    title: ROUTE_TITLES.save,
     description: "TandaSave Reserves: non-custodial USDC & WLD reserves on the Morpho variable protocol. $0 principal fee, 0 paid boosts.",
   },
 };

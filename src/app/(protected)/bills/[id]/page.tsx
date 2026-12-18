@@ -5,6 +5,7 @@ import { BillScreen } from '@/components/BillScreen';
 import { resolveCanonicalBillAlias } from '@/lib/canonicalBills';
 import { isAddress } from 'viem';
 import type { Metadata } from 'next';
+import { ROUTE_TITLES } from '@/lib/routeTitleMatrix';
 
 // VIRAL SPRINT-1 (owner ruling 2026-12-01): share metadata for the bill deep
 // link. OG card image is rendered by opengraph-image.tsx next to this page;
@@ -13,18 +14,18 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const { id } = await params;
   const resolvedId = resolveCanonicalBillAlias(id) ?? id;
   return {
-    title: `TandaBill ${resolvedId.slice(0, 8)}…`,
-    description: 'Split the bill with friends - pay with World App. Everyone sees their share.',
+    title: ROUTE_TITLES.billsDetail,
+    description: 'Split the bill with friends and pay with World App. Everyone sees their share.',
     openGraph: {
-      title: 'TandaBill - split the bill',
-      description: 'Split the bill with friends - pay with World App.',
+      title: ROUTE_TITLES.billsDetail,
+      description: 'Split the bill with friends and pay with World App. Everyone sees their share.',
       url: `https://app.tandabill.world/bills/${resolvedId}`,
       images: [`/api/og?bill=${encodeURIComponent(id)}`],
     },
     twitter: {
       card: 'summary_large_image',
-      title: `TandaBill ${resolvedId.slice(0, 8)}…`,
-      description: 'Split the bill with friends - pay with World App.',
+      title: ROUTE_TITLES.billsDetail,
+      description: 'Split the bill with friends and pay with World App. Everyone sees their share.',
       images: [`/api/og?bill=${encodeURIComponent(id)}`],
     },
   };

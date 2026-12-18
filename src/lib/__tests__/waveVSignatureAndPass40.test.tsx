@@ -176,9 +176,9 @@ describe("Wave V-SIGNATURE visual uniformity, Circles retirement, and Pass #40 f
     expect(dock).toHaveAttribute("data-auth-capsule", "true");
     expect(dock).toHaveAttribute("role", "group");
     expect(dock.className).toContain("h-[34px]");
-    expect(screen.getByTestId("auth-dock-web")).toHaveTextContent("Web");
-    expect(screen.getByTestId("auth-dock-phone")).toHaveTextContent("Phone");
-    expect(screen.getByTestId("auth-dock-poh")).toHaveTextContent("PoH");
+    expect(screen.getByTestId("auth-dock-web")).toHaveTextContent("Wallet");
+    expect(screen.getByTestId("auth-dock-phone")).toHaveTextContent("App QR");
+    expect(screen.getByTestId("auth-dock-poh")).toHaveTextContent("Human ID");
   });
 
   it("polishes LiveExplorer receipt cards with p-4 padding, single creator mention, and horizontal Creator standing / Inspect trace footer", async () => {
