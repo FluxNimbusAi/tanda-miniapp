@@ -4,7 +4,8 @@ export const ROUTE_TITLES = {
   home: "TandaBill · Split Bills in Escrow on World Chain",
   profile: "Passport & Standing · TandaBill",
   billsDetail: "Protected Escrow Split · TandaBill",
-  proofs: "On-Chain Settlement Proofs · TandaBill",
+  mySplits: "My Splits · TandaBill",
+  proofs: "Live Receipts · TandaBill",
   explorer: "Live World Chain Receipts · TandaBill",
   save: "TandaSave Reserves · TandaBill",
   create: "Create a Protected Split · TandaBill",
@@ -36,6 +37,9 @@ export function resolveClientDocumentTitle(
     const view = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search).get("view");
     if (view === "live-receipts") {
       return ROUTE_TITLES.explorer;
+    }
+    if (view === "my-splits") {
+      return ROUTE_TITLES.mySplits;
     }
     if (hash === "#live-proofs") {
       return ROUTE_TITLES.proofs;
@@ -71,6 +75,26 @@ export function buildCreateRouteMetadata(view?: string | null): Metadata {
         title: ROUTE_TITLES.explorer,
         description:
           "Inspect live World Chain Mainnet (480) settled escrow splits and creator standing.",
+      },
+    };
+  }
+
+  if (view === "my-splits") {
+    return {
+      title: ROUTE_TITLES.mySplits,
+      description:
+        "Your TandaBill splits, created or invited, held in non-custodial escrow until settled or auto-refunded after 72 hours.",
+      openGraph: {
+        title: ROUTE_TITLES.mySplits,
+        description:
+          "Your split history on World Chain (480), held safely per bill until settled or refunded.",
+        url: "https://app.tandabill.world/create?view=my-splits",
+      },
+      twitter: {
+        card: "summary_large_image",
+        title: ROUTE_TITLES.mySplits,
+        description:
+          "Your TandaBill splits in non-custodial escrow on World Chain (480).",
       },
     };
   }
