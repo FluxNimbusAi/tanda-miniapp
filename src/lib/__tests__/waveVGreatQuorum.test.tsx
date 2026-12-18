@@ -150,17 +150,17 @@ describe("Wave V-GREAT Quorum: R1 Rate SSOT, InAppAuthDialog, Instant Shell, #52
 
     render(<HomeHero signedIn={false} liveBillHref="/proofs" />);
     await waitFor(() => {
-      expect(screen.getByTestId("hero-save-metric")).toHaveTextContent("6.73% USDC · 1.43% WLD APY");
-      expect(screen.getByTestId("hero-save-utc-stamp")).toHaveTextContent("Variable APY · as of 14:42 UTC");
+      expect(screen.getByTestId("hero-save-metric")).toHaveTextContent("6.73% USDC · 1.43% WLD");
+      expect(screen.getByTestId("hero-save-utc-stamp")).toHaveTextContent("Morpho rates · as of 14:42 UTC");
     });
 
     render(<ReserveDesk address={null} />);
     await waitFor(() => {
       expect(screen.getByTestId("save-usdc-rate")).toHaveTextContent("6.73%");
       expect(screen.getByTestId("save-wld-rate")).toHaveTextContent("1.43%");
-      expect(screen.getByTestId("save-apy-utc-stamp")).toHaveTextContent("Variable APY · as of 14:42 UTC");
-      expect(screen.getByTestId("save-program-usdc-utc")).toHaveTextContent("Variable APY · as of 14:42 UTC");
-      expect(screen.getByTestId("save-program-wld-utc")).toHaveTextContent("Variable APY · as of 14:42 UTC");
+      expect(screen.getByTestId("save-apy-utc-stamp")).toHaveTextContent("Morpho rates · as of 14:42 UTC");
+      expect(screen.getByTestId("save-program-usdc-utc")).toHaveTextContent("Morpho rates · as of 14:42 UTC");
+      expect(screen.getByTestId("save-program-wld-utc")).toHaveTextContent("Morpho rates · as of 14:42 UTC");
     });
   });
 

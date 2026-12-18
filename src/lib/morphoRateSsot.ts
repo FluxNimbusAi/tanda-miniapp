@@ -36,10 +36,10 @@ export function formatMorphoUtcStamp(payload?: MorphoRatePayload | null): string
     if (!Number.isNaN(parsed.getTime())) {
       const hh = String(parsed.getUTCHours()).padStart(2, "0");
       const mm = String(parsed.getUTCMinutes()).padStart(2, "0");
-      return `Variable APY · as of ${hh}:${mm} UTC`;
+      return `Morpho rates · as of ${hh}:${mm} UTC`;
     }
   }
-  return "Variable APY · syncing live UTC";
+  return "Morpho rates · syncing live UTC";
 }
 
 function readOpenRate(vault?: MorphoRateVaultItem): number | null {
@@ -78,13 +78,13 @@ export function extractMorphoRates(payload?: MorphoRatePayload | null): {
   const usdcLabel = usdcApy === null ? "Live rate syncing" : `${usdcApy.toFixed(2)}%`;
   const wldLabel = wldApy === null ? "Live rate syncing" : `${wldApy.toFixed(2)}%`;
 
-  let headlineMetric = "Live Morpho APY · Syncing";
+  let headlineMetric = "Live Morpho rates · Syncing";
   if (usdcApy !== null && wldApy !== null) {
-    headlineMetric = `${usdcApy.toFixed(2)}% USDC · ${wldApy.toFixed(2)}% WLD APY`;
+    headlineMetric = `${usdcApy.toFixed(2)}% USDC · ${wldApy.toFixed(2)}% WLD`;
   } else if (usdcApy !== null) {
-    headlineMetric = `${usdcApy.toFixed(2)}% USDC · Live WLD APY`;
+    headlineMetric = `${usdcApy.toFixed(2)}% USDC · Live WLD rate`;
   } else if (wldApy !== null) {
-    headlineMetric = `Live USDC · ${wldApy.toFixed(2)}% WLD APY`;
+    headlineMetric = `Live USDC · ${wldApy.toFixed(2)}% WLD`;
   }
 
   return {

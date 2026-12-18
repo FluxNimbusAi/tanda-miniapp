@@ -76,16 +76,16 @@ describe("canonical Home 2-Crown Top Row & Ethical Hook [IHITL]", () => {
     expect(saveLink).not.toHaveAttribute("data-cta");
     expect(saveLink.querySelector("[data-cta]")).toBeNull();
     expect(saveLink).toHaveTextContent("Open Vaults →");
-    expect(screen.getByTestId("hero-save-metric")).toHaveTextContent("Live Morpho APY · Syncing");
-    expect(screen.getByTestId("hero-save-utc-stamp")).toHaveTextContent("Variable APY · syncing live UTC");
+    expect(screen.getByTestId("hero-save-metric")).toHaveTextContent("Live Morpho rates · Syncing");
+    expect(screen.getByTestId("hero-save-utc-stamp")).toHaveTextContent("Morpho rates · syncing live UTC");
 
     const proofStrip = screen.getByTestId("hero-proof-strip");
     expect(proofStrip.tagName).toBe("P");
     expect(proofStrip).toHaveTextContent("$0 Protocol Fee");
 
     const heroText = screen.getByTestId("home-hero").textContent ?? "";
-    expect(heroText).toContain("TandaBill · Multi-Sig Escrow");
-    expect(heroText).toContain("TandaSave · Vault Yield");
+    expect(heroText).toContain("TandaBill · Verified Escrow");
+    expect(heroText).toContain("TandaSave · Reserves");
     expect(heroText).not.toMatch(/Split the tab without the awkward/i);
     expect(heroText).not.toMatch(/Connect wallet/i);
     expect(screen.queryByTestId("empty-cta-explain")).toBeNull();
@@ -110,8 +110,8 @@ describe("canonical Home 2-Crown Top Row & Ethical Hook [IHITL]", () => {
     try {
       render(<HomeHero signedIn liveBillHref="/bills/0xabc" />);
       await vi.waitFor(() => {
-        expect(screen.getByTestId("hero-save-metric")).toHaveTextContent("6.73% USDC · 1.43% WLD APY");
-        expect(screen.getByTestId("hero-save-utc-stamp")).toHaveTextContent("Variable APY · as of 14:35 UTC");
+        expect(screen.getByTestId("hero-save-metric")).toHaveTextContent("6.73% USDC · 1.43% WLD");
+        expect(screen.getByTestId("hero-save-utc-stamp")).toHaveTextContent("Morpho rates · as of 14:35 UTC");
       });
     } finally {
       vi.unstubAllGlobals();

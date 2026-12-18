@@ -151,7 +151,7 @@ function estimateYearlyYieldText(
     rateLabel = `first ${blend.capUnits} at ${blend.boostedApy.toFixed(2)}%, above at ${(apyPct ?? 0).toFixed(2)}%`;
   } else {
     yearlyUnits = (units * openBps) / BigInt(10000);
-    rateLabel = `${(apyPct ?? 0).toFixed(2)}% APY`;
+    rateLabel = `${(apyPct ?? 0).toFixed(2)}%`;
   }
   return `Est. variable return at ${rateLabel}: +${fixedAmount(yearlyUnits, decimals, 2, "0.00")}/yr + $TANDA stewardship`;
 }
@@ -779,14 +779,14 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
       data-testid="save-dashboard"
       className="mt-1 rounded-2xl border border-line p-3 min-[640px]:mt-3 min-[640px]:p-4"
       style={{ background: "#0B0B0F" }}
-      aria-label="TandaSave Earn Dashboard"
+      aria-label="TandaSave Reserves Dashboard"
     >
       {/* ===== Portfolio Header ===== */}
       <div data-testid="save-portfolio-header" className="space-y-2.5 min-[640px]:space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-sm font-bold" style={{ color: "#F5F5F7" }}>
-              TandaSave · Earn
+              TandaSave · Reserves
             </h2>
             {(morpho === null || readState === "loading") && (
               <span
@@ -948,13 +948,13 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
               <p className="text-base font-bold" style={{ color: ZIMA }}>
                 {rateLabel(usdcApy)}{" "}
                 <span className="text-[10px] font-semibold" style={{ color: SLATE_TEXT }}>
-                  USDC APY
+                  USDC rate
                 </span>
               </p>
               <p className="text-base font-bold" style={{ color: ZIMA }}>
                 {rateLabel(wldApy)}{" "}
                 <span className="text-[10px] font-semibold" style={{ color: SLATE_TEXT }}>
-                  WLD APY
+                  WLD rate
                 </span>
               </p>
             </div>
@@ -1763,7 +1763,7 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
         Powered by autonomous, non-custodial Morpho vaults on World Chain.
       </p>
       <p data-testid="save-disclaimers" className="mt-2 text-[10px]" style={{ color: "#6a6a73" }}>
-        Variable APY · non-custodial vaults · your funds stay under your control; nothing is a guaranteed yield.
+        Morpho rates · non-custodial vaults · your funds stay under your control; nothing is a guaranteed yield.
       </p>
 
       {/* V1-C (t_9d121052): save-escrow-footer REMOVED per owner directive —
