@@ -21,10 +21,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isAddress } from "viem";
-import { PhoneLaunchQrDialog, isDesktopBrowser } from "@/components/UnifiedAuthDock";
+import { InAppAuthDialog } from "@/components/UnifiedAuthDock";
 import { probeCapability } from "@/lib/capability";
+import { extractMorphoRates } from "@/lib/morphoRateSsot";
 import { signInAtIntent } from "@/lib/signInIntent";
-import { buildWorldAppLaunch } from "@/lib/worldAppLaunch";
 import {
   PINNED_SAVE_VAULTS_480,
   buildMerklClaimOps,
@@ -104,6 +104,7 @@ export type MorphoResp = {
   ok: boolean;
   degraded?: boolean;
   rate?: string;
+  asOfUtc?: string | null;
   vaults?: MorphoVault[];
   reason?: string;
   freshnessWatermark?: {
@@ -116,7 +117,7 @@ export type MorphoResp = {
 };
 
 function fmt(raw: bigint | null, decimals: number): string {
-  if (raw === null) return "—";
+  if (raw === null) return "Pending";
   return fixedAmount(raw, decimals, 2, "0.00");
 }
 
@@ -237,9 +238,6 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
   const [autoBills, setAutoBills] = useState<AutoEscrowBill[]>([]);
   const [autoBillsState, setAutoBillsState] = useState<"idle" | "loading" | "ok" | "error">("idle");
   const [selectedAutoBills, setSelectedAutoBills] = useState<Record<string, boolean>>({});
-  const saveLaunchUrl =
-    buildWorldAppLaunch("/save")?.universal ??
-    "https://world.org/mini-app?app_id=app_d3f03e8bce15b7c4580069bf4ea882c2&path=%2Fsave";
 
   const activeAddress =
     address && isAddress(address)
@@ -377,8 +375,11 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
       ),
   );
 
-  const usdcApy = typeof usdcVaultMeta?.apy === "number" ? usdcVaultMeta.apy : null;
-  const wldApy = typeof wldVaultMeta?.apy === "number" ? wldVaultMeta.apy : null;
+  const {
+    usdcApy,
+    wldApy,
+    utcStamp: morphoUtcStamp,
+  } = extractMorphoRates(morpho);
   const pohVault =
     morpho?.vaults?.find((v) => v.pohCampaignLive) ?? morpho?.vaults?.[0] ?? null;
   const selectedApy = selectedToken === "USDC" ? usdcApy : wldApy;
@@ -776,16 +777,28 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
   return (
     <section
       data-testid="save-dashboard"
-      className="mt-4 rounded-2xl border border-line p-4"
+      className="mt-1 rounded-2xl border border-line p-3 min-[640px]:mt-3 min-[640px]:p-4"
       style={{ background: "#0B0B0F" }}
       aria-label="TandaSave Earn Dashboard"
     >
       {/* ===== Portfolio Header ===== */}
-      <div data-testid="save-portfolio-header" className="space-y-4">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-sm font-bold" style={{ color: "#F5F5F7" }}>
-            TandaSave · Earn
-          </h2>
+      <div data-testid="save-portfolio-header" className="space-y-2.5 min-[640px]:space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-sm font-bold" style={{ color: "#F5F5F7" }}>
+              TandaSave · Earn
+            </h2>
+            {(morpho === null || readState === "loading") && (
+              <span
+                role="status"
+                data-testid="save-syncing-pill"
+                className="obsidian-tonal-well inline-flex items-center gap-1.5 rounded-lg px-2 py-0.5 font-mono text-[10px] text-sky-300"
+              >
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-sky-400" aria-hidden="true" />
+                Syncing live chain...
+              </span>
+            )}
+          </div>
           {readState === "error" && activeAddress && (
             <button
               type="button"
@@ -803,7 +816,7 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
           <div
             role="status"
             data-testid="save-degraded-upstream-banner"
-            className="obsidian-tonal-well rounded-xl p-3 text-xs"
+            className="obsidian-tonal-well rounded-xl p-2.5 text-xs min-[640px]:p-3"
             style={{ color: "#f6d8ae" }}
           >
             <p className="font-semibold">
@@ -820,7 +833,7 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
         <div className="grid grid-cols-1 gap-3 min-[960px]:grid-cols-12">
           <div
             data-testid="save-total-balance"
-            className="obsidian-tonal-well rounded-xl p-4 min-[960px]:col-span-7"
+            className="obsidian-tonal-well rounded-xl p-3 min-[640px]:p-4 min-[960px]:col-span-7"
           >
             <p
               className="text-[10px] uppercase tracking-wide"
@@ -858,7 +871,7 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
                 </div>
               )
             ) : (
-              <div className="mt-2 space-y-1.5">
+              <div className="mt-1.5 space-y-1.5">
                 <div className="flex items-center gap-2">
                   <input
                     data-testid="save-lookup-input"
@@ -891,7 +904,7 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
 
           <div
             data-testid="save-total-apy"
-            className="obsidian-tonal-well rounded-xl p-4 min-[960px]:col-span-5"
+            className="obsidian-tonal-well rounded-xl p-3 min-[640px]:p-4 min-[960px]:col-span-5"
           >
             <div className="flex items-center justify-between gap-2 text-[10px] uppercase tracking-wide text-[#8a8a93]">
               <span>
@@ -921,7 +934,7 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
                 ? `first 1,000 · ${(usdcApy ?? 0).toFixed(2)}% Open rate above 1,000`
                 : "Available now · No World ID required · No cap"}
             </p>
-            <div className="mt-1 space-y-0.5 tabular-nums">
+            <div className="mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-0.5 tabular-nums">
               <p className="text-base font-bold" style={{ color: ZIMA }}>
                 {rateLabel(usdcApy)}{" "}
                 <span className="text-[10px] font-semibold" style={{ color: SLATE_TEXT }}>
@@ -935,6 +948,12 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
                 </span>
               </p>
             </div>
+            <p
+              data-testid="save-apy-utc-stamp"
+              className="mt-0.5 font-mono text-[10px] text-slate-400 tabular-nums"
+            >
+              {morphoUtcStamp}
+            </p>
             {apyOpen && (
               <p
                 data-testid="save-apy-tooltip"
@@ -949,7 +968,7 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
         {pohVault?.pohCampaignLive && !isPohVerified ? (
           <p
             data-testid="save-poh-rate-teaser"
-            className="mt-1 text-[11px]"
+            className="mt-0.5 text-[11px]"
             style={{ color: "#F5F5F7" }}
           >
             Verified Human Rate: USDC up to{" "}
@@ -961,18 +980,18 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
           </p>
         ) : null}
 
-        <div data-testid="save-lifetime-earnings" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div className="obsidian-tonal-well rounded-xl p-4">
+        <div data-testid="save-lifetime-earnings" className="grid grid-cols-2 gap-2 sm:gap-3">
+          <div className="obsidian-tonal-well rounded-xl p-2.5 min-[640px]:p-4">
             <p
               className="text-[10px] uppercase tracking-wide"
               style={{ color: "#8a8a93" }}
             >
               Vault Position (Morpho)
             </p>
-            <p className="mt-0.5 text-[10px] text-[#8a8a93]">
+            <p className="mt-0.5 hidden text-[10px] text-[#8a8a93] min-[640px]:block">
               Live Chain-480 Re7 vault balance
             </p>
-            <div className="mt-2 tabular-nums" data-testid="save-morpho-earnings">
+            <div className="mt-1.5 tabular-nums min-[640px]:mt-2" data-testid="save-morpho-earnings">
               {readState === "error" ? (
                 <p className="text-sm font-bold" style={{ color: ORANGE }}>
                   {readErr ?? "Network read failed: tap Retry sync"}
@@ -1004,31 +1023,31 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
                     data-tap-tight="true"
                     disabled={vaultConnectBusy}
                     onClick={() => {
-                      if (probeCapability() === "plain" && isDesktopBrowser()) {
-                        setVaultQrOpen(true);
+                      if (probeCapability() === "worldapp") {
+                        setVaultConnectBusy(true);
+                        void signInAtIntent("/save").finally(() => setVaultConnectBusy(false));
                         return;
                       }
-                      setVaultConnectBusy(true);
-                      void signInAtIntent("/save").finally(() => setVaultConnectBusy(false));
+                      setVaultQrOpen(true);
                     }}
-                    className="obsidian-btn-quiet inline-flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl px-4 py-2 text-left text-xs font-semibold text-sky-200 disabled:opacity-60"
+                    className="obsidian-btn-quiet inline-flex min-h-[44px] w-full items-center justify-between gap-1.5 rounded-xl px-2.5 py-1.5 text-left text-[11px] font-semibold leading-tight text-sky-200 disabled:opacity-60 min-[640px]:px-4 min-[640px]:py-2 min-[640px]:text-xs"
                   >
                     <span>{vaultConnectBusy ? "Connecting wallet…" : "Connect wallet to read vaults"}</span>
                     <span aria-hidden="true">→</span>
                   </button>
                   {vaultQrOpen && (
-                    <PhoneLaunchQrDialog
+                    <InAppAuthDialog
                       open={vaultQrOpen}
-                      url={saveLaunchUrl}
+                      redirectPath="/save"
                       onClose={() => setVaultQrOpen(false)}
-                      title="Open TandaSave on your phone"
+                      title="Connect wallet to TandaSave"
                     />
                   )}
                 </div>
               )}
             </div>
           </div>
-          <div className="obsidian-tonal-well rounded-xl p-4">
+          <div className="obsidian-tonal-well rounded-xl p-2.5 min-[640px]:p-4">
             <p
               className="text-[10px] uppercase tracking-wide"
               style={{ color: "#8a8a93" }}
@@ -1036,7 +1055,7 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
               $TANDA Earned (stewardship)
             </p>
             <p
-              className="mt-1 text-sm font-bold"
+              className="mt-1.5 text-sm font-bold min-[640px]:mt-2"
               style={{ color: "#34D399" }}
               data-testid="save-tanda-earnings"
             >
@@ -1472,6 +1491,10 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
             <span data-testid="save-usdc-rate" style={{ color: BABY_BLUE }}>
               {rateLabel(usdcApy)}
             </span>
+            {" · "}
+            <span data-testid="save-program-usdc-utc" className="font-mono text-[10px] text-slate-400 tabular-nums">
+              {morphoUtcStamp}
+            </span>
           </p>
           {/* V1-C: dark-blue outbound ↗ link (owner spec #172554/#60A5FA/#93C5FD)
               — pinned vault on the configured Chain-480 explorer, no third-party
@@ -1503,6 +1526,10 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
             World Chain ERC-4626 vault · Merkl rewards ·{" "}
             <span data-testid="save-wld-rate" style={{ color: ORANGE }}>
               {rateLabel(wldApy)}
+            </span>
+            {" · "}
+            <span data-testid="save-program-wld-utc" className="font-mono text-[10px] text-slate-400 tabular-nums">
+              {morphoUtcStamp}
             </span>
           </p>
           <a

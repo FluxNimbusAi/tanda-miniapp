@@ -47,10 +47,14 @@ describe("/guide fold into the Home scroll [UX-TRUST B]", () => {
     expect(hiw).toMatch(/World ID/);
   });
   it("bottom action pair: first bill + hosted Security & Technical FAQ", () => {
-    expect(hiw).toMatch(/href="\/create"/);
-    expect(hiw).toMatch(/Create your first bill/);
-    expect(hiw).toContain("CONFIG.faqUrl");
-    expect(hiw).toMatch(/Security &amp; Technical FAQ/);
+    const hero = rd("src/components/Home/Hero.tsx");
+    const learn = rd("src/components/LearnHub/index.tsx");
+    const pageLayout = rd("src/components/PageLayout/index.tsx");
+    expect(hero).toMatch(/href="\/create"/);
+    expect(hiw).not.toContain("hiw-actions");
+    expect(pageLayout).toContain("~brought to you by");
+    expect(learn).toContain("CONFIG.faqUrl");
+    expect(learn).toMatch(/Security &amp; Technical FAQ/);
   });
   it("plain words only [owner mirror]", () => {
     const hiwCode = hiw.replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, "");

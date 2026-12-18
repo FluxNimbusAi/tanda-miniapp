@@ -135,7 +135,7 @@ describe("Wave 1 Obsidian Passport, Portable Badge & Gauntlet Pass #35", () => {
     expect(screen.getByTestId("home-snapshot-passport")).toHaveTextContent("Band B1 · 50/100");
     fireEvent.click(screen.getByTestId("specimen-tab-steward"));
     expect(screen.getByTestId("home-snapshot-passport")).toHaveTextContent("Band B4 · 88/100");
-    expect(screen.getByTestId("home-snapshot-passport")).toHaveTextContent("PoH world.org + PoC Crown");
+    expect(screen.getByTestId("home-snapshot-passport")).toHaveTextContent("Verified Human · World ID (PoH) + PoC");
     fireEvent.click(screen.getByTestId("specimen-tab-hba"));
     expect(screen.getByTestId("home-snapshot-passport")).toHaveTextContent("Human-Backed Agent");
 
@@ -353,7 +353,7 @@ describe("Wave 1 Obsidian Passport, Portable Badge & Gauntlet Pass #35", () => {
     const connectBtn = screen.getByTestId("save-connect-vaults-btn");
     expect(connectBtn.tagName).toBe("BUTTON");
     fireEvent.click(connectBtn);
-    expect(screen.getByTestId("phone-launch-qr-dialog")).toHaveAttribute("open");
+    expect(screen.getByTestId("in-app-auth-dialog")).toHaveAttribute("open");
     desk.unmount();
 
     // Signed-out BillScreen Step 4 third-person dash-free
@@ -401,7 +401,7 @@ describe("Wave 1 Obsidian Passport, Portable Badge & Gauntlet Pass #35", () => {
     const billRes = render(<BillScreen billId="0x5e041ca9da3eda63ef65b68aec037e0eaee7a07f" />);
     await waitFor(() => {
       expect(screen.getByTestId("bill-turn-guide")).toHaveTextContent(
-        "Step 4 of 4: Seated participants claim their share",
+        "Step 4 of 4: Seated participants claim payouts",
       );
     });
     expect(screen.getByTestId("bill-unclaimed-payout")).toHaveTextContent(

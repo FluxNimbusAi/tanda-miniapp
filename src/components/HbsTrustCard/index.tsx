@@ -561,7 +561,9 @@ export function HbsTrustCard({
   return (
     <article
       data-testid={rootTestId}
-      className="tb-instrument-card overflow-hidden rounded-2xl border border-line bg-[#0B0B0F] px-4 py-5 text-neutral-200 shrink-0 h-auto min-h-fit sm:px-6 sm:py-6"
+      className={`tb-instrument-card overflow-hidden rounded-2xl border border-line bg-[#0B0B0F] text-neutral-200 shrink-0 h-auto min-h-fit ${
+        variant === "profile" ? "px-3.5 py-2.5 sm:px-6 sm:py-6" : "px-4 py-5 sm:px-6 sm:py-6"
+      }`}
     >
       <header className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0 max-w-full flex-1">
@@ -605,7 +607,7 @@ export function HbsTrustCard({
       <div
         role="group"
         aria-label="TandaHBS participant class"
-        className="mt-3 flex flex-wrap gap-2"
+        className="mt-1.5 flex flex-wrap gap-1.5 sm:mt-3 sm:gap-2"
       >
         <button
           type="button"
@@ -616,7 +618,7 @@ export function HbsTrustCard({
             setUserPickedClass(true);
             setSelectedClass("verified_human");
           }}
-          className={`h-[34px] min-h-[34px] rounded-lg border px-3 text-xs font-medium transition-colors ${
+          className={`h-[34px] min-h-[34px] rounded-lg border px-2.5 sm:px-3 text-xs font-medium transition-colors ${
             effectiveClass === "verified_human"
               ? "border-[#38BDF8] bg-[#38BDF8]/20 text-[#38BDF8]"
               : "border-neutral-700 bg-neutral-950/60 text-neutral-300"
@@ -633,7 +635,7 @@ export function HbsTrustCard({
             setUserPickedClass(true);
             setSelectedClass("guest_bistander");
           }}
-          className={`h-[34px] min-h-[34px] rounded-lg border px-3 text-xs font-medium transition-colors ${
+          className={`h-[34px] min-h-[34px] rounded-lg border px-2.5 sm:px-3 text-xs font-medium transition-colors ${
             effectiveClass === "guest_bistander"
               ? "border-[#38BDF8] bg-[#38BDF8]/20 text-[#38BDF8]"
               : "border-neutral-700 bg-neutral-950/60 text-neutral-300"
@@ -651,7 +653,7 @@ export function HbsTrustCard({
             setHbaRevoked(false);
             setSelectedClass("hba_sponsored");
           }}
-          className={`h-[34px] min-h-[34px] rounded-lg border px-3 text-xs font-medium transition-colors ${
+          className={`h-[34px] min-h-[34px] rounded-lg border px-2.5 sm:px-3 text-xs font-medium transition-colors ${
             effectiveClass === "hba_sponsored"
               ? "border-[#38BDF8] bg-[#38BDF8]/20 text-[#38BDF8]"
               : "border-neutral-700 bg-neutral-950/60 text-neutral-300"
@@ -664,7 +666,8 @@ export function HbsTrustCard({
       <p data-testid="hbs-class-summary" className="mt-3 text-xs leading-relaxed text-neutral-300">
         {effectiveClass === "verified_human" && (
           <>
-            Verified Humans span B1-B5 from $50 up to $15,000 USDC per bill, gated by
+            Verified Human · World ID (PoH) spans B1 to B5 from $50 Verified B1 up to
+            $15,000 USDC per bill ($50 Verified B1 / $25 to $500 Guest baseline), gated by
             earned on-chain closes. Cold start begins calmly at B1 ($50) with zero judgment.
           </>
         )}

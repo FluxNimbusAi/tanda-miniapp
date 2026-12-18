@@ -549,7 +549,11 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
   const subjectAddress = data?.address ?? null;
   // SHIP A (owner): hard-vetoed scans (Score 0) name their tier honestly instead of
   // borrowing the friendly archetype pill; header address renders EIP-55 checksummed.
-  const vetoZero = scoreVal === 0;
+  const dataFlags = data as { quarantined?: boolean; registryVeto?: boolean } | null;
+  const vetoZero =
+    scoreVal === 0 ||
+    Boolean(dataFlags?.quarantined) ||
+    Boolean(dataFlags?.registryVeto);
   const displayAddress = (() => {
     if (!subjectAddress) return subjectAddress;
     try {
@@ -638,20 +642,20 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
       {compactOnHome && (
         <div
           data-testid="showcase-ethical-hook"
-          className="mb-8 space-y-2"
+          className="mb-2.5 space-y-1 min-[640px]:mb-6 min-[640px]:space-y-2"
         >
-          <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#38BDF8]">
+          <p className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#38BDF8] min-[640px]:text-[11px]">
             02 · TandaHBS Trust Oracle
           </p>
           <h2
             data-testid="showcase-ethical-headline"
-            className="text-xl font-bold leading-snug tracking-tight text-slate-50 min-[960px]:text-2xl"
+            className="text-base font-bold leading-snug tracking-tight text-slate-50 min-[640px]:text-xl min-[960px]:text-2xl"
           >
             Know which wallets and AI agents to trust.
           </h2>
           <p
             data-testid="showcase-ethical-subcopy"
-            className="max-w-2xl text-sm leading-relaxed text-slate-300"
+            className="max-w-2xl text-xs leading-snug text-slate-300 min-[640px]:text-sm min-[640px]:leading-relaxed"
           >
             How do you know which wallets to trust? Scan any address across 6 chains for free to recognize verified humans (PoH) and active contributors (PoC) while balances stay private.
           </p>
@@ -662,7 +666,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2
             id="showcase-heading"
-            className="text-base font-bold tracking-tight text-slate-50 sm:text-lg"
+            className="text-sm font-bold tracking-tight text-slate-50 sm:text-lg"
           >
             TandaHBS Wallet Trust Scan
           </h2>
@@ -674,7 +678,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
           </span>
         </div>
 
-        <div className="mt-1.5" data-testid="showcase-address-verified-row">
+        <div className="mt-1" data-testid="showcase-address-verified-row">
           <AddressVerifiedBadge wallet={activeTarget} enabled={!loading && !!data} />
         </div>
         <p
@@ -684,7 +688,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
         >
           {loadingAnnouncement}
         </p>
-        <p className="mt-1 text-xs text-slate-400">
+        <p className="mt-0.5 text-[11px] text-slate-400 min-[640px]:mt-1 min-[640px]:text-xs">
           Scan any @username, .eth name, or 0x wallet across 6 chains before escrow starts.
         </p>
 
@@ -692,7 +696,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
           role="group"
           aria-label="Scan mode"
           data-testid="scan-mode-toggle"
-          className="mt-4 grid w-full max-w-sm grid-cols-2 gap-1 rounded-full bg-[#070B14] p-1"
+          className="mt-2 grid w-full max-w-sm grid-cols-2 gap-1 rounded-full bg-[#070B14] p-1 min-[640px]:mt-4"
         >
           {(
             [
@@ -911,7 +915,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
             <HbsCryptoSealBar
               eip712Present={Boolean(att)}
               sealTestId="showcase-eip712-seal"
-              bandLabel={`PoH Band ${data.band.id} · ${data.band.label}`}
+              bandLabel={vetoZero ? undefined : `PoH Band ${data.band.id} · ${data.band.label}`}
               score100={scoreVal}
               ciHalfwidth={!vetoZero && ts && ts.assurance01 > 0.15 ? (ts.ci90Halfwidth ?? fa?.ci90Halfwidth ?? 0) : null}
               archetypeNode={
@@ -920,7 +924,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                     data-testid="showcase-archetype-pill"
                     className="text-[11px] font-semibold text-sky-300"
                   >
-                    {scoreVal === 0 ? "Blocked ($0 Cap) · Quarantined" : hi.archetypeLabel}
+                    {vetoZero || scoreVal === 0 ? "Blocked ($0 Cap) · Quarantined" : hi.archetypeLabel}
                   </span>
                 ) : undefined
               }
@@ -967,8 +971,10 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
               )}
             </div>
             <p className="text-xs leading-relaxed text-slate-300">
-              {data.fairEscrowGuideline?.verdict ??
-                `Fair Escrow Comfort: Human ${data.band.humanCapUsdc.toLocaleString("en-US")} USDC · Guest ${data.band.guestCapUsdc.toLocaleString("en-US")} USDC`}
+              {vetoZero
+                ? "Blocked ($0 Cap) · Quarantined: escrowed releases stay off-limits for this address. Existing 72h self-rescue rights remain unaffected."
+                : data.fairEscrowGuideline?.verdict ??
+                  `Fair Escrow Comfort: Human ${data.band.humanCapUsdc.toLocaleString("en-US")} USDC · Guest ${data.band.guestCapUsdc.toLocaleString("en-US")} USDC`}
             </p>
           </div>
 
@@ -1778,6 +1784,15 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                 : groupResult.billTotalExactUsdc ??
                   (groupAmount.trim() || "50"));
             const prefillAmount = rawTranche.replace(/\.00$/, "");
+            const rawFullTotal = groupResult.billTotalExactUsdc ?? groupAmount.trim();
+            const fullTotalNum = Number(rawFullTotal);
+            const trancheNum = Number(rawTranche);
+            const trancheCount = Math.max(2, groupResult.milestoneTranchesUsdc?.length ?? 2);
+            const isMilestoneHandoff =
+              groupResult.readinessVerdict === "milestone_split_recommended" &&
+              Number.isFinite(fullTotalNum) &&
+              Number.isFinite(trancheNum) &&
+              fullTotalNum > trancheNum + 0.005;
             const viewerInRoster = Boolean(
               signedIn &&
                 walletAddress &&
@@ -1806,6 +1821,17 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
               : exactSharesReady
                 ? groupResult.seats.map((s) => `$${s.seatShareExactUsdc}`).join(" + ")
                 : null;
+            const seatsQuery = groupResult.seats
+              .filter(
+                (s) =>
+                  !(
+                    walletAddress &&
+                    s.address.toLowerCase() === walletAddress.toLowerCase()
+                  ),
+              )
+              .map((s) => s.worldHandle || s.address)
+              .slice(0, 8)
+              .join(",");
 
             return (
               <div
@@ -1894,21 +1920,27 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                       Split with Vetted Group →
                     </button>
                   </>
+                ) : isMilestoneHandoff ? (
+                  <div className="mt-2 flex flex-col gap-2">
+                    <a
+                      href={`/create?to=${encodeURIComponent(seatsQuery)}&amount=${encodeURIComponent(trancheNum.toFixed(2))}&milestone=1of${trancheCount}&total=${encodeURIComponent(fullTotalNum.toFixed(2))}${groupIncludeMe ? "" : "&includeMe=0"}`}
+                      data-testid="group-split-cta"
+                      aria-disabled="false"
+                      className="inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-[#FF3B9A] px-5 text-sm font-bold text-[#06090F] shadow-md transition hover:brightness-110"
+                    >
+                      Start Milestone 1 of {trancheCount} (${trancheNum.toFixed(2)}) →
+                    </a>
+                    <a
+                      href={`/create?to=${encodeURIComponent(seatsQuery)}&amount=${encodeURIComponent(fullTotalNum.toFixed(2))}${groupIncludeMe ? "" : "&includeMe=0"}`}
+                      data-testid="group-split-full-cta"
+                      className="obsidian-btn-quiet inline-flex min-h-[44px] w-full items-center justify-center rounded-xl px-4 text-xs font-semibold text-slate-200"
+                    >
+                      Use full ${fullTotalNum.toFixed(2)} instead →
+                    </a>
+                  </div>
                 ) : (
                   <a
-                    href={`/create?to=${encodeURIComponent(
-                      groupResult.seats
-                        .filter(
-                          (s) =>
-                            !(
-                              walletAddress &&
-                              s.address.toLowerCase() === walletAddress.toLowerCase()
-                            ),
-                        )
-                        .map((s) => s.worldHandle || s.address)
-                        .slice(0, 8)
-                        .join(","),
-                    )}&amount=${encodeURIComponent(prefillAmount)}${groupIncludeMe ? "" : "&includeMe=0"}`}
+                    href={`/create?to=${encodeURIComponent(seatsQuery)}&amount=${encodeURIComponent(prefillAmount)}${groupIncludeMe ? "" : "&includeMe=0"}`}
                     data-testid="group-split-cta"
                     aria-disabled="false"
                     className="mt-2 inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-[#FF3B9A] px-5 text-sm font-bold text-[#06090F] shadow-md transition hover:brightness-110"

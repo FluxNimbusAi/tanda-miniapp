@@ -10,28 +10,22 @@ const NAV_ITEMS: ReadonlyArray<{
   matches: (pathname: string) => boolean;
 }> = [
   {
-    id: "overview",
-    label: "Overview",
+    id: "home",
+    label: "Home",
     href: "/",
-    matches: (p) => p === "/" || p === "/home",
+    matches: (p) => p === "/" || p === "/home" || p.startsWith("/trust"),
   },
   {
-    id: "split",
-    label: "Split Bill",
-    href: "/create",
-    matches: (p) => p.startsWith("/create") || p.startsWith("/bills") || p.startsWith("/bill/"),
-  },
-  {
-    id: "reserves",
-    label: "Reserves",
+    id: "save",
+    label: "Save",
     href: "/save",
     matches: (p) => p.startsWith("/save"),
   },
   {
-    id: "trust",
-    label: "Trust Scan",
-    href: "/#wallet-trust-showcase",
-    matches: (p) => p.startsWith("/trust"),
+    id: "new",
+    label: "New",
+    href: "/create",
+    matches: (p) => p.startsWith("/create") || p.startsWith("/bills") || p.startsWith("/bill/"),
   },
   {
     id: "learn",

@@ -76,7 +76,8 @@ describe("canonical Home 2-Crown Top Row & Ethical Hook [IHITL]", () => {
     expect(saveLink).not.toHaveAttribute("data-cta");
     expect(saveLink.querySelector("[data-cta]")).toBeNull();
     expect(saveLink).toHaveTextContent("Open Vaults →");
-    expect(screen.getByTestId("hero-save-metric")).toHaveTextContent("6.85% USDC · 1.43% WLD APY");
+    expect(screen.getByTestId("hero-save-metric")).toHaveTextContent("Live Morpho APY · Syncing");
+    expect(screen.getByTestId("hero-save-utc-stamp")).toHaveTextContent("Variable APY · syncing live UTC");
 
     const proofStrip = screen.getByTestId("hero-proof-strip");
     expect(proofStrip.tagName).toBe("P");
@@ -89,6 +90,32 @@ describe("canonical Home 2-Crown Top Row & Ethical Hook [IHITL]", () => {
     expect(heroText).not.toMatch(/Connect wallet/i);
     expect(screen.queryByTestId("empty-cta-explain")).toBeNull();
     expect(screen.queryByTestId("wallet-connect")).toBeNull();
+  });
+
+  it("populates live hero Morpho rate and UTC stamp from /api/morpho-save SSOT", async () => {
+    const fetchMock = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          ok: true,
+          asOfUtc: "2026-12-18T14:35:00.000Z",
+          vaults: [
+            { assetSymbol: "USDC", openApy: 6.73, apy: 6.73 },
+            { assetSymbol: "WLD", openApy: 1.43, apy: 1.43 },
+          ],
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      render(<HomeHero signedIn liveBillHref="/bills/0xabc" />);
+      await vi.waitFor(() => {
+        expect(screen.getByTestId("hero-save-metric")).toHaveTextContent("6.73% USDC · 1.43% WLD APY");
+        expect(screen.getByTestId("hero-save-utc-stamp")).toHaveTextContent("Variable APY · as of 14:35 UTC");
+      });
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("signed-in TandaBill Escrow CTA navigates straight to /create", () => {

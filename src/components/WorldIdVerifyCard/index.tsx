@@ -43,7 +43,7 @@ export function WorldIdVerifyCard() {
       <p className="mt-1 text-xs leading-relaxed text-neutral-400">
         {verified
           ? "Account-level proof on record: your band caps and $TANDA credit are live."
-          : "Unlocks $50 to $15,000 split caps & $TANDA credit. One-tap, private, never a seed phrase."}
+          : "Verified Human · World ID (PoH): unlocks $50 Verified B1 up to $15,000 split caps ($25 to $500 Guest). Private, never a seed phrase."}
       </p>
       {!verified && desktopQrMode && (
         <p

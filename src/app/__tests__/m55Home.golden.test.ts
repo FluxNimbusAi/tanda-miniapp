@@ -62,9 +62,12 @@ test("M55-7 [UX-TRUST fold] proof bar sits BELOW the hero on the ONE Home; §3 a
   assert.ok(!home.includes("ProofBarClient"), "root server page rides the async server bar directly");
   const hiw = src("components/Home/HowItWorks.tsx");
   assert.match(hiw, /id="how-it-works"/);
-  for (const s of ["Built for real life", "How escrow protects everyone", "Why your wallet stays safe", "Zero custody", "Exact-amount approvals", "Real humans", "72h automatic exit", "Create your first bill", "CONFIG.faqUrl"]) {
+  for (const s of ["Built for real life", "How escrow protects everyone", "Why your wallet stays safe", "Zero custody", "Exact-amount approvals", "Real humans", "72h automatic exit"]) {
     assert.ok(hiw.includes(s), "scroll section carries: " + s);
   }
+  assert.ok(!hiw.includes("hiw-actions"), "Wave V-SIGNATURE removes oversized hiw-actions directory from Home");
+  assert.ok(src("components/PageLayout/index.tsx").includes("page-signature-footer"), "Wave V-SIGNATURE permanent signature footer in PageLayout");
+  assert.ok(src("components/LearnHub/index.tsx").includes("CONFIG.faqUrl"), "Wave V-SIGNATURE moves FAQ link neatly into LearnHub");
   // FAQ URL is SSOT-sourced (brief 12-04 refactor): anchor in the component,
   // value pinned here — single-source law, same anchor-then-gate discipline.
   assert.ok(src("lib/config.ts").includes("faqUrl: \"https://fluxnimbusai.com/tandabill/support\""), "guide URL lives in the SSOT (K5: consolidated Help)");

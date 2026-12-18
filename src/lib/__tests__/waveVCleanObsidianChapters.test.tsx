@@ -54,7 +54,7 @@ const readSrc = (rel: string) =>
   readFileSync(path.resolve(process.cwd(), rel), "utf8");
 
 describe("Wave V-CLEAN Obsidian Chapters & Responsive Shell", () => {
-  it("renders DesktopTopNav with 6 routes, aria-current on active page, zero inline SVGs, and hides BottomStrip on desktop", () => {
+  it("renders DesktopTopNav with 5 routes matching BottomStrip, aria-current on active page, zero inline SVGs, and hides BottomStrip on desktop", () => {
     const { container } = render(
       <Page>
         <Page.Header className="p-0">Header</Page.Header>
@@ -63,10 +63,10 @@ describe("Wave V-CLEAN Obsidian Chapters & Responsive Shell", () => {
     );
     const nav = screen.getByTestId("desktop-top-nav");
     expect(nav.className).toContain("min-[960px]:flex");
-    expect(nav.querySelectorAll("a")).toHaveLength(6);
+    expect(nav.querySelectorAll("a")).toHaveLength(5);
     expect(nav.querySelectorAll("svg")).toHaveLength(0);
-    expect(screen.getByTestId("desktop-nav-reserves")).toHaveAttribute("aria-current", "page");
-    expect(screen.getByTestId("desktop-nav-overview")).not.toHaveAttribute("aria-current");
+    expect(screen.getByTestId("desktop-nav-save")).toHaveAttribute("aria-current", "page");
+    expect(screen.getByTestId("desktop-nav-home")).not.toHaveAttribute("aria-current");
     expect(container.firstElementChild?.className).toContain("min-[960px]:max-w-none");
 
     const bottomStripSrc = readSrc("src/components/BottomStrip/index.tsx");
@@ -75,7 +75,7 @@ describe("Wave V-CLEAN Obsidian Chapters & Responsive Shell", () => {
     cleanup();
     navState.pathname = "/create";
     render(<DesktopTopNav />);
-    expect(screen.getByTestId("desktop-nav-split")).toHaveAttribute("aria-current", "page");
+    expect(screen.getByTestId("desktop-nav-new")).toHaveAttribute("aria-current", "page");
   });
 
   it("enforces 1 Primary Rose CTA rule and quiet outline TandaSave button in HomeHero and HomeSnapshotPassport", () => {

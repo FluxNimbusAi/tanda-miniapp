@@ -22,7 +22,7 @@ const Header = (props: { children: ReactNode; className?: string }) => {
         /* BATON-C-8 (t_860e8e63): dark trio background-transparent, text-foreground,
            topbar-clearance preserved while centering header content at 720px tablet / 1080px desktop.
            Zero light literals in CSS classes. */
-        "bg-transparent text-foreground topbar-clearance flex flex-col justify-center px-4 pt-5 pb-2 z-10 min-[640px]:px-6 min-[960px]:border-b min-[960px]:border-slate-800/70",
+        "bg-transparent text-foreground topbar-clearance flex flex-col justify-center px-4 pt-3 pb-1.5 z-10 min-[640px]:px-6 min-[640px]:pt-5 min-[640px]:pb-2 min-[960px]:border-b min-[960px]:border-slate-800/70",
         clsx(props.className),
       )}
     >
@@ -41,7 +41,7 @@ const Main = (props: { children: ReactNode; className?: string; id?: string }) =
       tabIndex={-1}
       className={twMerge(
         clsx(
-          "tb-page-main grow overflow-y-auto px-5 pt-4 min-[640px]:mx-auto min-[640px]:w-full min-[640px]:max-w-[720px] min-[960px]:max-w-[1080px] min-[960px]:px-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden focus:outline-none",
+          "tb-page-main grow overflow-y-auto px-4 pt-2 min-[640px]:mx-auto min-[640px]:w-full min-[640px]:max-w-[720px] min-[640px]:px-6 min-[640px]:pt-4 min-[960px]:max-w-[1080px] min-[960px]:px-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden focus:outline-none",
           props.className,
         ),
         "pb-[calc(7rem+env(safe-area-inset-bottom))]",
@@ -49,6 +49,24 @@ const Main = (props: { children: ReactNode; className?: string; id?: string }) =
       data-b6-scroller=""
     >
       {props.children}
+      <div
+        role="contentinfo"
+        data-testid="page-signature-footer"
+        className="mx-auto mt-8 flex min-h-[36px] w-full max-w-[1080px] items-center justify-center border-t border-slate-400/10 px-4 py-2 text-center text-xs text-slate-400"
+      >
+        <span>
+          ~brought to you by{" "}
+          <a
+            href="https://fluxnimbusai.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="page-signature-footer-link"
+            className="font-medium text-slate-300 underline-offset-2 transition hover:text-sky-300 hover:underline"
+          >
+            FluxNimbusAi.com
+          </a>
+        </span>
+      </div>
     </main>
   );
 };

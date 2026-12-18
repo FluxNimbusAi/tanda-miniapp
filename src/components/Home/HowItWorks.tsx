@@ -1,6 +1,4 @@
 import React from "react";
-import Link from "next/link";
-import { CONFIG } from "@/lib/config";
 
 type IconName = "utensils" | "ticket" | "handshake" | "shield" | "target" | "users" | "timer";
 const ICONS: Record<IconName, React.ReactNode> = {
@@ -296,87 +294,6 @@ export const HowItWorks = () => (
                 <p className="mt-1 pb-2 text-xs leading-relaxed text-slate-400">{f.a}</p>
               </details>
             ))}
-          </div>
-        </div>
-
-        <div
-          role="contentinfo"
-          data-testid="hiw-actions"
-          className="flex flex-col gap-8 border-t border-slate-800/80 pt-8"
-        >
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm font-semibold text-slate-200">
-              Ready to protect your next split on World Chain?
-            </p>
-            <a
-              href="/create"
-              data-cta
-              data-testid="hiw-cta-create"
-              className="inline-flex min-h-[48px] items-center justify-center rounded-full bg-rose-500 px-6 text-sm font-bold text-background hover:bg-rose-600"
-            >
-              Create your first bill
-            </a>
-          </div>
-
-          <div className="grid grid-cols-1 gap-8 sm:grid-cols-2">
-            <div className="flex flex-col gap-1.5">
-              <h3 className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
-                Product
-              </h3>
-              <Link
-                href="/learn"
-                data-testid="hiw-cta-support"
-                className="inline-flex min-h-[44px] items-center text-xs font-medium text-slate-300 hover:text-sky-300"
-              >
-                72h Self-Rescue &amp; Interactive Guide →
-              </Link>
-              <a
-                href="https://tandabill.world"
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex min-h-[44px] items-center text-xs font-medium text-slate-300 hover:text-sky-300"
-              >
-                tandabill.world ↗
-              </a>
-            </div>
-
-            <div data-testid="hiw-containment-links" className="flex flex-col gap-1.5">
-              <h3 className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
-                Verification &amp; Legal
-              </h3>
-              <a
-                href={CONFIG.faqUrl}
-                target="_blank"
-                rel="noreferrer"
-                data-testid="hiw-cta-faq"
-                className="inline-flex min-h-[44px] items-center text-xs font-medium text-slate-300 hover:text-sky-300"
-              >
-                Security &amp; Technical FAQ ↗
-              </a>
-              <a
-                href="https://fluxnimbusai.com/tandabill/"
-                target="_blank"
-                rel="noreferrer"
-                data-testid="hiw-cta-hub"
-                className="inline-flex min-h-[44px] items-center text-xs font-medium text-slate-300 hover:text-sky-300"
-              >
-                TandaBill Hub &amp; Trust Guides ↗
-              </a>
-              <div className="flex flex-wrap gap-6">
-                <Link
-                  href="/privacy"
-                  className="inline-flex min-h-[44px] items-center text-xs font-medium text-slate-300 hover:text-sky-300"
-                >
-                  Privacy
-                </Link>
-                <Link
-                  href="/terms"
-                  className="inline-flex min-h-[44px] items-center text-xs font-medium text-slate-300 hover:text-sky-300"
-                >
-                  Terms
-                </Link>
-              </div>
-            </div>
           </div>
         </div>
       </div>

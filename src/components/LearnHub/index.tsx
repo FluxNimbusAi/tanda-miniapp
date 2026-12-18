@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { CONFIG } from "@/lib/config";
 import { formatUnits6 } from "@/lib/settlementVector";
 import { splitEvenly } from "@/lib/splitMath";
 
@@ -520,6 +522,35 @@ export function LearnHub({
             })}
           </ul>
         </details>
+      </div>
+
+      <div
+        data-testid="learn-legal-links"
+        className="flex flex-wrap items-center justify-center gap-5 border-t border-slate-400/10 pt-3 text-xs text-slate-400"
+      >
+        <a
+          href={CONFIG.faqUrl}
+          target="_blank"
+          rel="noreferrer"
+          data-testid="learn-faq-link"
+          className="inline-flex min-h-[44px] items-center font-medium text-slate-300 transition hover:text-sky-300"
+        >
+          Security &amp; Technical FAQ ↗
+        </a>
+        <Link
+          href="/privacy"
+          data-testid="learn-privacy-link"
+          className="inline-flex min-h-[44px] items-center font-medium text-slate-300 transition hover:text-sky-300"
+        >
+          Privacy
+        </Link>
+        <Link
+          href="/terms"
+          data-testid="learn-terms-link"
+          className="inline-flex min-h-[44px] items-center font-medium text-slate-300 transition hover:text-sky-300"
+        >
+          Terms
+        </Link>
       </div>
     </section>
   );

@@ -247,7 +247,7 @@ describe("Wave V-CONTINUITY: 5-Tab Save Standard, Shell Tiers & 1:1 Score Parity
     const passportEl = screen.getByTestId("home-snapshot-passport");
     expect(passportEl.textContent).toContain(TEST_WALLET_SHORT);
     expect(passportEl.textContent).toContain("69/100");
-    expect(passportEl.textContent).toContain("$50 Human / $25 Guest");
+    expect(passportEl.textContent).toContain("$50 Verified B1 / $25 to $500 Guest");
     expect(screen.getByTestId("wallet-trust-unified-card").className).toContain("tb-instrument-card");
     expect(screen.getAllByTestId("showcase-independent-score")).toHaveLength(1);
     expect(screen.getByTestId("showcase-deep-breakdown").textContent).not.toContain("Composite 68/100");

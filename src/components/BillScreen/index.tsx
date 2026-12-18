@@ -613,30 +613,32 @@ export function BillScreen({ billId }: { billId: string }) {
     : dead
       ? "This address has no bill on the watched network."
       : degraded
-        ? "Chain state could not be read right now — refresh in a moment before signing anything."
+        ? "Chain state could not be read right now: refresh in a moment before signing anything."
       : settledReleased
         ? status.unclaimed_payouts
-          ? "Settlement executed ✓ — each seat can now claim their payout directly to their wallet."
+          ? signedOut || viewerSeatIdx < 0
+            ? "Settlement executed ✓: seated participants claim payouts directly to their wallets."
+            : "Settlement executed ✓: claim your payout directly to your wallet."
           : "Settled. Every seat was paid from escrow. No further action."
         : status.refunded
           ? "Closed via 72h self-rescue. Every funder received 100% back with zero TandaHBS penalty."
           : status.settled
             ? "Closed. Nothing more can be signed on this receipt."
             : status.executable
-              ? "What happens next: all seats confirmed and the safety window cleared — tap Execute to release payouts."
+              ? "What happens next: all seats confirmed and the safety window cleared. Tap Execute to release payouts."
               : status.fully_confirmed
-                ? "What happens next: once the last seat confirms, funds release automatically after the safety window — nobody can ghost a payout."
+                ? "What happens next: once the last seat confirms, funds release automatically after the safety window so nobody can ghost a payout."
                 : hold?.kind === 'open' && !STAGES[2].done
                   ? hasEscrowedFunds
-                    ? "The 72-hour hold ended. Pull 100% of escrowed funds back below — zero TandaHBS penalty."
-                    : "The 72-hour window closed with 0.00 escrowed — no funds were locked and nothing needs refunding."
+                    ? "The 72-hour hold ended. Pull 100% of escrowed funds back below: zero TandaHBS penalty."
+                    : "The 72-hour window closed with 0.00 escrowed: no funds were locked and nothing needs refunding."
                   : STAGES[2].done
-                    ? "What happens next: once the last seat confirms, funds release automatically — nobody can ghost a payout."
+                    ? "What happens next: once the last seat confirms, funds release automatically so nobody can ghost a payout."
                     : STAGES[1].done
                       ? Number(status?.total_expenses_units ?? 0) === 0
                         ? "What happens next: log the final bill total to start confirmations."
                         : "What happens next: start the settlement to freeze the split and open confirmations."
-                      : "What happens next: the payer funds escrow — money sits with the contract, not a person.";
+                      : "What happens next: the payer funds escrow so money sits with the contract, not a person.";
   // P2A-DEVICE-1 (owner phone catch 12-15): once a bill is SETTLED or EXPIRED
   // (refund door open past MAX_HOLD, or refunded), inviting more seats into
   // this receipt is dead affordance — the whole 'Invite your bill' block hides
@@ -1065,7 +1067,7 @@ export function BillScreen({ billId }: { billId: string }) {
           {status ? (degraded ? 'Chain state temporarily unavailable'
             : status.refunded ? 'Refunded via 72h self-rescue ✓'
             : STAGES[3].done ? 'Paid out ✓'
-            : settledReleased ? 'Settled ✓ — ready to claim'
+            : settledReleased ? 'Settled ✓: ready to claim'
             : STAGES[2].done ? (status.executable ? "Confirmed ✓ Ready to execute payout" : status.fully_confirmed ? "Confirmed ✓ Safety window active" : "Confirmed · awaiting remaining seats")
             : STAGES[1].done ? "Funded · Escrow holds the money"
             : hold?.kind === 'open' && !hasEscrowedFunds ? "Window closed · No funds were escrowed"
@@ -1404,10 +1406,10 @@ export function BillScreen({ billId }: { billId: string }) {
           className="flex flex-col gap-2.5 rounded-2xl border border-amber-500/40 bg-amber-950/20 p-4"
         >
           <p className="text-sm font-semibold text-amber-200">
-            World App blocked that contract call — switch to a fresh bill
+            World App blocked that contract call: switch to a fresh bill
           </p>
           <p className="text-xs leading-relaxed text-neutral-300">
-            This bill contract needs a newer World App allowlist entry. Zero funds moved — launch a fresh World App bill for this exact {upgradeSeats.length}-seat circle in one tap.
+            This bill contract needs a newer World App allowlist entry. Zero funds moved: launch a fresh World App bill for this exact {upgradeSeats.length}-seat circle in one tap.
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -1478,8 +1480,8 @@ export function BillScreen({ billId }: { billId: string }) {
                   step: 4,
                   badge: 'Payout ready · Participant claim',
                   badgeCls: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300',
-                  title: 'Step 4 of 4: Seated participants claim their share',
-                  detail: 'Settlement executed on World Chain. Seated participants can sign in to claim their share directly from escrow ($0 platform fee).',
+                  title: 'Step 4 of 4: Seated participants claim payouts',
+                  detail: 'Settlement executed on World Chain. Seated participants sign in to claim payouts directly from escrow ($0 platform fee).',
                 }
               : {
                   step: 4,
@@ -1633,7 +1635,9 @@ export function BillScreen({ billId }: { billId: string }) {
           return (
             <div key={a.id} className="flex flex-col gap-2 rounded-2xl border border-neutral-800 bg-neutral-900 p-4">
               <div className="flex items-center justify-between gap-3">
-                <span className="text-sm font-medium text-neutral-100">{a.label}</span>
+                <span className="text-sm font-medium text-neutral-100">
+                  {locked && a.id === 'claim' ? 'Seated participants claim payouts' : a.label}
+                </span>
                 <button
                   type="button"
                   data-testid={`action-${a.id}`}

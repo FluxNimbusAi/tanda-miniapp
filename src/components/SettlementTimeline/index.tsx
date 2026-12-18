@@ -85,7 +85,7 @@ export const SettlementTimeline = ({ bill }: { bill: string }) => {
           <span className="font-semibold text-emerald-300">
             Closed via 72h self-rescue ✓
           </span>
-          <span className="opacity-85"> — every funded share returned in full.</span>
+          <span className="opacity-85">: every funded share returned in full.</span>
         </div>
       ) : (
       <ol className="mt-2 grid">
@@ -121,7 +121,11 @@ export const SettlementTimeline = ({ bill }: { bill: string }) => {
         <p className="text-xs opacity-85">
           {act.cta !== "" ? (
             <>
-              <span className="font-semibold">{act.cta}</span> — {act.note}
+              <span className="font-semibold">
+                {act.cta === "Claim your payout" ? "Seated participants claim payouts" : act.cta}
+              </span>
+              {": "}
+              {act.note}
             </>
           ) : (
             act.note

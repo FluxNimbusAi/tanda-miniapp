@@ -6,6 +6,7 @@ import { getAddress } from "viem";
 import { TandaShieldCrest, type ShieldActorKind } from "@/components/TandaShieldCrest";
 import { PhoneLaunchQrDialog, isDesktopBrowser } from "@/components/UnifiedAuthDock";
 import { probeCapability } from "@/lib/capability";
+import { CANONICAL_B1_COMFORT_CAP, CANONICAL_POH_PLAIN_LABEL } from "@/lib/morphoRateSsot";
 import { signInAtIntent } from "@/lib/signInIntent";
 import { buildWorldAppLaunch } from "@/lib/worldAppLaunch";
 
@@ -52,7 +53,7 @@ const SPECIMEN_PRESETS: readonly SpecimenPreset[] = [
     pocActive: false,
     actorBadge: "Band B1 · Starter",
     score100: 50,
-    comfortCap: "$50 Human / $25 Guest",
+    comfortCap: CANONICAL_B1_COMFORT_CAP,
     kaizenStep: "Next step: Complete 1 World Chain split or verify World ID to unlock B2 ($250).",
   },
   {
@@ -64,7 +65,7 @@ const SPECIMEN_PRESETS: readonly SpecimenPreset[] = [
     bandLabel: "Verified Steward",
     actorKind: "poh",
     pocActive: true,
-    actorBadge: "PoH world.org + PoC Crown",
+    actorBadge: `${CANONICAL_POH_PLAIN_LABEL} + PoC`,
     score100: 88,
     comfortCap: "$5,000 Human / $500 Guest",
     kaizenStep: "Next step: Review peer circles or export your signed passport badge.",
@@ -141,7 +142,9 @@ export function HomeSnapshotPassport({
     const pocActive = !quarantined && settled > 0;
     const capText = quarantined
       ? "$0 Cap · Quarantined"
-      : `$${(standing?.humanCapUsdc ?? 50).toLocaleString("en-US")} Human / $${(standing?.guestCapUsdc ?? 25).toLocaleString("en-US")} Guest`;
+      : bandId === "B1"
+        ? CANONICAL_B1_COMFORT_CAP
+        : `$${(standing?.humanCapUsdc ?? 50).toLocaleString("en-US")} Verified ${bandId} / $${(standing?.guestCapUsdc ?? 25).toLocaleString("en-US")} Guest (up to $500)`;
     const identity = standing?.worldHandle
       ? standing.worldHandle
       : checksumShortAddr(subjectAddr);
@@ -226,7 +229,7 @@ export function HomeSnapshotPassport({
               href={verified ? "/profile#standing-statement" : "/profile#worldid-verify"}
               className="obsidian-btn-quiet inline-flex min-h-[44px] shrink-0 items-center rounded-xl px-3.5 text-xs font-semibold text-sky-200"
             >
-              {verified ? "Open Passport →" : "Verify PoH →"}
+              {verified ? "Open Passport →" : "Verified Human · PoH →"}
             </Link>
           ) : onResetSpecimen ? (
             <button

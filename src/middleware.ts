@@ -10,7 +10,7 @@ const MARKDOWN_ROUTES: Record<string, string> = {
     '- **4-Locale 30s Interactive Demo & Split Rehearsal:** https://app.tandabill.world/learn',
     '- **60-Second Interactive Demo Quest:** https://app.tandabill.world/learn?invited=1',
     '- **Create Escrow Bill (`$0.00` Fee):** https://app.tandabill.world/create',
-    '- **Trust & Cultural Circles Studios:** https://app.tandabill.world/trust · https://app.tandabill.world/circles',
+    '- **Trust Standing & Multi-Sig Split:** https://app.tandabill.world/trust · https://app.tandabill.world/create',
     '- **Live Proofs & World Chain Explorer:** https://app.tandabill.world/proofs',
     '- **Printable QR Table-Tent Invite Kit:** https://fluxnimbusai.com/tandabill/invite/',
     '',
@@ -54,10 +54,10 @@ const MARKDOWN_ROUTES: Record<string, string> = {
     '- **Public Lookup JSON:** `GET https://app.tandabill.world/api/hbs-standing?address=<0x_or_@handle>`',
   ].join('\n'),
   '/circles': [
-    '# TandaBill Cultural Circles (`Tabs · Tandas · Vaquinhas · Arisan`)',
+    '# TandaBill Multi-Sig Splits (`Tabs · Tandas · Vaquinhas · Arisan`)',
     '',
-    'Coordinate recurring group expenses and rotating peer circles in `EN`, `ES`, `PT`, or `ID` with zero admin drain keys.',
-    '- **Open Circles Studio:** https://app.tandabill.world/circles',
+    'Legacy /circles route moved into Multi-Sig Splits on /create for `EN`, `ES`, `PT`, and `ID` circles with zero admin drain keys.',
+    '- **Open Multi-Sig Split Flow:** https://app.tandabill.world/create',
     '- **Printable QR Table-Tent Kit:** https://fluxnimbusai.com/tandabill/invite/',
   ].join('\n'),
   '/bills': [

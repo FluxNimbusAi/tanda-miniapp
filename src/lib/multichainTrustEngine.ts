@@ -1488,7 +1488,7 @@ export async function evaluateMultichainAndTwoPart(input: {
         id: "wts_sanctions_exploit_veto",
         severity: "high",
         label: "Sanctions / Exploit Registry Veto (V_risk)",
-        detail: "Listed in the synced sanctions & public-exploit seed registry (OFAC SDN + cited exploit sources; per-entry source receipts). Standing capped at neutral Band 1 with $0 claim ceiling; settlement and 72h self-rescue rights are unaffected (constitution).",
+        detail: "Listed in the synced sanctions and public-exploit seed registry (OFAC SDN + cited exploit sources; per-entry source receipts). Blocked ($0 Cap) · Quarantined at entry; settlement and 72h self-rescue rights remain unaffected (constitution).",
       });
     }
     const delegatedChains = networks.filter((n) => n.eip7702Delegated);

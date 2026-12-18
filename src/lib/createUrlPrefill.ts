@@ -7,6 +7,8 @@ export interface CreateUrlPrefill {
   amount?: string;
   presetMicroPersona?: string;
   includeMe?: boolean;
+  milestone?: string;
+  milestoneTotal?: string;
   hasDraft: boolean;
 }
 
@@ -36,8 +38,8 @@ export function parseCreateUrlPrefill(
   const isHandle = /^@[a-z0-9_.-]{1,32}$/i.test(rawTo);
   const singleTo = parsedAddr.ok ? parsedAddr.address : isHandle ? rawTo : undefined;
 
-  // U7A (owner 12-14): "Split with Vetted Group ->" deep-links ?to=w1,w2 —
-  // every comma item is a seat for the circle-based create draft. The
+  // U7A (owner 12-14): "Split with Vetted Group ->" deep-links ?to=w1,w2
+  // so every comma item is a seat for the circle-based create draft. The
   // single-`to` shape keeps its documented meaning (first valid seat);
   // `toAll` only appears when 2+ seats parse.
   const toAll: string[] = [];
@@ -65,12 +67,26 @@ export function parseCreateUrlPrefill(
   const presetMicroPersona =
     params.get("preset") === "micro" ? params.get("persona") || "" : undefined;
 
+  const rawMilestone = (params.get("milestone") || "").trim();
+  const milestone = /^\d+of\d+$/.test(rawMilestone) ? rawMilestone : undefined;
+  const rawTotal = (params.get("total") || "").trim();
+  const numericTotal = Number(rawTotal);
+  const milestoneTotal =
+    milestone &&
+    /^(?:0|[1-9]\d*)(?:\.\d{1,6})?$/.test(rawTotal) &&
+    Number.isFinite(numericTotal) &&
+    numericTotal > 0
+      ? rawTotal
+      : undefined;
+
   return {
     to,
     toAll: toAll.length >= 2 ? toAll : undefined,
     amount,
     presetMicroPersona,
     includeMe: params.get("includeMe") === "0" ? false : undefined,
+    ...(milestone ? { milestone } : {}),
+    ...(milestoneTotal ? { milestoneTotal } : {}),
     hasDraft: false,
   };
 }

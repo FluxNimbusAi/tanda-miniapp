@@ -307,7 +307,7 @@ describe("Wave V-GRAPHIC: HbsDossierGraphics, Law S0, UnifiedAuthDock & World Ho
     expect(document.body.textContent ?? "").not.toMatch(/[\u2014\u2013]/);
   });
 
-  it("enforces 44px Fitts floor on UnifiedAuthDock and opens <dialog> QR on desktop instead of navigating to world.org", () => {
+  it("renders sleek 34px smoked-glass UnifiedAuthDock capsule and opens <dialog> QR on desktop instead of navigating to world.org", () => {
     setUserAgent("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/126.0");
     mockMiniKitState.inWorldApp = false;
 
@@ -318,13 +318,17 @@ describe("Wave V-GRAPHIC: HbsDossierGraphics, Law S0, UnifiedAuthDock & World Ho
       </div>,
     );
 
+    const dock = screen.getByTestId("unified-auth-dock");
+    expect(dock).toHaveAttribute("data-auth-capsule", "true");
+    expect(dock.className).toContain("h-[34px]");
+
     const webBtn = screen.getByTestId("auth-dock-web");
     const phoneLink = screen.getByTestId("auth-dock-phone");
     const pohLink = screen.getByTestId("auth-dock-poh");
 
     for (const el of [webBtn, phoneLink, pohLink]) {
-      expect(el.className).toContain("min-h-[44px]");
-      expect(el.className).toContain("min-w-[44px]");
+      expect(el.className).toContain("h-[32px]");
+      expect(el.className).toContain("min-h-[32px]");
     }
     expect(phoneLink).toHaveAttribute("href", expect.stringMatching(/^https:\/\/world\.org\//));
 

@@ -104,6 +104,7 @@ const nextConfig: NextConfig = {
       // stays query-aware for client nav. /try has NO config entry on
       // purpose: its route.ts preserves door/who/lang/persona query params.
       { source: '/trust', destination: '/#wallet-trust-showcase', permanent: true },
+      { source: '/circles', destination: '/create', permanent: true },
       { source: '/rewards', destination: 'https://fluxnimbusai.com/tandabill/rewards/', permanent: false },
     ];
   },

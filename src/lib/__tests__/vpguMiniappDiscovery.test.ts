@@ -17,7 +17,6 @@ describe("VPGU app.tandabill.world agent & co-builder discovery surface", () => 
       "https://app.tandabill.world/save",
       "https://app.tandabill.world/profile",
       "https://app.tandabill.world/agents.md",
-      "https://app.tandabill.world/circles",
       "https://app.tandabill.world/llms.txt",
       "https://app.tandabill.world/.well-known/agent.json",
       "https://app.tandabill.world/.well-known/agent-skills/index.json",
@@ -29,6 +28,7 @@ describe("VPGU app.tandabill.world agent & co-builder discovery surface", () => 
       "https://app.tandabill.world/trust",
       "https://app.tandabill.world/proofs",
       "https://app.tandabill.world/guide",
+      "https://app.tandabill.world/circles",
     ]) {
       expect(sitemap).not.toContain(`<loc>${removed308}</loc>`);
     }
@@ -67,7 +67,7 @@ describe("VPGU app.tandabill.world agent & co-builder discovery surface", () => 
     expect(agent.endpoints.demo_quest).toBe("https://app.tandabill.world/learn?invited=1");
     expect(agent.endpoints.welcome_og_card).toBe("https://app.tandabill.world/api/og/welcome");
     expect(agent.endpoints.trust_studio).toBe("https://app.tandabill.world/trust");
-    expect(agent.endpoints.circles_studio).toBe("https://app.tandabill.world/circles");
+    expect(agent.endpoints.circles_studio).toBe("https://app.tandabill.world/create");
     expect(agent.endpoints.qr_invite_kit).toBe("https://fluxnimbusai.com/tandabill/invite/");
     expect(agent.endpoints.skill_md).toBe("https://app.tandabill.world/skills/tandabill-miniapp/SKILL.md");
     expect(agent.contribution_ethos.mvp_protocol_fee_usd).toBe("0.00");

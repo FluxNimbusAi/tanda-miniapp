@@ -159,14 +159,14 @@ export default async function LearnPage({
             <Image src="/brand/navbar-mark.png" alt="TandaBill brand mark" width={36} height={36} data-testid="navbar-brand-mark" />
           }
           endAdornment={
-            <div className="flex items-center gap-1.5">
+            <div className="flex min-w-0 max-w-full items-center gap-1 sm:gap-1.5">
               <HeaderAccountPill />
               <UnifiedAuthDock variant="topbar" redirectPath="/learn" compact />
             </div>
           }
         />
       </Page.Header>
-      <Page.Main className="flex flex-col gap-4 mb-20 px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] overscroll-none" data-testid="tab-learn">
+      <Page.Main className="flex flex-col gap-3 mb-20 px-4 pt-2 min-[640px]:gap-4 min-[640px]:px-6 min-[640px]:pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] overscroll-none" data-testid="tab-learn">
         <div>
           <p
             data-testid="learn-chain-badge"

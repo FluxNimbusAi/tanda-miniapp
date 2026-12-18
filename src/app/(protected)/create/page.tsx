@@ -53,15 +53,18 @@ export default async function CreatePage({
 
   // Session wallet address resolves server-side (no raw hex round-trip in
   // the browser), matching the contract the old /bills page had.
-  const session = await auth();
+  const session = await auth().catch(() => null);
   const address = session?.user?.walletAddress ?? null;
   const username = (session?.user as { username?: string } | undefined)?.username ?? null;
-  // U6-A (owner 2026-12-14): seed the inline LiveExplorer server-side from
-  // the chain-guarded snapshot (null on chain mismatch or read failure: the
-  // client re-probes /api/live-status on its own).
-  const initialSnapshot = view === "create" ? await loadSnapshot().catch(() => null) : null;
-  // #426: the live-receipts tab view gets its own gated snapshot read.
-  const receiptsSnapshot = view === "live-receipts" ? await loadSnapshot().catch(() => null) : null;
+  // Bound SSR snapshot read to 200ms so /create always paints the interactive shell immediately;
+  // LiveExplorer hydrates /api/live-status client-side when snapshot seed is null.
+  const fastSnapshot = () =>
+    Promise.race([
+      loadSnapshot().catch(() => null),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 200)),
+    ]);
+  const initialSnapshot = view === "create" ? await fastSnapshot() : null;
+  const receiptsSnapshot = view === "live-receipts" ? await fastSnapshot() : null;
 
   return (
     <Page>
@@ -71,14 +74,14 @@ export default async function CreatePage({
             <Image src="/brand/navbar-mark.png" alt="TandaBill brand mark" width={36} height={36} unoptimized className="object-contain" data-testid="navbar-brand-mark" />
           }
           endAdornment={
-            <div className="flex items-center gap-1.5">
+            <div className="flex min-w-0 max-w-full items-center gap-1 sm:gap-1.5">
               <HeaderAccountPill />
               <UnifiedAuthDock variant="topbar" redirectPath="/create" compact />
             </div>
           }
         />
       </Page.Header>
-      <Page.Main className="flex flex-col gap-4 mb-20 px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+      <Page.Main className="flex flex-col gap-3 mb-20 px-4 pt-2 min-[640px]:gap-4 min-[640px]:px-6 min-[640px]:pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         <div>
           <span
             data-testid="create-chain-badge"
@@ -109,7 +112,7 @@ export default async function CreatePage({
             <div
               id="live-proofs"
               data-testid="live-proofs"
-              className="tb-instrument-card rounded-2xl border border-line bg-[#0B0B0F] p-3"
+              className="tb-instrument-card tb-below-fold-deferred rounded-2xl border border-line bg-[#0B0B0F] p-3"
             >
               <LiveExplorer
                 viewerAddress={address}
