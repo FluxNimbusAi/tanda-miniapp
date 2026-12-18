@@ -85,7 +85,7 @@ describe("canonical Home 2-Crown Top Row & Ethical Hook [IHITL]", () => {
 
     const heroText = screen.getByTestId("home-hero").textContent ?? "";
     expect(heroText).toContain("TandaBill · Verified Escrow");
-    expect(heroText).toContain("TandaSave · Vault Yield");
+    expect(heroText).toContain("TandaSave · Reserves");
     expect(heroText).not.toMatch(/Split the tab without the awkward/i);
     expect(heroText).not.toMatch(/Connect wallet/i);
     expect(screen.queryByTestId("empty-cta-explain")).toBeNull();

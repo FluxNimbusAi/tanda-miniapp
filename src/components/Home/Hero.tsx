@@ -128,7 +128,7 @@ export const HomeHero = ({
               <div className="flex items-center gap-2">
                 <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-[#38BDF8]" aria-hidden="true" />
                 <h2 className="text-sm font-bold tracking-tight text-foreground">
-                  TandaSave · Vault Yield
+                  TandaSave · Reserves
                 </h2>
               </div>
               <p
