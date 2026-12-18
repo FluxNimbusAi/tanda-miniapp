@@ -1076,3 +1076,152 @@ dialog[data-qr-launch-dialog]::backdrop {
   }
 }
 
+/* Wave V-CONTINUITY: Unlayered overrides beating ui-kit globals.css across 640px and 960px breakpoints */
+.tb-desktop-top-nav {
+  display: none;
+}
+
+.tb-instrument-card {
+  background-color: #0B0B0F;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-radius: 1rem;
+}
+
+.tb-page-band,
+.tb-chapter-inner {
+  width: 100%;
+  margin-inline: auto;
+}
+
+.tb-hero-cards-grid,
+.tb-twopart-grid,
+.tb-two-col-sm,
+.tb-three-col-sm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.tb-four-col-sm {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* TopBar anti-truncation armor: prevent ui-kit gap-10 + flex-1 truncate from clipping route titles */
+header div:has(> div > [data-testid="navbar-brand-mark"]) {
+  gap: 0.625rem;
+  padding-inline: 1rem;
+  height: auto;
+  min-height: 3.75rem;
+  padding-top: 0.75rem;
+  padding-bottom: 0.5rem;
+}
+
+header div:has(> div > [data-testid="navbar-brand-mark"]) > :nth-child(2) {
+  flex: 0 0 auto;
+  flex-grow: 0;
+  min-width: max-content;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: nowrap;
+  text-align: left;
+}
+
+header div:has(> div > [data-testid="navbar-brand-mark"]) > :nth-child(3) {
+  margin-inline-start: auto;
+  min-width: 0;
+  flex-shrink: 1;
+}
+
+[data-auth-dock] a.tb-topbar-poh[data-tap-tight] {
+  min-height: 24px;
+  height: 24px;
+  min-width: 0;
+  padding-inline: 0.5rem;
+  border-radius: 9999px;
+}
+
+/* Prevent unlayered [data-tap-tight] padding-inline: 0.75rem from truncating Human Steward specimen tab */
+.obsidian-tablist {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 0.25rem;
+}
+
+.obsidian-tablist > button[role="tab"][data-tap-tight] {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-inline: 0.35rem;
+}
+
+@media (min-width: 640px) {
+  .tb-page-shell {
+    max-width: 720px !important;
+  }
+
+  .tb-page-band,
+  .tb-page-main:not(.tb-page-main-bleed),
+  .tb-bottom-strip-inner,
+  .tb-chapter-inner {
+    max-width: 720px !important;
+    width: 100%;
+    margin-inline: auto;
+  }
+
+  .tb-hero-cards-grid,
+  .tb-two-col-sm {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tb-three-col-sm {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .tb-four-col-sm {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 960px) {
+  .tb-page-shell {
+    max-width: none !important;
+  }
+
+  .tb-page-band,
+  .tb-page-main:not(.tb-page-main-bleed),
+  .tb-chapter-inner {
+    max-width: 1080px !important;
+    width: 100%;
+    margin-inline: auto;
+    padding-inline: 2rem;
+  }
+
+  .tb-page-main-bleed {
+    max-width: none !important;
+    padding-inline: 0;
+  }
+
+  header div:has(> div > [data-testid="navbar-brand-mark"]) {
+    padding-inline: 0;
+    gap: 1rem;
+  }
+
+  [data-testid="desktop-top-nav"],
+  .tb-desktop-top-nav {
+    display: flex;
+  }
+
+  nav[data-bottom-strip],
+  .tb-bottom-strip {
+    display: none;
+  }
+
+  .tb-twopart-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+

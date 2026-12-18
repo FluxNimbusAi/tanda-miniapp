@@ -5,11 +5,17 @@ import Image from 'next/image';
 import { useSession } from 'next-auth/react';
 import QRCode from 'qrcode';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { getAddress } from 'viem';
 
 /** 0x1234…abcd display floor for wallet addresses. */
 const shortAddress = (address?: string): string | null => {
   if (typeof address === 'string' && /^0x[0-9a-fA-F]{40}$/.test(address)) {
-    return `${address.slice(0, 6)}\u2026${address.slice(-4)}`;
+    try {
+      const cs = getAddress(address);
+      return `${cs.slice(0, 6)}\u2026${cs.slice(-4)}`;
+    } catch {
+      return `${address.slice(0, 6)}\u2026${address.slice(-4)}`;
+    }
   }
   return null;
 };
@@ -317,8 +323,8 @@ export const UserInfo = () => {
             className="text-xs leading-relaxed text-neutral-300"
           >
             {selectedUnits > BigInt(0)
-              ? `Friends scan to split $${formatMicroUsdcWhole(selectedUnits)} with you — $0.00 fee in USDC or WLD, private to your circle.`
-              : 'Friends scan to split with you — $0.00 fee in USDC or WLD, private to your circle.'}
+              ? `Friends scan to split $${formatMicroUsdcWhole(selectedUnits)} with you, $0.00 fee in USDC or WLD, private to your circle.`
+              : 'Friends scan to split with you, $0.00 fee in USDC or WLD, private to your circle.'}
           </p>
 
           <button

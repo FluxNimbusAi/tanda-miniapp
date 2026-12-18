@@ -966,7 +966,10 @@ const WLD_USD_REFERENCE = 0.4;
   }
 
   return (
-    <div className="flex flex-col gap-4" data-testid="create-form">
+    <div
+      className="tb-instrument-card flex flex-col gap-4 rounded-2xl border border-line bg-[#0B0B0F] p-4 sm:p-5"
+      data-testid="create-form"
+    >
       <p data-testid="create-explainer" className="text-sm text-neutral-400">
         Funds stay locked in a neutral contract until everyone confirms, or
         refund in full {refundAfter}.

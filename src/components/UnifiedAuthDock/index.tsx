@@ -250,22 +250,22 @@ function UnifiedAuthDockInner({
       <div
         data-testid="unified-auth-dock"
         data-auth-dock="true"
-        className="hidden min-[375px]:inline-flex items-center"
+        className="tb-auth-dock-signedin inline-flex items-center"
       >
         <Link
           href="/profile#worldid-verify"
           data-tap-tight="true"
           data-testid="auth-dock-poh"
           aria-label={pohVerified ? "World ID verified human" : "Verify human with World ID"}
-          className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-lg px-2 text-[10px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] ${
+          className={`tb-topbar-poh inline-flex h-6 items-center justify-center gap-1 whitespace-nowrap rounded-full px-2 text-[10px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] ${
             pohVerified ? "border-emerald-500/45 text-emerald-300" : ""
           }`}
         >
-          <svg viewBox="0 0 16 16" width={14} height={14} aria-hidden="true" className="shrink-0">
+          <svg viewBox="0 0 16 16" width={12} height={12} aria-hidden="true" className="shrink-0">
             <circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" strokeWidth="1.4" />
             <path d="M8 2.5C6.4 4.1 6.4 11.9 8 13.5M2.8 8H13.2" fill="none" stroke="currentColor" strokeWidth="1.2" />
           </svg>
-          <span className={compact || variant === "topbar" ? "text-[10px]" : "text-[11px]"}>PoH</span>
+          <span className="text-[10px]">PoH</span>
         </Link>
       </div>
     );

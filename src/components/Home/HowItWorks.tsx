@@ -196,7 +196,7 @@ export const HowItWorks = () => (
       data-testid="home-chapter-03"
       className="obsidian-chapter-obsidian py-14 min-[960px]:py-20"
     >
-      <div className="mx-auto flex w-full max-w-[1080px] flex-col gap-10 px-5 min-[960px]:px-8">
+      <div className="tb-chapter-inner mx-auto flex w-full max-w-[1080px] flex-col gap-10 px-5 min-[960px]:px-8">
         <div className="grid gap-4" data-testid="hiw-steps">
           <div className="space-y-1.5">
             <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#38BDF8]">
@@ -226,7 +226,7 @@ export const HowItWorks = () => (
 
         <div className="grid gap-4" data-testid="hiw-badges">
           <h2 className="text-lg font-bold tracking-tight text-foreground">Why your wallet stays safe</h2>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 min-[960px]:grid-cols-4">
+          <div className="tb-two-col-sm grid grid-cols-1 gap-3 sm:grid-cols-2 min-[960px]:grid-cols-4">
             {BADGES.map((b) => (
               <article
                 key={b.title}
@@ -266,7 +266,7 @@ export const HowItWorks = () => (
       data-testid="home-chapter-04"
       className="obsidian-chapter-midnight pt-14 pb-6 min-[960px]:pt-20"
     >
-      <div className="mx-auto flex w-full max-w-[1080px] flex-col gap-10 px-5 min-[960px]:px-8">
+      <div className="tb-chapter-inner mx-auto flex w-full max-w-[1080px] flex-col gap-10 px-5 min-[960px]:px-8">
         <div className="grid gap-4" data-testid="hiw-faq-accordions">
           <div className="space-y-1.5">
             <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#38BDF8]">

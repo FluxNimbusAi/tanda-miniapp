@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 
 const MARKDOWN_ROUTES: Record<string, string> = {
   '/': [
-    '# TandaBill — Split Group Bills in Escrow on World Chain (480)',
+    '# TandaBill: Split Group Bills in Escrow on World Chain (480)',
     '',
     '> Zero-custody per-bill escrow on World Chain Mainnet (`chainId: 480`). Live protocol fee: `$0.00`, settling in `USDC` and `WLD` only. Payouts execute via explicit one-tap claims; unexecuted escrows auto-unlock full permissionless refunds after 72 hours via the 72h automatic refund.',
     '',
@@ -26,13 +26,13 @@ const MARKDOWN_ROUTES: Record<string, string> = {
   '/welcome': [
     '# TandaBill Dual-Door Welcome & Split Rehearsal (`EN · ES · PT · ID`)',
     '',
-    'Rehearse a `2–12` seat dinner tab, apartment split, tanda, vaquinha, or arisan without connecting a wallet, or check any `@username` / `0x` wallet across 6 EVM chains before splitting.',
+    'Rehearse a `2 to 12` seat dinner tab, apartment split, tanda, vaquinha, or arisan without connecting a wallet, or check any `@username` / `0x` wallet across 6 EVM chains before splitting.',
     '- **Interactive Demo:** https://app.tandabill.world/learn',
     '- **1200x630 Share Card (PNG + QR):** https://app.tandabill.world/api/og/welcome?lang=en',
     '- **Printable QR Circle Pass:** https://fluxnimbusai.com/tandabill/invite/',
   ].join('\n'),
   '/learn': [
-    '# Learn TandaBill — 60-Second Zero-Wallet Split Rehearsal',
+    '# Learn TandaBill: 60-Second Zero-Wallet Split Rehearsal',
     '',
     'Rehearse a 30-second group-bill split, walk the four-pillar guide, and read the 72h self-rescue FAQ without risking funds or connecting a wallet. Payouts execute via explicit one-tap claims; unexecuted escrows auto-unlock full permissionless refunds after 72 hours.',
     '- **Interactive Quest:** https://app.tandabill.world/learn?invited=1',
@@ -73,15 +73,15 @@ const MARKDOWN_ROUTES: Record<string, string> = {
     '- **Open Proofs Explorer:** https://app.tandabill.world/proofs',
   ].join('\n'),
   '/explorer': [
-    '# TandaBill World Chain Proofs (the Explorer tab was retired — Wave U2, owner 2026-12-13)',
+    '# TandaBill World Chain Proofs (the Explorer tab was retired: Wave U2, owner 2026-12-13)',
     '- **Open Proofs:** https://app.tandabill.world/proofs',
   ].join('\n'),
   '/save': [
-    '# TandaBill Save — Reserves (0% fee on principal · World Chain 480)',
+    '# TandaBill Save · Reserves (0% fee on principal · World Chain 480)',
     '- **Open Save:** https://app.tandabill.world/save',
     '- **Live 2-Tier TandaSave x Morpho:** `Re7 USDC` & `Re7 WLD` Chain-480 vaults.',
     '- **Merkl incentive rate for verified World ID humans on the first 1,000 units.**',
-    '- **$0.00 Sovereign Exit — redeem back anytime via the Re7 vault exit.**',
+    '- **$0.00 Sovereign Exit: redeem back anytime via the Re7 vault exit.**',
   ].join('\n'),
   '/profile': [
     '# TandaBill Personal Standing & Concierge Profile',
@@ -169,7 +169,7 @@ export function middleware(request: NextRequest) {
   }
 
   const notFoundDoc = [
-    '# 404 — Page Not Found on app.tandabill.world',
+    '# 404 · Page Not Found on app.tandabill.world',
     '',
     `The requested path \`${pathname}\` does not exist.`,
     '',

@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { getAddress } from "viem";
 import { TandaShieldCrest, type ShieldActorKind } from "@/components/TandaShieldCrest";
 import { PhoneLaunchQrDialog, isDesktopBrowser } from "@/components/UnifiedAuthDock";
 import { probeCapability } from "@/lib/capability";
@@ -84,18 +85,34 @@ const SPECIMEN_PRESETS: readonly SpecimenPreset[] = [
   },
 ] as const;
 
-function shortAddr(addr: string): string {
-  return `${addr.slice(0, 6)}…${addr.slice(-4)}`;
+function checksumShortAddr(addr: string): string {
+  if (!addr) return "";
+  try {
+    const cs = getAddress(addr);
+    return `${cs.slice(0, 6)}…${cs.slice(-4)}`;
+  } catch {
+    return `${addr.slice(0, 6)}…${addr.slice(-4)}`;
+  }
 }
 
 export function HomeSnapshotPassport({
   signedIn,
   walletAddress,
   standing,
+  activeScanMode = false,
+  scoreTestId,
+  embedded = false,
+  isPublicWhale = false,
+  onResetSpecimen,
 }: {
   signedIn: boolean;
   walletAddress?: string | null;
   standing?: PassportStandingSummary | null;
+  activeScanMode?: boolean;
+  scoreTestId?: string;
+  embedded?: boolean;
+  isPublicWhale?: boolean;
+  onResetSpecimen?: () => void;
 }) {
   const [specimen, setSpecimen] = useState<SpecimenId>("b1");
   const [claimBusy, setClaimBusy] = useState(false);
@@ -104,7 +121,16 @@ export function HomeSnapshotPassport({
     buildWorldAppLaunch("/profile#standing-statement")?.universal ??
     "https://world.org/mini-app?app_id=app_d3f03e8bce15b7c4580069bf4ea882c2&path=%2Fprofile%23standing-statement";
 
-  if (signedIn && walletAddress) {
+  const showLivePassport = Boolean((signedIn && walletAddress) || (activeScanMode && standing));
+
+  if (showLivePassport) {
+    const subjectAddr = standing?.address ?? walletAddress ?? "";
+    const isSelfSubject = Boolean(
+      signedIn &&
+        walletAddress &&
+        subjectAddr &&
+        subjectAddr.toLowerCase() === walletAddress.toLowerCase(),
+    );
     const quarantined = Boolean(standing?.quarantined);
     const bandId = standing?.bandId ?? "B1";
     const bandLabel = standing?.bandLabel ?? "Starter";
@@ -118,22 +144,30 @@ export function HomeSnapshotPassport({
       : `$${(standing?.humanCapUsdc ?? 50).toLocaleString("en-US")} Human / $${(standing?.guestCapUsdc ?? 25).toLocaleString("en-US")} Guest`;
     const identity = standing?.worldHandle
       ? standing.worldHandle
-      : shortAddr(standing?.address ?? walletAddress);
+      : checksumShortAddr(subjectAddr);
     const kaizenText = quarantined
       ? "Escrow exits and 72h self-rescue stay active. Review caution details in Dossier."
-      : !verified
-        ? "1-Step Kaizen: Verify World ID once to unlock Human-tier caps up to $15,000."
-        : settled === 0
-          ? "1-Step Kaizen: Complete your first protected split to activate Band B2 progression."
-          : `1-Step Kaizen: ${settled} verified ${settled === 1 ? "split" : "splits"} on file. Open Profile to inspect your full badge.`;
+      : isPublicWhale
+        ? "High-traffic public wallet baseline: escrow remains active inside Band B1."
+        : !isSelfSubject
+          ? `Band ${bandId} · ${capText}. Read-only multi-chain standing.`
+          : !verified
+            ? "1-Step Kaizen: Verify World ID once to unlock Human-tier caps up to $15,000."
+            : settled === 0
+              ? "1-Step Kaizen: Complete your first protected split to activate Band B2 progression."
+              : `1-Step Kaizen: ${settled} verified ${settled === 1 ? "split" : "splits"} on file. Open Profile to inspect your full badge.`;
+
+    const shellClass = embedded
+      ? "obsidian-tonal-well flex w-full flex-col justify-between gap-3 rounded-xl p-4"
+      : "obsidian-passport-card flex w-full flex-col justify-between gap-3 rounded-2xl p-4 sm:aspect-[1.586/1]";
 
     return (
       <article
         data-testid="home-snapshot-passport"
         aria-label="Personal TandaHBS Snapshot Passport"
-        className="obsidian-passport-card flex w-full flex-col justify-between gap-3 rounded-2xl p-4 sm:aspect-[1.586/1]"
+        className={shellClass}
       >
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2.5">
             <TandaShieldCrest
               bandId={bandId}
@@ -144,7 +178,7 @@ export function HomeSnapshotPassport({
             />
             <div className="min-w-0">
               <div className="whitespace-nowrap text-[10px] font-semibold uppercase tracking-[0.12em] text-[#38BDF8]">
-                TandaHBS Passport
+                {isSelfSubject || !activeScanMode ? "TandaHBS Passport" : "Scanned Standing"}
               </div>
               <div className="truncate font-mono text-sm font-bold text-slate-50">
                 {identity}
@@ -152,21 +186,27 @@ export function HomeSnapshotPassport({
             </div>
           </div>
           <span
-            className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 font-mono text-[11px] font-bold tabular-nums ${
+            className={`shrink-0 whitespace-nowrap font-mono text-[11px] font-bold tabular-nums ${
               quarantined
-                ? "bg-rose-500/15 text-rose-300"
-                : "bg-[#10B981]/15 text-[#10B981]"
+                ? "text-rose-300"
+                : isPublicWhale
+                  ? "text-sky-300"
+                  : "text-[#F59E0B]"
             }`}
           >
-            {quarantined ? "Blocked ($0 Cap)" : `Band ${bandId} · ${bandLabel}`}
+            {quarantined
+              ? "Blocked ($0 Cap)"
+              : isPublicWhale
+                ? "Info · Public Wallet"
+                : `Band ${bandId} · ${bandLabel}`}
           </span>
         </div>
 
-        <div className="obsidian-tonal-well grid grid-cols-2 gap-3 rounded-xl px-3 py-2.5 tabular-nums">
+        <div className="grid grid-cols-2 gap-3 border-y border-slate-800/70 py-2.5 tabular-nums">
           <div>
             <div className="text-[10px] uppercase tracking-wide text-slate-400">Trust Score</div>
             <div className="font-mono text-lg font-bold text-slate-50">
-              {score}
+              <span data-testid={scoreTestId}>{score}</span>
               <span className="text-xs font-normal text-slate-400">/100</span>
             </div>
           </div>
@@ -178,15 +218,26 @@ export function HomeSnapshotPassport({
 
         <div
           data-testid="passport-kaizen-unlock"
-          className="flex flex-wrap items-center justify-between gap-2 pt-1"
+          className="flex flex-wrap items-center justify-between gap-2"
         >
           <p className="min-w-0 flex-1 text-[11px] leading-snug text-slate-300">{kaizenText}</p>
-          <Link
-            href={verified ? "/profile#standing-statement" : "/profile#worldid-verify"}
-            className="obsidian-btn-quiet inline-flex min-h-[44px] shrink-0 items-center rounded-full px-3.5 text-xs font-semibold text-sky-200"
-          >
-            {verified ? "Open Passport →" : "Verify PoH →"}
-          </Link>
+          {isSelfSubject || (signedIn && !activeScanMode) ? (
+            <Link
+              href={verified ? "/profile#standing-statement" : "/profile#worldid-verify"}
+              className="obsidian-btn-quiet inline-flex min-h-[44px] shrink-0 items-center rounded-xl px-3.5 text-xs font-semibold text-sky-200"
+            >
+              {verified ? "Open Passport →" : "Verify PoH →"}
+            </Link>
+          ) : onResetSpecimen ? (
+            <button
+              type="button"
+              data-tap-tight="true"
+              onClick={onResetSpecimen}
+              className="obsidian-btn-quiet inline-flex min-h-[44px] shrink-0 items-center rounded-xl px-3.5 text-xs font-semibold text-slate-200"
+            >
+              Preview Tiers
+            </button>
+          ) : null}
         </div>
       </article>
     );
@@ -203,16 +254,20 @@ export function HomeSnapshotPassport({
     void signInAtIntent("/profile#standing-statement").finally(() => setClaimBusy(false));
   };
 
+  const specimenShellClass = embedded
+    ? "obsidian-tonal-well flex w-full flex-col justify-between gap-3 rounded-xl p-4"
+    : "obsidian-passport-card flex w-full flex-col justify-between gap-3 rounded-2xl p-4 sm:aspect-[1.586/1]";
+
   return (
     <article
       data-testid="home-snapshot-passport"
       aria-label="TandaHBS Snapshot Passport specimen preview"
-      className="obsidian-passport-card flex w-full flex-col justify-between gap-3 rounded-2xl p-4 sm:aspect-[1.586/1]"
+      className={specimenShellClass}
     >
       <div
         role="tablist"
         aria-label="Passport standing specimens"
-        className="obsidian-tablist grid grid-cols-3 gap-1 border-b border-slate-800/80"
+        className="obsidian-tablist flex flex-nowrap items-center justify-between gap-1 border-b border-slate-800/80"
       >
         {SPECIMEN_PRESETS.map((item) => (
           <button
@@ -235,7 +290,7 @@ export function HomeSnapshotPassport({
         aria-label={active.tabLabel}
         className="flex flex-col gap-2.5"
       >
-        <div className="flex items-start justify-between gap-2">
+        <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2.5">
             <TandaShieldCrest
               bandId={active.bandId}
@@ -252,12 +307,12 @@ export function HomeSnapshotPassport({
               </div>
             </div>
           </div>
-          <span className="shrink-0 whitespace-nowrap rounded-full bg-sky-400/10 px-2.5 py-0.5 font-mono text-[11px] font-bold tabular-nums text-sky-300">
+          <span className="shrink-0 whitespace-nowrap font-mono text-[11px] font-bold tabular-nums text-sky-300">
             Band {active.bandId} · {active.score100}/100
           </span>
         </div>
 
-        <div className="obsidian-tonal-well flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs tabular-nums">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-y border-slate-800/70 py-2 text-xs tabular-nums">
           <span className="font-semibold text-slate-200">Comfort: {active.comfortCap}</span>
           <span className="font-mono text-[10px] text-[#10B981]">$0 Fee · Privacy First</span>
         </div>
@@ -271,7 +326,7 @@ export function HomeSnapshotPassport({
         data-testid="passport-claim-badge-cta"
         disabled={claimBusy}
         onClick={handleClaimBadge}
-        className="obsidian-btn-quiet inline-flex min-h-[48px] w-full items-center justify-center rounded-full px-4 text-xs font-semibold text-slate-100 disabled:opacity-60"
+        className="obsidian-btn-quiet inline-flex min-h-[48px] w-full items-center justify-center rounded-xl px-4 text-xs font-semibold text-slate-100 disabled:opacity-60"
       >
         {claimBusy ? "Opening sign-in…" : "Claim Free Wallet Badge →"}
       </button>

@@ -373,13 +373,13 @@ describe("Deliverables A, B, C, D unified 5-tab UX contracts", () => {
     );
     render(<HeaderAccountPill />);
     await waitFor(() => {
-      expect(screen.getByTestId("hbs-header-pill").textContent).toContain("82/100");
+      expect(screen.getByTestId("hbs-header-pill").textContent).toContain("B3 · 82");
     });
     expect(screen.queryByTestId("header-account-username")).toBeNull(); // M-1 (owner 12-15, t_9d121102): 0 username — pill hides handle by default
     const pill = screen.getByTestId("hbs-header-pill");
     expect(pill.getAttribute("href")).toBe("/profile#standing-statement");
     expect(pill.className).toContain("#38BDF8"); // O2-F1a: standing pill is an in-app jump (Zima), not a pink commit
-    expect(pill.textContent).toContain("· B3");
+    expect(pill.textContent).toContain("B3 ·");
 
     const signOutBtn = screen.getByTestId("header-sign-out");
     expect(signOutBtn.className).toContain("border-slate-700");

@@ -6,11 +6,11 @@ import { useEffect, useState } from "react";
 /**
  * GATE-UX (t_e2e1f9a1): quiet community + $TANDA footer card for /profile.
  * 85/15 discipline: neutral surface, ONE sky accent family, the shield-rim
- * gradient only as a 1px hairline. $TANDA is engagement-only (product law) —
+ * gradient only as a 1px hairline. $TANDA is engagement-only (product law),
  * the copy says so and never links it to settlement.
- * P2A-DEVICE-3 (owner phone catch 12-15) — V1 STORE-REVIEW PROTECTION: the
+ * P2A-DEVICE-3 (owner phone catch 12-15), V1 STORE-REVIEW PROTECTION: the
  * appreciation token must NOT be visible inside World App. When the capability
- * probe says 'worldapp' (MiniKit installed — same one-probe-after-mount
+ * probe says 'worldapp' (MiniKit installed, same one-probe-after-mount
  * pattern as FooterTagline, SSR stays visible, no hydration race), the
  * $TANDA blurb sentence and the $TANDA-on-Fusion row hide; social links
  * stay, unfrozen lanes untouched. Outside World App the card renders fully.
@@ -19,7 +19,7 @@ import { useEffect, useState } from "react";
  * experience (share rewards, community appreciation; settlement stays
  * strictly off-chain-agnostic in-app copy) plus ONE clickable "$TANDA Rewards Guide" link to
  * fluxnimbusai.com (allowlisted domain). The external Fusion SWAP CTA stays
- * out of the WebView for review safety — the guide is an article, not a
+ * out of the WebView for review safety: the guide is an article, not an
  * exchange. Logged-out web: guide primary, "$TANDA on Fusion" secondary.
  */
 export const CommunityCard = ({
@@ -38,7 +38,7 @@ export const CommunityCard = ({
   return (
     <section
       data-testid="profile-community"
-      className="shield-rim rounded-2xl bg-neutral-900/60 p-4"
+      className="tb-instrument-card rounded-2xl border border-line bg-[#0B0B0F] p-4"
     >
       <p className="text-sm font-medium text-neutral-200">Community &amp; rewards</p>
       {inWorldApp ? (
@@ -51,7 +51,7 @@ export const CommunityCard = ({
         </p>
       ) : (
         <p className="mt-1 text-xs leading-relaxed text-neutral-500">
-          Follow the ledger, join the group chat, or peek at $TANDA — the
+          Follow the ledger, join the group chat, or peek at $TANDA, the
           World ID-gated appreciation token for share rewards.
           Bill settlement never involves $TANDA; it never touches checkout.
         </p>
@@ -66,7 +66,7 @@ export const CommunityCard = ({
         >
           <span aria-hidden>𝕏</span> Twitter ↗
         </a>
-        {/* A2 (owner 12-13): Telegram anchor REMOVED — t.me is off the 5-domain
+        {/* A2 (owner 12-13): Telegram anchor REMOVED, since t.me is off the 5-domain
             allowlist; 𝕏 (x.com) + Email remain. CONFIG.social.telegram cleanup
             folds into U5-P0 slice 0 (global 0-off-allowlist floor). */}
         <a
@@ -77,7 +77,7 @@ export const CommunityCard = ({
         >
           <span aria-hidden>✉</span> Email
         </a>
-        {/* REWARDS-UX (item 2): the guide link renders in BOTH environments —
+        {/* REWARDS-UX (item 2): the guide link renders in BOTH environments:
             inside World App it is the ONLY $TANDA action (the review-safe
             posture: an article on the allowlisted domain, never a swap);
             outside World App it is the primary rewards action and the Fusion

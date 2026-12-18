@@ -80,10 +80,13 @@ describe("Wave V-CLEAN Obsidian Chapters & Responsive Shell", () => {
 
   it("enforces 1 Primary Rose CTA rule and quiet outline TandaSave button in HomeHero and HomeSnapshotPassport", () => {
     render(<HomeHero signedIn={false} liveBillHref="/proofs" />);
-    expect(screen.getByTestId("empty-cta-create")).toHaveAttribute("data-cta");
+    const createLink = screen.getByTestId("empty-cta-create");
+    expect(createLink.querySelector("[data-cta]")).not.toBeNull();
     expect(screen.getByTestId("crown-cta-save")).not.toHaveAttribute("data-cta");
-    expect(screen.getByTestId("crown-cta-save").className).toContain("obsidian-btn-quiet");
-    expect(screen.getByTestId("hero-proof-strip").querySelectorAll("li")).toHaveLength(4);
+    expect(screen.getByTestId("crown-cta-save").className).toContain("tb-instrument-card");
+    const proofStrip = screen.getByTestId("hero-proof-strip");
+    expect(proofStrip.tagName).toBe("P");
+    expect(proofStrip).toHaveTextContent("$0 Protocol Fee");
     cleanup();
 
     render(<HomeSnapshotPassport signedIn={false} walletAddress={null} />);

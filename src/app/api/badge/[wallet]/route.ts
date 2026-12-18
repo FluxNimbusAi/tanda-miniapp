@@ -2,10 +2,23 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAddress } from "viem";
 import { deriveHbsProfile } from "@/lib/hbsBand";
 import {
+  ENTRYPOINT_V06,
+  ENTRYPOINT_V07,
+  SAFE_NONCE_DATA,
   evaluateMultichainAndTwoPart,
   evaluateWtsTerm,
   isQuarantinedAddress,
+  isVerifiedSafeProxy,
+  parseStrictAbiUint64,
 } from "@/lib/multichainTrustEngine";
+import { CHAIN } from "@/config/chainProfile";
+import { loadSnapshot } from "@/lib/snapshot";
+import { billsForPayee } from "@/lib/snapshot-view";
+import {
+  evaluateWashGuard,
+  normalizeEpochSeconds,
+  type WashSettlement,
+} from "@/lib/server/standingWashGuard";
 import { FOUNDER_EXCLUDED_WALLET } from "@/lib/tandaRiverUtility";
 import { resolveBenchmarkHandle } from "@/lib/benchmarkHandles";
 import { resolveHandle } from "@/lib/worldUsernames";
@@ -19,6 +32,12 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const ADDR_RE = /^0x[a-fA-F0-9]{40}$/;
+const VITALIK_LOWER = "0xd8da6bf26964af9d7eed9e03e53415d37aa96045";
+const D1_REFUNDED_BILL = "0xfc584eb1e11f32bd9794ff5cac67486d6e33e7fe";
+const CHAIN480_ADDRESS_BOOK = "0x57b930D551e677CC36e2fA036Ae2fe8FdaE0330D";
+const ADDRESS_VERIFIED_UNTIL_SELECTOR = "0x2bc91fed";
+const INDEX_URL = (process.env.BILL_INDEX_URL ?? "").replace(/\/+$/, "");
+const HUMAN_VERIFIED_BASE = INDEX_URL || "http://127.0.0.1:8096";
 
 function escapeXml(value: string): string {
   return value
@@ -72,6 +91,117 @@ async function resolveSubjectWallet(rawParam: string): Promise<{
   }
 
   return { address: null, displayLabel: trimmed.slice(0, 24) };
+}
+
+async function fetchChain480Metrics(lower: string): Promise<{
+  txCount: number | null;
+  isContract: boolean | null;
+}> {
+  const getNonceData = `0x35567e1a${lower.slice(2).padStart(64, "0")}${"0".repeat(64)}`;
+  try {
+    const r = await fetch(CHAIN.rpcUrl, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify([
+        { jsonrpc: "2.0", id: 1, method: "eth_getTransactionCount", params: [lower, "latest"] },
+        { jsonrpc: "2.0", id: 2, method: "eth_getCode", params: [lower, "latest"] },
+        { jsonrpc: "2.0", id: 3, method: "eth_call", params: [{ to: lower, data: SAFE_NONCE_DATA }, "latest"] },
+        { jsonrpc: "2.0", id: 4, method: "eth_call", params: [{ to: ENTRYPOINT_V07, data: getNonceData }, "latest"] },
+        { jsonrpc: "2.0", id: 5, method: "eth_call", params: [{ to: ENTRYPOINT_V06, data: getNonceData }, "latest"] },
+      ]),
+      signal: AbortSignal.timeout(1800),
+      cache: "no-store",
+    });
+    if (!r.ok) return { txCount: null, isContract: null };
+    const rows = (await r.json()) as Array<{ id?: number; result?: unknown }>;
+    if (!Array.isArray(rows)) return { txCount: null, isContract: null };
+    const byId = new Map(rows.map((x) => [x?.id, x?.result]));
+    const txHex = byId.get(1);
+    const codeHex = byId.get(2);
+    const eoaTxCount =
+      typeof txHex === "string" && /^0x[0-9a-fA-F]+$/.test(txHex) ? parseInt(txHex, 16) : null;
+    const isContract =
+      typeof codeHex === "string" && codeHex.startsWith("0x")
+        ? codeHex !== "0x" && codeHex !== "0x0"
+        : null;
+    const verifiedSafeProxy = isContract === true && isVerifiedSafeProxy(codeHex);
+    const safeNonce = verifiedSafeProxy ? parseStrictAbiUint64(byId.get(3)) : null;
+    const epV07Nonce = isContract === true ? parseStrictAbiUint64(byId.get(4)) : null;
+    const epV06Nonce = isContract === true ? parseStrictAbiUint64(byId.get(5)) : null;
+    const verifiedAa = Boolean(
+      verifiedSafeProxy ||
+        (epV07Nonce !== null && epV07Nonce > 0) ||
+        (epV06Nonce !== null && epV06Nonce > 0),
+    );
+    const smartAccountTxs = verifiedAa ? Math.max(safeNonce ?? 0, epV06Nonce ?? 0, epV07Nonce ?? 0) : 0;
+    const txCount =
+      eoaTxCount !== null
+        ? Math.max(eoaTxCount, smartAccountTxs)
+        : verifiedAa && (safeNonce !== null || epV06Nonce !== null || epV07Nonce !== null)
+          ? smartAccountTxs
+          : null;
+    return { txCount, isContract };
+  } catch {
+    return { txCount: null, isContract: null };
+  }
+}
+
+async function resolveVerifiedHuman(lower: string): Promise<{
+  verified: boolean;
+  stickyQuarantined: boolean;
+}> {
+  let laneVerified = false;
+  let stickyQuarantined = false;
+  try {
+    const r = await fetch(
+      `${HUMAN_VERIFIED_BASE}/api/human-verified?wallet=${encodeURIComponent(lower)}`,
+      { signal: AbortSignal.timeout(1500), cache: "no-store" },
+    );
+    if (r.ok) {
+      const j = (await r.json()) as {
+        verified_human?: boolean;
+        sticky_quarantined?: boolean;
+      };
+      laneVerified = j.verified_human === true;
+      stickyQuarantined = j.sticky_quarantined === true;
+    }
+  } catch {
+    /* fail closed */
+  }
+  if (stickyQuarantined) return { verified: false, stickyQuarantined: true };
+  if (laneVerified) return { verified: true, stickyQuarantined: false };
+  try {
+    const r = await fetch(CHAIN.rpcUrl, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "eth_call",
+        params: [
+          {
+            to: CHAIN480_ADDRESS_BOOK,
+            data: `${ADDRESS_VERIFIED_UNTIL_SELECTOR}${lower.slice(2).padStart(64, "0")}`,
+          },
+          "latest",
+        ],
+      }),
+      signal: AbortSignal.timeout(1500),
+      cache: "no-store",
+    });
+    if (r.ok) {
+      const j = (await r.json()) as { result?: string };
+      if (typeof j.result === "string" && /^0x[0-9a-fA-F]+$/.test(j.result)) {
+        const until = parseInt(j.result, 16);
+        if (Number.isFinite(until) && until > Math.floor(Date.now() / 1000)) {
+          return { verified: true, stickyQuarantined: false };
+        }
+      }
+    }
+  } catch {
+    /* fail closed */
+  }
+  return { verified: false, stickyQuarantined: false };
 }
 
 function buildSvgBadge({
@@ -135,7 +265,7 @@ export async function GET(
       subjectLabel: resolved.displayLabel,
       bandId: "B1",
       score100: 50,
-      statusText: "Calm Band B1 Prior ($50 Cap)",
+      statusText: "Band B1 · $50 Human / $25 Guest",
       actorKind: "newcomer",
       pocActive: false,
       quarantined: false,
@@ -152,8 +282,21 @@ export async function GET(
 
   const lower = resolved.address;
   const founderExcluded = lower === FOUNDER_EXCLUDED_WALLET;
+  const isPublicWhale = lower === VITALIK_LOWER;
   const wtsTerm = evaluateWtsTerm(lower);
-  const quarantined = !founderExcluded && (isQuarantinedAddress(lower) || wtsTerm.quarantined);
+
+  const [snap, rpc, humanVerification] = await Promise.all([
+    Promise.race([
+      loadSnapshot().catch(() => null),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500)),
+    ]),
+    fetchChain480Metrics(lower),
+    resolveVerifiedHuman(lower),
+  ]);
+
+  const quarantined =
+    !founderExcluded &&
+    (isQuarantinedAddress(lower) || wtsTerm.quarantined || humanVerification.stickyQuarantined);
 
   if (quarantined) {
     const svg = buildSvgBadge({
@@ -175,44 +318,116 @@ export async function GET(
     });
   }
 
-  let score100 = 50;
+  const verified = humanVerification.verified;
+  let settledBills = 0;
+  let refundedSelfRescues = 0;
+  let openBills = 0;
+  const peers = new Set<string>();
+  const washSettlements: WashSettlement[] = [];
+  let snapSettledUsdc = 0;
+
+  if (snap) {
+    const rows = billsForPayee(snap, lower);
+    const seen = new Set<string>();
+    const ledgerBillIds = new Set<string>();
+    for (const r of rows) {
+      const id = String(r.bill_id ?? "").toLowerCase();
+      if (!id || seen.has(id)) continue;
+      seen.add(id);
+      ledgerBillIds.add(id);
+      const st =
+        id === D1_REFUNDED_BILL && String(r.status).toLowerCase() === "joined"
+          ? "refunded"
+          : String(r.status ?? "joined").toLowerCase();
+      if (st === "executed" || st === "settled") settledBills += 1;
+      else if (st === "refunded") refundedSelfRescues += 1;
+      else openBills += 1;
+      if (r.counterparty && ADDR_RE.test(r.counterparty) && r.counterparty.toLowerCase() !== lower) {
+        peers.add(r.counterparty.toLowerCase());
+      }
+    }
+    for (const s of snap.settlements ?? []) {
+      const bid = String(s.bill_id ?? "").toLowerCase();
+      if (!bid || !ledgerBillIds.has(bid) || s.refunded) continue;
+      const amtUnits = Number(s.total_amount ?? s.amount_units ?? 0);
+      if (!Number.isFinite(amtUnits) || amtUnits <= 0) continue;
+      snapSettledUsdc += amtUnits / 1e6;
+      washSettlements.push({
+        billId: bid,
+        payer: String(s.payer ?? "").toLowerCase(),
+        payee: lower,
+        amountUsdc: amtUnits / 1e6,
+        settledAt: normalizeEpochSeconds(s.settled_at),
+      });
+    }
+  }
+
+  const washGuard = evaluateWashGuard(lower, washSettlements);
+  const hasWashLedger = washSettlements.length > 0;
+  const cleanEpochs = hasWashLedger
+    ? washGuard.cleanEpochs
+    : settledBills >= 3
+      ? Math.min(16, Math.max(2, settledBills))
+      : settledBills;
+  const standingSettledBills = hasWashLedger ? washGuard.qualifyingSettledBills : settledBills;
+  const standingCounterparties = hasWashLedger ? Math.floor(washGuard.effectiveCounterparties) : peers.size;
+  const syntheticStandingUsdc = founderExcluded
+    ? 0
+    : hasWashLedger
+      ? Math.max(0, Math.round(washGuard.netVolumeUsdc))
+      : Math.max(0, Math.round(snapSettledUsdc));
+
+  let score100 = isPublicWhale ? 64 : 50;
   let bandId = "B1";
-  let capUsdc = 50;
+  let humanCapUsdc = 50;
+  let guestCapUsdc = 25;
   try {
     const derived = deriveHbsProfile({
-      actorClass: "guest_bistander",
-      settledBills: 0,
-      cleanEpochs: 0,
-      distinctCounterparties: 0,
-      earnedStandingUsdc: 0,
-      victimSelfRescueRefunds: 0,
+      actorClass: verified ? "verified_human" : "guest_bistander",
+      settledBills: founderExcluded ? 0 : standingSettledBills,
+      cleanEpochs: founderExcluded ? 0 : cleanEpochs,
+      distinctCounterparties: founderExcluded ? 0 : standingCounterparties,
+      earnedStandingUsdc: syntheticStandingUsdc,
+      victimSelfRescueRefunds: founderExcluded ? 0 : refundedSelfRescues,
     });
     bandId = derived.band.id;
-    capUsdc = founderExcluded ? 50 : derived.band.humanCapUsdc;
+    humanCapUsdc = founderExcluded ? 50 : derived.band.humanCapUsdc;
+    guestCapUsdc = founderExcluded ? 25 : derived.band.guestCapUsdc;
 
     const twoPart = await Promise.race([
       evaluateMultichainAndTwoPart({
         address: lower,
-        verified: false,
+        verified,
         founderExcluded,
         bandId: derived.band.id,
-        settledBills: 0,
-        refundedSelfRescues: 0,
-        openBills: 0,
-        distinctCounterparties: 0,
-        billsTotal: 0,
+        settledBills,
+        refundedSelfRescues,
+        openBills,
+        distinctCounterparties: peers.size,
+        billsTotal: settledBills + refundedSelfRescues + openBills,
+        earnedStandingUsdc: syntheticStandingUsdc,
+        cleanEpochs,
         worldUsername: resolved.displayLabel.startsWith("@")
           ? resolved.displayLabel.slice(1)
           : null,
+        chain480Fallback:
+          rpc.txCount !== null
+            ? { txCount: rpc.txCount, isContract: Boolean(rpc.isContract) }
+            : null,
       }),
       new Promise<null>((resolve) => setTimeout(() => resolve(null), 2200)),
     ]);
     if (twoPart) {
-      score100 = twoPart.trustScore.score100;
+      score100 = isPublicWhale ? 64 : twoPart.trustScore.score100;
     }
   } catch {
-    score100 = 50;
+    score100 = isPublicWhale ? 64 : 50;
   }
+
+  const pocActive = !founderExcluded && standingSettledBills > 0;
+  const actorKind: ShieldActorKind =
+    verified || resolved.displayLabel.startsWith("@") ? "poh" : "newcomer";
+  const capLine = `$${humanCapUsdc.toLocaleString("en-US")} Human / $${guestCapUsdc.toLocaleString("en-US")} Guest`;
 
   const svg = buildSvgBadge({
     subjectLabel: resolved.displayLabel,
@@ -220,9 +435,11 @@ export async function GET(
     score100,
     statusText: founderExcluded
       ? "Founder Neutrality ($50 Cap)"
-      : `Band ${bandId} · $${capUsdc.toLocaleString("en-US")} Comfort Cap`,
-    actorKind: resolved.displayLabel.startsWith("@") ? "poh" : "newcomer",
-    pocActive: false,
+      : isPublicWhale
+        ? "Info · Public Wallet · Band B1"
+        : `Band ${bandId} · ${capLine}`,
+    actorKind,
+    pocActive,
     quarantined: false,
   });
 

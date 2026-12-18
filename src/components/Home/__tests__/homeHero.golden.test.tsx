@@ -49,7 +49,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("canonical Home 2-Crown Top Row & Ethical Hook [IHITL]", () => {
-  it("renders Chapter 01 single Rose CTA, quiet TandaSave outline pill, 4-pill proof strip, and responsive pillar cards", () => {
+  it("renders Chapter 01 tappable Instrument Boxes, single Rose CTA, quiet TandaSave card, and borderless proof line", () => {
     render(<HomeHero signedIn liveBillHref="/bills/0xabc" />);
 
     const escrowCard = screen.getByTestId("crown-card-escrow");
@@ -59,23 +59,32 @@ describe("canonical Home 2-Crown Top Row & Ethical Hook [IHITL]", () => {
     expect(escrowCard.getAttribute("style") ?? "").toMatch(/#FF3B9A/i);
     expect(saveCard.getAttribute("style") ?? "").toMatch(/#38BDF8/i);
 
-    const escrowCta = screen.getByTestId("empty-cta-create");
-    expect(escrowCta).toHaveTextContent("Create a split →");
-    expect(escrowCta).toHaveAttribute("data-cta");
-    expect(escrowCta.className).toContain("min-h-[44px]");
+    const escrowLink = screen.getByTestId("empty-cta-create");
+    expect(escrowLink.tagName).toBe("A");
+    expect(escrowLink.getAttribute("href")).toBe("/create");
+    expect(escrowLink.className).toContain("tb-instrument-card");
+    expect(escrowLink.className).toContain("min-h-[48px]");
+    expect(escrowLink).toHaveTextContent("Start Split →");
+    expect(escrowLink.querySelector("[data-cta]")).not.toBeNull();
+    expect(screen.getByTestId("hero-escrow-metric")).toHaveTextContent("$0 Fee · Multi-Seat Split");
 
-    const saveCta = screen.getByTestId("crown-cta-save");
-    expect(saveCta).toHaveTextContent("Open TandaSave reserves →");
-    expect(saveCta.getAttribute("href")).toBe("/save");
-    expect(saveCta).not.toHaveAttribute("data-cta");
-    expect(saveCta.className).toContain("obsidian-btn-quiet");
-    expect(saveCta.className).toContain("min-h-[44px]");
+    const saveLink = screen.getByTestId("crown-cta-save");
+    expect(saveLink.tagName).toBe("A");
+    expect(saveLink.getAttribute("href")).toBe("/save");
+    expect(saveLink.className).toContain("tb-instrument-card");
+    expect(saveLink.className).toContain("min-h-[48px]");
+    expect(saveLink).not.toHaveAttribute("data-cta");
+    expect(saveLink.querySelector("[data-cta]")).toBeNull();
+    expect(saveLink).toHaveTextContent("Open Vaults →");
+    expect(screen.getByTestId("hero-save-metric")).toHaveTextContent("6.85% USDC · 1.43% WLD APY");
 
-    expect(screen.getByTestId("hero-proof-strip")).toHaveTextContent("$0 Protocol Fee");
+    const proofStrip = screen.getByTestId("hero-proof-strip");
+    expect(proofStrip.tagName).toBe("P");
+    expect(proofStrip).toHaveTextContent("$0 Protocol Fee");
 
     const heroText = screen.getByTestId("home-hero").textContent ?? "";
-    expect(heroText).toContain("TandaBill Escrow");
-    expect(heroText).toContain("TandaSave Reserves");
+    expect(heroText).toContain("TandaBill · Multi-Sig Escrow");
+    expect(heroText).toContain("TandaSave · Vault Yield");
     expect(heroText).not.toMatch(/Split the tab without the awkward/i);
     expect(heroText).not.toMatch(/Connect wallet/i);
     expect(screen.queryByTestId("empty-cta-explain")).toBeNull();
