@@ -12,6 +12,8 @@ import { UnifiedAuthDock } from "@/components/UnifiedAuthDock";
 // SHIP #402 (owner directive): public, shareable /trust/[wallet] Bureau Card,
 // the viral deep-link twin of the protected Trust Scanner. Indexable OG metadata
 // + native CTA; no off-domain bounce, no invented scores (live scan lives on /).
+import { ROUTE_TITLES } from "@/lib/routeTitleMatrix";
+
 export async function generateMetadata({
   params,
 }: {
@@ -21,7 +23,7 @@ export async function generateMetadata({
   const decoded = decodeURIComponent(wallet);
   const label = decoded.length > 42 ? decoded.slice(0, 42) + "…" : decoded;
   return {
-    title: `TandaBureau · ${label} · TandaBill`,
+    title: ROUTE_TITLES.trust,
     description:
       "Shareable trust Bureau Card: 6-chain TandaHBS Wallet Trust Score mechanics, escrow protection, and the TandaBill pillar story. Run the live scan on app.tandabill.world.",
     openGraph: {
