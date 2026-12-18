@@ -1419,3 +1419,12 @@ html.tb-cold-timeout [data-testid="route-loading"] {
   display: none;
 }
 
+/* KZ MARKUP-WIRING: the vendor layer ships its dark-border rules instead of an
+   empty @layer vendor statement left by the ui-kit font strip script. */
+@layer vendor {
+  header,
+  .tb-instrument-card {
+    border-color: #1F2636;
+  }
+}
+
