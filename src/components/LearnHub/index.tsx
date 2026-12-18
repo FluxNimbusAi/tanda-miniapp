@@ -284,7 +284,7 @@ export function LearnHub({
         <div
           role="tablist"
           aria-label="Product pillars"
-          className="grid grid-cols-2 gap-1.5 rounded-2xl bg-[#070B14] p-1.5 min-[960px]:grid-cols-4"
+          className="grid grid-cols-2 gap-1.5 rounded-2xl bg-[#070B14] p-1.5 min-[640px]:grid-cols-4"
         >
           {PILLARS.map((p, i) => (
             <button
@@ -295,10 +295,10 @@ export function LearnHub({
               aria-selected={pillar === i}
               data-testid={`learn-pillar-${p.id}`}
               onClick={() => setPillar(i)}
-              className={`min-h-[44px] whitespace-nowrap rounded-xl px-3 text-center text-xs font-semibold transition ${
+              className={`min-h-[44px] whitespace-nowrap rounded-xl border px-3 text-center text-xs font-semibold transition ${
                 pillar === i
-                  ? "bg-slate-800/95 text-slate-50 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
-                  : "bg-transparent text-slate-400 hover:text-slate-200"
+                  ? "border-sky-400/55 bg-sky-500/15 text-sky-50 shadow-[inset_0_1px_0_rgba(56,189,248,0.22)]"
+                  : "border-transparent bg-transparent text-slate-400 hover:text-slate-200"
               }`}
             >
               {p.pill}

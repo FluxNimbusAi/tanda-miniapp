@@ -833,7 +833,7 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
         <div className="grid grid-cols-1 gap-3 min-[960px]:grid-cols-12">
           <div
             data-testid="save-total-balance"
-            className="obsidian-tonal-well rounded-xl p-3 min-[640px]:p-4 min-[960px]:col-span-7"
+            className="obsidian-tonal-well rounded-xl p-3 min-[640px]:p-4 min-[960px]:col-span-6"
           >
             <p
               className="text-[10px] uppercase tracking-wide"
@@ -878,7 +878,7 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
                     inputMode="text"
                     value={lookup}
                     onChange={(e) => setLookup(e.target.value)}
-                    placeholder="0x address · @username · name.eth"
+                    placeholder="0x · @username · name.eth"
                     aria-label="Balance lookup (0x address, @username or name.eth)"
                     className="tb-input min-h-[44px] min-w-0 flex-1 px-3 text-xs text-slate-100"
                   />
@@ -904,7 +904,7 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
 
           <div
             data-testid="save-total-apy"
-            className="obsidian-tonal-well rounded-xl p-3 min-[640px]:p-4 min-[960px]:col-span-5"
+            className="obsidian-tonal-well rounded-xl p-3 min-[640px]:p-4 min-[960px]:col-span-6"
           >
             <div className="flex items-center justify-between gap-2 text-[10px] uppercase tracking-wide text-[#8a8a93]">
               <span>
@@ -917,16 +917,26 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
                 data-testid="save-apy-info"
                 data-tap-tight=""
                 aria-expanded={apyOpen}
+                aria-label="Explain variable Morpho APY"
                 onClick={() => setApyOpen((v) => !v)}
-                className="relative inline-flex h-[18px] w-[18px] shrink-0 ml-1.5 items-center justify-center rounded-full !p-0 !px-0 p-0! px-0! text-[10px] after:absolute after:-inset-2 after:rounded-full after:content-['']"
+                className="-my-3 -mr-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-0 bg-transparent p-0"
                 style={{
-                  border: `1px solid ${ZIMA}`,
-                  color: ZIMA,
-                  background: "rgba(56,189,248,0.08)",
+                  background: "transparent",
+                  border: 0,
                   padding: 0,
                 }}
               >
-                i
+                <span
+                  aria-hidden="true"
+                  className="inline-flex h-[18px] w-[18px] items-center justify-center rounded-full text-[10px] font-bold leading-none"
+                  style={{
+                    border: `1px solid ${ZIMA}`,
+                    color: ZIMA,
+                    background: "rgba(56,189,248,0.08)",
+                  }}
+                >
+                  i
+                </span>
               </button>
             </div>
             <p className="mt-0.5 text-[10px] font-normal leading-snug text-[#8a8a93]">
@@ -968,7 +978,7 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
         {pohVault?.pohCampaignLive && !isPohVerified ? (
           <p
             data-testid="save-poh-rate-teaser"
-            className="mt-0.5 text-[11px]"
+            className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] leading-snug"
             style={{ color: "#F5F5F7" }}
           >
             Verified Human Rate: USDC up to{" "}
@@ -980,7 +990,7 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
           </p>
         ) : null}
 
-        <div data-testid="save-lifetime-earnings" className="grid grid-cols-2 gap-2 sm:gap-3">
+        <div data-testid="save-lifetime-earnings" className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-2 sm:gap-3">
           <div className="obsidian-tonal-well rounded-xl p-2.5 min-[640px]:p-4">
             <p
               className="text-[10px] uppercase tracking-wide"

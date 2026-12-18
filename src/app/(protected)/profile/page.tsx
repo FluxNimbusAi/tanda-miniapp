@@ -3,7 +3,8 @@
 import Image from "next/image";
 import { TopBar } from "@worldcoin/mini-apps-ui-kit-react";
 import { HeaderAccountPill } from "@/components/HeaderAccountPill";
-import { UnifiedAuthDock } from "@/components/UnifiedAuthDock";
+import { InAppAuthDialog, UnifiedAuthDock } from "@/components/UnifiedAuthDock";
+import { probeCapability } from "@/lib/capability";
 import { ViewPermissions } from "@/components/ViewPermissions";
 import { CommunityCard } from "@/components/CommunityCard";
 import { Page } from "@/components/PageLayout";
@@ -69,6 +70,7 @@ function CopyInviteLink() {
 
 export default function ProfilePage() {
   const session = useSession();
+  const [verifyDialogOpen, setVerifyDialogOpen] = useState(false);
   const user = session.data?.user as
     | { walletAddress?: string; username?: string }
     | undefined;
@@ -186,16 +188,28 @@ export default function ProfilePage() {
                 data-testid="profile-worldid-verify-cta"
                 data-cta
                 onClick={() => {
-                  const signInEl = document.querySelector<HTMLElement>(
-                    '[data-testid="profile-signed-out"] button:not([data-testid="profile-worldid-verify-cta"])',
-                  );
-                  signInEl?.focus();
-                  signInEl?.scrollIntoView({ behavior: "smooth", block: "center" });
+                  if (probeCapability() === "worldapp") {
+                    const signInEl = document.querySelector<HTMLElement>(
+                      '[data-testid="profile-signed-out"] button:not([data-testid="profile-worldid-verify-cta"])',
+                    );
+                    signInEl?.focus();
+                    signInEl?.scrollIntoView({ behavior: "smooth", block: "center" });
+                    return;
+                  }
+                  setVerifyDialogOpen(true);
                 }}
                 className="inline-flex min-h-[44px] min-[640px]:min-h-[48px] w-full items-center justify-center whitespace-nowrap rounded-full bg-rose-500 px-5 text-sm font-bold text-background transition hover:bg-rose-600"
               >
                 Verify human standing →
               </button>
+              {verifyDialogOpen && (
+                <InAppAuthDialog
+                  open={verifyDialogOpen}
+                  redirectPath="/profile#worldid-verify"
+                  onClose={() => setVerifyDialogOpen(false)}
+                  title="Verify Human Standing"
+                />
+              )}
             </section>
 
             <OpenInWorldApp

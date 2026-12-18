@@ -13,7 +13,7 @@ const NAV_ITEMS: ReadonlyArray<{
     id: "home",
     label: "Home",
     href: "/",
-    matches: (p) => p === "/" || p === "/home" || p.startsWith("/trust"),
+    matches: (p) => p === "/" || p === "/home",
   },
   {
     id: "save",
@@ -48,7 +48,7 @@ export function DesktopTopNav() {
     <nav
       aria-label="Primary desktop navigation"
       data-testid="desktop-top-nav"
-      className="tb-desktop-top-nav min-[960px]:flex items-center gap-1.5 border-t border-slate-800/60 py-2"
+      className="tb-desktop-top-nav min-[960px]:flex items-center gap-1.5 border-t border-slate-800/60 py-2 min-[960px]:border-t-0 min-[960px]:py-0"
     >
       {NAV_ITEMS.map((item) => {
         const active = item.matches(pathname);

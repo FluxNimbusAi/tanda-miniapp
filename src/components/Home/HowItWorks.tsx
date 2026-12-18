@@ -281,15 +281,8 @@ export const HowItWorks = () => (
                 data-testid={`hiw-faq-${f.q.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/-+$/, "")}`}
                 className="tb-disclosure group px-4 py-1"
               >
-                <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-neutral-100 after:hidden">
+                <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-neutral-100">
                   <span>{f.q}</span>
-                  <span
-                    aria-hidden="true"
-                    className="shrink-0 font-bold text-[#38BDF8] transition-transform duration-150 group-open:rotate-90"
-                    style={{ color: "#38BDF8" }}
-                  >
-                    &#9656;
-                  </span>
                 </summary>
                 <p className="mt-1 pb-2 text-xs leading-relaxed text-slate-400">{f.a}</p>
               </details>

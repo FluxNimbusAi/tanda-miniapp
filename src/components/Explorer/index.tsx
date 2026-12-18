@@ -11,6 +11,7 @@
 //   2. GET-only network: this component never issues a mutating request.
 //   3. Degrade, never error: offline / cache fallback + friendly copy.
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { CHAIN } from "@/config/chainProfile";
 import { feedView, newestFirst } from "@/lib/feedSelector";
 import {
@@ -270,6 +271,8 @@ export const LiveExplorer = ({
   viewerUsername?: string | null;
   initialSnapshot?: ChainSnapshot | null;
 } = {}) => {
+  const pathname = usePathname();
+  const isEmbeddedOnCreate = Boolean(pathname?.startsWith("/create"));
   const [status, setStatus] = useState<LiveStatus | null>(null);
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [bill, setBill] = useState("");
@@ -651,12 +654,21 @@ export const LiveExplorer = ({
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-sky-500">
           TandaBill · read-only live explorer
         </p>
-        <h1
-          className="font-semibold text-foreground"
-          style={{ fontSize: "clamp(1.5rem, 6vw, 2.1rem)", lineHeight: 1.15 }}
-        >
-          Funded means funded. Watch it happen.
-        </h1>
+        {isEmbeddedOnCreate ? (
+          <h2
+            className="font-semibold text-foreground"
+            style={{ fontSize: "clamp(1.5rem, 6vw, 2.1rem)", lineHeight: 1.15 }}
+          >
+            Funded means funded. Watch it happen.
+          </h2>
+        ) : (
+          <h1
+            className="font-semibold text-foreground"
+            style={{ fontSize: "clamp(1.5rem, 6vw, 2.1rem)", lineHeight: 1.15 }}
+          >
+            Funded means funded. Watch it happen.
+          </h1>
+        )}
         <p className="text-sm text-slate-300">
           Verified {CHAIN.displayName} receipts.{" "}
           {status?.indexed
@@ -731,7 +743,7 @@ export const LiveExplorer = ({
           </div>
         )}
         <form
-          className="z-10 flex flex-col gap-2 bg-[#090B10] py-2 sm:flex-row"
+          className="z-10 flex flex-col gap-2 bg-[#090B10] py-2 max-sm:flex-row max-sm:items-center sm:flex-row sm:items-center"
           onSubmit={(e) => {
             e.preventDefault();
             void lookup(bill);
@@ -756,13 +768,13 @@ export const LiveExplorer = ({
             enterKeyHint="search"
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? searchErrorId : undefined}
-            className="tb-input w-full rounded-lg border px-3 py-2 text-base sm:text-sm"
+            className="tb-input min-w-0 flex-1 rounded-lg border px-3 py-2 text-base sm:text-sm"
           />
           <button
             type="submit"
             disabled={pending}
             data-tb-zima
-            className="whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold text-[#0a0b10] disabled:opacity-40"
+            className="shrink-0 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold text-[#0a0b10] disabled:opacity-40"
           >
             {pending ? "Searching…" : "Search"}
           </button>
