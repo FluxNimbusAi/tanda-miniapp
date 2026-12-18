@@ -179,7 +179,7 @@ export function LiveStanding({ wallet }: { wallet: string }) {
   const hi = standing?.historicInsights ?? null;
   const ir = standing?.internalRewards ?? null;
   const mc = standing?.multichainScan ?? null;
-  const shareReportUrl = `https://fluxnimbusai.com/tandabill/trust/?wallet=${encodeURIComponent(
+  const shareReportUrl = `https://tandabill.world/trust/?wallet=${encodeURIComponent(
     standing?.worldHandle ?? wallet,
   )}`;
   const ringScore = quarantined ? 0 : (score ?? 50);
@@ -765,7 +765,7 @@ export function LiveStanding({ wallet }: { wallet: string }) {
             type="button"
             data-testid="standing-badge-copy"
             onClick={() => {
-              const badgeMd = `[![TandaHBS](https://fluxnimbusai.com/api/trust-og?wallet=${encodeURIComponent(wallet)})](https://fluxnimbusai.com/tandabill/trust/?wallet=${encodeURIComponent(wallet)})`;
+              const badgeMd = `[![TandaHBS](https://fluxnimbusai.com/api/trust-og?wallet=${encodeURIComponent(wallet)})](https://tandabill.world/trust/?wallet=${encodeURIComponent(wallet)})`;
               void navigator.clipboard?.writeText(badgeMd).catch(() => {});
               setBadgeCopied(true);
               setTimeout(() => setBadgeCopied(false), 2200);

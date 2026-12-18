@@ -1127,12 +1127,11 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
             )}
           </div>
 
-          {/* Lens 2: 8-Axis Behavioral Matrix & Internal $TANDA Standing */}
+          {/* Lens 2: 8-Axis Behavioral Matrix & Internal $TANDA Standing (permanently expanded per Slot 2 Section 6.4) */}
           <div
             role="tabpanel"
             aria-label="8-Axis Matrix"
             data-testid="dossier-panel-graphic"
-            hidden={depthTab !== "graphic"}
             className="mt-5 space-y-6"
           >
             {(cautions.length > 0 || isPublicWhale) && (
@@ -1184,7 +1183,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                 </span>
               </div>
 
-              {depthTab === "graphic" && tp && (
+              {tp && (
                 <div className="obsidian-tonal-well flex flex-wrap items-center gap-6 rounded-xl p-4">
                   <HbsBehavioralRadarSvg
                     part1Score={tp.part1WalletUsage.score100}
@@ -1393,12 +1392,11 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
             </div>
           </div>
 
-          {/* Lens 3: 6-Chain Ledger */}
+          {/* Lens 3: 6-Chain Ledger (permanently expanded per Slot 2 Section 6.4) */}
           <div
             role="tabpanel"
             aria-label="6-Chain Ledger"
             data-testid="dossier-panel-chains"
-            hidden={depthTab !== "chains"}
             className="mt-5"
           >
             {mc && mc.networks.length > 0 && (
@@ -1421,7 +1419,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                 <p className="text-[11px] leading-snug text-slate-400">
                   Public RPC transfer and token check only. Private keys and off-chain balances are never requested.
                 </p>
-                {depthTab === "chains" && <ChainNetworkSpriteDefs prefix={chainPrefix} />}
+                <ChainNetworkSpriteDefs prefix={chainPrefix} />
                 <div className="divide-y divide-slate-800/70">
                   {mc.networks.map((n) => (
                     <div
@@ -1429,9 +1427,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                       className="obsidian-tabular-row flex items-center justify-between gap-3 py-2.5 text-xs"
                     >
                       <div className="flex min-w-0 items-center gap-2.5">
-                        {depthTab === "chains" && (
-                          <ChainNetworkMarkSvg chainId={n.chainId} prefix={chainPrefix} active={n.active} />
-                        )}
+                        <ChainNetworkMarkSvg chainId={n.chainId} prefix={chainPrefix} active={n.active} />
                         <div className="min-w-0">
                           <div className="truncate font-semibold text-slate-100">{n.name}</div>
                           <div className="font-mono text-[10px] text-slate-400">
@@ -1685,7 +1681,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                   data-testid="showcase-badge-copy"
                   onClick={() => {
                     const badgeAddr = subjectAddress;
-                    const badgeMd = `[![TandaHBS](https://fluxnimbusai.com/api/trust-og?wallet=${encodeURIComponent(badgeAddr)})](https://fluxnimbusai.com/tandabill/trust/?wallet=${encodeURIComponent(badgeAddr)})`;
+                    const badgeMd = `[![TandaHBS](https://fluxnimbusai.com/api/trust-og?wallet=${encodeURIComponent(badgeAddr)})](https://tandabill.world/trust/?wallet=${encodeURIComponent(badgeAddr)})`;
                     void navigator.clipboard?.writeText(badgeMd).catch(() => {});
                     setCopiedBadge("Badge copied ✓");
                     setTimeout(() => setCopiedBadge(""), 2200);
@@ -1696,7 +1692,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                 </button>
                 <div className="flex flex-wrap gap-1.5" data-testid="showcase-badge-chips">
                   <a
-                    href={`https://t.me/share/url?url=${encodeURIComponent(`https://fluxnimbusai.com/tandabill/trust/?wallet=${encodeURIComponent(subjectHandle ?? subjectAddress)}`)}&text=${encodeURIComponent("Verified TandaHBS escrow standing receipt")}`}
+                    href={`https://t.me/share/url?url=${encodeURIComponent(`https://tandabill.world/trust/?wallet=${encodeURIComponent(subjectHandle ?? subjectAddress)}`)}&text=${encodeURIComponent("Verified TandaHBS escrow standing receipt")}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     data-tap-tight
@@ -1706,7 +1702,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                     Telegram
                   </a>
                   <a
-                    href={`https://twitter.com/intent/tweet?text=${encodeURIComponent("Verified TandaHBS escrow standing receipt")}&url=${encodeURIComponent(`https://fluxnimbusai.com/tandabill/trust/?wallet=${encodeURIComponent(subjectHandle ?? subjectAddress)}`)}`}
+                    href={`https://twitter.com/intent/tweet?text=${encodeURIComponent("Verified TandaHBS escrow standing receipt")}&url=${encodeURIComponent(`https://tandabill.world/trust/?wallet=${encodeURIComponent(subjectHandle ?? subjectAddress)}`)}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     data-tap-tight

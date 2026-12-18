@@ -96,7 +96,7 @@ export function TandaRiverShowcase({ address }: { address?: string | null }) {
             <p className="text-[11px]" style={{ color: "#c9c9d1" }}>
               One-tap path to submit high-signal UX feedback and bug catches, plus diverse-split stewardship: the only way $TANDA is mined.
             </p>
-            <a href="https://fluxnimbusai.com/tandabill/rewards/#contribute" target="_blank" rel="noopener noreferrer"
+            <a href="https://tandabill.world/whitepaper/#contribute" target="_blank" rel="noopener noreferrer"
               data-testid="tandariver-earn-cta"
               className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl text-sm font-bold"
               style={{ backgroundColor: "#172554", border: "1px solid rgba(96,165,250,0.6)", color: "#93C5FD" }}>

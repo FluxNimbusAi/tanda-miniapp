@@ -26,8 +26,8 @@
     "mcp_streamable_http": "https://fluxnimbusai.com/mcp",
     "openapi": "https://app.tandabill.world/openapi.json",
     "trust_openapi": "https://fluxnimbusai.com/openapi.json",
-    "trust_bureau": "https://fluxnimbusai.com/tandabill/trust/",
-    "qr_invite_kit": "https://fluxnimbusai.com/tandabill/invite/",
+    "trust_bureau": "https://tandabill.world/trust/",
+    "qr_invite_kit": "https://tandabill.world/invite/",
     "agent_skills_index": "https://app.tandabill.world/.well-known/agent-skills/index.json",
     "skill_md": "https://app.tandabill.world/skills/tandabill-miniapp/SKILL.md"
   },
@@ -37,7 +37,7 @@
     "immediate_click_points": 0,
     "shipped_feedback_pr_attribution": true,
     "welcome_issue": "https://github.com/FluxNimbusAi/tanda/issues/385",
-    "support_email": "support@fluxnimbusai.com"
+    "support_email": "tandabill-support@agentmail.to"
   },
   "governance": {
     "code_is_code": true,

@@ -24,7 +24,7 @@
 - OpenAPI Schemas: [app.tandabill.world/openapi.json](https://app.tandabill.world/openapi.json) · [fluxnimbusai.com/openapi.json](https://fluxnimbusai.com/openapi.json)
 - 4-Locale 30s Interactive Demo & Split Rehearsal (`en` / `es` / `pt` / `id`): [30s Interactive Demo](https://app.tandabill.world/learn)
 - Interactive Demo Quest Walkthrough (Humans, Guests & Bots): [Learn TandaBill Demo](https://app.tandabill.world/learn?invited=1)
-- Trust & Cultural Circles Studios: [Trust Studio](https://app.tandabill.world/trust) · [Circles Studio](https://app.tandabill.world/circles) · [TandaHBS Trust Bureau](https://fluxnimbusai.com/tandabill/trust/) · [Printable QR Invite Kit](https://fluxnimbusai.com/tandabill/invite/)
+- Trust & Cultural Circles Studios: [Trust Studio](https://app.tandabill.world/trust) · [Circles Studio](https://app.tandabill.world/circles) · [TandaHBS Trust Bureau](https://tandabill.world/trust/) · [Printable QR Invite Kit](https://tandabill.world/invite/)
 - Create Escrow Split: [Create Escrow Bill](https://app.tandabill.world/create)
 - TandaSave Reserves pillar (non-custodial USDC & WLD pool + MultiSig yield mechanics, live UI on the /save tab): [TandaSave Reserves](https://app.tandabill.world/save)
 - $TANDA PoC Credit pillar (community-gift contribution ledger for shipped UX/bug/security work; never a checkout fee): [Profile & PoC ledger](https://app.tandabill.world/profile)
@@ -34,5 +34,5 @@
 - Real settled World Chain escrows build verifiable behavioral **TandaHBS Standing** (`Band 1 -> Band 5`: Human `50 / 250 / 1,500 / 5,000 / 15,000 USDC`, Guest `25 / 100 / 300 / 500 / 500 USDC`, Standalone Bot ceiling `250 USDC`).
 - Raw visits and clicks earn `0` immediate HBS points (no artificial urgency traps or click-farming; `0` wallet reset shortcut).
 - Verified UX friction reports, translation fixes (`en`, `es`, `pt`, `id`), bug reproductions, and security improvements that ship in merged PRs earn public Stage-6 Co-Builder PR attribution (`KZ-SHIPPED-*`) and recording in the Gate-0 Contribution Ledger.
-- Friendly testers, circle hosts, and partner agents can submit structured feedback via `POST https://app.tandabill.world/api/ce-kaizen`, comment on [FluxNimbusAi/tanda#385](https://github.com/FluxNimbusAi/tanda/issues/385), or email `support@fluxnimbusai.com` (`<24h` reply target).
+- Friendly testers, circle hosts, and partner agents can submit structured feedback via `POST https://app.tandabill.world/api/ce-kaizen`, comment on [FluxNimbusAi/tanda#385](https://github.com/FluxNimbusAi/tanda/issues/385), or email `tandabill-support@agentmail.to` (`<24h` reply target).
 

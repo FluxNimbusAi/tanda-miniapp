@@ -1376,53 +1376,50 @@ const WLD_USD_REFERENCE = 0.4;
       {/* M6B: 1-tap shareContacts circle + chat() invite — renders ONLY in
           World App (zero-dead-button law), invisible everywhere else. */}
       <InviteCirclePicker onAdd={addPickerContacts} />
-      {/* Owner V1-C 12-14: Seat Mode toggle in Participants: display-level
-          roster view; zero wire/settlement changes. */}
-      <div className="flex flex-col gap-2 rounded-xl border border-neutral-800 bg-neutral-900/60 px-3 py-2.5">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-sm text-neutral-300">Seat Mode</span>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={seatMode}
-            data-tap-tight
-            data-testid="create-seat-mode"
-            onClick={() => setSeatMode((v) => !v)}
-            className={`h-[34px] min-h-[34px] rounded-full border px-3 text-xs font-semibold transition-colors ${
-              seatMode
-                ? "border-[#38BDF8] bg-[#38BDF8]/15 text-[#38BDF8]"
-                : "border-neutral-700 bg-neutral-900 text-neutral-300"
-            }`}
-          >
-            {seatMode ? "On" : "Off"}
-          </button>
-        </div>
-        <div className="flex items-center justify-between gap-2 border-t border-neutral-800/80 pt-2">
-          <div className="min-w-0">
-            <span className="block text-sm text-neutral-200">Open Table (claim seats by link)</span>
-            <span className="block text-[11px] text-neutral-400">Zero wallet addresses needed upfront.</span>
-          </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={openTableMode}
-            data-testid="create-open-table-toggle"
-            onClick={() => {
-              setOpenTableMode((prev) => {
-                const next = !prev;
-                if (next) setSeatMode(true);
-                return next;
-              });
-            }}
-            className={`min-h-[44px] shrink-0 rounded-full border px-3.5 text-xs font-semibold transition-colors ${
-              openTableMode
-                ? "border-rose-400/70 bg-rose-500/15 text-rose-200"
-                : "border-neutral-700 bg-neutral-900 text-neutral-300"
-            }`}
-          >
-            {openTableMode ? "Open Table On" : "Enable"}
-          </button>
-        </div>
+      {/* Consolidated 2-way toggle (Slot 2 Section 6.4): Standard Seats | Open Table (Claim by Link) */}
+      <div
+        role="group"
+        aria-label="Participant seating mode"
+        className="grid grid-cols-2 gap-1 rounded-xl border border-neutral-800 bg-neutral-900/60 p-1"
+      >
+        <button
+          type="button"
+          data-tap-tight
+          data-testid="create-seat-mode"
+          aria-pressed={!openTableMode}
+          onClick={() => {
+            setOpenTableMode(false);
+            setSeatMode(false);
+          }}
+          className={`min-h-[44px] rounded-lg px-2.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] ${
+            !openTableMode
+              ? "border border-[#38BDF8]/50 bg-[#38BDF8]/15 text-[#38BDF8]"
+              : "border border-transparent text-neutral-300 hover:text-neutral-100"
+          }`}
+        >
+          Standard Seats
+        </button>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={openTableMode}
+          data-tap-tight
+          data-testid="create-open-table-toggle"
+          onClick={() => {
+            setOpenTableMode((prev) => {
+              const next = !prev;
+              setSeatMode(next);
+              return next;
+            });
+          }}
+          className={`min-h-[44px] rounded-lg px-2.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] ${
+            openTableMode
+              ? "border border-rose-400/70 bg-rose-500/15 text-rose-200"
+              : "border border-transparent text-neutral-300 hover:text-neutral-100"
+          }`}
+        >
+          Open Table (Claim by Link)
+        </button>
       </div>
       {openTableMode && (() => {
         const openTableUrl = created && isAddress(created)

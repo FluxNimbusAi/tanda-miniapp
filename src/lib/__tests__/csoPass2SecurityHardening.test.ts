@@ -326,8 +326,8 @@ describe("CSO Pass-2 Red-Team Security Hardening Suite (t_9d108009)", () => {
   it("P2-RT-03.B + P2-RT-04 + RT-WEB-13: verifies SECURITY.md OPSEC, workflow least-privilege permissions, and bare-apex World CSP", () => {
     const root = process.cwd();
     const secMd = fs.readFileSync(path.join(root, "SECURITY.md"), "utf8");
-    expect(secMd).not.toContain("agentmail.to");
-    expect(secMd).toContain("support@fluxnimbusai.com");
+    expect(secMd).not.toContain("support@fluxnimbusai.com");
+    expect(secMd).toContain("tandabill-support@agentmail.to");
 
     for (const wf of ["ci.yml", "lighthouse.yml", "ssot-parity.yml"]) {
       const yml = fs.readFileSync(path.join(root, ".github", "workflows", wf), "utf8");

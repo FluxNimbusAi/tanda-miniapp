@@ -963,7 +963,7 @@ export function buildDualDoorInviteLinks(opts: {
   const trustParams = new URLSearchParams();
   trustParams.set("lang", lang);
   if (cleanInviter) trustParams.set("q", `@${cleanInviter}`);
-  const trustBureauUrl = `https://fluxnimbusai.com/tandabill/trust/?${trustParams.toString()}`;
+  const trustBureauUrl = `https://tandabill.world/trust/?${trustParams.toString()}`;
 
   const whoPrefix = cleanInviter ? `@${cleanInviter}` : null;
   const titles: Record<CeLocale, Record<WelcomeDoor, string>> = {
@@ -1313,11 +1313,11 @@ export function buildLifecycleStagePlan(
     : "";
 
   let primaryCtaHref = `/try?invited=1&lang=${locale}`;
-  let secondaryCtaHref = `https://fluxnimbusai.com/tandabill/trust/?lang=${locale}`;
+  let secondaryCtaHref = `https://tandabill.world/trust/?lang=${locale}`;
 
   if (stage === "invited_arrival") {
     primaryCtaHref = door === "trust" ? `/try?door=trust&lang=${locale}` : `/try?invited=1&lang=${locale}`;
-    secondaryCtaHref = `https://fluxnimbusai.com/tandabill/trust/?lang=${locale}`;
+    secondaryCtaHref = `https://tandabill.world/trust/?lang=${locale}`;
   } else if (stage === "explored_sandbox") {
     primaryCtaHref = `/create?preset=micro${inviterQuery}`;
     secondaryCtaHref = `/try?door=${door}&lang=${locale}`;
@@ -1329,7 +1329,7 @@ export function buildLifecycleStagePlan(
     secondaryCtaHref = `/try?door=both&lang=${locale}`;
   } else {
     primaryCtaHref = "/create";
-    secondaryCtaHref = "https://fluxnimbusai.com/tandabill/rewards/#contribute";
+    secondaryCtaHref = "https://tandabill.world/whitepaper/#contribute";
   }
 
   return {

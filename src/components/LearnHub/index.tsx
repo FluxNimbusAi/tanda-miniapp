@@ -54,7 +54,7 @@ const PILLARS = [
       "Human-backed mandates unlock bigger circles.",
     ],
     proof: "6 networks scored · bands B1 to B5 set $25 to $15,000 caps",
-    deepDive: "https://fluxnimbusai.com/tandabill/trust",
+    deepDive: "https://tandabill.world/trust/",
   },
   {
     id: "save",
@@ -70,7 +70,7 @@ const PILLARS = [
       "Withdraw anytime: the bill never waits on the vault.",
     ],
     proof: "Morpho vault live on World Chain · reserves stay liquid while priority holds",
-    deepDive: "https://fluxnimbusai.com/tandabill/#save",
+    deepDive: "https://tandabill.world/#save",
   },
   {
     id: "tanda",
@@ -86,7 +86,7 @@ const PILLARS = [
       "River rewards weight real participation, not noise.",
     ],
     proof: "33M fixed supply · 0 $TANDA at checkout · separate from HBS",
-    deepDive: "https://fluxnimbusai.com/tandabill/rewards/",
+    deepDive: "https://tandabill.world/whitepaper/",
   },
 ] as const;
 

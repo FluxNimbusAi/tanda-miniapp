@@ -143,7 +143,7 @@ describe("config SSOT [t_e2e1f9a1]", () => {
   it("pins the official social assets", () => {
     expect(CONFIG.social.x).toBe("https://x.com/TandaBill");
     expect(CONFIG.social.telegram).toBe("https://t.me/TandaBill");
-    expect(CONFIG.social.email).toBe("support@fluxnimbusai.com");
+    expect(CONFIG.social.email).toBe("tandabill-support@agentmail.to");
   });
   it("stripCodeComments strips comments while keeping string URLs and real references", () => {
     const sample = [

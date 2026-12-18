@@ -3,19 +3,21 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { signOut, useSession } from "next-auth/react";
+import { getMiniKitUsername, useMiniKitWebView } from "@/lib/minikitWebView";
 
-// U7A (owner 12-14) + VPGPS v5: the global signed-in HBS pill — Zima Blue
+// U7A (owner 12-14) + VPGPS v5: the global signed-in HBS pill, Zima Blue
 // #38BDF8 (O2-F1a 3-intent: the standing pill is an in-app jump, not a
 // wallet/commit action), mounted in every protected TopBar corner via
 // endAdornment. Links
 // directly to the Personal TandaHBS Standing Statement (/profile#standing-statement)
 // with Fitts >=44px tap height, while degrading to a quiet "HBS" chip on any error.
 // VPGVD (owner 12-14): optional @username display + Sign Out control.
-// WAVE V1-C (owner 12-14, t_9d121051): 28px single-row identity lock —
+// WAVE V1-C (owner 12-14, t_9d121051): 28px single-row identity lock,
 // Zima-rimmed HBS pill + Neutral Slate Sign out chip, both data-tap-tight
 // so the 44px base floor never inflates them into ovals.
 export function HeaderAccountPill({ hideUsername = true }: { hideUsername?: boolean } = {}) {
   const { data: session, status } = useSession();
+  const inMiniKitWebView = useMiniKitWebView();
   const wallet = (session?.user as { walletAddress?: string } | undefined)?.walletAddress;
   const [score, setScore] = useState<number | null>(null);
   const [band, setBand] = useState<string | null>(null);
@@ -29,7 +31,7 @@ export function HeaderAccountPill({ hideUsername = true }: { hideUsername?: bool
         `tandahbs:pill:${wallet.toLowerCase()}`,
         JSON.stringify({ score: pillScore, band: pillBand, ts: Date.now() }),
       );
-    } catch { /* storage unavailable — degrade silently */ }
+    } catch { /* storage unavailable: degrade silently */ }
   };
 
   // M-2 (owner 12-15, t_9d121112): listen for the card's own-standing broadcast so
@@ -59,7 +61,7 @@ export function HeaderAccountPill({ hideUsername = true }: { hideUsername?: bool
     if (!wallet) return;
     let alive = true;
     // Macrotask hydration (order gm_20261215_flux_2123): fires only while `settled`
-    // is false. The fetch .catch is a microtask — always drains before timers — so a
+    // is false. The fetch .catch is a microtask (always drains before timers), so a
     // rejecting fetch settles first and keeps passportHciCraft.test.tsx:108-118 green.
     const pillKey = `tandahbs:pill:${wallet.toLowerCase()}`;
     let settled = false;
@@ -75,7 +77,7 @@ export function HeaderAccountPill({ hideUsername = true }: { hideUsername?: bool
         }
         setScore(cached.score);
         if (typeof cached.band === "string" && cached.band.trim()) setBand(cached.band.trim());
-      } catch { /* malformed cache — ignore; the network refresh will settle */ }
+      } catch { /* malformed cache: ignore; the network refresh will settle */ }
     }, 0);
     fetch(`/api/hbs-standing?address=${encodeURIComponent(wallet)}&verified=1&requester=${encodeURIComponent(wallet)}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
@@ -112,18 +114,21 @@ export function HeaderAccountPill({ hideUsername = true }: { hideUsername?: bool
     score !== null
       ? `Open Personal TandaHBS Passport (${score} out of 100${band ? `, ${band}` : ""})`
       : "Open Personal TandaHBS Passport standing statement";
-  const username = (session.user as { username?: string | null } | undefined)?.username;
-  const cleanHandle = username ? `@${username.replace(/^@/, "")}` : null;
+  const rawUsername =
+    (session.user as { username?: string | null } | undefined)?.username ||
+    getMiniKitUsername();
+  const cleanHandle = rawUsername ? `@${rawUsername.replace(/^@/, "")}` : null;
+  const effectiveHideUsername = inMiniKitWebView ? false : hideUsername;
 
   return (
     <div
       data-testid="header-account-controls"
       className="inline-flex flex-nowrap items-center gap-1"
     >
-      {!hideUsername && cleanHandle && (
+      {!effectiveHideUsername && cleanHandle && (
         <span
           data-testid="header-account-username"
-          className="max-w-[76px] truncate text-xs font-semibold text-slate-200"
+          className="max-w-[96px] truncate text-xs font-semibold text-slate-200"
         >
           {cleanHandle}
         </span>

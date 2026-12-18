@@ -971,7 +971,7 @@ export async function GET(req: NextRequest) {
     : evidenceSha256.slice(0, 32);
 
   const queryToken = effWorldUsername ? `@${effWorldUsername}` : lower;
-  const trustBureauUrl = `https://fluxnimbusai.com/tandabill/trust/?q=${encodeURIComponent(queryToken)}`;
+  const trustBureauUrl = `https://tandabill.world/trust/?q=${encodeURIComponent(queryToken)}`;
 
   const freshnessWatermark = buildFreshnessWatermark({
     worldChainHeadBlock: effWorldChainHeadBlock,

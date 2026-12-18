@@ -51,6 +51,7 @@ type LiveStandingResponse = {
   worldUsername?: string | null;
   worldHandle?: string | null;
   quarantined?: boolean;
+  registryVeto?: boolean;
   degraded?: boolean;
   freshnessWatermark?: FreshnessWatermark;
   txCount480: number | null;
@@ -344,6 +345,7 @@ export function HbsTrustCard({
     }
     let cancelled = false;
     setLookupErr(null);
+    setLiveStanding(null);
     setLookingUp(true);
     const requesterQ =
       walletAddress && /^0x[a-fA-F0-9]{40}$/.test(walletAddress)
@@ -552,11 +554,12 @@ export function HbsTrustCard({
       : reportTarget
         ? `${CONFIG.rewardsGuideUrl}?username=${encodeURIComponent(reportTarget)}${selfParam}${requesterParam}`
         : CONFIG.rewardsGuideUrl;
+  const isQuarantined = Boolean(liveStanding?.quarantined || liveStanding?.registryVeto);
   const trustBureauHref =
     liveStanding?.trustBureauUrl ??
     (reportTarget
-      ? `https://fluxnimbusai.com/tandabill/trust/?q=${encodeURIComponent(displayHandle ?? reportTarget)}`
-      : "https://fluxnimbusai.com/tandabill/trust/");
+      ? `https://tandabill.world/trust/?q=${encodeURIComponent(displayHandle ?? reportTarget)}`
+      : "https://tandabill.world/trust/");
 
   return (
     <article
@@ -597,10 +600,15 @@ export function HbsTrustCard({
         </div>
         <span
           data-testid="hbs-active-band"
-          className="inline-flex items-center rounded-full border border-[#1E6FD9]/60 bg-[#1E6FD9]/15 px-2.5 py-0.5 text-xs font-medium text-sky-300"
+          className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+            isQuarantined
+              ? "border-rose-500/60 bg-rose-500/15 text-rose-200"
+              : "border-[#1E6FD9]/60 bg-[#1E6FD9]/15 text-sky-300"
+          }`}
         >
-          {profile.band.id} · {profile.band.label} ·{" "}
-          {"up to $" + profile.effectiveCapUsdc.toLocaleString("en-US") + " USDC"}
+          {isQuarantined
+            ? "Blocked ($0 Cap) · Quarantined · 0/100"
+            : `${profile.band.id} · ${profile.band.label} · ${"up to $" + profile.effectiveCapUsdc.toLocaleString("en-US") + " USDC"}`}
         </span>
       </header>
 
@@ -837,6 +845,7 @@ export function HbsTrustCard({
             )}
           </form>
 
+          {!isQuarantined && (
           <div>
             <div className="mb-1.5 flex items-center justify-between gap-2 text-xs">
               <span className="font-semibold text-neutral-200">
@@ -859,10 +868,11 @@ export function HbsTrustCard({
               aria-label="Standing progress toward next TandaHBS trust band"
             />
           </div>
+          )}
 
           {liveStanding && (
             <>
-              {!liveStanding.quarantined &&
+              {!isQuarantined &&
                 (liveStanding.degraded === true ||
                   (liveStanding.freshnessWatermark?.degradedUpstream?.length ?? 0) > 0) && (
                   <div
@@ -928,14 +938,16 @@ export function HbsTrustCard({
                       <span
                         data-testid="hbs-classification-badge"
                         className={`rounded-md border px-2 py-0.5 text-[10px] font-semibold ${
-                          liveStanding.trustScore.classification === "risky_caution"
+                          isQuarantined || liveStanding.trustScore.classification === "risky_caution"
                             ? "border-rose-400/50 bg-rose-500/15 text-rose-200"
                             : liveStanding.trustScore.classification === "contribution_use"
                               ? "border-emerald-400/50 bg-emerald-500/15 text-emerald-200"
                               : "border-sky-400/45 bg-sky-500/15 text-sky-200"
                         }`}
                       >
-                        {liveStanding.trustScore.classificationLabel}
+                        {isQuarantined
+                          ? "Blocked ($0 Cap) · Quarantined"
+                          : liveStanding.trustScore.classificationLabel}
                       </span>
                     )}
                   </div>
@@ -949,7 +961,9 @@ export function HbsTrustCard({
                 </div>
                 {liveStanding.fairEscrowGuideline?.verdict && (
                   <p className="mt-2 text-xs leading-relaxed text-neutral-200">
-                    {liveStanding.fairEscrowGuideline.verdict}
+                    {isQuarantined
+                      ? "Blocked ($0 Cap) · Quarantined: escrowed releases stay off-limits for this address. Existing 72h self-rescue rights remain unaffected."
+                      : liveStanding.fairEscrowGuideline.verdict}
                   </p>
                 )}
                 {Array.isArray(liveStanding.cautionIndicators) &&
@@ -989,7 +1003,7 @@ export function HbsTrustCard({
                           8-Subcategory Breakdown, 4-Horizon Cadence &amp; $TANDA Index
                         </span>
                         <span className="shrink-0 whitespace-nowrap font-mono text-[13px] font-semibold tabular-nums text-sky-300">
-                          Headline Wallet Trust {liveStanding.trustScore?.score100 ?? liveStanding.twoPartScore.part1WalletUsage.score100}/100
+                          Headline Wallet Trust {isQuarantined ? 0 : (liveStanding.trustScore?.score100 ?? liveStanding.twoPartScore.part1WalletUsage.score100)}/100
                         </span>
                       </div>
                       {(liveStanding.historicInsights ||
@@ -1004,7 +1018,7 @@ export function HbsTrustCard({
                               {liveStanding.historicInsights.archetypeLabel}
                             </span>
                           )}
-                          {liveStanding.trustScore?.assurance01 !== undefined && (
+                          {!isQuarantined && liveStanding.trustScore?.assurance01 !== undefined && (
                             <span
                               data-testid="hbs-assurance-pill"
                               className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-emerald-300"
@@ -1014,7 +1028,7 @@ export function HbsTrustCard({
                                 : `Assurance ${Math.round(liveStanding.trustScore.assurance01 * 100)}% · +/-${(liveStanding.trustScore.ci90Halfwidth ?? liveStanding.fairnessAudit?.ci90Halfwidth ?? 0).toFixed(1)}`}
                             </span>
                           )}
-                          {liveStanding.trustScore?.assurance01 !== undefined && liveStanding.trustScore.assurance01 > 0.15 && (
+                          {!isQuarantined && liveStanding.trustScore?.assurance01 !== undefined && liveStanding.trustScore.assurance01 > 0.15 && (
                             <span className="inline-flex items-center rounded-md border border-emerald-500/25 bg-slate-900/80 px-1.5 py-1">
                               <HbsCiWhiskerSvg
                                 score100={liveStanding.trustScore.score100}
@@ -1037,11 +1051,19 @@ export function HbsTrustCard({
                       )}
                     </div>
                     <HbsBehavioralRadarSvg
-                      part1Score={liveStanding.twoPartScore.part1WalletUsage.score100}
-                      part2Score={liveStanding.twoPartScore.part2TandaBillUsage.score100}
-                      part1Subcategories={liveStanding.twoPartScore.part1WalletUsage.subcategories}
-                      part2Subcategories={liveStanding.twoPartScore.part2TandaBillUsage.subcategories}
-                      quarantined={Boolean(liveStanding.quarantined)}
+                      part1Score={isQuarantined ? 0 : liveStanding.twoPartScore.part1WalletUsage.score100}
+                      part2Score={isQuarantined ? 0 : liveStanding.twoPartScore.part2TandaBillUsage.score100}
+                      part1Subcategories={
+                        isQuarantined
+                          ? liveStanding.twoPartScore.part1WalletUsage.subcategories.map((sub) => ({ ...sub, score100: 0 }))
+                          : liveStanding.twoPartScore.part1WalletUsage.subcategories
+                      }
+                      part2Subcategories={
+                        isQuarantined
+                          ? liveStanding.twoPartScore.part2TandaBillUsage.subcategories.map((sub) => ({ ...sub, score100: 0 }))
+                          : liveStanding.twoPartScore.part2TandaBillUsage.subcategories
+                      }
+                      quarantined={isQuarantined}
                     />
                   </div>
 
@@ -1060,11 +1082,13 @@ export function HbsTrustCard({
                           </h3>
                         </div>
                         <span className="shrink-0 whitespace-nowrap font-mono text-[13px] font-semibold tabular-nums text-sky-300">
-                          {liveStanding.twoPartScore.part1WalletUsage.score100}/100
+                          {isQuarantined ? 0 : liveStanding.twoPartScore.part1WalletUsage.score100}/100
                         </span>
                       </div>
                       <div className="mt-4 space-y-4">
-                        {liveStanding.twoPartScore.part1WalletUsage.subcategories.map((sub) => (
+                        {liveStanding.twoPartScore.part1WalletUsage.subcategories.map((sub) => {
+                          const dispScore = isQuarantined ? 0 : sub.score100;
+                          return (
                           <div key={sub.id}>
                             <div className="flex items-center justify-between gap-3">
                               <span className="min-w-0 text-[14px] font-medium leading-snug text-slate-100">
@@ -1075,7 +1099,7 @@ export function HbsTrustCard({
                                 className="flex shrink-0 items-center whitespace-nowrap"
                               >
                                 <span className="font-mono text-[13px] font-semibold tabular-nums text-slate-100">
-                                  {sub.score100}/100
+                                  {dispScore}/100
                                 </span>
                               </span>
                             </div>
@@ -1083,7 +1107,7 @@ export function HbsTrustCard({
                               className="hbs-meter mt-2 block h-[3px] w-full"
                               data-meter-part="1"
                               max={100}
-                              value={sub.score100}
+                              value={dispScore}
                               aria-label={sub.label}
                             />
                             {sub.detail ? (
@@ -1092,7 +1116,8 @@ export function HbsTrustCard({
                               </p>
                             ) : null}
                           </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     </div>
 
@@ -1110,11 +1135,13 @@ export function HbsTrustCard({
                           </h3>
                         </div>
                         <span className="shrink-0 whitespace-nowrap font-mono text-[13px] font-semibold tabular-nums text-teal-300">
-                          {liveStanding.twoPartScore.part2TandaBillUsage.score100}/100
+                          {isQuarantined ? 0 : liveStanding.twoPartScore.part2TandaBillUsage.score100}/100
                         </span>
                       </div>
                       <div className="mt-4 space-y-4">
-                        {liveStanding.twoPartScore.part2TandaBillUsage.subcategories.map((sub) => (
+                        {liveStanding.twoPartScore.part2TandaBillUsage.subcategories.map((sub) => {
+                          const dispScore = isQuarantined ? 0 : sub.score100;
+                          return (
                           <div key={sub.id}>
                             <div className="flex items-center justify-between gap-3">
                               <span className="min-w-0 text-[14px] font-medium leading-snug text-slate-100">
@@ -1125,7 +1152,7 @@ export function HbsTrustCard({
                                 className="flex shrink-0 items-center whitespace-nowrap"
                               >
                                 <span className="font-mono text-[13px] font-semibold tabular-nums text-slate-100">
-                                  {sub.score100}/100
+                                  {dispScore}/100
                                 </span>
                               </span>
                             </div>
@@ -1133,7 +1160,7 @@ export function HbsTrustCard({
                               className="hbs-meter mt-2 block h-[3px] w-full"
                               data-meter-part="2"
                               max={100}
-                              value={sub.score100}
+                              value={dispScore}
                               aria-label={sub.label}
                             />
                             {sub.detail ? (
@@ -1142,7 +1169,8 @@ export function HbsTrustCard({
                               </p>
                             ) : null}
                           </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     </div>
                   </div>
@@ -1662,7 +1690,7 @@ export function HbsTrustCard({
                   {copiedAgentPrompt}
                 </span>
                 <a
-                  href="https://fluxnimbusai.com/tandabill/trust/#agent-mesh"
+                  href="https://tandabill.world/trust/#agent-mesh"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="tb-outbound after:hidden inline-flex min-h-[44px] items-center px-3 text-[11px] font-semibold"

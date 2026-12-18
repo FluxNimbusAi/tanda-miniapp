@@ -80,7 +80,7 @@ describe("VPGU Users (New & Retention) concierge & dual-door welcome", () => {
       "https://app.tandabill.world/try?door=both&lang=pt&who=%40sofia",
     );
     expect(links.worldAppUniversalUrl).toContain("https://world.org/mini-app?app_id=app_");
-    expect(links.trustBureauUrl).toContain("https://fluxnimbusai.com/tandabill/trust/?lang=pt&q=%40sofia");
+    expect(links.trustBureauUrl).toContain("https://tandabill.world/trust/?lang=pt&q=%40sofia");
     expect(links.trustBureauUrl).not.toContain("self=1");
     expect(links.shareText).toContain("saque imediato");
     expect(links.shareText).toContain("resgate automatico de 72 horas");
@@ -158,7 +158,7 @@ describe("VPGU Users (New & Retention) concierge & dual-door welcome", () => {
             worldHandle: "@alice",
             band: { id: "B3", label: "Trusted", humanCapUsdc: 1500, guestCapUsdc: 300 },
             trustScore: { score100: 78 },
-            trustBureauUrl: "https://fluxnimbusai.com/tandabill/trust/?q=%40alice",
+            trustBureauUrl: "https://tandabill.world/trust/?q=%40alice",
             fairEscrowGuideline: {
               verdict: "Verified history across 6 chains — comfortable up to 1,500 USDC.",
             },
@@ -224,7 +224,7 @@ describe("VPGU Users (New & Retention) concierge & dual-door welcome", () => {
           band: { id: "B1", label: "Starter", humanCapUsdc: 50, guestCapUsdc: 25 },
           trustScore: { score100: 28, classification: "risky_caution" },
           cautionIndicators: [{ id: "churn", label: "Fresh burner pattern" }],
-          trustBureauUrl: "https://fluxnimbusai.com/tandabill/trust/?q=%40flagged",
+          trustBureauUrl: "https://tandabill.world/trust/?q=%40flagged",
         }),
         { status: 200, headers: { "Content-Type": "application/json" } },
       ),
@@ -291,7 +291,7 @@ describe("VPGU Users (New & Retention) concierge & dual-door welcome", () => {
       "Personal TandaBill Concierge",
     );
     expect(screen.getByTestId("concierge-printable-kit-link").getAttribute("href")).toBe(
-      "https://fluxnimbusai.com/tandabill/invite/?lang=en",
+      "https://tandabill.world/invite/?lang=en",
     );
 
     // Interactive 6-stage milestone previewing & reset
@@ -308,7 +308,7 @@ describe("VPGU Users (New & Retention) concierge & dual-door welcome", () => {
       "Conserje Personal de TandaBill",
     );
     expect(screen.getByTestId("concierge-printable-kit-link").getAttribute("href")).toBe(
-      "https://fluxnimbusai.com/tandabill/invite/?lang=es",
+      "https://tandabill.world/invite/?lang=es",
     );
     fireEvent.click(screen.getByTestId("concierge-lang-en"));
 

@@ -2033,7 +2033,7 @@ export function AdventureJourney({
               Copy Pulse
             </button>
             <a
-              href={`mailto:support@fluxnimbusai.com?subject=${encodeURIComponent(kaizenPacket.receiptId)}&body=${encodeURIComponent(kaizenPacket.body)}`}
+              href={`mailto:tandabill-support@agentmail.to?subject=${encodeURIComponent(kaizenPacket.receiptId)}&body=${encodeURIComponent(kaizenPacket.body)}`}
               data-testid="kaizen-email-link"
               className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-neutral-700 bg-neutral-900 px-3 text-xs font-semibold text-neutral-200"
             >
@@ -2073,7 +2073,7 @@ export function AdventureJourney({
                   Your Recent Saved Receipts ({savedReceipts.length})
                 </span>
                 <a
-                  href="https://fluxnimbusai.com/tandabill/rewards/#contribute"
+                  href="https://tandabill.world/whitepaper/#contribute"
                   target="_blank"
                   rel="noreferrer"
                   data-testid="demo-portal-link"

@@ -95,7 +95,7 @@ export default function ProfilePage() {
           }
           endAdornment={
             <div className="flex min-w-0 max-w-full items-center gap-1 sm:gap-1.5">
-              <HeaderAccountPill />
+              <HeaderAccountPill hideUsername={false} />
               <UnifiedAuthDock variant="topbar" redirectPath="/profile" compact />
             </div>
           }
@@ -319,6 +319,20 @@ export default function ProfilePage() {
         <ViewPermissions />
         <CommunityCard walletAddress={myWallet} />
         <CreditLine />
+        <p
+          data-testid="profile-studio-attribution"
+          className="mt-4 pb-2 text-center text-xs text-slate-400"
+        >
+          ~brought to you by{" "}
+          <a
+            href="https://fluxnimbusai.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-slate-300 underline-offset-2 transition hover:text-sky-300 hover:underline"
+          >
+            FluxNimbusAi.com
+          </a>
+        </p>
       </Page.Main>
     </Page>
   );

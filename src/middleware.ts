@@ -12,7 +12,7 @@ const MARKDOWN_ROUTES: Record<string, string> = {
     '- **Create Escrow Bill (`$0.00` Fee):** https://app.tandabill.world/create',
     '- **Trust Standing & Multi-Sig Split:** https://app.tandabill.world/trust · https://app.tandabill.world/create',
     '- **Live Proofs & World Chain Explorer:** https://app.tandabill.world/proofs',
-    '- **Printable QR Table-Tent Invite Kit:** https://fluxnimbusai.com/tandabill/invite/',
+    '- **Printable QR Table-Tent Invite Kit:** https://tandabill.world/invite/',
     '',
     '## Machine & OpenAPI Discovery (Zero Auth)',
     '- **llms.txt:** https://app.tandabill.world/llms.txt',
@@ -21,7 +21,7 @@ const MARKDOWN_ROUTES: Record<string, string> = {
     '- **Agent Skill (`SKILL.md`):** https://app.tandabill.world/skills/tandabill-miniapp/SKILL.md',
     '- **Agent Reference (`agents.md`):** https://app.tandabill.world/agents.md',
     '- **Streamable HTTP MCP (`0` API keys):** https://fluxnimbusai.com/mcp',
-    '- **Co-Builder Feedback & Support (`<24h` SLA):** https://github.com/FluxNimbusAi/tanda/issues/385 (`support@fluxnimbusai.com`)',
+    '- **Co-Builder Feedback & Support (`<24h` SLA):** https://github.com/FluxNimbusAi/tanda/issues/385 (`tandabill-support@agentmail.to`)',
   ].join('\n'),
   '/welcome': [
     '# TandaBill Dual-Door Welcome & Split Rehearsal (`EN · ES · PT · ID`)',
@@ -29,7 +29,7 @@ const MARKDOWN_ROUTES: Record<string, string> = {
     'Rehearse a `2 to 12` seat dinner tab, apartment split, tanda, vaquinha, or arisan without connecting a wallet, or check any `@username` / `0x` wallet across 6 EVM chains before splitting.',
     '- **Interactive Demo:** https://app.tandabill.world/learn',
     '- **1200x630 Share Card (PNG + QR):** https://app.tandabill.world/api/og/welcome?lang=en',
-    '- **Printable QR Circle Pass:** https://fluxnimbusai.com/tandabill/invite/',
+    '- **Printable QR Circle Pass:** https://tandabill.world/invite/',
   ].join('\n'),
   '/learn': [
     '# Learn TandaBill: 60-Second Zero-Wallet Split Rehearsal',
@@ -50,7 +50,7 @@ const MARKDOWN_ROUTES: Record<string, string> = {
     '',
     'Inspect verifiable behavioral standing (`Band 1 -> Band 5`: Human `50 / 250 / 1,500 / 5,000 / 15,000 USDC`; Guest `25 / 100 / 300 / 500 / 500 USDC`; Standalone Bot ceiling `250 USDC`). `human_score_override_possible: false`.',
     '- **Mini-App Trust Studio:** https://app.tandabill.world/trust',
-    '- **6-Chain Zero-API Bureau:** https://fluxnimbusai.com/tandabill/trust/',
+    '- **6-Chain Zero-API Bureau:** https://tandabill.world/trust/',
     '- **Public Lookup JSON:** `GET https://app.tandabill.world/api/hbs-standing?address=<0x_or_@handle>`',
   ].join('\n'),
   '/circles': [
@@ -58,7 +58,7 @@ const MARKDOWN_ROUTES: Record<string, string> = {
     '',
     'Legacy /circles route moved into Multi-Sig Splits on /create for `EN`, `ES`, `PT`, and `ID` circles with zero admin drain keys.',
     '- **Open Multi-Sig Split Flow:** https://app.tandabill.world/create',
-    '- **Printable QR Table-Tent Kit:** https://fluxnimbusai.com/tandabill/invite/',
+    '- **Printable QR Table-Tent Kit:** https://tandabill.world/invite/',
   ].join('\n'),
   '/bills': [
     '# Active & Settled TandaBill Escrows',
@@ -91,12 +91,12 @@ const MARKDOWN_ROUTES: Record<string, string> = {
   '/privacy': [
     '# TandaBill Privacy Policy',
     '- **Full Page:** https://app.tandabill.world/privacy',
-    '- **Contact:** `support@fluxnimbusai.com`',
+    '- **Contact:** `tandabill-support@agentmail.to`',
   ].join('\n'),
   '/terms': [
     '# TandaBill Terms of Use',
     '- **Full Page:** https://app.tandabill.world/terms',
-    '- **Contact:** `support@fluxnimbusai.com`',
+    '- **Contact:** `tandabill-support@agentmail.to`',
   ].join('\n'),
 };
 

@@ -95,7 +95,7 @@ function buildStandingPayload(opts: {
       paywall: false,
       evidenceSha256: "a".repeat(64),
     },
-    trustBureauUrl: `https://fluxnimbusai.com/tandabill/trust/?q=${encodeURIComponent(
+    trustBureauUrl: `https://tandabill.world/trust/?q=${encodeURIComponent(
       opts.worldHandle ?? checksummed,
     )}`,
     quota: {
@@ -179,7 +179,7 @@ describe("TandaHBS Wallet Trust Bureau & Pre-Split Integration", () => {
     expect(selfBody.backgroundCheck.entityLabel).toBeTruthy();
     expect(selfBody.swarmEvaluation?.evidenceSha256).toMatch(/^[0-9a-f]{64}$/);
     expect(selfBody.swarmEvaluation?.paywall).toBe(false);
-    expect(selfBody.trustBureauUrl).toContain("https://fluxnimbusai.com/tandabill/trust/");
+    expect(selfBody.trustBureauUrl).toContain("https://tandabill.world/trust/");
     expect(selfBody.quota?.selfLookupExempt).toBe(true);
 
     for (let i = 1; i <= 15; i += 1) {
@@ -277,7 +277,7 @@ describe("TandaHBS Wallet Trust Bureau & Pre-Split Integration", () => {
       "39/40 daily checks left · 0 paywall",
     );
     expect(screen.getByTestId("hbs-trust-bureau-link").getAttribute("href")).toBe(
-      "https://fluxnimbusai.com/tandabill/trust/?q=%40harry",
+      "https://tandabill.world/trust/?q=%40harry",
     );
     const fullHref = screen.getByTestId("hbs-full-report-link").getAttribute("href") ?? "";
     expect(fullHref).not.toContain("self=1");

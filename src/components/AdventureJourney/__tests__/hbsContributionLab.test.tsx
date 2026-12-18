@@ -190,7 +190,7 @@ describe("Wave 2 HbsContributionLab & hbs-progression CE Kaizen Airlock", () => 
     expect(screen.getByTestId("demo-contrib-steward-cta")).toHaveAttribute("href", "/bills");
     expect(screen.getByTestId("demo-contrib-portal-cta")).toHaveAttribute(
       "href",
-      "https://fluxnimbusai.com/tandabill/rewards/#contribute",
+      "https://tandabill.world/whitepaper/#contribute",
     );
     fireEvent.click(screen.getByTestId("demo-launch-kaizen-idea"));
     expect(onJumpToKaizenIdea).toHaveBeenCalledWith("hbs-progression");

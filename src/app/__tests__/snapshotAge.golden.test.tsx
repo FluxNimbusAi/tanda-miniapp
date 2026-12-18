@@ -19,7 +19,7 @@ describe("snapshot age tag [t_0d3f52aa + #247]", () => {
   });
   it("bill + settlement rows render the human relative-age tag (#247)", () => {
     expect(ex).toMatch(/data-cache-age/);
-    expect(ex).toMatch(/updated \$\{fmtAge\(seedStamp\)\}/);
+    expect(ex).toMatch(/Synced \$\{fmtAge\(seedStamp\)\}/);
     expect(ex).toMatch(/seedAgeTag/);
   });
   it("dev-jargon strings are dead on the explorer surface (#247)", () => {

@@ -60,6 +60,6 @@
   "claimSettlement_on_settlement_copy": true
  },
  "enforcement_scope": ["src", "app", "public", "scripts"],
- "support_email": "support@fluxnimbusai.com",
- "support_email_law": "public canonical = support@fluxnimbusai.com; agentmail.to is internal intake pipe only"
+ "support_email": "tandabill-support@agentmail.to",
+ "support_email_law": "public canonical = tandabill-support@agentmail.to (live monitored inbox; fluxnimbusai.com MX is empty)"
 }

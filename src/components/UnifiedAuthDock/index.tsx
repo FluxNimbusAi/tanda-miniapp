@@ -9,6 +9,7 @@ import { browserWalletAuth } from "@/auth/wallet/browser";
 import { probeCapability } from "@/lib/capability";
 import { qrSvg } from "@/lib/qrSvg";
 import { buildWorldAppLaunch } from "@/lib/worldAppLaunch";
+import { useMiniKitWebView } from "@/lib/minikitWebView";
 
 const HAS_SESSION_CONTEXT = (() => {
   try {
@@ -420,18 +421,30 @@ function UnifiedAuthDockInner({
   const [webNotice, setWebNotice] = useState<string | null>(null);
   const [qrOpen, setQrOpen] = useState(false);
   const [inAppAuthOpen, setInAppAuthOpen] = useState(false);
+  const inMiniKitWebView = useMiniKitWebView();
 
   useEffect(() => {
-    setInWorldApp(MiniKit.isInWorldApp());
+    setInWorldApp(MiniKit.isInWorldApp() || inMiniKitWebView);
     try {
       setPohVerified(localStorage.getItem("tanda:worldid-verified") === "1");
     } catch {
       // ignore storage errors
     }
-  }, []);
+  }, [inMiniKitWebView]);
 
   if (signedIn && variant !== "topbar") {
     return null;
+  }
+
+  if (inMiniKitWebView && variant === "topbar") {
+    return (
+      <div
+        data-testid="minikit-host-pill-clearance"
+        data-minikit-clearance="96px"
+        aria-hidden="true"
+        className="inline-block h-[32px] w-[96px] min-w-[96px] shrink-0"
+      />
+    );
   }
 
   const launchUrl =
@@ -458,6 +471,25 @@ function UnifiedAuthDockInner({
     setWebNotice("No EVM browser wallet detected here. Open with MetaMask or scan App QR.");
     setInAppAuthOpen(true);
   };
+
+  if (inMiniKitWebView && variant !== "topbar") {
+    return (
+      <div
+        data-testid="unified-auth-dock"
+        data-auth-dock="true"
+        className="flex min-w-0 max-w-full flex-col items-center gap-2"
+      >
+        <button
+          type="button"
+          data-testid="auth-dock-phone"
+          onClick={() => void walletAuth({ redirectTo: redirectPath })}
+          className="obsidian-btn-primary inline-flex min-h-[48px] items-center justify-center rounded-xl px-5 text-sm font-semibold"
+        >
+          Sign in with World App
+        </button>
+      </div>
+    );
+  }
 
   if (signedIn && variant === "topbar") {
     if (!showPoH) return null;

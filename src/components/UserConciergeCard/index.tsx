@@ -770,7 +770,7 @@ export function UserConciergeCard({
             </p>
           )}
           <a
-            href={`https://fluxnimbusai.com/tandabill/invite/?lang=${locale}${
+            href={`https://tandabill.world/invite/?lang=${locale}${
               userHandle || invitedBy
                 ? `&who=${encodeURIComponent((userHandle ?? invitedBy ?? "").replace(/^@+/, ""))}`
                 : ""
