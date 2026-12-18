@@ -8,8 +8,9 @@ export const ROUTE_TITLES = {
   proofs: "Live Receipts · TandaBill",
   explorer: "Live World Chain Receipts · TandaBill",
   save: "TandaSave Reserves · TandaBill",
-  create: "Create a Protected Split · TandaBill",
+  create: "Multi-Sig Split · TandaBill",
   learn: "Learn & Simulate · TandaBill",
+  trust: "TandaBureau Card · TandaBill",
 } as const;
 
 export function resolveClientDocumentTitle(
@@ -54,6 +55,9 @@ export function resolveClientDocumentTitle(
   }
   if (normalized === "/learn") {
     return ROUTE_TITLES.learn;
+  }
+  if (normalized.startsWith("/trust")) {
+    return ROUTE_TITLES.trust;
   }
   return null;
 }
