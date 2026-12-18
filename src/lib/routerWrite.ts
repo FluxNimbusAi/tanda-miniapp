@@ -21,6 +21,7 @@ import {
   type RoutedAction,
 } from '@/lib/routerBundle';
 import {
+  addSeatCallBillData,
   billActionData,
   createBillData,
   fundEscrowBatch,
@@ -184,4 +185,16 @@ export function laneRefundExpired(bill: Address, billRouter?: string | null): Bu
   if (TANDA_ROUTER) return refundExpiredLeg(TANDA_ROUTER, bill);
   const op = refundExpiredCallBillData(bill);
   return { to: op.to as Address, data: op.data as `0x${string}` };
+}
+
+export function laneAddSeat(
+  bill: Address,
+  seatWallet: Address,
+  billRouter?: string | null,
+): { lane: Lane; ops: WriteOp[] } {
+  void billRouter;
+  return {
+    lane: activeLane(),
+    ops: [addSeatCallBillData(bill, seatWallet)],
+  };
 }

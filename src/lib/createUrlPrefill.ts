@@ -1,4 +1,5 @@
 import { CHAIN } from "@/config/chainProfile";
+import { clampOpenTableSeats, type OpenTableSeatCount } from "@/lib/openTableLink";
 import { parseWeb3AddressInput } from "@/lib/web3Address";
 
 export interface CreateUrlPrefill {
@@ -7,6 +8,8 @@ export interface CreateUrlPrefill {
   amount?: string;
   presetMicroPersona?: string;
   includeMe?: boolean;
+  openTable?: boolean;
+  openTableSeats?: OpenTableSeatCount;
   milestone?: string;
   milestoneTotal?: string;
   hasDraft: boolean;
@@ -79,12 +82,16 @@ export function parseCreateUrlPrefill(
       ? rawTotal
       : undefined;
 
+  const openTable = params.get("openTable") === "1";
+  const openTableSeats = openTable ? (clampOpenTableSeats(params.get("seats")) ?? 3) : undefined;
+
   return {
     to,
     toAll: toAll.length >= 2 ? toAll : undefined,
     amount,
     presetMicroPersona,
     includeMe: params.get("includeMe") === "0" ? false : undefined,
+    ...(openTable ? { openTable: true, openTableSeats } : {}),
     ...(milestone ? { milestone } : {}),
     ...(milestoneTotal ? { milestoneTotal } : {}),
     hasDraft: false,

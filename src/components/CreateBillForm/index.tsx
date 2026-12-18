@@ -71,6 +71,13 @@ import {
   PositiveFrictionCard,
   ScientificSplitDrawer,
 } from '@/components/ScientificSplitDrawer';
+import { qrSvg } from '@/lib/qrSvg';
+import {
+  OPEN_TABLE_SEAT_CHOICES,
+  buildOpenTableClaimUrl,
+  buildOpenTableDraftUrl,
+  type OpenTableSeatCount,
+} from '@/lib/openTableLink';
 
 const ADDR_RE = /^0x[0-9a-fA-F]{40}$/;
 type Resolved = { kind: 'address' | 'username'; address: string; username?: string } | null;
@@ -198,6 +205,11 @@ export function CreateBillForm() {
   // &includeMe=0 when OFF; ON is the default and emits no param.
   const [groupIncludeMe, setGroupIncludeMe] = useState(true);
   const [milestoneInfo, setMilestoneInfo] = useState<{ label: string; total: string } | null>(null);
+  const [openTableMode, setOpenTableMode] = useState(false);
+  const [openTableSeats, setOpenTableSeats] = useState<OpenTableSeatCount>(3);
+  const [openTableCopied, setOpenTableCopied] = useState(false);
+  const [clientOrigin, setClientOrigin] = useState('https://app.tandabill.world');
+  const configuredOpenTableRef = useRef<string | null>(null);
   const MAX_SEATS = 5;
 // Sprint (owner 12-14, CROWN JEWEL): unified USD-equivalent comfort caps for
 // WLD — parity with worldCommunityPulse.ts WLD_REFERENCE_USD so a 250 WLD
@@ -244,12 +256,16 @@ const WLD_USD_REFERENCE = 0.4;
     () =>
       circle.length
         ? myWallet ? [myWallet as Address, ...circle.map((c) => c.address as Address)] : []
-        : resolved?.address && !isSelfPayee ? [resolved.address as Address] : [],
-    [circle, myWallet, resolved?.address, isSelfPayee],
+        : resolved?.address && !isSelfPayee
+          ? [resolved.address as Address]
+          : openTableMode && myWallet
+            ? [myWallet as Address]
+            : [],
+    [circle, myWallet, resolved?.address, isSelfPayee, openTableMode],
   );
   // DISPLAY count: the circle always conceptually includes the creator, even before a
-  // session wallet lands (dev/preview states). Wire math stays seatAddrs — never this.
-  const seatsView = circle.length ? 1 + circle.length : resolved?.address ? 1 : 0;
+  // session wallet lands (dev/preview states). Wire math stays seatAddrs, never this.
+  const seatsView = circle.length ? 1 + circle.length : resolved?.address ? 1 : openTableMode ? openTableSeats : 0;
 
   const resolveGen = useRef(0);
   useEffect(() => {
@@ -410,6 +426,13 @@ const WLD_USD_REFERENCE = 0.4;
       } else {
         setMilestoneInfo(null);
       }
+      if (prefill.openTable) {
+        setOpenTableMode(true);
+        setSeatMode(true);
+        if (prefill.openTableSeats) {
+          setOpenTableSeats(prefill.openTableSeats);
+        }
+      }
       if (prefill.presetMicroPersona !== undefined) {
         const persona = prefill.presetMicroPersona;
         if (!prefill.amount) setAmount('0.02');
@@ -466,14 +489,21 @@ const WLD_USD_REFERENCE = 0.4;
     }
   }, []);
 
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.location?.origin) {
+      setClientOrigin(window.location.origin);
+    }
+  }, []);
+
   const createErrLine =
     deadEnd ??
     (walletUnreachable
-      ? "We could not reach your wallet. Open TandaBill inside the World App, or connect a wallet, then tap again. Your invite link still works."
+      ? "We could not reach your wallet. Open TandaBill inside the World App, or connect a wallet, then tap again. Your bill link still works."
       : null);
   const amountOk = amountPattern(tDec).test(amount) && Number(amount) > 0;
-  const rosterOk = circle.length > 0 || !!resolved?.address;
-  const hasValidCounterparty = circle.length > 0 || (!!resolved?.address && !isSelfPayee);
+  const baseRosterOk = circle.length > 0 || !!resolved?.address;
+  const rosterOk = baseRosterOk || openTableMode;
+  const hasValidCounterparty = circle.length > 0 || (!!resolved?.address && !isSelfPayee) || openTableMode;
   const ready = rosterOk && seatAddrs.length > 0 && amountOk && !inflight;
 
   useEffect(() => {
@@ -603,6 +633,25 @@ const WLD_USD_REFERENCE = 0.4;
     });
   }, [created, amountOk, amount, activeContact?.lastAmount, tokenSym, note, seatAddrs, handles, circle, resolved]);
 
+  useEffect(() => {
+    if (!created || !openTableMode || !isAddress(created) || typeof fetch !== 'function') return;
+    if (configuredOpenTableRef.current === created.toLowerCase()) return;
+    configuredOpenTableRef.current = created.toLowerCase();
+    void fetch('/api/open-table', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        action: 'configure',
+        bill: created,
+        targetSeats: openTableSeats,
+        amount: amountOk ? amount : undefined,
+        token: tokenSym,
+      }),
+    }).catch(() => {
+      /* fail-soft: URL query params keep Open Table active if API store misses */
+    });
+  }, [created, openTableMode, openTableSeats, amountOk, amount, tokenSym]);
+
   const intentDraft = useMemo(() => {
     if (!note.trim()) return null;
     const parsed = parseIntent(note, { defaultAsset: tokenInfo.label });
@@ -679,16 +728,26 @@ const WLD_USD_REFERENCE = 0.4;
   const openShareSeats = () => {
     userEditedAmount.current = true;
     setAmount('50');
-    void navigator.clipboard?.writeText(`${window.location.origin}/create?amount=50`).catch(() => {});
+    setSeatMode(true);
+    setOpenTableMode(true);
+    const nextUrl = buildOpenTableDraftUrl({
+      host: clientOrigin,
+      seats: openTableSeats,
+      amount: '50',
+      token: tokenSym,
+    });
+    void navigator.clipboard?.writeText(nextUrl).catch(() => {});
   };
   const [seatMode, setSeatMode] = useState(false);
   // Phase 1.5-F: the honest group figure for the pill + seat rows. Wire math
-  // (chainDenom/preview above) stays untouched — display only, and it always
+  // (chainDenom/preview above) stays untouched, display only, and it always
   // rides splitEvenly so it can never disagree with the on-chain vector.
   const effectiveGroupCount =
     circle.length > 0
       ? (groupIncludeMe ? 1 + circle.length : circle.length)
-      : seatMode ? 2 : 1;
+      : openTableMode
+        ? openTableSeats
+        : seatMode ? 2 : 1;
   const groupShare = effectiveGroupCount >= 2 ? splitEvenly(amountOk ? amount : null, effectiveGroupCount, tDec) : null;
   const groupExactUsdcShares = useMemo(() => {
     if (tokenSym !== 'USDC' || tDec !== 6 || !amountOk || effectiveGroupCount < 2) return null;
@@ -1330,25 +1389,53 @@ const WLD_USD_REFERENCE = 0.4;
       {/* M6B: 1-tap shareContacts circle + chat() invite — renders ONLY in
           World App (zero-dead-button law), invisible everywhere else. */}
       <InviteCirclePicker onAdd={addPickerContacts} />
-      {/* Owner V1-C 12-14: Seat Mode toggle in Participants — display-level
-          per-seat roster view; zero wire/settlement changes. */}
-      <div className="flex items-center justify-between gap-2 rounded-xl border border-neutral-800 bg-neutral-900/60 px-3 py-2">
-        <span className="text-sm text-neutral-300">Seat Mode</span>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={seatMode}
-          data-tap-tight
-          data-testid="create-seat-mode"
-          onClick={() => setSeatMode((v) => !v)}
-          className={`h-[34px] min-h-[34px] rounded-full border px-3 text-xs font-semibold transition-colors ${
-            seatMode
-              ? "border-[#38BDF8] bg-[#38BDF8]/15 text-[#38BDF8]"
-              : "border-neutral-700 bg-neutral-900 text-neutral-300"
-          }`}
-        >
-          {seatMode ? "On" : "Off"}
-        </button>
+      {/* Owner V1-C 12-14: Seat Mode toggle in Participants: display-level
+          roster view; zero wire/settlement changes. */}
+      <div className="flex flex-col gap-2 rounded-xl border border-neutral-800 bg-neutral-900/60 px-3 py-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-sm text-neutral-300">Seat Mode</span>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={seatMode}
+            data-tap-tight
+            data-testid="create-seat-mode"
+            onClick={() => setSeatMode((v) => !v)}
+            className={`h-[34px] min-h-[34px] rounded-full border px-3 text-xs font-semibold transition-colors ${
+              seatMode
+                ? "border-[#38BDF8] bg-[#38BDF8]/15 text-[#38BDF8]"
+                : "border-neutral-700 bg-neutral-900 text-neutral-300"
+            }`}
+          >
+            {seatMode ? "On" : "Off"}
+          </button>
+        </div>
+        <div className="flex items-center justify-between gap-2 border-t border-neutral-800/80 pt-2">
+          <div className="min-w-0">
+            <span className="block text-sm text-neutral-200">Open Table (claim seats by link)</span>
+            <span className="block text-[11px] text-neutral-400">Zero wallet addresses needed upfront.</span>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={openTableMode}
+            data-testid="create-open-table-toggle"
+            onClick={() => {
+              setOpenTableMode((prev) => {
+                const next = !prev;
+                if (next) setSeatMode(true);
+                return next;
+              });
+            }}
+            className={`min-h-[44px] shrink-0 rounded-full border px-3.5 text-xs font-semibold transition-colors ${
+              openTableMode
+                ? "border-rose-400/70 bg-rose-500/15 text-rose-200"
+                : "border-neutral-700 bg-neutral-900 text-neutral-300"
+            }`}
+          >
+            {openTableMode ? "Open Table On" : "Enable"}
+          </button>
+        </div>
       </div>
       {/* Owner V1-C 12-14: Open share-link seats moved into the Seat Mode area. */}
       <div data-testid="create-scenarios" className="flex flex-wrap items-center gap-1.5 pb-1">
@@ -1362,6 +1449,107 @@ const WLD_USD_REFERENCE = 0.4;
           Open share-link seats
         </button>
       </div>
+      {openTableMode && (() => {
+        const openTableUrl = created && isAddress(created)
+          ? buildOpenTableClaimUrl({
+              host: clientOrigin,
+              bill: created as Address,
+              seats: openTableSeats,
+              amount: amountOk ? amount : undefined,
+              token: tokenSym,
+            })
+          : buildOpenTableDraftUrl({
+              host: clientOrigin,
+              seats: openTableSeats,
+              amount: amountOk ? amount : undefined,
+              token: tokenSym,
+            });
+        const qr = qrSvg(openTableUrl);
+        return (
+          <section
+            data-testid="create-open-table-panel"
+            aria-label="Open Table claim link setup"
+            className="obsidian-tonal-well flex flex-col gap-3 rounded-xl border border-sky-400/30 p-3.5"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="min-w-0 flex-1 space-y-1">
+                <p className="text-xs font-bold uppercase tracking-wider text-sky-300">
+                  Open Table · Claim Later
+                </p>
+                <p className="text-xs leading-relaxed text-slate-300">
+                  Pick 2 to 5 seats and share one protected domain link. Participants sign in to claim a chair before you confirm them on-chain.
+                </p>
+              </div>
+              <div className="shrink-0 rounded-xl bg-[#F8FAFC] p-2">
+                <svg
+                  viewBox={`0 0 ${qr.size} ${qr.size}`}
+                  width={96}
+                  height={96}
+                  role="img"
+                  aria-label="Open Table claim link QR code"
+                  data-testid="create-open-table-qr"
+                >
+                  <path d={qr.d} fill="#06090F" />
+                </svg>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Target Open Table seats">
+              {OPEN_TABLE_SEAT_CHOICES.map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  aria-pressed={openTableSeats === n}
+                  data-testid={`create-open-table-seats-${n}`}
+                  onClick={() => {
+                    setOpenTableSeats(n);
+                    setSeatMode(true);
+                  }}
+                  className={`min-h-[44px] min-w-[52px] rounded-full border px-3 text-xs font-semibold transition-colors ${
+                    openTableSeats === n
+                      ? "border-sky-400 bg-sky-400/15 text-sky-200"
+                      : "border-neutral-700 bg-neutral-900 text-neutral-300"
+                  }`}
+                >
+                  {n} seats
+                </button>
+              ))}
+            </div>
+            {groupShareLabel && (
+              <p data-testid="create-open-table-share-note" className="font-mono text-xs tabular-nums text-slate-200">
+                Equal share across {openTableSeats} seats: {groupShareLabel.replace(/\/seat/g, ' each seat')}
+              </p>
+            )}
+            <p
+              data-testid="create-open-table-url"
+              className="break-all rounded-lg border border-slate-800 bg-[#06090F] px-2.5 py-2 font-mono text-[11px] text-slate-300"
+            >
+              {openTableUrl}
+            </p>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                data-testid="create-open-table-copy"
+                onClick={() => {
+                  void navigator.clipboard?.writeText(openTableUrl).catch(() => {});
+                  setOpenTableCopied(true);
+                  setTimeout(() => setOpenTableCopied(false), 1800);
+                }}
+                className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-sky-400/45 bg-sky-500/15 px-3.5 text-xs font-semibold text-sky-200 transition hover:border-sky-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
+              >
+                Copy Open Table Link
+              </button>
+              <span
+                role="status"
+                aria-live="polite"
+                data-testid="create-open-table-copy-status"
+                className="text-xs font-medium text-emerald-300"
+              >
+                {openTableCopied ? "Copied Open Table link" : ""}
+              </span>
+            </div>
+          </section>
+        );
+      })()}
       {seatMode && (
         <ul data-testid="create-seat-mode-list" className="flex flex-col gap-1.5">
           {(circle.length > 0
@@ -1371,9 +1559,13 @@ const WLD_USD_REFERENCE = 0.4;
                   ...circle.map((c, i) => `Seat ${i + 2} · ${c.username ? `@${c.username}` : `${String(c.address).slice(0, 6)}…`}`),
                 ]
               : circle.map((c, i) => `Seat ${i + 1} · ${c.username ? `@${c.username}` : `${String(c.address).slice(0, 6)}…`}`)
-            : seatAddrs.length > 0
-              ? ['Seat 1 · you', ...seatAddrs.slice(1).map((addr, i) => `Seat ${i + 2} · ${String(addr).slice(0, 6)}…`)]
-              : ['Seat 1 · you', 'Seat 2 · invite link']
+            : openTableMode
+              ? Array.from({ length: openTableSeats }, (_, idx) =>
+                  idx === 0 ? 'Seat 1 · you' : `Seat ${idx + 1} · open claim`,
+                )
+              : seatAddrs.length > 0
+                ? ['Seat 1 · you', ...seatAddrs.slice(1).map((addr, i) => `Seat ${i + 2} · ${String(addr).slice(0, 6)}…`)]
+                : ['Seat 1 · you', 'Seat 2 · claim link']
           ).map((label, i) => {
             const exactRowShare =
               groupExactUsdcShares && groupExactUsdcShares[i]
@@ -1845,15 +2037,24 @@ const WLD_USD_REFERENCE = 0.4;
         </button>
       )}
 
-      {created && (
-        <a
-          href={`/bills/${encodeURIComponent(created)}${amountOk ? `?amount=${encodeURIComponent(amount)}` : ''}`}
-          data-testid="create-open-bill"
-          className="inline-flex min-h-[44px] items-center justify-center text-center text-sm text-cyan-400"
-        >
-          Open your bill →
-        </a>
-      )}
+      {created && (() => {
+        const billParams = new URLSearchParams();
+        if (amountOk) billParams.set('amount', amount);
+        if (openTableMode) {
+          billParams.set('openTable', '1');
+          billParams.set('seats', String(openTableSeats));
+        }
+        const qs = billParams.toString();
+        return (
+          <a
+            href={`/bills/${encodeURIComponent(created)}${qs ? `?${qs}` : ''}`}
+            data-testid="create-open-bill"
+            className="inline-flex min-h-[44px] items-center justify-center text-center text-sm text-cyan-400"
+          >
+            Open your bill →
+          </a>
+        );
+      })()}
       {createErrLine !== null && (
         <p role="status" data-testid="create-engine-note" className="text-center text-xs text-amber-400">
           {createErrLine}

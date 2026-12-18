@@ -14,6 +14,7 @@ import {
   ENTRYPOINT_V07,
   SAFE_NONCE_DATA,
   evaluateMultichainAndTwoPart,
+  evaluateWtsTerm,
   isQuarantinedAddress,
   isVerifiedSafeProxy,
   parseStrictAbiUint64,
@@ -42,6 +43,7 @@ import {
   HBS_BANDS,
   STANDALONE_BOT_CEILING_USDC,
   deriveHbsProfile,
+  type HbsActorClass,
   type HbsBandId,
 } from "@/lib/hbsBand";
 import {
@@ -55,7 +57,7 @@ import {
   type StandingQuotaTier,
 } from "@/lib/standingQuota";
 import { buildRiverUtilityPassport } from "@/lib/tandaRiverUtility";
-import type { UpstreamDegradationId } from "@/lib/multichainTrustEngine";
+import type { FreshnessWatermark, UpstreamDegradationId } from "@/lib/multichainTrustEngine";
 import {
   buildFreshnessWatermark,
   signTrustAttestationServer,
@@ -65,8 +67,18 @@ import {
   normalizeEpochSeconds,
   type WashSettlement,
 } from "@/lib/server/standingWashGuard";
+import {
+  STANDING_STALE_MAX_TTL_SEC,
+  getCachedStandingSubject,
+  purgeStandingCacheSubject,
+  resetStandingResilienceCacheForTests,
+  setCachedStandingSubject,
+} from "@/lib/server/standingResilienceCache";
 
-registerStandingQuotaResetHook(resetCsoHbsShield);
+registerStandingQuotaResetHook(() => {
+  resetCsoHbsShield();
+  resetStandingResilienceCacheForTests();
+});
 
 const ADDR_RE = /^0x[a-fA-F0-9]{40}$/;
 const INDEX_URL = (process.env.BILL_INDEX_URL ?? "").replace(/\/+$/, "");
@@ -512,10 +524,16 @@ export async function GET(req: NextRequest) {
 
   const distinctCounterparties = peers.size;
   const founderExcluded = lower === FOUNDER_EXCLUDED;
+  const wtsTermPre = evaluateWtsTerm(lower);
   // RT-WEB-05: clamp quarantined addresses to neutral Band 1 alongside FOUNDER_EXCLUDED.
   // CSO-P0-01: sticky_quarantined=true from the human-verified lane enforces the
   // same quarantine / $0 human cap.
-  const quarantinedTarget = isQuarantinedAddress(lower) || stickyQuarantined;
+  const quarantinedTarget =
+    !founderExcluded &&
+    (isQuarantinedAddress(lower) || stickyQuarantined || wtsTermPre.quarantined);
+  if (quarantinedTarget) {
+    purgeStandingCacheSubject(lower);
+  }
   const clampBandToB1 = founderExcluded || quarantinedTarget;
   // CSO-P0-03: the wash guard is the authoritative PSTI accumulation input:
   // $10 qualifying floor (sub-$10 earns capped fractional credit only), TRUE
@@ -701,30 +719,125 @@ export async function GET(req: NextRequest) {
           ? `Active World Chain history (${rpc.txCount} tx${rpc.txCount === 1 ? "" : "s"})`
           : "Fresh World Chain wallet (0 outbound txs)";
 
-  const twoPartBundle = await evaluateMultichainAndTwoPart({
-    address: lower,
-    verified,
-    founderExcluded,
-    bandId: derived.band.id,
-    settledBills,
-    refundedSelfRescues,
-    openBills,
-    distinctCounterparties,
-    billsTotal: settledBills + refundedSelfRescues + openBills,
-    earnedStandingUsdc: syntheticStandingUsdc,
-    cleanEpochs,
-    worldUsername: worldUsername ?? null,
-    chain480Fallback:
-      rpc.txCount !== null
-        ? { txCount: rpc.txCount, isContract: Boolean(rpc.isContract) }
-        : null,
-  });
+  const criticalUpstreamOutage = !rpc.ok || (Boolean(INDEX_URL) && !sourceOk);
+  const swrPreHit =
+    criticalUpstreamOutage && !quarantinedTarget ? getCachedStandingSubject(lower) : null;
 
+  const twoPartBundleRaw = swrPreHit
+    ? swrPreHit.snapshot.twoPartBundle
+    : await evaluateMultichainAndTwoPart({
+        address: lower,
+        verified,
+        founderExcluded,
+        bandId: derived.band.id,
+        settledBills,
+        refundedSelfRescues,
+        openBills,
+        distinctCounterparties,
+        billsTotal: settledBills + refundedSelfRescues + openBills,
+        earnedStandingUsdc: syntheticStandingUsdc,
+        cleanEpochs,
+        worldUsername: worldUsername ?? null,
+        chain480Fallback:
+          rpc.txCount !== null
+            ? { txCount: rpc.txCount, isContract: Boolean(rpc.isContract) }
+            : null,
+      });
+
+  const degradedUpstream: UpstreamDegradationId[] = [];
+  if (!rpc.ok) degradedUpstream.push("world_chain_rpc");
+  if (Boolean(INDEX_URL) && !sourceOk) degradedUpstream.push("bill_indexer");
+  if (reverseLookup.degraded) degradedUpstream.push("world_usernames");
+  if (
+    twoPartBundleRaw.multichainScan.chainsReachable <
+    twoPartBundleRaw.multichainScan.chainsScanned
+  ) {
+    degradedUpstream.push("multichain_rpc");
+  }
+
+  let effWorldUsername = worldUsername;
+  let effTxCount = rpc.txCount;
+  let effIsContract = rpc.isContract;
+  let effVerified = verified;
+  let effSettledBills = settledBills;
+  let effRefundedSelfRescues = refundedSelfRescues;
+  let effOpenBills = openBills;
+  let effDistinctCounterparties = distinctCounterparties;
+  let effStandingSettledBills = standingSettledBills;
+  let effStandingCounterparties = standingCounterparties;
+  let effSyntheticStandingUsdc = syntheticStandingUsdc;
+  let effCleanEpochs = cleanEpochs;
+  let effActorClass: HbsActorClass = actorClass;
+  let effDerived = derived;
+  let effNextBand = nextBand;
+  let effProgressPct = progressPct;
+  let effPillars = pillars;
+  let effTwoPartBundle = twoPartBundleRaw;
+  let effEntityType = entityType;
+  let effEntityLabel = entityLabel;
+  let effActivityMaturity = activityMaturity;
+  let effWorldChainHeadBlock =
+    twoPartBundleRaw.multichainScan.networks.find((n) => n.chainId === CHAIN.chainId)
+      ?.headBlockNumber ?? null;
+
+  let cacheStatus: NonNullable<FreshnessWatermark["cacheStatus"]> = "fresh";
+  let cachedAtIso: string | null = null;
+  let cacheAgeSec = 0;
+  let degradedResponse = false;
+
+  if (quarantinedTarget) {
+    purgeStandingCacheSubject(lower);
+    cacheStatus = "quarantined_bypass";
+    degradedResponse = false;
+  } else if (criticalUpstreamOutage && swrPreHit) {
+    const snapEntry = swrPreHit.snapshot;
+    effWorldUsername = snapEntry.worldUsername;
+    effTxCount = snapEntry.txCount480;
+    effIsContract = snapEntry.isContract;
+    effVerified = snapEntry.verified;
+    effSettledBills = snapEntry.settledBills;
+    effRefundedSelfRescues = snapEntry.refundedSelfRescues;
+    effOpenBills = snapEntry.openBills;
+    effDistinctCounterparties = snapEntry.distinctCounterparties;
+    effStandingSettledBills = snapEntry.standingSettledBills;
+    effStandingCounterparties = snapEntry.standingCounterparties;
+    effSyntheticStandingUsdc = snapEntry.syntheticStandingUsdc;
+    effCleanEpochs = snapEntry.cleanEpochs;
+    effActorClass = snapEntry.actorClass;
+    effDerived = snapEntry.derived;
+    effNextBand = snapEntry.nextBand;
+    effProgressPct = snapEntry.progressPct;
+    effPillars = snapEntry.pillars;
+    effTwoPartBundle = snapEntry.twoPartBundle;
+    effEntityType = snapEntry.entityType;
+    effEntityLabel = snapEntry.entityLabel;
+    effActivityMaturity = snapEntry.activityMaturity;
+    effWorldChainHeadBlock = snapEntry.worldChainHeadBlock;
+    cacheStatus = "stale_while_revalidate";
+    cachedAtIso = snapEntry.cachedAtIso;
+    cacheAgeSec = swrPreHit.ageSec;
+    degradedResponse = true;
+  } else if (criticalUpstreamOutage) {
+    cacheStatus = "degraded_starter_b1";
+    degradedResponse = true;
+    const starterScore = Math.max(50, effTwoPartBundle.trustScore.score100);
+    if (effTwoPartBundle.trustScore.score100 < starterScore) {
+      effTwoPartBundle = {
+        ...effTwoPartBundle,
+        trustScore: {
+          ...effTwoPartBundle.trustScore,
+          score100: starterScore,
+        },
+      };
+    }
+  }
+
+  const shieldPreForOutcome = shieldPre;
   const shieldPost = recordTargetActivityOutcome({
     ipKey,
     target: lower,
-    isZeroActivity: twoPartBundle.trustScore.classification === "new",
-    preDecision: shieldPre,
+    isZeroActivity: effTwoPartBundle.trustScore.classification === "new",
+    preDecision: shieldPreForOutcome,
   });
   if (shieldPost?.blocked && !selfLookupExempt) {
     return NextResponse.json(
@@ -737,27 +850,33 @@ export async function GET(req: NextRequest) {
     );
   }
   const activeShield =
-    shieldPost && shieldPost.anomalyScore >= shieldPre.anomalyScore ? shieldPost : shieldPre;
+    shieldPost && shieldPost.anomalyScore >= shieldPreForOutcome.anomalyScore
+      ? shieldPost
+      : shieldPreForOutcome;
 
   const actorParam = (req.nextUrl.searchParams.get("actor") ?? "").trim().toLowerCase();
-  const isUnnamedContractOrAgent = (rpc.isContract === true && !worldUsername) || actorParam === "agent";
+  const isUnnamedContractOrAgent =
+    (effIsContract === true && !effWorldUsername) || actorParam === "agent";
 
+  const effTopBand = effDerived.band.id === "B5";
   const nextSteps: string[] = [];
   if (founderExcluded) {
-    nextSteps.push("Founder wallets stay permanently pinned at neutral Band 1 with zero score advantage.");
+    nextSteps.push(
+      "Founder wallets stay permanently pinned at neutral Band 1 with zero score advantage.",
+    );
   } else {
-    if (twoPartBundle.cautionIndicators.length > 0) {
+    if (effTwoPartBundle.cautionIndicators.length > 0) {
       nextSteps.push(
-        `Review flagged signal (${twoPartBundle.cautionIndicators[0].label}) before raising escrow amounts above starter bounds.`,
+        `Review flagged signal (${effTwoPartBundle.cautionIndicators[0].label}) before raising escrow amounts above starter bounds.`,
       );
     }
-    if (settledBills < 3 || clampBandToB1) {
+    if (effSettledBills < 3 || clampBandToB1) {
       nextSteps.push(
-        `Complete ${Math.max(1, 3 - (clampBandToB1 ? 0 : settledBills))} more clean bill settlement${3 - (clampBandToB1 ? 0 : settledBills) === 1 ? "" : "s"} with real peers to advance toward Band 2 ($250 Human / $100 Guest).`,
+        `Complete ${Math.max(1, 3 - (clampBandToB1 ? 0 : effSettledBills))} more clean bill settlement${3 - (clampBandToB1 ? 0 : effSettledBills) === 1 ? "" : "s"} with real peers to advance toward Band 2 ($250 Human / $100 Guest).`,
       );
-    } else if (!isTopBand) {
+    } else if (!effTopBand) {
       nextSteps.push(
-        `Continue settling across diverse circles toward ${nextBand.id} (${nextBand.label}: $${nextBand.humanCapUsdc.toLocaleString("en-US")} Human / $${nextBand.guestCapUsdc.toLocaleString("en-US")} Guest).`,
+        `Continue settling across diverse circles toward ${effNextBand.id} (${effNextBand.label}: $${effNextBand.humanCapUsdc.toLocaleString("en-US")} Human / $${effNextBand.guestCapUsdc.toLocaleString("en-US")} Guest).`,
       );
     } else {
       nextSteps.push("Full Faith standing achieved: maintain clean settlements across healthy epochs.");
@@ -766,7 +885,7 @@ export async function GET(req: NextRequest) {
       nextSteps.push(
         "Smart Contract / Account-Abstraction or agent wallet detected: operate within bounded contract / agent caps (or pair an accountable Verified Human sponsor); standalone contract and agent wallets do not use biometric World ID.",
       );
-    } else if (!verified) {
+    } else if (!effVerified) {
       nextSteps.push(
         "Verify once with World ID when ready to expand human reach beyond the $500 Guest ceiling and qualify for $TANDA River standing.",
       );
@@ -780,38 +899,69 @@ export async function GET(req: NextRequest) {
   // nonzero cap: band.id stays B1 (B1 is not a risk band) but caps zero with
   // the veto, so every surface reads "Quarantined ($0 Cap)".
   const bandOut = quarantinedTarget
-    ? { ...derived.band, humanCapUsdc: 0, guestCapUsdc: 0 }
-    : derived.band;
+    ? { ...effDerived.band, humanCapUsdc: 0, guestCapUsdc: 0 }
+    : effDerived.band;
 
   const comfortVerdict = founderExcluded
     ? "Founder Neutrality baseline (50 USDC Human / 25 USDC Guest) inside non-custodial escrow ($0.00) with one-tap claims and 72h automatic refund."
-    : twoPartBundle.cautionIndicators.length > 0
-      ? `Caution risk signals detected (${twoPartBundle.cautionIndicators[0].label}): keep splits bounded inside non-custodial escrow with exact-amount approvals.`
-      : settledBills >= 3
-        ? `Verified history (${settledBills} settled across ${distinctCounterparties} peers): comfortable up to $${derived.band.humanCapUsdc.toLocaleString("en-US")} USDC ($${derived.band.guestCapUsdc.toLocaleString("en-US")} Guest, ceiling $${GUEST_BISTANDER_CEILING_USDC}) with one-tap claims & 72h automatic refund.`
-        : settledBills >= 1
-          ? `Building real World Chain receipts: safe for everyday splits up to $${derived.band.humanCapUsdc} USDC ($${derived.band.guestCapUsdc} Guest) inside non-custodial escrow.`
-          : twoPartBundle.multichainScan.chainsActive > 0
-            ? `6-chain Trust Score ${twoPartBundle.trustScore.score100}/100 across ${twoPartBundle.multichainScan.chainsActive} EVM networks; World Chain escrow starts calmly at Band 1 (50 USDC Human / 25 USDC Guest).`
-            : "New or thin history: starts calmly at Band 1 (50 USDC Human / 25 USDC Guest, $0.00 fee) with zero lock-in.";
+    : swrPreHit && degradedResponse
+      ? `Cached verified standing (${cacheAgeSec}s old while upstream reconnects): Band ${effDerived.band.id} up to $${effDerived.band.humanCapUsdc.toLocaleString("en-US")} USDC ($${effDerived.band.guestCapUsdc.toLocaleString("en-US")} Guest).`
+      : effTwoPartBundle.cautionIndicators.length > 0
+        ? `Caution risk signals detected (${effTwoPartBundle.cautionIndicators[0].label}): keep splits bounded inside non-custodial escrow with exact-amount approvals.`
+        : effSettledBills >= 3
+          ? `Verified history (${effSettledBills} settled across ${effDistinctCounterparties} peers): comfortable up to $${effDerived.band.humanCapUsdc.toLocaleString("en-US")} USDC ($${effDerived.band.guestCapUsdc.toLocaleString("en-US")} Guest, ceiling $${GUEST_BISTANDER_CEILING_USDC}) with one-tap claims & 72h automatic refund.`
+          : effSettledBills >= 1
+            ? `Building real World Chain receipts: safe for everyday splits up to $${effDerived.band.humanCapUsdc} USDC ($${effDerived.band.guestCapUsdc} Guest) inside non-custodial escrow.`
+            : effTwoPartBundle.multichainScan.chainsActive > 0
+              ? `6-chain Trust Score ${effTwoPartBundle.trustScore.score100}/100 across ${effTwoPartBundle.multichainScan.chainsActive} EVM networks; World Chain escrow starts calmly at Band 1 (50 USDC Human / 25 USDC Guest).`
+              : "New or thin history: starts calmly at Band 1 (50 USDC Human / 25 USDC Guest, $0.00 fee) with zero lock-in.";
+
+  if (!quarantinedTarget && !criticalUpstreamOutage) {
+    setCachedStandingSubject(lower, {
+      worldUsername: effWorldUsername,
+      txCount480: effTxCount,
+      isContract: effIsContract,
+      verified: effVerified,
+      founderExcluded,
+      settledBills: effSettledBills,
+      refundedSelfRescues: effRefundedSelfRescues,
+      openBills: effOpenBills,
+      distinctCounterparties: effDistinctCounterparties,
+      standingSettledBills: effStandingSettledBills,
+      standingCounterparties: effStandingCounterparties,
+      syntheticStandingUsdc: effSyntheticStandingUsdc,
+      cleanEpochs: effCleanEpochs,
+      actorClass: effActorClass,
+      derived: effDerived,
+      nextBand: effNextBand,
+      progressPct: effProgressPct,
+      pillars: effPillars,
+      twoPartBundle: effTwoPartBundle,
+      comfortVerdict,
+      entityType: effEntityType,
+      entityLabel: effEntityLabel,
+      activityMaturity: effActivityMaturity,
+      worldChainHeadBlock: effWorldChainHeadBlock,
+    });
+  }
 
   const evidencePayloadStr = JSON.stringify({
     schema: "tandahbs-swarm-evidence/v2",
     chainId: CHAIN.chainId,
     address: lower,
-    isContract: rpc.isContract,
-    txCount480: rpc.txCount,
-    trustScore100: twoPartBundle.trustScore.score100,
-    part1Score100: twoPartBundle.twoPartScore.part1WalletUsage.score100,
-    part2Score100: twoPartBundle.twoPartScore.part2TandaBillUsage.score100,
-    internalComposite100: twoPartBundle.internalRewards.compositeScore100,
-    chainsActive: twoPartBundle.multichainScan.chainsActive,
-    cautionIds: twoPartBundle.cautionIndicators.map((c) => c.id),
-    settledBills,
-    refundedSelfRescues,
-    openBills,
-    distinctCounterparties,
-    bandId: derived.band.id,
+    isContract: effIsContract,
+    txCount480: effTxCount,
+    trustScore100: effTwoPartBundle.trustScore.score100,
+    part1Score100: effTwoPartBundle.twoPartScore.part1WalletUsage.score100,
+    part2Score100: effTwoPartBundle.twoPartScore.part2TandaBillUsage.score100,
+    internalComposite100: effTwoPartBundle.internalRewards.compositeScore100,
+    chainsActive: effTwoPartBundle.multichainScan.chainsActive,
+    cautionIds: effTwoPartBundle.cautionIndicators.map((c) => c.id),
+    settledBills: effSettledBills,
+    refundedSelfRescues: effRefundedSelfRescues,
+    openBills: effOpenBills,
+    distinctCounterparties: effDistinctCounterparties,
+    bandId: effDerived.band.id,
   });
 
   const evidenceSha256 = createHash("sha256").update(evidencePayloadStr).digest("hex");
@@ -820,82 +970,79 @@ export async function GET(req: NextRequest) {
     ? createHmac("sha256", pepper).update(evidencePayloadStr).digest("hex").slice(0, 32)
     : evidenceSha256.slice(0, 32);
 
-  const queryToken = worldUsername ? `@${worldUsername}` : lower;
+  const queryToken = effWorldUsername ? `@${effWorldUsername}` : lower;
   const trustBureauUrl = `https://fluxnimbusai.com/tandabill/trust/?q=${encodeURIComponent(queryToken)}`;
 
-  const degradedUpstream: UpstreamDegradationId[] = [];
-  if (!rpc.ok) degradedUpstream.push("world_chain_rpc");
-  if (Boolean(INDEX_URL) && !sourceOk) degradedUpstream.push("bill_indexer");
-  if (reverseLookup.degraded) degradedUpstream.push("world_usernames");
-  if (
-    twoPartBundle.multichainScan.chainsReachable <
-    twoPartBundle.multichainScan.chainsScanned
-  ) {
-    degradedUpstream.push("multichain_rpc");
-  }
-  const worldChainHeadBlock =
-    twoPartBundle.multichainScan.networks.find((n) => n.chainId === CHAIN.chainId)
-      ?.headBlockNumber ?? null;
   const freshnessWatermark = buildFreshnessWatermark({
-    worldChainHeadBlock,
+    worldChainHeadBlock: effWorldChainHeadBlock,
     degradedUpstream,
+    cacheStatus,
+    cachedAtIso,
+    ageSec: cacheAgeSec,
+    staleWhileRevalidateSec: STANDING_STALE_MAX_TTL_SEC,
   });
 
   const rawPayload = {
     schema: "tanda-hbs-standing/v1",
     address: lower,
-    worldUsername: worldUsername ?? null,
-    worldHandle: worldUsername ? `@${worldUsername}` : null,
+    worldUsername: effWorldUsername ?? null,
+    worldHandle: effWorldUsername ? `@${effWorldUsername}` : null,
     chainId: CHAIN.chainId,
-    txCount480: rpc.txCount,
-    isContract: rpc.isContract,
-    verified,
+    txCount480: effTxCount,
+    isContract: effIsContract,
+    verified: effVerified,
     founderExcluded,
     quarantined: quarantinedTarget,
-    degraded: !sourceOk && !rpc.ok,
+    degraded: !sourceOk && !rpc.ok || degradedResponse,
     freshnessWatermark,
     metrics: {
-      settledBills,
-      refundedSelfRescues,
-      openBills,
-      distinctCounterparties,
+      settledBills: effSettledBills,
+      refundedSelfRescues: effRefundedSelfRescues,
+      openBills: effOpenBills,
+      distinctCounterparties: effDistinctCounterparties,
     },
     band: {
-      id: derived.band.id as HbsBandId,
-      label: derived.band.label,
+      id: effDerived.band.id as HbsBandId,
+      label: effDerived.band.label,
       display_tier: quarantinedTarget || founderExcluded ? "quarantined" : "public_info",
       humanCapUsdc: bandOut.humanCapUsdc,
       guestCapUsdc: bandOut.guestCapUsdc,
       hbaCapUsdc: bandOut.hbaCapUsdc,
-      effectiveCapUsdc: quarantinedTarget ? 0 : derived.effectiveCapUsdc,
+      effectiveCapUsdc: quarantinedTarget ? 0 : effDerived.effectiveCapUsdc,
       standaloneCapUsdc: STANDALONE_BOT_CEILING_USDC,
-      nextBandId: nextBand.id as HbsBandId,
-      nextBandLabel: nextBand.label,
-      progressPct,
+      nextBandId: effNextBand.id as HbsBandId,
+      nextBandLabel: effNextBand.label,
+      progressPct: effProgressPct,
     },
-    trustScore: twoPartBundle.trustScore,
-    twoPartScore: twoPartBundle.twoPartScore,
-    internalRewards: twoPartBundle.internalRewards,
-    multichainScan: twoPartBundle.multichainScan,
-    historicInsights: twoPartBundle.historicInsights,
-    fairnessAudit: twoPartBundle.fairnessAudit,
-    trustAttestation: twoPartBundle.trustAttestation,
-    cautionIndicators: twoPartBundle.cautionIndicators,
+    trustScore: effTwoPartBundle.trustScore,
+    twoPartScore: effTwoPartBundle.twoPartScore,
+    internalRewards: effTwoPartBundle.internalRewards,
+    multichainScan: effTwoPartBundle.multichainScan,
+    historicInsights: effTwoPartBundle.historicInsights,
+    fairnessAudit: effTwoPartBundle.fairnessAudit,
+    trustAttestation: effTwoPartBundle.trustAttestation,
+    cautionIndicators: effTwoPartBundle.cautionIndicators,
     fairEscrowGuideline: {
       verifiedHumanCapUsdc: bandOut.humanCapUsdc,
       guestBistanderCapUsdc: bandOut.guestCapUsdc,
-      sponsoredAgentCapUsdc: derived.band.hbaCapUsdc,
+      sponsoredAgentCapUsdc: effDerived.band.hbaCapUsdc,
       standaloneBotCeilingUsdc: STANDALONE_BOT_CEILING_USDC,
-      firstSplitSuggestionUsdc: clampBandToB1 ? 10 : settledBills >= 3 ? 100 : settledBills >= 1 ? 25 : 10,
+      firstSplitSuggestionUsdc: clampBandToB1
+        ? 10
+        : effSettledBills >= 3
+          ? 100
+          : effSettledBills >= 1
+            ? 25
+            : 10,
       verdict: comfortVerdict,
     },
     backgroundCheck: {
-      entityType,
-      entityLabel,
-      isContract: rpc.isContract,
-      activityMaturity,
+      entityType: effEntityType,
+      entityLabel: effEntityLabel,
+      isContract: effIsContract,
+      activityMaturity: effActivityMaturity,
       washCycleNetted: true,
-      adverseFlags: twoPartBundle.cautionIndicators.map((c) => c.label),
+      adverseFlags: effTwoPartBundle.cautionIndicators.map((c) => c.label),
     },
     swarmEvaluation: {
       adjudicator: "FluxNimbusAi 6-Node Unbiased AI Swarm",
@@ -907,26 +1054,26 @@ export async function GET(req: NextRequest) {
     quota: quotaEval.quota,
     riverUtility: buildRiverUtilityPassport({
       walletAddress: lower,
-      actorClass,
-      verified,
-      settledBills: clampBandToB1 ? 0 : standingSettledBills,
-      cleanEpochs: clampBandToB1 ? 0 : cleanEpochs,
-      distinctCounterparties: clampBandToB1 ? 0 : standingCounterparties,
-      earnedStandingUsdc: syntheticStandingUsdc,
-      victimSelfRescueRefunds: clampBandToB1 ? 0 : refundedSelfRescues,
+      actorClass: effActorClass,
+      verified: effVerified,
+      settledBills: clampBandToB1 ? 0 : effStandingSettledBills,
+      cleanEpochs: clampBandToB1 ? 0 : effCleanEpochs,
+      distinctCounterparties: clampBandToB1 ? 0 : effStandingCounterparties,
+      earnedStandingUsdc: effSyntheticStandingUsdc,
+      victimSelfRescueRefunds: clampBandToB1 ? 0 : effRefundedSelfRescues,
       isFounder: founderExcluded,
     }),
-    pillars,
+    pillars: effPillars,
     nextSteps,
     governanceNote:
       "Internal scoring weights are 100% AI-adjudicated and proprietary under FluxNimbusAi stewardship to prevent gaming and unwarranted disputes. Surgical Kaizen updates honor earned band standing with zero bait-and-switch.",
     // U6-D: server-private U6 PR-B reason code + Canary 0 $TANDA on the wire (0 raw math).
     trustEngine: {
       reason: computeReasonCode({
-        score100: twoPartBundle.trustScore.score100,
+        score100: effTwoPartBundle.trustScore.score100,
         lcb90: LCB90_Q,
         velocity: [],
-        standingStale: false,
+        standingStale: degradedResponse,
       }).reason,
       canaryZeroTanda: isCanaryHba(lower),
     },
@@ -939,10 +1086,10 @@ export async function GET(req: NextRequest) {
       exploitHit: false,
       taintHops: [],
       firstFunderConcentration: 0,
-      peerDiversitySamples: [distinctCounterparties],
+      peerDiversitySamples: [effDistinctCounterparties],
       washRingNetFlowUsdc: 0,
       selfRescueWithin72h: false,
-      score100: twoPartBundle.trustScore.score100,
+      score100: effTwoPartBundle.trustScore.score100,
       velocity7d: 0,
       velocity180d: 0,
     }).wire,
@@ -969,7 +1116,7 @@ export async function GET(req: NextRequest) {
       : maskedPayload.trustAttestation;
 
   const signedTrustAttestation = await signTrustAttestationServer(attestationToSign, {
-    worldChainHeadBlock,
+    worldChainHeadBlock: effWorldChainHeadBlock,
   });
 
   const finalPayload = {
