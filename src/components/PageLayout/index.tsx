@@ -2,6 +2,7 @@ import clsx from "clsx";
 import { ReactNode } from "react";
 import { twMerge } from "tailwind-merge";
 import { DesktopTopNav } from "@/components/DesktopTopNav";
+import { RouteTitleSync } from "@/components/RouteTitleSync";
 
 /**
  * This component is a simple page layout component to help with design consistency
@@ -10,6 +11,7 @@ import { DesktopTopNav } from "@/components/DesktopTopNav";
 export const Page = (props: { children: ReactNode; className?: string }) => {
   return (
     <div className={twMerge(clsx("flex h-dvh w-full max-w-md mx-auto flex-col tb-page-shell min-[640px]:max-w-[720px] min-[960px]:max-w-none", props.className))}>
+      <RouteTitleSync />
       {props.children}
     </div>
   );

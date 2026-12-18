@@ -454,7 +454,7 @@ function UnifiedAuthDockInner({
       }
       return;
     }
-    setWebNotice("No EVM browser wallet detected here. Open with MetaMask or scan Phone QR.");
+    setWebNotice("No EVM browser wallet detected here. Open with MetaMask or scan App QR.");
   };
 
   if (signedIn && variant === "topbar") {
@@ -469,7 +469,7 @@ function UnifiedAuthDockInner({
           href="/profile#worldid-verify"
           data-tap-tight="true"
           data-testid="auth-dock-poh"
-          aria-label={pohVerified ? "World ID verified human" : "Verify human with World ID"}
+          aria-label={pohVerified ? "Human ID verified with World ID" : "Human ID: verify unique human with World ID"}
           className={`tb-topbar-poh inline-flex h-6 items-center justify-center gap-1 whitespace-nowrap rounded-full px-2 text-[10px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] ${
             pohVerified ? "border-emerald-500/45 text-emerald-300" : ""
           }`}
@@ -478,7 +478,7 @@ function UnifiedAuthDockInner({
             <circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" strokeWidth="1.4" />
             <path d="M8 2.5C6.4 4.1 6.4 11.9 8 13.5M2.8 8H13.2" fill="none" stroke="currentColor" strokeWidth="1.2" />
           </svg>
-          <span className="text-[10px]">PoH</span>
+          <span className="text-[10px]">Human ID</span>
         </Link>
       </div>
     );
@@ -505,11 +505,11 @@ function UnifiedAuthDockInner({
           data-tap-tight="true"
           data-testid="auth-dock-web"
           disabled={webBusy}
-          aria-label="Sign in with MetaMask or EVM browser wallet"
+          aria-label="Wallet: sign in with MetaMask or EVM browser wallet"
           onClick={() => void handleWebClick()}
-          className="inline-flex h-[32px] min-h-[32px] items-center justify-center gap-1 px-2.5 text-[10px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#38BDF8]"
+          className="inline-flex h-[32px] min-h-[32px] shrink-0 items-center justify-center gap-1 whitespace-nowrap px-2 text-[10px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#38BDF8] min-[420px]:px-2.5"
         >
-          <svg viewBox="0 0 16 16" width={13} height={13} aria-hidden="true" className="shrink-0 text-amber-300">
+          <svg viewBox="0 0 16 16" width={12} height={12} aria-hidden="true" className="shrink-0 text-amber-300">
             <path
               d="M2.2 4.6 5.4 2l2.6 1.8L10.6 2l3.2 2.6-.7 5.2-2.5 3.4H5.4L2.9 9.8l-.7-5.2Z"
               fill="none"
@@ -519,7 +519,7 @@ function UnifiedAuthDockInner({
             />
             <path d="M5.2 7.8h1.5M9.3 7.8h1.5M6.4 10.6h3.2" fill="none" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" />
           </svg>
-          <span className={compact || variant === "topbar" ? "text-[10px]" : "text-[11px]"}>Web</span>
+          <span className={compact || variant === "topbar" ? "text-[10px]" : "text-[11px]"}>Wallet</span>
         </button>
 
         {inWorldApp ? (
@@ -527,37 +527,37 @@ function UnifiedAuthDockInner({
             type="button"
             data-tap-tight="true"
             data-testid="auth-dock-phone"
-            aria-label="Sign in with World App"
+            aria-label="World App: sign in"
             onClick={() => void walletAuth({ redirectTo: redirectPath })}
-            className="inline-flex h-[32px] min-h-[32px] items-center justify-center gap-1 px-2.5 text-[10px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#38BDF8]"
+            className="inline-flex h-[32px] min-h-[32px] shrink-0 items-center justify-center gap-1 whitespace-nowrap px-2 text-[10px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#38BDF8] min-[420px]:px-2.5"
           >
-            <svg viewBox="0 0 16 16" width={13} height={13} aria-hidden="true" className="shrink-0 text-[#38BDF8]">
+            <svg viewBox="0 0 16 16" width={12} height={12} aria-hidden="true" className="shrink-0 text-[#38BDF8]">
               <rect x="4" y="1.5" width="8" height="13" rx="1.8" fill="none" stroke="currentColor" strokeWidth="1.35" />
               <circle cx="8" cy="7.3" r="2.2" fill="none" stroke="currentColor" strokeWidth="1.2" />
               <path d="M5.9 7.3h4.2M7 12h2" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
             </svg>
-            <span className={compact || variant === "topbar" ? "text-[10px]" : "text-[11px]"}>Phone</span>
+            <span className={compact || variant === "topbar" ? "text-[10px]" : "text-[11px]"}>World App</span>
           </button>
         ) : (
           <a
             href={launchUrl}
             data-tap-tight="true"
             data-testid="auth-dock-phone"
-            aria-label="Open TandaBill in World App"
+            aria-label="App QR: open TandaBill in World App"
             onClick={(e) => {
               if (isDesktopBrowser()) {
                 e.preventDefault();
                 setQrOpen(true);
               }
             }}
-            className="inline-flex h-[32px] min-h-[32px] items-center justify-center gap-1 px-2.5 text-[10px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#38BDF8]"
+            className="inline-flex h-[32px] min-h-[32px] shrink-0 items-center justify-center gap-1 whitespace-nowrap px-2 text-[10px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#38BDF8] min-[420px]:px-2.5"
           >
-            <svg viewBox="0 0 16 16" width={13} height={13} aria-hidden="true" className="shrink-0 text-[#38BDF8]">
+            <svg viewBox="0 0 16 16" width={12} height={12} aria-hidden="true" className="shrink-0 text-[#38BDF8]">
               <rect x="4" y="1.5" width="8" height="13" rx="1.8" fill="none" stroke="currentColor" strokeWidth="1.35" />
               <circle cx="8" cy="7.3" r="2.2" fill="none" stroke="currentColor" strokeWidth="1.2" />
               <path d="M5.9 7.3h4.2M7 12h2" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
             </svg>
-            <span className={compact || variant === "topbar" ? "text-[10px]" : "text-[11px]"}>Phone</span>
+            <span className={compact || variant === "topbar" ? "text-[10px]" : "text-[11px]"}>App QR</span>
           </a>
         )}
 
@@ -566,16 +566,16 @@ function UnifiedAuthDockInner({
             href="/profile#worldid-verify"
             data-tap-tight="true"
             data-testid="auth-dock-poh"
-            aria-label={pohVerified ? "World ID verified human" : "Verify human with World ID"}
-            className={`inline-flex h-[32px] min-h-[32px] items-center justify-center gap-1 px-2.5 text-[10px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#38BDF8] ${
+            aria-label={pohVerified ? "Human ID verified with World ID" : "Human ID: verify unique human with World ID"}
+            className={`inline-flex h-[32px] min-h-[32px] shrink-0 items-center justify-center gap-1 whitespace-nowrap px-2 text-[10px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#38BDF8] min-[420px]:px-2.5 ${
               pohVerified ? "text-emerald-300" : ""
             }`}
           >
-            <svg viewBox="0 0 16 16" width={13} height={13} aria-hidden="true" className="shrink-0">
+            <svg viewBox="0 0 16 16" width={12} height={12} aria-hidden="true" className="shrink-0">
               <circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" strokeWidth="1.4" />
               <path d="M8 2.5C6.4 4.1 6.4 11.9 8 13.5M2.8 8H13.2" fill="none" stroke="currentColor" strokeWidth="1.2" />
             </svg>
-            <span className={compact || variant === "topbar" ? "text-[10px]" : "text-[11px]"}>PoH</span>
+            <span className={compact || variant === "topbar" ? "text-[10px]" : "text-[11px]"}>Human ID</span>
           </Link>
         )}
       </div>

@@ -67,9 +67,10 @@ export const AuthButton = ({ redirectTo }: { redirectTo?: string }) => {
         type="button"
         disabled
         data-testid="auth-probing"
-        className="min-h-[44px] w-full cursor-default rounded-xl bg-neutral-800/60 px-4 text-sm text-neutral-500"
+        aria-label="Connect wallet or World App"
+        className="obsidian-btn-quiet inline-flex min-h-[44px] w-full cursor-default items-center justify-center rounded-xl px-4 text-xs font-semibold text-slate-200 opacity-85"
       >
-        …
+        Connect wallet or World App
       </button>
     );
   }

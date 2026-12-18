@@ -13,26 +13,19 @@ import { StewardshipCloseoutCard } from '@/components/StewardshipCloseoutCard';
 import { CreateSegmentedTabs } from '@/components/CreateSegmentedTabs';
 import { loadSnapshot } from '@/lib/snapshot';
 import type { Metadata } from "next";
+import { buildCreateRouteMetadata } from "@/lib/routeTitleMatrix";
 
-// KZ-002 (per-route metadata, Flux LOOK verdict): shared links to /create used
-// to carry home-page title/description/OG. Copy is navigational only, drawn
-// from this page's own rendered strings, no product claims added.
-export const metadata: Metadata = {
-  title: "Create a Protected Bill · TandaBill",
-  description:
-    "Create a protected bill: lock seats in escrow, everyone pays their share, money moves only when the whole circle confirms.",
-  openGraph: {
-    title: "Create a Protected Bill · TandaBill",
-    description:
-      "Lock seats in escrow and split the tab: money moves only when the whole circle confirms.",
-    url: "https://app.tandabill.world/create",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Create a Protected Bill \u00b7 TandaBill",
-    description: "Create a protected bill: lock seats in escrow, everyone pays their share, money moves only when the whole circle confirms.",
-  },
-};
+// KZ-002 (per-route metadata, Flux LOOK verdict) + Wave V-POLISH: serve
+// per-view metadata for both /create and /create?view=live-receipts.
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}): Promise<Metadata> {
+  const sp = (searchParams ? await searchParams : {}) ?? {};
+  const rawView = typeof sp.view === "string" ? sp.view : undefined;
+  return buildCreateRouteMetadata(rawView);
+}
 
 // Tab 3 (U5-P0, U5-P0e #426), New: three views behind one segmented control:
 //   ?view=create        (default) -> Create Split form + recent verified splits

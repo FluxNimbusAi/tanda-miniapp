@@ -9,6 +9,7 @@ import {
   parseWelcomeParams,
 } from "@/lib/userConcierge";
 import type { Metadata } from "next";
+import { ROUTE_TITLES } from "@/lib/routeTitleMatrix";
 
 // U1 (owner decree t_9d121152, 2026-12-16): page-level JSON-LD for /learn
 // self-discovery — WebApplication + HowTo + FAQPage. Invisible-Chain-clean:
@@ -84,11 +85,11 @@ const LEARN_JSONLD = {
 };
 
 export const metadata: Metadata = {
-  title: "Learn · TandaBill",
+  title: ROUTE_TITLES.learn,
   description:
     "Learn the TandaBill way: a 30-second split sandbox, the four-pillar product guide, and the 72h self-rescue FAQ. No wallet needed.",
   openGraph: {
-    title: "Learn · TandaBill",
+    title: ROUTE_TITLES.learn,
     description:
       "Learn the TandaBill way: a 30-second split sandbox, the four-pillar product guide, and the 72h self-rescue FAQ. No wallet needed.",
     url: "https://app.tandabill.world/learn",
@@ -98,7 +99,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Learn \u00b7 TandaBill",
+    title: ROUTE_TITLES.learn,
     description: "Learn the TandaBill way: a 30-second split sandbox, the four-pillar product guide, and the 72h self-rescue FAQ. No wallet needed.",
   },
 };
