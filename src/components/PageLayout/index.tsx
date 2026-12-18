@@ -28,7 +28,7 @@ const Header = (props: { children: ReactNode; className?: string }) => {
         /* BATON-C-8 (t_860e8e63): dark trio background-transparent, text-foreground,
            topbar-clearance preserved while centering header content at 720px tablet / 1080px desktop.
            Zero light literals in CSS classes. */
-        "bg-transparent text-foreground topbar-clearance flex flex-col justify-center px-4 pt-3 pb-1.5 z-10 min-[640px]:px-6 min-[640px]:pt-5 min-[640px]:pb-2 min-[960px]:pt-2 min-[960px]:pb-2 min-[960px]:border-b min-[960px]:border-slate-800/70",
+        "bg-transparent text-foreground topbar-clearance min-h-[64px] flex flex-col justify-center px-4 pt-3 pb-1.5 z-10 min-[640px]:px-6 min-[640px]:pt-5 min-[640px]:pb-2 min-[960px]:pt-2 min-[960px]:pb-2 min-[960px]:border-b min-[960px]:border-slate-800/70",
         clsx(props.className),
       )}
     >

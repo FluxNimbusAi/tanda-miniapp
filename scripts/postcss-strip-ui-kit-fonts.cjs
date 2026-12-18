@@ -58,9 +58,9 @@ function stripRemoteUiKitFonts(_opts = {}) {
       const lastPreserved = preserved[preserved.length - 1];
       if (lastPreserved) {
         lastPreserved.after(orderRule);
-        orderRule.after(vendorLayer);
+        if (vendorLayer.nodes.length > 0) orderRule.after(vendorLayer);
       } else {
-        root.prepend(vendorLayer);
+        if (vendorLayer.nodes.length > 0) root.prepend(vendorLayer);
         root.prepend(orderRule);
       }
     },
