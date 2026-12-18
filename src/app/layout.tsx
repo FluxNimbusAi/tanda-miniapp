@@ -6,6 +6,7 @@ import localFont from 'next/font/local';
 import './globals.css';
 import { TrackOpen } from "@/components/TrackOpen";
 import { KeyboardInsetWatcher } from "@/components/KeyboardInsetWatcher";
+import ColdLoadGateWatchdog from "@/components/ColdLoadGateWatchdog";
 import { RouteTitleSync } from "@/components/RouteTitleSync";
 
 // PERF-WAVE (Lighthouse mobile 69 → ≥90): Google Fonts was a render-blocking
@@ -155,6 +156,9 @@ export default async function RootLayout({
             shell: BottomStrip renders on public routes too (/, /privacy, /terms,
             /trust/[wallet]), so --vv-bottom-offset must publish everywhere. */}
         <KeyboardInsetWatcher />
+        {/* P0-A COLD-LOAD GATE FIX: root-layout watchdog arms the 10s named exit
+            because the route fallback effect never arms on streaming initial load. */}
+        <ColdLoadGateWatchdog />
         <ClientProviders session={session}>{children}</ClientProviders>
       </body>
     </html>
