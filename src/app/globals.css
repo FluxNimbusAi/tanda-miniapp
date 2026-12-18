@@ -966,6 +966,43 @@ a.text-\[\#06090F\] {
   color: #38BDF8;
 }
 
+[data-auth-dock][data-auth-capsule="true"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  height: 34px;
+  min-height: 34px;
+  border-radius: 9999px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background-color: rgba(13, 21, 38, 0.92);
+  overflow: hidden;
+}
+
+[data-auth-dock][data-auth-capsule="true"] button[data-tap-tight],
+[data-auth-dock][data-auth-capsule="true"] a[data-tap-tight] {
+  min-width: 0;
+  min-height: 32px;
+  height: 32px;
+  padding-inline: 0.6rem;
+  background-color: transparent;
+  border: 0;
+  border-radius: 0;
+  color: #E2E8F0;
+}
+
+[data-auth-dock][data-auth-capsule="true"] button[data-tap-tight] + button[data-tap-tight],
+[data-auth-dock][data-auth-capsule="true"] button[data-tap-tight] + a[data-tap-tight],
+[data-auth-dock][data-auth-capsule="true"] a[data-tap-tight] + a[data-tap-tight],
+[data-auth-dock][data-auth-capsule="true"] a[data-tap-tight] + button[data-tap-tight] {
+  border-left: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+[data-auth-dock][data-auth-capsule="true"] button[data-tap-tight]:hover,
+[data-auth-dock][data-auth-capsule="true"] a[data-tap-tight]:hover {
+  background-color: rgba(56, 189, 248, 0.1);
+  color: #38BDF8;
+}
+
 dialog[data-qr-launch-dialog]:modal {
   overscroll-behavior: contain;
   margin: auto;
@@ -1087,6 +1124,45 @@ dialog[data-qr-launch-dialog]::backdrop {
   border-radius: 1rem;
 }
 
+.tb-receipt-card {
+  background-color: #0B0B0F;
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  border-radius: 1rem;
+  padding: 1rem;
+}
+
+.tb-receipt-card:hover {
+  border-color: rgba(148, 163, 184, 0.28);
+}
+
+.tb-receipt-divider {
+  border-top: 1px solid rgba(148, 163, 184, 0.10);
+}
+
+.tb-receipt-card button.tb-receipt-action[data-tap-tight] {
+  min-width: 0;
+  min-height: 36px;
+  height: auto;
+  padding: 0.25rem 0;
+  border: 0;
+  border-radius: 0.375rem;
+  background-color: transparent;
+  color: #94A3B8;
+  box-shadow: none;
+}
+
+.tb-receipt-card button.tb-receipt-action[data-tap-tight]:hover {
+  color: #38BDF8;
+}
+
+.tb-receipt-card button.tb-receipt-action[data-tap-tight].tb-receipt-action-trace {
+  color: #7DD3FC;
+}
+
+.tb-receipt-card button.tb-receipt-action[data-tap-tight].tb-receipt-action-trace:hover {
+  color: #BAE6FD;
+}
+
 .tb-page-band,
 .tb-chapter-inner {
   width: 100%;
@@ -1108,12 +1184,12 @@ dialog[data-qr-launch-dialog]::backdrop {
 
 /* TopBar anti-truncation armor: prevent ui-kit gap-10 + flex-1 truncate from clipping route titles */
 header div:has(> div > [data-testid="navbar-brand-mark"]) {
-  gap: 0.625rem;
-  padding-inline: 1rem;
+  gap: 0.5rem;
+  padding-inline: 0.75rem;
   height: auto;
-  min-height: 3.75rem;
-  padding-top: 0.75rem;
-  padding-bottom: 0.5rem;
+  min-height: 3.125rem;
+  padding-top: 0.375rem;
+  padding-bottom: 0.375rem;
 }
 
 header div:has(> div > [data-testid="navbar-brand-mark"]) > :nth-child(2) {
@@ -1129,7 +1205,37 @@ header div:has(> div > [data-testid="navbar-brand-mark"]) > :nth-child(2) {
 header div:has(> div > [data-testid="navbar-brand-mark"]) > :nth-child(3) {
   margin-inline-start: auto;
   min-width: 0;
+  max-width: 100%;
   flex-shrink: 1;
+}
+
+@media (max-width: 449px) {
+  header div:has(> div > [data-testid="navbar-brand-mark"]) {
+    gap: 0.375rem;
+    padding-inline: 0.5rem;
+  }
+
+  [data-auth-dock][data-auth-capsule="true"] {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  [data-auth-dock][data-auth-capsule="true"] button[data-tap-tight],
+  [data-auth-dock][data-auth-capsule="true"] a[data-tap-tight] {
+    padding-inline: 0.45rem;
+    gap: 0.2rem;
+  }
+
+  .tb-hero-cards-grid > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+/* Modern Web Guidance content-visibility deferral for off-screen below-the-fold sections */
+.tb-below-fold-deferred {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 32rem;
 }
 
 [data-auth-dock] a.tb-topbar-poh[data-tap-tight] {
@@ -1155,6 +1261,14 @@ header div:has(> div > [data-testid="navbar-brand-mark"]) > :nth-child(3) {
 }
 
 @media (min-width: 640px) {
+  header div:has(> div > [data-testid="navbar-brand-mark"]) {
+    gap: 0.625rem;
+    padding-inline: 1rem;
+    min-height: 3.75rem;
+    padding-top: 0.75rem;
+    padding-bottom: 0.5rem;
+  }
+
   .tb-page-shell {
     max-width: 720px !important;
   }

@@ -11,6 +11,7 @@
 //      notice instead while preserving B1 starter standing.
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { getAddress } from "viem";
 import {
   ChainNetworkMarkSvg,
   ChainNetworkSpriteDefs,
@@ -20,6 +21,11 @@ import {
   WIIFMIconSvg,
   useChainMarkPrefix,
 } from "@/components/HbsDossierGraphics";
+import {
+  TandaShieldSvgGroup,
+  resolveShieldColors,
+  type ShieldActorKind,
+} from "@/components/TandaShieldCrest";
 import type {
   FairnessAuditResult,
   FreshnessWatermark,
@@ -31,6 +37,7 @@ type Standing = {
   address?: string;
   worldHandle?: string | null;
   quarantined?: boolean;
+  registryVeto?: boolean;
   // CSO-P0-01/P1-02a: server-derived PoH verification + caution flags.
   verified?: boolean;
   cautionIndicators?: unknown[] | null;
@@ -54,6 +61,15 @@ type Standing = {
 
 const VITALIK_LOWER = "0xd8da6bf26964af9d7eed9e03e53415d37aa96045";
 
+function shortStandingBadgeAddr(raw: string): string {
+  try {
+    const checksummed = getAddress(raw);
+    return `${checksummed.slice(0, 6)}...${checksummed.slice(-4)}`;
+  } catch {
+    return raw.length > 14 ? `${raw.slice(0, 6)}...${raw.slice(-4)}` : raw;
+  }
+}
+
 export function LiveStanding({ wallet }: { wallet: string }) {
   const [state, setState] = useState<"loading" | "ok" | "error">("loading");
   const [standing, setStanding] = useState<Standing | null>(null);
@@ -63,6 +79,7 @@ export function LiveStanding({ wallet }: { wallet: string }) {
   const [asOf, setAsOf] = useState<string | null>(null);
   // G1-F (decree t_9d121222): Verified Freelancer Escrow Badge copy feedback.
   const [badgeCopied, setBadgeCopied] = useState(false);
+  const [portableBadgeCopied, setPortableBadgeCopied] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
   const chainPrefix = useChainMarkPrefix();
 
@@ -130,6 +147,7 @@ export function LiveStanding({ wallet }: { wallet: string }) {
   // Anti-False-Quarantine Law: never treat upstream sync lag as a $0 quarantine veto.
   const quarantined =
     standing?.quarantined === true ||
+    standing?.registryVeto === true ||
     (standing?.quarantined === undefined && !isDegraded && score !== null && score === 0);
 
   // CSO-P1-02a (card t_9d121251): [Copy Verified Freelancer Escrow Badge] is
@@ -164,7 +182,7 @@ export function LiveStanding({ wallet }: { wallet: string }) {
   const shareReportUrl = `https://fluxnimbusai.com/tandabill/trust/?wallet=${encodeURIComponent(
     standing?.worldHandle ?? wallet,
   )}`;
-  const ringScore = score ?? 50;
+  const ringScore = quarantined ? 0 : (score ?? 50);
 
   return (
     <div
@@ -191,7 +209,7 @@ export function LiveStanding({ wallet }: { wallet: string }) {
         score={ringScore}
         lcb100={assuranceFloor}
         quarantined={quarantined}
-        dialBandLabel={bandId ? `BAND ${bandId}` : undefined}
+        dialBandLabel={quarantined ? "QUARANTINED" : bandId ? `BAND ${bandId}` : undefined}
         part1Score={tp?.part1WalletUsage.score100 ?? ringScore}
         part2Score={tp?.part2TandaBillUsage.score100 ?? 0}
         part1Subcategories={tp?.part1WalletUsage.subcategories}
@@ -558,6 +576,178 @@ export function LiveStanding({ wallet }: { wallet: string }) {
           Share Standing
         </button>
       </div>
+
+      {(() => {
+        const badgeToken = (standing?.worldHandle ?? standing?.address ?? wallet).trim();
+        const badgeAddress =
+          standing?.address ?? (/^0x[a-fA-F0-9]{40}$/.test(wallet) ? wallet : null);
+        const badgeLabel =
+          standing?.worldHandle ??
+          (badgeAddress ? shortStandingBadgeAddr(badgeAddress) : badgeToken);
+        const badgeBandId = bandId ?? standing?.band?.id ?? "B1";
+        const badgeActorKind: ShieldActorKind = quarantined
+          ? "quarantined"
+          : standing?.verified || Boolean(standing?.worldHandle)
+            ? "poh"
+            : "newcomer";
+        const badgePocActive =
+          !quarantined && tp?.part2TandaBillUsage?.status === "active";
+        const { rim } = resolveShieldColors({
+          bandId: badgeBandId,
+          actorKind: badgeActorKind,
+          pocActive: badgePocActive,
+          quarantined,
+        });
+        const badgeScore = ringScore;
+        const humanCap = standing?.band?.humanCapUsdc ?? (quarantined ? 0 : 50);
+        const guestCap = standing?.band?.guestCapUsdc ?? (quarantined ? 0 : 25);
+        const badgeStatus = quarantined
+          ? "Blocked ($0 Cap) · Quarantined"
+          : `Band ${badgeBandId} · $${humanCap.toLocaleString("en-US")} Human / $${guestCap.toLocaleString("en-US")} Guest`;
+        return (
+          <div
+            data-testid="standing-portable-badge-panel"
+            className="mt-4 flex flex-col gap-3 rounded-xl border border-slate-800/70 bg-[#070B14]/75 p-3.5"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#38BDF8]">
+                Portable TandaHBS SVG Shield
+              </span>
+              <span className="font-mono text-[10px] text-slate-400">
+                GitHub READMEs, proposals &amp; agent cards
+              </span>
+            </div>
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width={340}
+              height={88}
+              viewBox="0 0 340 88"
+              role="img"
+              data-testid="standing-inline-badge-svg"
+              aria-label={`TandaHBS Portable Badge for ${badgeLabel}: ${badgeScore} of 100, ${badgeStatus}`}
+              className="h-auto w-full max-w-[340px] rounded-xl"
+            >
+              <rect width="340" height="88" rx="14" fill="#070B14" />
+              <rect
+                x="1.5"
+                y="1.5"
+                width="337"
+                height="85"
+                rx="12.5"
+                fill="#0D1526"
+                stroke={rim}
+                strokeOpacity="0.45"
+                strokeWidth="1"
+              />
+              <line
+                x1="18"
+                y1="2"
+                x2="322"
+                y2="2"
+                stroke="#FFFFFF"
+                strokeOpacity="0.14"
+                strokeWidth="1"
+              />
+              <TandaShieldSvgGroup
+                transform="translate(14 22)"
+                bandId={badgeBandId}
+                actorKind={badgeActorKind}
+                pocActive={badgePocActive}
+                quarantined={quarantined}
+              />
+              <text
+                x="62"
+                y="27"
+                fill="#38BDF8"
+                fontFamily="ui-monospace,SFMono-Regular,Menlo,monospace"
+                fontSize="10"
+                fontWeight="700"
+                letterSpacing="1"
+              >
+                TANDAHBS STANDING
+              </text>
+              <text
+                x="62"
+                y="47"
+                fill="#F8FAFC"
+                fontFamily="system-ui,-apple-system,sans-serif"
+                fontSize="14"
+                fontWeight="700"
+              >
+                {badgeLabel}
+              </text>
+              <text
+                x="62"
+                y="67"
+                fill={quarantined ? "#FDA4AF" : "#10B981"}
+                fontFamily="system-ui,-apple-system,sans-serif"
+                fontSize="11"
+                fontWeight="600"
+              >
+                {badgeStatus}
+              </text>
+              <rect
+                x="250"
+                y="16"
+                width="76"
+                height="56"
+                rx="10"
+                fill="#070B14"
+                stroke={rim}
+                strokeOpacity="0.5"
+              />
+              <text
+                x="288"
+                y="44"
+                textAnchor="middle"
+                fill={quarantined ? "#FB7185" : "#38BDF8"}
+                fontFamily="ui-monospace,SFMono-Regular,Menlo,monospace"
+                fontSize="22"
+                fontWeight="700"
+              >
+                {badgeScore}
+              </text>
+              <text
+                x="288"
+                y="62"
+                textAnchor="middle"
+                fill="#94A3B8"
+                fontFamily="ui-monospace,SFMono-Regular,Menlo,monospace"
+                fontSize="10"
+                fontWeight="700"
+              >
+                {quarantined ? "VETO" : `BAND ${badgeBandId}`}
+              </text>
+            </svg>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                data-tap-tight="true"
+                data-testid="standing-portable-badge-copy"
+                onClick={() => {
+                  const badgeMd = `[![TandaHBS Standing](https://app.tandabill.world/api/badge/${encodeURIComponent(badgeToken)})](https://app.tandabill.world/trust/${encodeURIComponent(badgeToken)})`;
+                  void navigator.clipboard?.writeText(badgeMd).catch(() => {});
+                  setPortableBadgeCopied(true);
+                  setTimeout(() => setPortableBadgeCopied(false), 2200);
+                }}
+                className="inline-flex h-9 min-h-[36px] items-center justify-center rounded-lg border border-sky-500/35 bg-slate-900 px-3 text-xs font-semibold text-sky-200"
+              >
+                {portableBadgeCopied ? "Copied Markdown ✓" : "Copy Portable GitHub Badge"}
+              </button>
+              <a
+                href={`/api/badge/${encodeURIComponent(badgeToken)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-tap-tight="true"
+                data-testid="standing-open-svg-shield"
+                className="inline-flex h-9 min-h-[36px] items-center justify-center rounded-lg border border-slate-700 bg-slate-900 px-3 text-xs font-semibold text-slate-200"
+              >
+                Open SVG Shield ↗
+              </a>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* CSO-P1-02a (card t_9d121251): Copy Verified Freelancer Escrow Badge;
           gated strictly to B2+ (humanCap >= $250), PoH-verified, non-caution

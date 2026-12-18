@@ -185,10 +185,10 @@ export function SingleCardSplitSimulator() {
           How trust works
         </Link>
         <Link
-          href="/circles"
+          href="/create"
           className="min-h-[44px] flex-1 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-center text-2xs font-semibold text-slate-200"
         >
-          Your circles
+          Split a bill
         </Link>
       </div>
 

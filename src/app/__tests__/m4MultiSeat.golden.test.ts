@@ -140,5 +140,5 @@ test("M4-9 audit-call-2/5 negative laws: no early-cancel lie, no create-funds cl
   // §3.5 law-change note: a token branch wraps it — the USDC (6-dec) bytes
   // still lead with `The contract settles in whole micro-USDC`.
   assert.match(src, /\{preview !== null\s*\n\s*\? \(tDec === 6\s*\n\s*\? `The contract settles in whole micro-USDC/, "share line must render via expression, never raw JSX text");
-  assert.match(src, /Connect your World App wallet — your creator seat locks in/);
+  assert.match(src, /Connect your wallet: your creator seat locks in/);
 });

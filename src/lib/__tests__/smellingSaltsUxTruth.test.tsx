@@ -87,7 +87,7 @@ describe("Smelling-Salts 390x844 live UX truth alignment", () => {
       );
     });
     expect(screen.getByTestId("bill-what-next")).toHaveTextContent(
-      "The 72-hour window closed with 0.00 escrowed — no funds were locked and nothing needs refunding.",
+      "The 72-hour window closed with 0.00 escrowed: no funds were locked and nothing needs refunding.",
     );
     expect(screen.queryByTestId("refund-1tap")).toBeNull();
     expect(screen.queryByTestId("hold-countdown")).toBeNull();
@@ -174,7 +174,7 @@ describe("Smelling-Salts 390x844 live UX truth alignment", () => {
       );
     });
     expect(screen.getByTestId("bill-what-next")).toHaveTextContent(
-      "Chain state could not be read right now — refresh in a moment before signing anything.",
+      "Chain state could not be read right now: refresh in a moment before signing anything.",
     );
     expect(screen.getByTestId("stage-created")).toHaveAttribute("data-done", "no");
   });

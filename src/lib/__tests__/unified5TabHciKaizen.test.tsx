@@ -354,7 +354,7 @@ describe("Deliverables A, B, C, D unified 5-tab UX contracts", () => {
     expect(learn).not.toContain('https://fluxnimbusai.com/tandabill/tanda"');
 
     const circles = readSrc("src/app/(protected)/circles/page.tsx");
-    expect(circles).toContain("https://fluxnimbusai.com/tandabill/trust/");
+    expect(circles).toContain('permanentRedirect("/create")');
     expect(readSrc("src/components/TandaRiverShowcase/index.tsx")).toContain('id="tandariver"');
   });
 

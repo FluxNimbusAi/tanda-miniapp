@@ -112,7 +112,7 @@ describe("t_d803f4b6 G4/G8 — settled receipt, draft-only continuation", () => 
     const btn = await screen.findByTestId("split-again");
     // #321: this fixture is settled-UNCLAIMED (3 seats, 0 claims) — the truthful
     // headline is 'Settled — ready to claim', NOT the old overstated 'Paid out ✓'.
-    expect(screen.getByTestId("bill-state").textContent).toContain("Settled ✓ — ready to claim");
+    expect(screen.getByTestId("bill-state").textContent).toContain("Settled ✓: ready to claim");
     // G8 verbatim, plain English.
     expect(screen.getByTestId("split-again-privacy").textContent).toContain(
       "Names & memos stay private; settlement status is publicly verifiable on World Chain.",
@@ -214,7 +214,7 @@ describe("#321 settled-vs-paid-out receipt truth (settled ≠ claimed)", () => {
     render(<BillScreen billId={BILL} />);
     await screen.findByTestId("bill-screen");
     await waitFor(() =>
-      expect(screen.getByTestId("bill-state").textContent).toContain("Settled ✓ — ready to claim"),
+      expect(screen.getByTestId("bill-state").textContent).toContain("Settled ✓: ready to claim"),
     );
     expect(screen.getByTestId("bill-state").textContent).not.toContain("Paid out ✓");
     expect(screen.getByTestId("bill-money").textContent).toContain("ready to claim");

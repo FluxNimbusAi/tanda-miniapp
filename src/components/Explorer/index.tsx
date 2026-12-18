@@ -506,7 +506,7 @@ export const LiveExplorer = ({
         });
         if (opts?.scrollToResult) scrollResultsIntoView();
       } catch {
-        setError("Ledger read unavailable — try again shortly.");
+        setError("Ledger read unavailable: try again shortly.");
       } finally {
         setPending(false);
       }
@@ -646,7 +646,7 @@ export const LiveExplorer = ({
     : "";
 
   return (
-    <div className="mx-auto flex w-full flex-col gap-5 pt-1 pb-6">
+    <div className="mt-3 mx-auto flex w-full flex-col gap-5 pt-1 pb-6">
       <header className="grid gap-1">
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-sky-500">
           TandaBill · read-only live explorer
@@ -1005,10 +1005,10 @@ export const LiveExplorer = ({
                 <p className="text-xs text-slate-400">
                   {settlementView.total}{" "}
                   {settlementView.total === 1 ? "settlement" : "settlements"}
-                  {settlementView.capped ? ` — showing newest ${rows.length}` : ""} ·{" "}
+                  {settlementView.capped ? `: showing newest ${rows.length}` : ""} ·{" "}
                   {eventView.total}{" "}
                   {eventView.total === 1 ? "lifecycle event" : "lifecycle events"}
-                  {eventView.capped ? ` — showing newest ${events.length}` : ""}
+                  {eventView.capped ? `: showing newest ${events.length}` : ""}
                   {seatCount !== null &&
                     ` · ${seatCount} ${seatCount === 1 ? "verified seat" : "verified seats"}`}
                 </p>
@@ -1045,7 +1045,7 @@ export const LiveExplorer = ({
 
             {rows.length === 0 && (
               <p className="text-sm text-slate-300">
-                No settlements recorded for this bill yet — the ledger stays empty
+                No settlements recorded for this bill yet: the ledger stays empty
                 until funds move.
               </p>
             )}
@@ -1202,11 +1202,11 @@ export const LiveExplorer = ({
                   <li
                     key={row.bill_id}
                     data-bill-row
-                    className="rounded-xl border border-line bg-surface transition-colors hover:border-card-edge/50"
+                    className="tb-receipt-card flex flex-col gap-3 p-4 transition-colors"
                   >
                     <Link
                       href={`/bills/${row.bill_id}`}
-                      className="flex min-h-[44px] flex-wrap items-center gap-2 px-3.5 py-2.5"
+                      className="flex min-h-[44px] flex-wrap items-center gap-2"
                     >
                       <span
                         data-bill-amount
@@ -1259,12 +1259,12 @@ export const LiveExplorer = ({
                       </span>
                     </Link>
                     {kids.length > 0 && (
-                      <ol className="grid gap-1 border-t border-line px-3.5 py-2">
+                      <ol className="tb-receipt-divider flex flex-col gap-1 pt-2.5">
                         {kids.slice(0, 3).map((k) => (
                           <li
                             key={k.tx_hash}
                             data-settlement-row
-                            className="flex min-h-[44px] flex-wrap items-center gap-2 tabular-nums"
+                            className="flex min-h-[44px] flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs tabular-nums"
                           >
                             <span className="font-semibold text-slate-200">
                               {moneyOf(k.amount_units, k.token)} settled
@@ -1281,20 +1281,21 @@ export const LiveExplorer = ({
                         ))}
                       </ol>
                     )}
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-3.5 py-1.5">
+                    <div className="tb-receipt-divider flex items-center justify-between gap-3 pt-2.5">
                       {meta?.creator ? (
                         <button
                           type="button"
                           data-tap-tight
                           data-testid={`explorer-creator-${row.bill_id}`}
+                          aria-label={`View ${creatorHandle ? `@${creatorHandle}` : short(meta.creator)} creator standing`}
                           onClick={() => {
                             const q = creatorHandle ? `@${creatorHandle}` : meta.creator;
                             setBill(q);
                             void lookup(q, { scrollToResult: true });
                           }}
-                          className="min-h-[36px] rounded-lg px-2.5 text-[11px] font-medium"
+                          className="tb-receipt-action inline-flex items-center text-[11px] font-medium"
                         >
-                          {creatorHandle ? `@${creatorHandle}` : short(meta.creator)} standing
+                          Creator standing →
                         </button>
                       ) : (
                         <span />
@@ -1307,9 +1308,9 @@ export const LiveExplorer = ({
                           setBill(row.bill_id);
                           void lookup(row.bill_id, { scrollToResult: true });
                         }}
-                        className="min-h-[36px] rounded-lg px-2.5 text-[11px] font-semibold"
+                        className="tb-receipt-action tb-receipt-action-trace inline-flex items-center text-[11px] font-semibold"
                       >
-                        Inspect trace
+                        Inspect trace →
                       </button>
                     </div>
                   </li>

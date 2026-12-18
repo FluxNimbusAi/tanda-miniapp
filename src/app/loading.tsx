@@ -50,15 +50,32 @@ export default function Loading() {
 
   return (
     <main
-      className="flex min-h-[60vh] flex-col items-center justify-center gap-4 px-6"
+      className="mx-auto flex min-h-[60vh] w-full max-w-[1080px] flex-col gap-4 px-5 pt-4"
       aria-busy="true"
       data-testid="route-loading"
     >
-      <div className="h-4 w-40 animate-pulse rounded bg-white/10" />
-      <div className="h-4 w-64 animate-pulse rounded bg-white/10" />
-      <div className="h-4 w-52 animate-pulse rounded bg-white/10" />
-      <p className="text-xs opacity-60">loading live state...</p>
-      <p className="text-[10px] opacity-40">live update pending: read-only until the bridge connects</p>
+      <div className="flex items-center justify-between gap-2">
+        <div className="space-y-1">
+          <p className="text-[11px] font-medium text-[#F7931A]">World Chain · 480</p>
+          <p className="text-lg font-bold tracking-tight text-foreground">TandaBill</p>
+        </div>
+        <span
+          role="status"
+          data-testid="route-syncing-pill"
+          className="obsidian-tonal-well inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-mono text-[10px] text-sky-300"
+        >
+          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-sky-400" aria-hidden="true" />
+          Syncing live chain...
+        </span>
+      </div>
+      <div className="tb-instrument-card grid gap-3 p-4">
+        <div className="h-5 w-44 animate-pulse rounded bg-white/10" />
+        <div className="h-4 w-full max-w-md animate-pulse rounded bg-white/10" />
+        <div className="grid grid-cols-2 gap-2.5 pt-1">
+          <div className="h-16 animate-pulse rounded-xl bg-white/5" />
+          <div className="h-16 animate-pulse rounded-xl bg-white/5" />
+        </div>
+      </div>
     </main>
   );
 }

@@ -32,12 +32,14 @@ export function OpenInWorldApp({
   testId,
   className,
   label = "Open in World App ↗",
+  variant = "primary",
 }: {
   path: string;
   testId: string;
   className: string;
   /** U6-A (owner 12-14): copy override; default keeps the ↗ label for pinned goldens. */
   label?: string;
+  variant?: "primary" | "quiet";
 }) {
   const [href, setHref] = useState<string | null>(null);
   const [qrOpen, setQrOpen] = useState(false);
@@ -48,11 +50,12 @@ export function OpenInWorldApp({
   }, [path]);
 
   if (!href) return null;
+  const isQuiet = variant === "quiet";
   return (
     <>
       <a
         href={href}
-        data-cta
+        data-cta={isQuiet ? undefined : ""}
         data-testid={testId}
         onClick={(e) => {
           if (isDesktopBrowser()) {
@@ -60,7 +63,11 @@ export function OpenInWorldApp({
             setQrOpen(true);
           }
         }}
-        className={`flex min-h-[44px] items-center justify-center bg-rose-500 text-background hover:bg-rose-600 ${className}`}
+        className={`flex min-h-[44px] items-center justify-center ${
+          isQuiet
+            ? "obsidian-btn-quiet text-slate-200"
+            : "bg-rose-500 text-background hover:bg-rose-600"
+        } ${className}`}
       >
         {label}
       </a>

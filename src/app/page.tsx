@@ -1,5 +1,4 @@
 import Image from "next/image";
-import Link from "next/link";
 import { auth } from "@/auth";
 import { loadSnapshot } from "@/lib/snapshot";
 import { billsForPayee, settlementRows } from "@/lib/snapshot-view";
@@ -67,7 +66,7 @@ export default async function Home({
             />
           }
           endAdornment={
-            <div className="flex items-center gap-1.5">
+            <div className="flex min-w-0 max-w-full items-center gap-1 sm:gap-1.5">
               <HeaderAccountPill hideUsername={Boolean(greeting)} />
               <UnifiedAuthDock variant="topbar" redirectPath="/" compact />
             </div>
@@ -78,9 +77,9 @@ export default async function Home({
         {/* Chapter 01: Obsidian Canvas */}
         <div
           data-testid="home-chapter-01"
-          className="obsidian-chapter-obsidian py-8 min-[960px]:py-12"
+          className="obsidian-chapter-obsidian py-3 min-[640px]:py-8 min-[960px]:py-12"
         >
-          <div className="tb-chapter-inner mx-auto flex w-full max-w-[1080px] flex-col gap-6 px-5 min-[960px]:px-8">
+          <div className="tb-chapter-inner mx-auto flex w-full max-w-[1080px] flex-col gap-2.5 px-4 min-[640px]:gap-5 min-[640px]:px-5 min-[960px]:gap-6 min-[960px]:px-8">
             {session && greeting && (
               <div className="flex w-full flex-nowrap items-center justify-between gap-2">
                 <p data-testid="home-greeting" className="min-w-0 truncate text-sm font-medium text-slate-300">
@@ -96,9 +95,9 @@ export default async function Home({
         {/* Chapter 02: Full-Bleed Midnight Band */}
         <div
           data-testid="home-chapter-02"
-          className="obsidian-chapter-midnight py-12 min-[960px]:py-16"
+          className="obsidian-chapter-midnight py-3.5 pb-10 min-[640px]:py-10 min-[960px]:py-16"
         >
-          <div className="tb-chapter-inner mx-auto flex w-full max-w-[1080px] flex-col gap-6 px-5 min-[960px]:px-8">
+          <div className="tb-chapter-inner mx-auto flex w-full max-w-[1080px] flex-col gap-4 px-4 min-[640px]:gap-6 min-[640px]:px-5 min-[960px]:px-8">
             <WalletTrustShowcase
               signedIn={!!session}
               walletAddress={user?.walletAddress ?? null}
@@ -119,32 +118,6 @@ export default async function Home({
 
         {/* Chapters 03 & 04 */}
         <HowItWorks />
-
-        {/* Explorer Links anchored inside Chapter 04 Midnight Footer */}
-        <div className="obsidian-chapter-midnight border-t-0 pb-10 pt-2">
-          <div className="mx-auto w-full max-w-[1080px] px-5 min-[960px]:px-8">
-            <nav
-              data-testid="home-door-row"
-              aria-label="Explore"
-              className="grid w-full grid-cols-2 gap-4 border-t border-slate-800/70 pt-5 sm:flex sm:flex-wrap sm:gap-8"
-            >
-              <Link
-                href="/circles"
-                data-testid="home-door-circles"
-                className="inline-flex min-h-[44px] items-center text-xs font-semibold text-sky-300 hover:text-sky-200"
-              >
-                Circles →
-              </Link>
-              <Link
-                href="/create#live-proofs"
-                data-testid="home-door-proofs"
-                className="inline-flex min-h-[44px] items-center text-xs font-semibold text-sky-300 hover:text-sky-200"
-              >
-                Proofs →
-              </Link>
-            </nav>
-          </div>
-        </div>
       </Page.Main>
       <BottomStrip />
     </Page>

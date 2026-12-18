@@ -51,6 +51,7 @@ import { refundAfterCopyFor, safetyWindowCopyFor } from '@/config/holdConstants'
 import { PORTAL_APP_ID } from '@/lib/portalAnchors';
 import { deadEndLine } from '@/lib/deadEnds';
 import { InviteCirclePicker } from '@/components/InviteCirclePicker';
+import { InAppAuthDialog } from '@/components/UnifiedAuthDock';
 import { signInAtIntent } from '@/lib/signInIntent';
 import type { InvitedContact } from '@/lib/worldInvite';
 import { parseIntent } from '@/lib/intentParser';
@@ -136,6 +137,7 @@ export function CreateBillForm() {
   const [addrFormat, setAddrFormat] = useState<'hex' | 'erc3770' | 'caip10' | 'eip681' | null>(null);
   const [checksumSuggestion, setChecksumSuggestion] = useState<Address | null>(null);
   const [inviteCopied, setInviteCopied] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
   useEffect(() => {
     let cap = probeCapability();
     if (cap !== 'worldapp') {
@@ -195,6 +197,7 @@ export function CreateBillForm() {
   // "Include me in split (+1 seat)" toggle rides the deep link as
   // &includeMe=0 when OFF; ON is the default and emits no param.
   const [groupIncludeMe, setGroupIncludeMe] = useState(true);
+  const [milestoneInfo, setMilestoneInfo] = useState<{ label: string; total: string } | null>(null);
   const MAX_SEATS = 5;
 // Sprint (owner 12-14, CROWN JEWEL): unified USD-equivalent comfort caps for
 // WLD — parity with worldCommunityPulse.ts WLD_REFERENCE_USD so a 250 WLD
@@ -397,6 +400,15 @@ const WLD_USD_REFERENCE = 0.4;
       if (prefill.amount) {
         userEditedAmount.current = true;
         setAmount(prefill.amount);
+      }
+      if (prefill.milestone && prefill.milestoneTotal) {
+        const [stepIdx, stepTotal] = prefill.milestone.split("of");
+        setMilestoneInfo({
+          label: `Milestone ${stepIdx} of ${stepTotal}`,
+          total: prefill.milestoneTotal,
+        });
+      } else {
+        setMilestoneInfo(null);
       }
       if (prefill.presetMicroPersona !== undefined) {
         const persona = prefill.presetMicroPersona;
@@ -970,10 +982,45 @@ const WLD_USD_REFERENCE = 0.4;
       className="tb-instrument-card flex flex-col gap-4 rounded-2xl border border-line bg-[#0B0B0F] p-4 sm:p-5"
       data-testid="create-form"
     >
-      <p data-testid="create-explainer" className="text-sm text-neutral-400">
-        Funds stay locked in a neutral contract until everyone confirms, or
-        refund in full {refundAfter}.
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p data-testid="create-explainer" className="text-sm text-neutral-400">
+          Funds stay locked in a neutral contract until everyone confirms, or
+          refund in full {refundAfter}.
+        </p>
+        {(session.status === 'loading' || resolving || inflight) && (
+          <span
+            role="status"
+            data-testid="create-syncing-pill"
+            className="obsidian-tonal-well inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-0.5 font-mono text-[10px] text-sky-300"
+          >
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-sky-400" aria-hidden="true" />
+            Syncing live chain...
+          </span>
+        )}
+      </div>
+      {milestoneInfo && (
+        <div
+          data-testid="create-milestone-banner"
+          className="obsidian-tonal-well flex flex-wrap items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-xs text-slate-200"
+        >
+          <span>
+            <strong className="text-amber-300">{milestoneInfo.label}</strong> (
+            ${(Number(amount) || 0).toFixed(2)} of ${Number(milestoneInfo.total).toFixed(2)} total)
+          </span>
+          <button
+            type="button"
+            data-testid="create-milestone-use-full"
+            onClick={() => {
+              userEditedAmount.current = true;
+              setAmount(milestoneInfo.total);
+              setMilestoneInfo(null);
+            }}
+            className="inline-flex min-h-[44px] min-w-[44px] items-center rounded-lg border border-slate-700/80 bg-slate-900/80 px-3 text-[11px] font-semibold text-sky-300 transition hover:border-sky-500/50"
+          >
+            Use full ${Number(milestoneInfo.total).toFixed(2)}
+          </button>
+        </div>
+      )}
       <div
         data-testid="create-step-strip"
         role="list"
@@ -1513,7 +1560,7 @@ const WLD_USD_REFERENCE = 0.4;
                   data-testid="create-hbs-autofit"
                   className="mt-1 block text-[11px] font-semibold text-sky-300"
                 >
-                  {`Auto-Fit suggestion: keep this bill at or under $${hbsComfort.capUsdc.toLocaleString("en-US")} — or verify to raise your band.`}{' '}
+                  {`Auto-Fit suggestion: keep this bill at or under $${hbsComfort.capUsdc.toLocaleString("en-US")}, or verify as Verified Human · World ID (PoH) to raise your band ($50 Verified B1 / $25 to $500 Guest).`}{' '}
                   <button
                     type="button"
                     data-tap-tight
@@ -1541,7 +1588,7 @@ const WLD_USD_REFERENCE = 0.4;
                   data-testid="create-verify-cta"
                   className="mt-1 block text-[11px] font-semibold text-sky-300 underline decoration-sky-400/60"
                 >
-                  Verify Human with World ID → unlocks $50–$15,000 split caps & loyalty rewards
+                  Verified Human · World ID (PoH) → unlocks $50 Verified B1 to $15,000 split caps ($25 to $500 Guest)
                 </a>
               )}
             </div>
@@ -1702,7 +1749,7 @@ const WLD_USD_REFERENCE = 0.4;
               ? (tDec === 6
                   ? `The contract settles in whole micro-USDC: ${splitPreviewLine(preview)}.`
                   : `The contract settles in whole ${tokenInfo.label} base units: ${shareLine}.`)
-              : 'Connect your World App wallet — your creator seat locks in when it lands.'}
+              : 'Connect your wallet: your creator seat locks in when it lands.'}
           </p>
           {preview !== null && chainDenom >= 2 && (() => {
             let remUnits = BigInt(0);
@@ -1747,13 +1794,16 @@ const WLD_USD_REFERENCE = 0.4;
         data-cta={ready && macroArmed && signedIn ? true : undefined}
         disabled={signedIn ? !ready || !macroArmed : inflight}
         onClick={() => {
-          // §3/§A: a signed-out tap is an INTENT, not a dead button — same
-          // clean sign-in prompt the Home hero uses, returning here on success.
-          if (signedIn) void submit();
-          else void signInAtIntent("/create");
+          if (signedIn) {
+            void submit();
+          } else if (probeCapability() === 'worldapp') {
+            void signInAtIntent("/create");
+          } else {
+            setAuthModalOpen(true);
+          }
         }}
         // #247 DEFECT-5 (owner phone walkthrough 12-03): a disabled CTA must
-        // READ disabled — the old disabled:opacity-100 kept the hot pink
+        // READ disabled: the old disabled:opacity-100 kept the hot pink
         // button visually live. opacity-40 + native disabled attribute now.
         className={`rounded-xl px-4 py-3 text-sm font-bold disabled:opacity-40 ${
           !signedIn
@@ -1771,6 +1821,15 @@ const WLD_USD_REFERENCE = 0.4;
               ? "Sign in to create bill"
               : "Create bill"}
       </button>
+
+      {authModalOpen && (
+        <InAppAuthDialog
+          open={authModalOpen}
+          redirectPath="/create"
+          onClose={() => setAuthModalOpen(false)}
+          title="Sign in to create your split"
+        />
+      )}
 
       {(inflight || stuck) && (
         <TxFlightStrip snapshot={snapshot} captionTestId="create-lifecycle" onRetry={() => retry()} />

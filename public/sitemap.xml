@@ -26,11 +26,6 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://app.tandabill.world/circles</loc>
-    <changefreq>daily</changefreq>
-    <priority>0.85</priority>
-  </url>
-  <url>
     <loc>https://app.tandabill.world/agents.md</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>

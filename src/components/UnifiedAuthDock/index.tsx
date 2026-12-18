@@ -182,6 +182,219 @@ export function PhoneLaunchQrDialog({
   );
 }
 
+export function InAppAuthDialog({
+  open,
+  redirectPath = "/create",
+  onClose,
+  title = "Sign in to TandaBill",
+}: {
+  open: boolean;
+  redirectPath?: string;
+  onClose: () => void;
+  title?: string;
+}) {
+  const dlgRef = useRef<HTMLDialogElement | null>(null);
+  const titleId = useId();
+  const [webBusy, setWebBusy] = useState(false);
+  const [webNotice, setWebNotice] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const mobileClient = typeof window !== "undefined" && !isDesktopBrowser();
+
+  useEffect(() => {
+    const dlg = dlgRef.current;
+    if (!dlg) return;
+    if (open) {
+      if (typeof dlg.showModal === "function") {
+        if (!dlg.open) {
+          try {
+            dlg.showModal();
+          } catch {
+            dlg.setAttribute("open", "");
+          }
+        }
+      } else {
+        dlg.setAttribute("open", "");
+      }
+    } else if (dlg.open || dlg.hasAttribute("open")) {
+      if (typeof dlg.close === "function") {
+        try {
+          dlg.close();
+        } catch {
+          dlg.removeAttribute("open");
+        }
+      } else {
+        dlg.removeAttribute("open");
+      }
+    }
+  }, [open]);
+
+  useEffect(() => {
+    const dlg = dlgRef.current;
+    if (!dlg) return;
+    const handleClose = () => onClose();
+    dlg.addEventListener("close", handleClose);
+
+    // Progressive fallback for browsers without <dialog closedby="any"> (e.g. Safari)
+    let cleanupBackdrop: (() => void) | undefined;
+    if (typeof HTMLDialogElement === "undefined" || !("closedBy" in HTMLDialogElement.prototype)) {
+      let pressedOutside = false;
+      const isOutside = (e: PointerEvent) => {
+        const r = dlg.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      const onDown = (e: PointerEvent) => {
+        pressedOutside = isOutside(e);
+      };
+      const onUp = (e: PointerEvent) => {
+        if (pressedOutside && isOutside(e)) {
+          if (typeof dlg.close === "function") dlg.close();
+          else onClose();
+        }
+      };
+      dlg.addEventListener("pointerdown", onDown);
+      dlg.addEventListener("pointerup", onUp);
+      cleanupBackdrop = () => {
+        dlg.removeEventListener("pointerdown", onDown);
+        dlg.removeEventListener("pointerup", onUp);
+      };
+    }
+
+    return () => {
+      dlg.removeEventListener("close", handleClose);
+      cleanupBackdrop?.();
+    };
+  }, [onClose]);
+
+  const launchUrl =
+    buildWorldAppLaunch(redirectPath)?.universal ??
+    "https://world.org/mini-app?app_id=app_d3f03e8bce15b7c4580069bf4ea882c2&path=%2F";
+  const qrPayload =
+    launchUrl.length <= 106
+      ? launchUrl
+      : (buildWorldAppLaunch("/")?.universal ?? launchUrl.slice(0, 106));
+  const qr = qrSvg(qrPayload, { modulePx: 4 });
+
+  const handleBrowserWallet = async () => {
+    setWebNotice(null);
+    if (probeCapability() === "eip1193") {
+      setWebBusy(true);
+      try {
+        await browserWalletAuth({ redirectTo: redirectPath });
+        onClose();
+      } catch {
+        setWebNotice("Approve your MetaMask or EVM wallet signature request to finish signing in.");
+      } finally {
+        setWebBusy(false);
+      }
+      return;
+    }
+    setWebNotice(
+      "No EVM browser wallet detected here. Open in a MetaMask-enabled browser or scan the World App QR below.",
+    );
+  };
+
+  return (
+    <dialog
+      ref={dlgRef}
+      data-qr-launch-dialog=""
+      data-testid="in-app-auth-dialog"
+      aria-labelledby={titleId}
+      {...({ closedby: "any" } as Record<string, unknown>)}
+    >
+      <div className="space-y-3 text-left">
+        <div className="space-y-1">
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#38BDF8]">
+            In-App Sign In
+          </p>
+          <h1 id={titleId} className="text-base font-bold text-[#F8FAFC]">
+            {title}
+          </h1>
+          <p className="text-xs leading-relaxed text-slate-300">
+            Connect an EVM browser wallet right here, or scan the QR code with World App on iOS or Android. Zero external browser redirects.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          data-testid="in-app-auth-web-btn"
+          disabled={webBusy}
+          onClick={() => void handleBrowserWallet()}
+          className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-sky-400/50 bg-sky-500/15 px-4 text-xs font-bold text-sky-200 transition hover:bg-sky-500/25 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
+        >
+          {webBusy ? "Connecting Web Wallet…" : "Connect Browser Wallet (MetaMask / EVM)"}
+        </button>
+
+        {webNotice && (
+          <p
+            role="status"
+            data-testid="in-app-auth-web-notice"
+            className="obsidian-tonal-well rounded-lg px-3 py-2 text-[11px] text-amber-300"
+          >
+            {webNotice}
+          </p>
+        )}
+
+        <div className="flex flex-col items-center gap-2 border-t border-slate-800/80 pt-3">
+          <span className="text-[11px] font-semibold text-slate-200">
+            Or scan with World App on your phone
+          </span>
+          <div className="rounded-xl bg-[#F8FAFC] p-2.5">
+            <svg
+              viewBox={`0 0 ${qr.size} ${qr.size}`}
+              width={152}
+              height={152}
+              role="img"
+              aria-label="World App sign-in QR code"
+              data-testid="in-app-auth-qr-svg"
+            >
+              <path d={qr.d} fill="#06090F" />
+            </svg>
+          </div>
+          {mobileClient && (
+            <a
+              href={launchUrl}
+              data-testid="in-app-auth-mobile-wa"
+              className="obsidian-btn-quiet inline-flex min-h-[44px] w-full items-center justify-center rounded-xl px-3.5 text-xs font-semibold text-slate-100"
+            >
+              Open World App on this phone →
+            </a>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+          <button
+            type="button"
+            data-testid="in-app-auth-copy-btn"
+            onClick={() => {
+              void navigator.clipboard
+                ?.writeText(launchUrl)
+                .then(() => {
+                  setCopied(true);
+                  setTimeout(() => setCopied(false), 1800);
+                })
+                .catch(() => {});
+            }}
+            className="obsidian-btn-quiet inline-flex min-h-[44px] items-center justify-center rounded-xl px-3.5 text-xs font-semibold text-sky-300"
+          >
+            {copied ? "Copied link" : "Copy link"}
+          </button>
+          <form method="dialog">
+            <button
+              type="submit"
+              autoFocus
+              data-testid="in-app-auth-close"
+              onClick={() => onClose()}
+              className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-slate-700 bg-slate-900 px-4 text-xs font-semibold text-slate-200 hover:border-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
+            >
+              Close
+            </button>
+          </form>
+        </div>
+      </div>
+    </dialog>
+  );
+}
+
 export type UnifiedAuthDockProps = {
   redirectPath?: string;
   showPoH?: boolean;
@@ -250,7 +463,7 @@ function UnifiedAuthDockInner({
       <div
         data-testid="unified-auth-dock"
         data-auth-dock="true"
-        className="tb-auth-dock-signedin inline-flex items-center"
+        className="tb-auth-dock-signedin inline-flex min-w-0 max-w-full items-center"
       >
         <Link
           href="/profile#worldid-verify"
@@ -272,12 +485,20 @@ function UnifiedAuthDockInner({
   }
 
   return (
-    <div className={variant === "card" ? "flex flex-col items-center gap-1.5" : "inline-flex flex-col items-end"}>
+    <div
+      className={
+        variant === "card"
+          ? "flex min-w-0 max-w-full flex-col items-center gap-1.5"
+          : "inline-flex min-w-0 max-w-full flex-col items-end"
+      }
+    >
       <div
         data-testid="unified-auth-dock"
         data-auth-dock="true"
+        data-auth-capsule="true"
+        role="group"
         aria-label="Sign in options"
-        className="inline-flex items-center gap-1"
+        className="tb-auth-capsule inline-flex h-[34px] max-w-full min-w-0 items-center overflow-hidden rounded-full"
       >
         <button
           type="button"
@@ -286,9 +507,9 @@ function UnifiedAuthDockInner({
           disabled={webBusy}
           aria-label="Sign in with MetaMask or EVM browser wallet"
           onClick={() => void handleWebClick()}
-          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-lg px-2 text-[10px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
+          className="inline-flex h-[32px] min-h-[32px] items-center justify-center gap-1 px-2.5 text-[10px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#38BDF8]"
         >
-          <svg viewBox="0 0 16 16" width={14} height={14} aria-hidden="true" className="shrink-0 text-amber-300">
+          <svg viewBox="0 0 16 16" width={13} height={13} aria-hidden="true" className="shrink-0 text-amber-300">
             <path
               d="M2.2 4.6 5.4 2l2.6 1.8L10.6 2l3.2 2.6-.7 5.2-2.5 3.4H5.4L2.9 9.8l-.7-5.2Z"
               fill="none"
@@ -308,9 +529,9 @@ function UnifiedAuthDockInner({
             data-testid="auth-dock-phone"
             aria-label="Sign in with World App"
             onClick={() => void walletAuth({ redirectTo: redirectPath })}
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-lg px-2 text-[10px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
+            className="inline-flex h-[32px] min-h-[32px] items-center justify-center gap-1 px-2.5 text-[10px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#38BDF8]"
           >
-            <svg viewBox="0 0 16 16" width={14} height={14} aria-hidden="true" className="shrink-0 text-[#38BDF8]">
+            <svg viewBox="0 0 16 16" width={13} height={13} aria-hidden="true" className="shrink-0 text-[#38BDF8]">
               <rect x="4" y="1.5" width="8" height="13" rx="1.8" fill="none" stroke="currentColor" strokeWidth="1.35" />
               <circle cx="8" cy="7.3" r="2.2" fill="none" stroke="currentColor" strokeWidth="1.2" />
               <path d="M5.9 7.3h4.2M7 12h2" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
@@ -329,9 +550,9 @@ function UnifiedAuthDockInner({
                 setQrOpen(true);
               }
             }}
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-lg px-2 text-[10px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
+            className="inline-flex h-[32px] min-h-[32px] items-center justify-center gap-1 px-2.5 text-[10px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#38BDF8]"
           >
-            <svg viewBox="0 0 16 16" width={14} height={14} aria-hidden="true" className="shrink-0 text-[#38BDF8]">
+            <svg viewBox="0 0 16 16" width={13} height={13} aria-hidden="true" className="shrink-0 text-[#38BDF8]">
               <rect x="4" y="1.5" width="8" height="13" rx="1.8" fill="none" stroke="currentColor" strokeWidth="1.35" />
               <circle cx="8" cy="7.3" r="2.2" fill="none" stroke="currentColor" strokeWidth="1.2" />
               <path d="M5.9 7.3h4.2M7 12h2" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
@@ -346,11 +567,11 @@ function UnifiedAuthDockInner({
             data-tap-tight="true"
             data-testid="auth-dock-poh"
             aria-label={pohVerified ? "World ID verified human" : "Verify human with World ID"}
-            className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-lg px-2 text-[10px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] ${
-              pohVerified ? "border-emerald-500/45 text-emerald-300" : ""
+            className={`inline-flex h-[32px] min-h-[32px] items-center justify-center gap-1 px-2.5 text-[10px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#38BDF8] ${
+              pohVerified ? "text-emerald-300" : ""
             }`}
           >
-            <svg viewBox="0 0 16 16" width={14} height={14} aria-hidden="true" className="shrink-0">
+            <svg viewBox="0 0 16 16" width={13} height={13} aria-hidden="true" className="shrink-0">
               <circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" strokeWidth="1.4" />
               <path d="M8 2.5C6.4 4.1 6.4 11.9 8 13.5M2.8 8H13.2" fill="none" stroke="currentColor" strokeWidth="1.2" />
             </svg>
