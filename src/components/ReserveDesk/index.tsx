@@ -434,7 +434,7 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
     } catch {
       // fall through to inline help
     }
-    setLookupErr("Unrecognized — try a full 0x address, a World @username (e.g. @samaltman), or name.eth (e.g. vitalik.eth).");
+    setLookupErr("Unrecognized: try a full 0x address, a World @username (e.g. @samaltman), or name.eth (e.g. vitalik.eth).");
   };
 
   const handleDepositAction = async () => {
@@ -552,7 +552,7 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
     setWithdrawMsg(null);
     if (activeWithdrawPos && activeWithdrawPos.liquidityStatus === "queued") {
       setWithdrawMsg(
-        `Your ${withdrawToken} reserve is temporarily utilized by borrowers (Queued — ETA variable). Try again once liquidity returns.`,
+        `Your ${withdrawToken} reserve is temporarily utilized by borrowers (Queued: ETA variable). Try again once liquidity returns.`,
       );
       return;
     }
@@ -566,7 +566,7 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
       parsed > activeWithdrawPos.maxWithdrawAssets
     ) {
       setWithdrawMsg(
-        `Only ${trimmedAmount(activeWithdrawPos.maxWithdrawAssets, withdrawDec, "0.00")} ${withdrawToken} is liquid right now — the rest is queued.`,
+        `Only ${trimmedAmount(activeWithdrawPos.maxWithdrawAssets, withdrawDec, "0.00")} ${withdrawToken} is liquid right now; the rest is queued.`,
       );
       return;
     }
@@ -746,7 +746,7 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
         setSweepMsg(
           firstFail && !firstFail.ok
             ? narrateTxError(`${firstFail.reason}: ${firstFail.detail}`)
-            : "Sweep could not complete right now — nothing was lost.",
+            : "Sweep could not complete right now: nothing was lost.",
         );
       }
     } catch (err) {
@@ -1179,7 +1179,7 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
             </p>
             {upstreamDepositUnpinned && (
               <p className="text-[11px]" style={{ color: ORANGE }}>
-                Safety check: unrecognized upstream vault ignored — pinned Re7 {selectedToken} vault enforced.
+                Safety check: unrecognized upstream vault ignored; pinned Re7 {selectedToken} vault enforced.
               </p>
             )}
             <button
@@ -1207,7 +1207,7 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
               (window as { MiniKit?: unknown }).MiniKit !== undefined &&
               !WRITES_LIVE && (
                 <p className="mt-1 h-auto min-h-fit whitespace-normal leading-relaxed text-[11px]" style={{ color: SLATE_TEXT }}>
-                  Browser-wallet signing only while World App writes are paused — no MiniKit
+                  Browser-wallet signing only while World App writes are paused; no MiniKit
                   writes are attempted against unwhitelisted vaults.
                 </p>
               )}
@@ -1238,7 +1238,7 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
                   Asset: {depositParsed !== null ? amount.trim() : "0"} {selectedToken} · Approval: exact amount only (never unlimited) · TandaBill fee: $0.00
                 </p>
                 <p style={{ color: "#6a6a73" }}>
-                  Live deposits unlock post-audit. This is a preview — nothing has been sent.
+                  Live deposits unlock post-audit. This is a preview: nothing has been sent.
                 </p>
               </div>
             )}
@@ -1327,7 +1327,7 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
               style={{ color: "#8a8a93" }}
             >
               {readState === "error"
-                ? readErr ?? "Vault liquidity check unavailable — tap Retry sync."
+                ? readErr ?? "Vault liquidity check unavailable: tap Retry sync."
                 : activeWithdrawPos
                   ? activeWithdrawPos.queuedAssets > BigInt(0)
                     ? `Liquid now: ${trimmedAmount(activeWithdrawPos.maxWithdrawAssets, withdrawDec, "0.00")} ${withdrawToken} · Queued in borrowers (ETA variable): ${trimmedAmount(activeWithdrawPos.queuedAssets, withdrawDec, "0.00")} ${withdrawToken}`
@@ -1380,7 +1380,7 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
                   {withdrawUseMaxShares ? "full liquid share redeem" : "exact asset withdraw"}) · TandaBill fee: $0.00
                 </p>
                 <p style={{ color: "#6a6a73" }}>
-                  Live withdrawals unlock post-audit. This is a preview — nothing has been sent.
+                  Live withdrawals unlock post-audit. This is a preview: nothing has been sent.
                 </p>
               </div>
             )}
@@ -1449,7 +1449,7 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
                 <p>Distributor: Merkl v4 World Chain (non-custodial)</p>
                 <p>Status: {merklSummaryText} · TandaBill fee: $0.00</p>
                 <p style={{ color: "#6a6a73" }}>
-                  Live claims unlock post-audit. This is a preview — nothing has been sent.
+                  Live claims unlock post-audit. This is a preview: nothing has been sent.
                 </p>
               </div>
             )}
@@ -1532,7 +1532,7 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
         </summary>
         <div className="mt-3 space-y-2">
           <p className="text-[11px]" style={{ color: "#8a8a93" }}>
-            Batches liquid Morpho exits, settled bill claims, ≥72h expired self-rescues, and Permit2 permission lockdown. Unconditional access — never gated by reputation score or identity checks.
+            Batches liquid Morpho exits, settled bill claims, ≥72h expired self-rescues, and Permit2 permission lockdown. Unconditional access: never gated by reputation score or identity checks.
           </p>
           {activeAddress && (
             <div data-testid="save-sweep-auto-bills" className="space-y-1.5">
@@ -1540,9 +1540,9 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
                 {autoBillsState === "loading"
                   ? "Loading your escrow bills…"
                   : autoBillsState === "error"
-                    ? "Bill trail unavailable — add custom 0x below"
+                    ? "Bill trail unavailable: add custom 0x below"
                     : autoBills.length > 0
-                      ? `Your escrow bills (${autoBills.length}) — claimable or ≥72h refundable`
+                      ? `Your escrow bills (${autoBills.length}): claimable or ≥72h refundable`
                       : ""}
               </p>
               {autoBillsState === "ok" && autoBills.length === 0 && (
