@@ -23,6 +23,7 @@ import {
 import { CONFIG } from "@/lib/config";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { loadSnapshot } from "@/lib/snapshot";
+import { isCanaryHba } from "@/lib/u6Prb";
 import { billRows, settlementRows, type SnapshotSettlementRow } from "@/lib/snapshot-view";
 import type { Snapshot as ChainSnapshot } from "@/lib/snapshot";
 import { normalizeHandle, resolveHandle } from "@/lib/worldUsernames";
@@ -1209,11 +1210,7 @@ export const LiveExplorer = ({
                 const creatorHandle = meta?.creator ? handles[meta.creator] : undefined;
                 const isYourCircle =
                   !!viewerLower && !!meta && meta.participants.includes(viewerLower);
-                const isProtocolCanary =
-                  executedHere &&
-                  billTokenLabel(cardToken ? { token: cardToken } : null) === "USDC" &&
-                  settled > 0 &&
-                  settled <= 10_000;
+                const isProtocolCanary = !!meta && isCanaryHba(meta.creator);
                 const rowBlock = (row as { block?: number }).block;
                 const settledAgeTag =
                   typeof rowBlock === "number" && rowBlock > 1_000_000_000

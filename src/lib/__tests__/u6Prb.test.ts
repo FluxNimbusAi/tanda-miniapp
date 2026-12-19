@@ -92,13 +92,17 @@ describe("u6Prb — server-private U6 PR-B wire contract", () => {
     expect(LCB90_Q).toBe(1.2462);
   });
 
-  it("Canary HBAs are exactly the two owner addresses and accrue 0 $TANDA", () => {
+  it("Canary HBAs are exactly the four owner addresses and accrue 0 $TANDA", () => {
     expect(CANARY_HBAS).toEqual([
       "0xb8723534bdFe0D2b0b35103d50AE6387839d0e5A",
       "0xf19E3F24040824D96fb95eb904d7c868f2E5db51",
+      "0x3339c511143da4c1654d6a5210A1BBACFa10e1f3",
+      "0x4edC9dd38117702303fB78Ab0Db8118b28cCfcD1",
     ]);
     expect(isCanaryHba("0xb8723534bdFe0D2b0b35103d50AE6387839d0e5A")).toBe(true);
     expect(isCanaryHba("0xf19E3F24040824D96fb95eb904d7c868f2E5db51")).toBe(true);
+    expect(isCanaryHba("0x3339c511143da4c1654d6a5210A1BBACFa10e1f3")).toBe(true);
+    expect(isCanaryHba("0x4edC9dd38117702303fB78Ab0Db8118b28cCfcD1")).toBe(true);
     expect(isCanaryHba("0x0000000000000000000000000000000000000000")).toBe(false);
   });
 });
