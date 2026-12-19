@@ -40,6 +40,7 @@ let mockSessionState: { status: string; data: { user: { walletAddress?: string }
 
 vi.mock("next-auth/react", () => ({
   useSession: () => mockSessionState,
+  SessionContext: React.createContext(null),
 }));
 
 vi.mock("@/components/TxLane", () => ({
@@ -69,6 +70,7 @@ import { V3HomeView } from "@/components/Home/V3HomeView";
 import { V3SaveInstrument } from "@/components/ReserveDesk/V3SaveInstrument";
 import { V3SplitComposer } from "@/components/CreateBillForm/V3SplitComposer";
 import { V3TrustShieldPass } from "@/app/trust/[wallet]/V3TrustShieldPass";
+import { V3LearnCatchAll } from "@/components/LearnHub/V3LearnCatchAll";
 
 afterEach(() => {
   cleanup();
@@ -76,8 +78,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("Wave V3.0 Trophy Case Layout & Rubric v3.0", () => {
-  it("leads Home with TandaHBS Crown, dual above-the-fold launchers (/create + /save), and collapses Score-0 radar to 58,52 with zero Band B1", async () => {
+describe("Wave V3.2 Three-Pillar Color & Topology Elevation", () => {
+  it("leads Home with Quick Launchpad before TandaHBS Showcase, shows @samaltman preset, and collapses Score-0 radar to 58,52 with zero Band B1", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (url: string) => {
@@ -106,33 +108,40 @@ describe("Wave V3.0 Trophy Case Layout & Rubric v3.0", () => {
       }),
     );
 
-    render(
+    const { container } = render(
       <V3HomeView
         signedIn={false}
         username={null}
         walletAddress={null}
         initialScan={QUARANTINED_ADDR}
-        activeTableSlot={<div>Active slot</div>}
       />,
     );
 
-    expect(screen.getByTestId("home-tandahbs-crown")).toBeInTheDocument();
+    const instrumentsCard = screen.getByTestId("home-instruments-card");
+    const crownCard = screen.getByTestId("home-tandahbs-crown");
+    expect(instrumentsCard).toBeInTheDocument();
+    expect(crownCard).toBeInTheDocument();
+    expect(instrumentsCard.compareDocumentPosition(crownCard) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByTestId("home-crown-gauge")).toBeInTheDocument();
     expect(screen.getByTestId("home-launch-tandabill-new")).toHaveAttribute("href", "/create");
     expect(screen.getByTestId("home-launch-tandasave-save")).toHaveAttribute("href", "/save");
+    expect(container.textContent ?? "").toContain("@samaltman");
+    expect(container.textContent ?? "").not.toContain("Syncing");
 
     await waitFor(() => {
       expect(screen.getByTestId("home-crown-verdict").textContent).toMatch(/^(?:Restricted|Quarantined) 0\/100/);
     });
-    expect(screen.getByTestId("home-tandahbs-crown").textContent ?? "").not.toContain("Band B1");
-    expect(screen.getByTestId("home-launch-tandasave-save").textContent ?? "").toContain("7.15% USDC");
+    expect(crownCard.textContent ?? "").not.toContain("Band B1");
+    await waitFor(() => {
+      expect(screen.getByTestId("home-launch-tandasave-save").textContent ?? "").toContain("7.15% USDC");
+    });
 
     fireEvent.click(screen.getByTestId("home-inspect-signals-btn"));
     const poly = screen.getByTestId("sheet-radar-polygon");
     expect(poly.getAttribute("points")).toBe("58,52 58,52 58,52 58,52 58,52 58,52 58,52 58,52");
   });
 
-  it("renders V3SaveInstrument with 2 Trophy cards, zero APY strings, and zero disabled deposit buttons", async () => {
+  it("renders V3SaveInstrument with seeded rates, zero APY strings, zero disabled buttons, and execution sheet", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () =>
@@ -150,6 +159,7 @@ describe("Wave V3.0 Trophy Case Layout & Rubric v3.0", () => {
     );
 
     const { container } = render(<V3SaveInstrument writesLive={false} />);
+    expect(screen.getByTestId("save-rate-usdc")).toHaveTextContent("7.23%");
     await waitFor(() => {
       expect(screen.getByTestId("save-rate-usdc")).toHaveTextContent("7.20%");
     });
@@ -161,6 +171,20 @@ describe("Wave V3.0 Trophy Case Layout & Rubric v3.0", () => {
     expect(container.querySelectorAll("button[disabled]")).toHaveLength(0);
     expect(container.textContent ?? "").not.toMatch(/\bAPY\b/i);
     expect(container.textContent ?? "").not.toMatch(BANNED_DASH_RE);
+
+    fireEvent.click(screen.getByTestId("save-deposit-btn"));
+    expect(screen.getByTestId("save-execution-sheet")).toHaveAttribute("open");
+  });
+
+  it("switches V3LearnCatchAll across all 4 modes cleanly", () => {
+    render(<V3LearnCatchAll practiceSlot={<div>Practice Table</div>} faqUrl="https://tandabill.world/trust/#support" />);
+    expect(screen.getByText("Practice Table")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("learn-mode-pillars"));
+    expect(screen.getByTestId("learn-pillars-card")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("learn-mode-tanda"));
+    expect(screen.getByTestId("learn-tanda-card").textContent ?? "").toContain("33,000,000");
+    fireEvent.click(screen.getByTestId("learn-mode-faq"));
+    expect(screen.getByTestId("learn-faq-card")).toBeInTheDocument();
   });
 
   it("decouples LiveExplorer from /create, exports all 6 primitives, and keeps v3.0 files Law S0 clean", () => {

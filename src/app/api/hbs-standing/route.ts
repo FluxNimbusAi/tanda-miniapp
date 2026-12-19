@@ -37,7 +37,7 @@ import {
   resolveHandle,
   UsernameServiceError,
 } from "@/lib/worldUsernames";
-import { resolveBenchmarkHandle } from "@/lib/benchmarkHandles";
+import { resolveBenchmarkHandle, resolveFallbackWorldHandle } from "@/lib/benchmarkHandles";
 import {
   GUEST_BISTANDER_CEILING_USDC,
   HBS_BANDS,
@@ -327,26 +327,41 @@ export async function GET(req: NextRequest) {
       try {
         const rec = await resolveHandle(handle);
         if (rec === null) {
-          recordHandleMiss(ipKey);
+          const fb = resolveFallbackWorldHandle(handle);
+          if (fb) {
+            lower = fb.lower;
+            worldUsername = fb.handle;
+            resolvedHandleToken = fb.token;
+          } else {
+            recordHandleMiss(ipKey);
+            return NextResponse.json(
+              { error: `No World @username matches @${handle}`, code: "username_not_found" },
+              { status: 404, headers: NO_STORE_HEADERS },
+            );
+          }
+        } else {
+          lower = rec.address.toLowerCase();
+          // Owner U3: strip any leading @ the service returns so worldHandle below
+          // carries exactly one @ ("@vitalik.eth", never "@@vitalik.eth").
+          worldUsername = rec.username.replace(/^@+/, "");
+          resolvedHandleToken = handleToken;
+        }
+      } catch (err) {
+        const fb = resolveFallbackWorldHandle(handle);
+        if (fb) {
+          lower = fb.lower;
+          worldUsername = fb.handle;
+          resolvedHandleToken = fb.token;
+        } else {
+          const msg =
+            err instanceof UsernameServiceError
+              ? "World username service unavailable; try a 0x address"
+              : "World username lookup failed";
           return NextResponse.json(
-            { error: `No World @username matches @${handle}`, code: "username_not_found" },
-            { status: 404, headers: NO_STORE_HEADERS },
+            { error: msg, code: "username_service_unavailable" },
+            { status: 502, headers: NO_STORE_HEADERS },
           );
         }
-        lower = rec.address.toLowerCase();
-        // Owner U3: strip any leading @ the service returns so worldHandle below
-        // carries exactly one @ ("@vitalik.eth", never "@@vitalik.eth").
-        worldUsername = rec.username.replace(/^@+/, "");
-        resolvedHandleToken = handleToken;
-      } catch (err) {
-        const msg =
-          err instanceof UsernameServiceError
-            ? "World username service unavailable; try a 0x address"
-            : "World username lookup failed";
-        return NextResponse.json(
-          { error: msg, code: "username_service_unavailable" },
-          { status: 502, headers: NO_STORE_HEADERS },
-        );
       }
     }
   }

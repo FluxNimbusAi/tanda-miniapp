@@ -20,7 +20,7 @@ import {
   type WashSettlement,
 } from "@/lib/server/standingWashGuard";
 import { FOUNDER_EXCLUDED_WALLET } from "@/lib/tandaRiverUtility";
-import { resolveBenchmarkHandle } from "@/lib/benchmarkHandles";
+import { resolveBenchmarkHandle, resolveFallbackWorldHandle } from "@/lib/benchmarkHandles";
 import { resolveHandle } from "@/lib/worldUsernames";
 import { buildFreshnessWatermark } from "@/lib/server/trustAttestationSigner";
 import {
@@ -71,6 +71,11 @@ async function resolveSubjectWallet(rawParam: string): Promise<{
     return { address: checksummed.toLowerCase(), displayLabel: shortAddress(checksummed) };
   }
 
+  // Guard against truncated display labels (e.g. 0xF76b...6D5F) leaking into badge URLs
+  if (/^0x[a-fA-F0-9]{2,8}(?:\.{3}|\u2026)[a-fA-F0-9]{2,8}$/.test(trimmed)) {
+    return { address: null, displayLabel: trimmed };
+  }
+
   const benchmark = resolveBenchmarkHandle(trimmed);
   if (benchmark) {
     return {
@@ -94,6 +99,13 @@ async function resolveSubjectWallet(rawParam: string): Promise<{
       }
     } catch {
       /* fail soft below */
+    }
+    const fb = resolveFallbackWorldHandle(cleanHandle);
+    if (fb) {
+      return {
+        address: fb.lower,
+        displayLabel: fb.token,
+      };
     }
   }
 
@@ -240,7 +252,7 @@ function buildSvgBadge({
     pocActive,
     quarantined,
   });
-  const scoreColor = quarantined ? "#FB7185" : "#38BDF8";
+  const scoreColor = quarantined ? "#FB7185" : "#F7931A";
   const statusColor = quarantined ? "#FDA4AF" : "#10B981";
   const aria = escapeXml(
     `TandaHBS Portable Badge for ${subjectLabel}: ${score100} of 100, ${statusText}`,
@@ -254,7 +266,7 @@ function buildSvgBadge({
     `<line x1="18" y1="2" x2="362" y2="2" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1"/>`,
     `<g transform="translate(14 22)">${crestPaths}</g>`,
     `<g clip-path="url(#tb-badge-clip)">`,
-    `<text x="62" y="27" fill="#38BDF8" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="10" font-weight="700" letter-spacing="1">TANDAHBS STANDING</text>`,
+    `<text x="62" y="27" fill="#F7931A" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="10" font-weight="700" letter-spacing="1">TANDAHBS STANDING</text>`,
     `<text x="62" y="47" fill="#F8FAFC" font-family="system-ui,-apple-system,sans-serif" font-size="14" font-weight="700">${safeSubject}</text>`,
     `<text x="62" y="67" fill="${statusColor}" font-family="system-ui,-apple-system,sans-serif" font-size="11" font-weight="600">${safeStatus}</text>`,
     `</g>`,

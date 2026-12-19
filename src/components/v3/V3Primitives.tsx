@@ -155,23 +155,27 @@ export function MetricDisplay({
   value,
   prefix,
   suffix,
-  tone = "zima",
+  tone = "primary",
   testId,
   className = "",
 }: {
   value: string;
   prefix?: string;
   suffix?: string;
-  tone?: "zima" | "primary" | "veto";
+  tone?: "zima" | "hbs" | "pink" | "primary" | "veto";
   testId?: string;
   className?: string;
 }) {
   const toneClass =
     tone === "veto"
       ? "text-[#EF4444]"
-      : tone === "primary"
-        ? "text-[#F5F7FA]"
-        : "text-[#38BDF8]";
+      : tone === "zima"
+        ? "text-[#38BDF8]"
+        : tone === "hbs"
+          ? "text-[#F7931A]"
+          : tone === "pink"
+            ? "text-[#EC4899]"
+            : "text-[#FFFFFF]";
   return (
     <span
       data-testid={testId}
@@ -180,7 +184,7 @@ export function MetricDisplay({
       {prefix ? (
         <span
           data-v3-affix="prefix"
-          className="text-[16px] font-medium leading-[22px] text-[#94A0B8]"
+          className="text-[16px] font-medium leading-[22px] text-[#94A3B8]"
         >
           {prefix}
         </span>
@@ -194,7 +198,7 @@ export function MetricDisplay({
       {suffix ? (
         <span
           data-v3-affix="suffix"
-          className="text-[16px] font-medium leading-[22px] text-[#94A0B8]"
+          className="text-[16px] font-medium leading-[22px] text-[#94A3B8]"
         >
           {suffix}
         </span>
@@ -469,7 +473,7 @@ export function V3SignalsSheetContent({
           <p className="truncate text-[14px] font-semibold text-[#F5F7FA]">{subjectLabel}</p>
         </div>
         <span
-          className={`shrink-0 text-[16px] font-semibold tabular-nums ${quarantined ? "text-[#EF4444]" : "text-[#38BDF8]"}`}
+          className={`shrink-0 text-[16px] font-semibold tabular-nums ${quarantined ? "text-[#EF4444]" : "text-[#FFFFFF]"}`}
         >
           {quarantined ? "0 / 100" : `${score100} / 100`}
         </span>
@@ -492,16 +496,16 @@ export function V3SignalsSheetContent({
           <polygon
             data-testid="sheet-radar-polygon"
             points={points}
-            fill={quarantined ? "rgba(239,68,68,0.18)" : "rgba(56,189,248,0.18)"}
-            stroke={quarantined ? "#EF4444" : "#38BDF8"}
+            fill={quarantined ? "rgba(239,68,68,0.18)" : "rgba(247,147,26,0.18)"}
+            stroke={quarantined ? "#EF4444" : "#F7931A"}
             strokeWidth="1.75"
           />
         </svg>
         <div className="grid flex-1 grid-cols-2 gap-x-3 gap-y-1.5 text-[12px] tabular-nums">
           {AXES_LABELS.map((lbl, i) => (
-            <div key={lbl} className="flex items-center justify-between text-[#94A0B8]">
+            <div key={lbl} className="flex items-center justify-between text-[#94A3B8]">
               <span>{lbl}</span>
-              <span className="font-semibold text-[#F5F7FA]">
+              <span className="font-semibold text-[#FFFFFF]">
                 {quarantined ? 0 : Math.round(axisScores[i] ?? score100)}
               </span>
             </div>
@@ -510,13 +514,13 @@ export function V3SignalsSheetContent({
       </div>
 
       <div className="v3-divider pt-3">
-        <p className="mb-2 text-[12px] font-medium text-[#94A0B8]">6 chains · Balances private</p>
+        <p className="mb-2 text-[12px] font-medium text-[#94A3B8]">6 chains · Balances private</p>
         <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-[12px]">
           {CHAIN_LIST.map((ch) => {
             const active = !quarantined && activeChainIds.includes(ch.id);
             return (
               <div key={ch.id} className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-2 text-[#F5F7FA]">
+                <span className="inline-flex items-center gap-2 text-[#F1F5F9]">
                   <span
                     className={`h-1.5 w-1.5 rounded-full ${
                       active ? "bg-[#10B981]" : quarantined ? "bg-[#EF4444]" : "bg-[#647087]"
@@ -525,7 +529,7 @@ export function V3SignalsSheetContent({
                   />
                   {ch.name}
                 </span>
-                <span className="text-[#94A0B8]">{ch.note}</span>
+                <span className="text-[#94A3B8]">{ch.note}</span>
               </div>
             );
           })}
@@ -537,9 +541,9 @@ export function V3SignalsSheetContent({
           href={companionHref}
           target="_blank"
           rel="noopener noreferrer"
-          className="v3-companion-link"
+          className="inline-flex min-h-[44px] items-center text-[13px] font-semibold text-[#F7931A] hover:underline"
         >
-          Details on tandabill.world ↗
+          Explore TandaHBS on tandabill.world ↗
         </a>
       </div>
     </div>

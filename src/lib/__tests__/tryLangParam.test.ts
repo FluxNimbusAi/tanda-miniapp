@@ -38,11 +38,17 @@ describe("/try?lang= chrome copy (t_de9af756)", () => {
   // /learn (/try + /welcome 308 there carrying door/who/lang/persona).
   // Localized chrome now flows through the lang prop (WelcomeConciergeView
   // owns TRY_UI_COPY chrome); the page wires searchParams.lang -> lang.
-  it("/learn page mounts v3.0 2-card TryDinnerTableHero + Core Guarantees (locale helpers preserved)", () => {
-    const src = readFileSync(
-      path.join(process.cwd(), "src/app/(protected)/learn/page.tsx"),
-      "utf8",
-    );
+  it("/learn page mounts TBv3.2 4-mode V3LearnCatchAll with TryDinnerTableHero + Core Guarantees (locale helpers preserved)", () => {
+    const src =
+      readFileSync(
+        path.join(process.cwd(), "src/app/(protected)/learn/page.tsx"),
+        "utf8",
+      ) +
+      "\n" +
+      readFileSync(
+        path.join(process.cwd(), "src/components/LearnHub/V3LearnCatchAll.tsx"),
+        "utf8",
+      );
     expect(src).toContain("<TryDinnerTableHero");
     expect(src).toContain("learn-core-guarantees");
     expect(src).toContain("learn-companion-pill");

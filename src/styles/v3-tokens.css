@@ -1,8 +1,10 @@
 /* ============================================================================
-   TandaBill v3.0 Anti-Slop Design System Tokens & Immutable Shell Rules
-   Palette: 90% Matte Obsidian (#070A10 / #0F141F / #171E2C)
-            5% Zima Blue (#38BDF8) for telemetry & trust standing
-            5% Barbie Pink (#EC4899) for single primary human action
+   TandaBill v3.2 Three-Pillar Semantic Color System
+   Matte Obsidian Canvas (#070A10 / #0F141F / #171E2C)
+   Barbie Pink (#EC4899) = TandaBill ONLY
+   Zima Blue (#38BDF8) = TandaSave ONLY
+   Bitcoin Orange (#F7931A) = TandaHBS ONLY
+   Red (#EF4444), Gold-Yellow (#EAB308), Green (#10B981) = Status dots/verdicts
    Zero neon box-shadows, zero gradients, zero colored card borders.
    ========================================================================== */
 
@@ -14,13 +16,16 @@
   --v3-bg-sheet: #131A28;
   --v3-border-subtle: rgba(255, 255, 255, 0.08);
   --v3-divider: rgba(255, 255, 255, 0.06);
-  --v3-text-primary: #F5F7FA;
-  --v3-text-secondary: #94A0B8;
+  --v3-text-bold: #FFFFFF;
+  --v3-text-primary: #F1F5F9;
+  --v3-text-secondary: #94A3B8;
   --v3-text-muted: #647087;
   --v3-accent-pink: #EC4899;
   --v3-accent-zima: #38BDF8;
+  --v3-accent-hbs: #F7931A;
   --v3-dot-ok: #10B981;
-  --v3-dot-pending: #F59E0B;
+  --v3-dot-warn: #EAB308;
+  --v3-dot-pending: #EAB308;
   --v3-dot-veto: #EF4444;
 }
 
@@ -129,13 +134,56 @@ nav[data-bottom-strip] .tb-bottom-strip-inner {
 
 nav[data-bottom-strip] button[aria-selected="true"],
 nav[data-bottom-strip] a[aria-current="page"] {
-  color: var(--v3-accent-pink) !important;
+  color: var(--v3-text-bold) !important;
 }
 
 nav[data-bottom-strip] button[aria-selected="true"] svg,
 nav[data-bottom-strip] a[aria-current="page"] svg {
+  color: inherit !important;
+  stroke: currentColor !important;
+}
+
+/* Pillar-colored active bottom-nav states (unlayered + nth-child because Radix omits DOM value attr). */
+nav div[role="group"] > button:nth-child(1)[data-state="on"],
+div[role="group"] > button:nth-child(1)[data-state="on"],
+div[role="group"] > button[value="home"][data-state="on"] {
+  color: var(--v3-accent-hbs) !important;
+  font-weight: 700;
+}
+
+nav div[role="group"] > button:nth-child(2)[data-state="on"],
+div[role="group"] > button:nth-child(2)[data-state="on"],
+div[role="group"] > button[value="save"][data-state="on"] {
+  color: var(--v3-accent-zima) !important;
+  font-weight: 700;
+}
+
+nav div[role="group"] > button:nth-child(3)[data-state="on"],
+div[role="group"] > button:nth-child(3)[data-state="on"],
+div[role="group"] > button[value="new"][data-state="on"] {
   color: var(--v3-accent-pink) !important;
-  stroke: var(--v3-accent-pink) !important;
+  font-weight: 700;
+}
+
+nav div[role="group"] > button:nth-child(4)[data-state="on"],
+div[role="group"] > button:nth-child(4)[data-state="on"],
+div[role="group"] > button[value="learn"][data-state="on"],
+nav div[role="group"] > button:nth-child(5)[data-state="on"],
+div[role="group"] > button:nth-child(5)[data-state="on"],
+div[role="group"] > button[value="profile"][data-state="on"] {
+  color: var(--v3-text-bold) !important;
+  font-weight: 700;
+}
+
+nav div[role="group"] > button[data-state="off"],
+div[role="group"] > button[data-state="off"] {
+  color: var(--v3-text-secondary) !important;
+}
+
+nav div[role="group"] > button[data-state="on"] svg,
+div[role="group"] > button[data-state="on"] svg {
+  color: currentColor !important;
+  stroke: currentColor !important;
 }
 
 /* Level-1 Flat Matte Obsidian Card (zero neon glow, zero nested card borders). */
@@ -157,7 +205,9 @@ nav[data-bottom-strip] a[aria-current="page"] svg {
 
 /* Flatten legacy bordered cards mounted inside a v3.0 InstrumentCard. */
 .tanda-card [data-testid="userinfo-card"],
-.tb-v3-card [data-testid="userinfo-card"] {
+.tb-v3-card [data-testid="userinfo-card"],
+.tanda-card [data-testid="userinfo-passport-card"],
+.tb-v3-card [data-testid="userinfo-passport-card"] {
   border: 0 !important;
   background-color: var(--v3-bg-well) !important;
   border-radius: 12px !important;
@@ -320,8 +370,93 @@ dialog.v3-detail-sheet .v3-well-btn:hover:not(:disabled) {
 }
 
 .v3-well-btn:focus-visible {
-  outline: 2px solid var(--v3-accent-zima);
+  outline: 2px solid var(--v3-accent-hbs);
   outline-offset: 2px;
+}
+
+/* TBv3.2 Three-Pillar Flat Borderless Semantic Buttons & Pills */
+.v3-btn-pink,
+.v3-btn-pink-tint,
+.v3-btn-zima,
+.v3-btn-zima-tint,
+.v3-btn-hbs,
+.v3-btn-hbs-tint {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  border-radius: 12px;
+  border: 0 !important;
+  box-shadow: none !important;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 700;
+  padding-inline: 14px;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: filter 150ms ease, background-color 150ms ease, opacity 150ms ease;
+}
+
+.v3-btn-pink {
+  background-color: var(--v3-accent-pink) !important;
+  color: #FFFFFF !important;
+}
+
+.v3-btn-pink-tint {
+  background-color: rgba(236, 72, 153, 0.12) !important;
+  color: var(--v3-accent-pink) !important;
+}
+
+.v3-btn-zima {
+  background-color: var(--v3-accent-zima) !important;
+  color: #070A10 !important;
+}
+
+.v3-btn-zima-tint {
+  background-color: rgba(56, 189, 248, 0.12) !important;
+  color: var(--v3-accent-zima) !important;
+}
+
+.v3-btn-hbs {
+  background-color: var(--v3-accent-hbs) !important;
+  color: #070A10 !important;
+}
+
+.v3-btn-hbs-tint {
+  background-color: rgba(247, 147, 26, 0.12) !important;
+  color: var(--v3-accent-hbs) !important;
+}
+
+.v3-btn-hbs-tint[aria-pressed="true"] {
+  background-color: rgba(247, 147, 26, 0.24) !important;
+}
+
+.v3-btn-pink:hover:not(:disabled),
+.v3-btn-zima:hover:not(:disabled),
+.v3-btn-hbs:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.v3-btn-pink-tint:hover:not(:disabled) {
+  background-color: rgba(236, 72, 153, 0.2) !important;
+}
+
+.v3-btn-zima-tint:hover:not(:disabled) {
+  background-color: rgba(56, 189, 248, 0.2) !important;
+}
+
+.v3-btn-hbs-tint:hover:not(:disabled) {
+  background-color: rgba(247, 147, 26, 0.2) !important;
+}
+
+.v3-btn-pink:disabled,
+.v3-btn-zima:disabled,
+.v3-btn-hbs:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 /* Custom optical range slider per Modern Web Guidance (separate vendor rules). */

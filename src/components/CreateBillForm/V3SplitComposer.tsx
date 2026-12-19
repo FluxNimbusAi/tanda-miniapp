@@ -15,7 +15,7 @@ import { billCreatedFromReceipt, fetchTransactionReceipt } from "@/lib/chainBill
 import { deadEndLine } from "@/lib/deadEnds";
 import { saveBillContext } from "@/lib/billContextMemory";
 import { normalizeHandle, resolveHandle } from "@/lib/worldUsernames";
-import { resolveBenchmarkHandle } from "@/lib/benchmarkHandles";
+import { resolveBenchmarkHandle, resolveFallbackWorldHandle } from "@/lib/benchmarkHandles";
 import { parseWeb3AddressInput } from "@/lib/web3Address";
 import { parseCreateUrlPrefill } from "@/lib/createUrlPrefill";
 import { amountPattern } from "@/lib/tokenFormat";
@@ -296,13 +296,19 @@ export function V3SplitComposer() {
             setPayeeError("Enter a valid @username or 0x address.");
             return;
           }
-          const rec = await resolveHandle(norm);
-          if (!rec?.address) {
-            setPayeeError("No matching username found.");
-            return;
+          const rec = await resolveHandle(norm).catch(() => null);
+          if (rec?.address) {
+            addr = getAddress(rec.address);
+            label = `@${rec.username.replace(/^@/, "")}`;
+          } else {
+            const fb = resolveFallbackWorldHandle(norm);
+            if (!fb) {
+              setPayeeError("No matching username found.");
+              return;
+            }
+            addr = getAddress(fb.lower);
+            label = fb.token;
           }
-          addr = getAddress(rec.address);
-          label = `@${rec.username.replace(/^@/, "")}`;
         }
       }
 
@@ -519,7 +525,7 @@ export function V3SplitComposer() {
             value={amount}
             onChange={(e) => setAmount(e.target.value.trim())}
             placeholder="0.00"
-            className="min-w-0 flex-1 border-0 bg-transparent text-[34px] font-semibold leading-[40px] tracking-[-0.03em] tabular-nums text-[#38BDF8] placeholder:text-[#647087] focus:outline-none"
+            className="min-w-0 flex-1 border-0 bg-transparent text-[34px] font-semibold leading-[40px] tracking-[-0.03em] tabular-nums text-[#FFFFFF] placeholder:text-[#647087] focus:outline-none"
           />
           <span
             data-v3-affix="suffix"
@@ -531,8 +537,8 @@ export function V3SplitComposer() {
 
         <div className="mt-3 flex items-center justify-between gap-2 text-[12px] text-[#94A0B8]">
           <span>$0.00 fee · Auto-refunds after 72h if unfilled</span>
-          <Link href="/create?view=my-splits" className="shrink-0 font-medium text-[#38BDF8] hover:underline">
-            My Splits →
+          <Link href="/profile#splits" className="shrink-0 font-semibold text-[#EC4899] hover:underline">
+            My TandaBill Splits →
           </Link>
         </div>
       </InstrumentCard>
@@ -581,7 +587,7 @@ export function V3SplitComposer() {
                 placeholder="Add @username or 0x..."
                 autoComplete="off"
                 spellCheck={false}
-                className="min-w-0 flex-1 border-0 bg-transparent text-[14px] text-[#F5F7FA] placeholder:text-[#647087] focus:outline-none"
+                className="min-w-0 flex-1 border-0 bg-transparent text-[14px] text-[#F1F5F9] placeholder:text-[#647087] focus:outline-none"
               />
               <button
                 type="button"
@@ -589,7 +595,7 @@ export function V3SplitComposer() {
                 data-testid="create-add-seat-btn"
                 disabled={resolving || !payeeInput.trim()}
                 onClick={() => void addSeat()}
-                className="inline-flex h-9 shrink-0 items-center justify-center rounded-lg bg-[#242E42] px-3 text-[12px] font-semibold text-[#F5F7FA] disabled:opacity-40"
+                className="inline-flex h-9 shrink-0 items-center justify-center rounded-lg bg-[#242E42] px-3 text-[12px] font-semibold text-[#F1F5F9] disabled:opacity-40"
               >
                 {resolving ? "..." : "Add"}
               </button>
@@ -619,24 +625,34 @@ export function V3SplitComposer() {
                     data-testid={`create-seat-row-${seat.address}`}
                     className="flex items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0 text-[14px]"
                   >
-                    <span className="truncate font-medium text-[#F5F7FA]">{seat.label}</span>
+                    <span className="truncate font-medium text-[#F1F5F9]">{seat.label}</span>
                     <div className="flex shrink-0 items-center gap-3 text-[12px] tabular-nums">
                       <span
-                        className={
+                        className={`inline-flex items-center gap-1.5 font-semibold ${
                           seat.quarantined
-                            ? "font-semibold text-[#EF4444]"
+                            ? "text-[#EF4444]"
                             : seat.checking
-                              ? "text-[#F59E0B]"
-                              : "text-[#38BDF8]"
-                        }
+                              ? "text-[#EAB308]"
+                              : "text-[#F7931A]"
+                        }`}
                       >
+                        <span
+                          className={`h-1.5 w-1.5 rounded-full ${
+                            seat.quarantined
+                              ? "bg-[#EF4444]"
+                              : seat.checking
+                                ? "bg-[#EAB308]"
+                                : "bg-[#10B981]"
+                          }`}
+                          aria-hidden="true"
+                        />
                         {seat.checking
-                          ? "Checking"
+                          ? "TandaHBS Checking"
                           : seat.quarantined
-                            ? "Restricted 0/100"
+                            ? "TandaHBS 0/100 Blocked"
                             : seat.standing !== null
-                              ? `Standing ${seat.standing}`
-                              : "Ready"}
+                              ? `TandaHBS ${seat.standing}/100`
+                              : "TandaHBS Ready"}
                       </span>
                       <button
                         type="button"
@@ -645,7 +661,7 @@ export function V3SplitComposer() {
                         onClick={() =>
                           setSeats((prev) => prev.filter((s) => s.address !== seat.address))
                         }
-                        className="text-[#94A0B8] hover:text-[#F5F7FA]"
+                        className="text-[#94A3B8] hover:text-[#FFFFFF]"
                       >
                         Remove
                       </button>
@@ -654,8 +670,8 @@ export function V3SplitComposer() {
                 ))}
               </ul>
             ) : (
-              <p className="text-[12px] text-[#94A0B8]">
-                {perSeatPreview ?? "Each seat is checked silently before escrow locks."}
+              <p className="text-[12px] text-[#94A3B8]">
+                {perSeatPreview ?? "Each seat is checked silently with TandaHBS before escrow locks."}
               </p>
             )}
           </div>
@@ -672,7 +688,7 @@ export function V3SplitComposer() {
               ariaLabel="Open Table seat count"
               testId="create-open-table-panel"
             />
-            <div className="flex items-center justify-between gap-2 text-[12px] text-[#94A0B8]">
+            <div className="flex items-center justify-between gap-2 text-[12px] text-[#94A3B8]">
               <span data-testid="create-per-seat-preview" className="tabular-nums">
                 {perSeatPreview ?? `Claim-by-link table for ${openTableSeats} seats`}
               </span>
@@ -681,9 +697,9 @@ export function V3SplitComposer() {
                 data-tap-tight="true"
                 data-testid="create-open-table-share-btn"
                 onClick={() => setShareOpen(true)}
-                className="shrink-0 font-semibold text-[#38BDF8] hover:underline"
+                className="shrink-0 font-semibold text-[#EC4899] hover:underline"
               >
-                Share QR Link →
+                Share TandaBill QR →
               </button>
             </div>
           </div>
@@ -699,14 +715,14 @@ export function V3SplitComposer() {
         {inflight
           ? "Creating..."
           : created
-            ? "Split Created"
+            ? "TandaBill Split Created"
             : signedIn
-              ? "Create Escrowed Split"
-              : "Sign In to Create Split"}
+              ? "Create TandaBill Split"
+              : "Sign In for TandaBill Split"}
       </PrimaryButton>
 
       {txError ? (
-        <p role="status" className="text-center text-[12px] text-[#F59E0B]">
+        <p role="status" className="text-center text-[12px] text-[#EAB308]">
           {txError}
         </p>
       ) : null}
@@ -719,9 +735,9 @@ export function V3SplitComposer() {
         <Link
           href={`/bills/${encodeURIComponent(created)}`}
           data-testid="create-open-ticket-link"
-          className="text-center text-[14px] font-semibold text-[#38BDF8]"
+          className="text-center text-[14px] font-semibold text-[#EC4899] hover:underline"
         >
-          Open Escrow Ticket →
+          Open TandaBill Ticket →
         </Link>
       ) : null}
 
@@ -795,10 +811,10 @@ export function V3SplitComposer() {
           </ul>
 
           <div className="v3-divider flex items-center justify-between pt-3 text-[14px]">
-            <span className="text-[#94A0B8]">Total</span>
+            <span className="text-[#94A3B8]">Total</span>
             <span
               data-testid="create-itemized-total"
-              className="font-semibold tabular-nums text-[#38BDF8]"
+              className="font-semibold tabular-nums text-[#FFFFFF]"
             >
               {tokenSym === "USDC" ? "$" : ""}
               {formatAtomicToken(itemizedQuote.grandTotalAtomic, tDec)} {tokenSym}

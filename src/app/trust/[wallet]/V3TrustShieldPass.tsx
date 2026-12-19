@@ -163,16 +163,16 @@ export function V3TrustShieldPass({
   const statusDotColor = quarantined
     ? "bg-[#EF4444]"
     : state === "loading" || isDegraded
-      ? "bg-[#F59E0B]"
+      ? "bg-[#EAB308]"
       : "bg-[#10B981]";
 
   return (
     <>
       {/* Card 1: Tanda Shield Pass */}
-      <InstrumentCard testId="trust-bureau-card" ariaLabel="Tanda Shield Pass">
+      <InstrumentCard testId="trust-bureau-card" ariaLabel="TandaHBS Shield Pass">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
-            <h2 className="truncate text-[16px] font-semibold leading-[22px] text-[#F5F7FA]">
+            <h2 className="truncate text-[16px] font-semibold leading-[22px] text-[#FFFFFF]">
               {displayName}
             </h2>
             {subjectSlot}
@@ -180,7 +180,7 @@ export function V3TrustShieldPass({
           <span
             data-testid="trust-pass-status"
             className={`inline-flex shrink-0 items-center gap-1.5 text-[12px] font-medium ${
-              quarantined ? "text-[#EF4444]" : "text-[#94A0B8]"
+              quarantined ? "text-[#EF4444]" : "text-[#94A3B8]"
             }`}
           >
             <span className={`h-1.5 w-1.5 rounded-full ${statusDotColor}`} aria-hidden="true" />
@@ -192,12 +192,12 @@ export function V3TrustShieldPass({
           <MetricDisplay
             value={state === "loading" && !quarantined ? "..." : String(score)}
             suffix="/ 100"
-            tone={quarantined ? "veto" : "zima"}
+            tone={quarantined ? "veto" : "primary"}
             testId="trust-pass-score"
           />
         </div>
 
-        <div className="mt-3 overflow-hidden rounded-xl">
+        <div className="mt-3 aspect-[380/88] w-full overflow-hidden rounded-xl bg-[#070B14]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={badgePath}
@@ -207,31 +207,31 @@ export function V3TrustShieldPass({
             fetchPriority="low"
             decoding="async"
             data-testid="trust-pass-badge-img"
-            alt={`Tanda Shield pass for ${displayName}`}
-            className="block h-auto w-full"
+            alt={`TandaHBS Shield pass for ${displayName}`}
+            className="block h-full w-full object-contain"
           />
         </div>
 
         <dl className="mt-3 divide-y divide-white/[0.06] text-[13px]">
           <div className="flex items-center justify-between gap-3 py-2">
-            <dt className="text-[#94A0B8]">Wallet Standing</dt>
+            <dt className="text-[#94A3B8]">TandaHBS Standing</dt>
             <dd
               data-testid="trust-pass-standing-row"
-              className={`font-medium tabular-nums ${quarantined ? "text-[#EF4444]" : "text-[#F5F7FA]"}`}
+              className={`font-medium tabular-nums ${quarantined ? "text-[#EF4444]" : "text-[#F1F5F9]"}`}
             >
               {quarantined ? "Restricted 0/100 · $0 Cap" : `Standing ${score} · Floor ${verifiedFloor}`}
             </dd>
           </div>
           <div className="flex items-center justify-between gap-3 py-2">
-            <dt className="text-[#94A0B8]">World ID Verification</dt>
-            <dd className="flex flex-col items-end font-medium text-[#F5F7FA]">
+            <dt className="text-[#94A3B8]">World ID Verification</dt>
+            <dd className="flex flex-col items-end font-medium text-[#F1F5F9]">
               <span>{standing?.verified ? "Verified human" : "Public wallet"}</span>
               {!quarantined && <AddressVerifiedBadge wallet={resolvedAddr} />}
             </dd>
           </div>
           <div className="flex items-center justify-between gap-3 py-2">
-            <dt className="text-[#94A0B8]">6-Chain Privacy Scan</dt>
-            <dd className="font-medium text-[#F5F7FA]">
+            <dt className="text-[#94A3B8]">6-Chain Privacy Scan</dt>
+            <dd className="font-medium text-[#F1F5F9]">
               {isDegraded && !quarantined
                 ? "Syncing feeds · Starter active"
                 : "6 chains · Balances private"}
@@ -240,7 +240,7 @@ export function V3TrustShieldPass({
         </dl>
 
         {state === "error" ? (
-          <p role="alert" className="mt-2 text-[12px] text-[#F59E0B]">
+          <p role="alert" className="mt-2 text-[12px] text-[#EAB308]">
             Live telemetry unavailable right now. Showing safe baseline view.
           </p>
         ) : null}
@@ -251,9 +251,9 @@ export function V3TrustShieldPass({
             data-tap-tight="true"
             data-testid="trust-inspect-signals-btn"
             onClick={() => setSheetOpen(true)}
-            className="v3-well-btn"
+            className="v3-btn-hbs min-h-[44px] w-full rounded-xl px-2.5 text-[13px]"
           >
-            Inspect 8-Axis Radar
+            TandaHBS Radar
           </button>
           <button
             type="button"
@@ -264,7 +264,7 @@ export function V3TrustShieldPass({
               setLinkCopied(true);
               setTimeout(() => setLinkCopied(false), 1800);
             }}
-            className="v3-well-btn"
+            className="v3-btn-hbs-tint min-h-[44px] w-full rounded-xl px-2.5 text-[13px]"
           >
             {linkCopied ? "Link Copied" : "Share Trust Link"}
           </button>
@@ -276,7 +276,7 @@ export function V3TrustShieldPass({
             className="v3-divider mt-3 space-y-2 pt-3 text-[12px]"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="font-semibold text-[#F5F7FA]">Agent Embed Snippets</p>
+              <p className="font-semibold text-[#FFFFFF]">Agent Embed Snippets</p>
               <div className="flex gap-2">
                 <button
                   type="button"
@@ -287,7 +287,7 @@ export function V3TrustShieldPass({
                     setMdCopied(true);
                     setTimeout(() => setMdCopied(false), 1800);
                   }}
-                  className="text-[12px] font-semibold text-[#38BDF8]"
+                  className="text-[12px] font-semibold text-[#F7931A]"
                 >
                   {mdCopied ? "Copied MD" : "Copy MD"}
                 </button>
@@ -300,16 +300,16 @@ export function V3TrustShieldPass({
                     setHtmlCopied(true);
                     setTimeout(() => setHtmlCopied(false), 1800);
                   }}
-                  className="text-[12px] font-semibold text-[#38BDF8]"
+                  className="text-[12px] font-semibold text-[#F7931A]"
                 >
                   {htmlCopied ? "Copied HTML" : "Copy HTML"}
                 </button>
               </div>
             </div>
-            <pre className="v3-well overflow-x-auto p-2.5 font-mono text-[12px] text-[#38BDF8]">
+            <pre className="v3-well overflow-x-auto p-2.5 font-mono text-[12px] text-[#F7931A]">
               {mdSnippet}
             </pre>
-            <pre className="v3-well overflow-x-auto p-2.5 font-mono text-[12px] text-[#38BDF8]">
+            <pre className="v3-well overflow-x-auto p-2.5 font-mono text-[12px] text-[#F7931A]">
               {htmlSnippet}
             </pre>
           </div>
@@ -318,13 +318,13 @@ export function V3TrustShieldPass({
 
       {/* Card 2: Transact With Confidence */}
       <InstrumentCard testId="trust-transact-card" ariaLabel="Transact with confidence">
-        <h2 className="text-[16px] font-semibold leading-[22px] text-[#F5F7FA]">
+        <h2 className="text-[16px] font-semibold leading-[22px] text-[#FFFFFF]">
           Transact With Confidence
         </h2>
         <p
           data-testid="trust-transact-verdict"
           className={`mt-1.5 text-[14px] leading-[20px] ${
-            quarantined ? "text-[#EF4444]" : "text-[#94A0B8]"
+            quarantined ? "text-[#EF4444]" : "text-[#94A3B8]"
           }`}
         >
           {quarantined
@@ -338,7 +338,7 @@ export function V3TrustShieldPass({
               href={`/create?to=${encodeURIComponent(wallet)}`}
               testId="trust-start-split-cta"
             >
-              Start a Split →
+              Start TandaBill Split →
             </PrimaryButton>
           </div>
         ) : null}
@@ -346,7 +346,7 @@ export function V3TrustShieldPass({
         <div className="v3-divider mt-4 pt-2.5">
           <V3CompanionPill
             href={`https://tandabill.world/trust/?q=${encodeURIComponent(wallet)}`}
-            label="Full dossier & embed badges on tandabill.world/trust ↗"
+            label="Full TandaHBS dossier on tandabill.world ↗"
             testId="trust-companion-pill"
           />
         </div>
@@ -355,7 +355,7 @@ export function V3TrustShieldPass({
       <DetailSheet
         open={sheetOpen}
         onClose={() => setSheetOpen(false)}
-        title="Standing Signals"
+        title="TandaHBS Signals"
         testId="trust-signals-sheet"
       >
         <V3SignalsSheetContent

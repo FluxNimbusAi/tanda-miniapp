@@ -56,16 +56,17 @@ test("M55-6 owner phone catch (12-03): no giant user card on Home; Sign out live
   assert.ok(prof.includes("UserInfo"), "Sign out lane preserved on /profile");
 });
 
-test("M55-7 [UX-TRUST fold] v3.0 Home orders Crown -> Dual Launchpad -> Active Table; signature footer + FAQ SSOT stay intact", () => {
+test("M55-7 [UX-TRUST fold] TBv3.2 Home orders Instruments -> TandaHBS Crown; Active Splits relocated to /profile; signature footer + FAQ SSOT stay intact", () => {
   const v3Home = src("components/Home/V3HomeView.tsx");
-  const c1 = Math.max(v3Home.indexOf('testId="home-tandahbs-crown"'), v3Home.indexOf('data-testid="home-tandahbs-crown"'));
-  const c2 = Math.max(v3Home.indexOf('testId="home-instruments-card"'), v3Home.indexOf('data-testid="home-instruments-card"'));
-  const c3 = Math.max(v3Home.indexOf('testId="home-active-table"'), v3Home.indexOf('data-testid="home-active-table"'));
-  assert.ok(c1 > -1 && c2 > c1 && c3 > c2, "Home orders Card 1 Crown -> Card 2 Instruments -> Card 3 Active Table");
-  assert.match(v3Home, /id="how-it-works"/, "how-it-works anchor preserved on Card 3");
+  const c1 = Math.max(v3Home.indexOf('testId="home-instruments-card"'), v3Home.indexOf('data-testid="home-instruments-card"'));
+  const c2 = Math.max(v3Home.indexOf('testId="home-tandahbs-crown"'), v3Home.indexOf('data-testid="home-tandahbs-crown"'));
+  assert.ok(c1 > -1 && c2 > c1, "Home orders Card 1 Instruments -> Card 2 TandaHBS Crown");
+  assert.ok(!v3Home.includes("home-active-table"), "Active Splits removed from Home");
+  assert.ok(src("app/(protected)/profile/page.tsx").includes('testId="profile-split-ledger"'), "Active Splits relocated to /profile#splits");
+  assert.match(v3Home, /id="how-it-works"/, "how-it-works anchor preserved on Card 1");
   assert.ok(!v3Home.includes("hiw-actions"), "oversized hiw-actions directory stays removed from Home");
   assert.ok(src("components/PageLayout/index.tsx").includes("page-signature-footer"), "Wave V-SIGNATURE permanent signature footer in PageLayout");
-  assert.ok(src("app/(protected)/learn/page.tsx").includes("CONFIG.faqUrl"), "FAQ link preserved in /learn under v3.0 Trophy Case");
+  assert.ok(src("app/(protected)/learn/page.tsx").includes("CONFIG.faqUrl"), "FAQ link preserved in /learn under TBv3.2");
   assert.ok(src("lib/config.ts").includes("faqUrl: \"https://tandabill.world/trust/#support\""), "guide URL lives in the SSOT (K5: consolidated Help)");
   assert.ok(!/Sepolia|testnet|4801|World Test/i.test(v3Home), "Home copy is mainnet-clean by construction");
 });

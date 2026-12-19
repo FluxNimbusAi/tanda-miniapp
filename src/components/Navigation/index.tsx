@@ -24,27 +24,30 @@ const TAB_ROUTES: Record<string, string> = {
 // Exact 1-to-1 highlight derivation: longest owned prefix wins. The bills
 // world (/bills, /bill/0x..) now lives under NEW (My Splits). /proofs and
 // the /explorer alias are subpages, not tabs — they fall through to Home.
-export function tabFor(pathname: string): string {
+export function tabFor(rawPathname: string): string {
+  const pathname = (rawPathname || "/").split(/[?#]/)[0].replace(/\/+$/, "") || "/";
   if (pathname === "/" || pathname === "/home") return "home";
-  if (pathname.startsWith("/save")) return "save";
+  if (pathname === "/save" || pathname.startsWith("/save/")) return "save";
   if (
-    pathname.startsWith("/create") ||
-    pathname.startsWith("/bills") ||
+    pathname === "/create" ||
+    pathname.startsWith("/create/") ||
+    pathname === "/bills" ||
+    pathname.startsWith("/bills/") ||
     pathname.startsWith("/bill/")
   )
     return "new";
-  if (pathname.startsWith("/learn")) return "learn";
-  if (pathname.startsWith("/profile") || pathname.startsWith("/guide"))
+  if (pathname === "/profile" || pathname.startsWith("/profile/") || pathname === "/guide" || pathname.startsWith("/guide/"))
     return "profile";
+  if (pathname === "/learn" || pathname.startsWith("/learn/")) return "learn";
   return "home";
 }
 
 export const Navigation = () => {
-  const pathname = usePathname();
+  const pathname = usePathname() || (typeof window !== "undefined" ? window.location.pathname : "/");
   const router = useRouter();
   const value = tabFor(pathname);
 
-  // BATON-C-3 [t_6fcccd4a]: min-h-12 (48px) per tab stays — 5 tabs at 360px
+  // BATON-C-3 [t_6fcccd4a]: min-h-12 (48px) per tab stays, 5 tabs at 360px
   // = 72px each, labels Home/Save/New/Learn/Profile fit one line.
   return (
     // C-9 (t_cbc01a11): bottom-nav-tabs is the CSS hook the globals.css
@@ -52,7 +55,9 @@ export const Navigation = () => {
     <Tabs
       value={value}
       className="bottom-nav-tabs"
-      onValueChange={(v: string) => router.push(TAB_ROUTES[v] ?? "/")}
+      onValueChange={(v: string) => {
+        if (v && TAB_ROUTES[v]) router.push(TAB_ROUTES[v]);
+      }}
     >
       <TabItem value="home" icon={<Home />} label="Home" className="min-h-12" />
       <TabItem value="save" icon={<PiggyBank />} label="Save" className="min-h-12" />

@@ -1,12 +1,25 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { extractMorphoRates, type MorphoRatePayload } from "@/lib/morphoRateSsot";
+import { useContext, useEffect, useState } from "react";
+import Link from "next/link";
+import { SessionContext } from "next-auth/react";
+import { formatUnits, isAddress } from "viem";
 import {
+  SEEDED_MORPHO_SNAPSHOT,
+  extractMorphoRates,
+  type MorphoRatePayload,
+} from "@/lib/morphoRateSsot";
+import {
+  PINNED_SAVE_VAULTS_480,
+  readSaveVaultPositions,
+  saveVaultExplorerUrl,
+  type SaveVaultPosition,
+} from "@/lib/morphoSaveWrite";
+import {
+  DetailSheet,
   InstrumentCard,
   MetricDisplay,
   SegmentedControl,
-  V3CompanionPill,
 } from "@/components/v3/V3Primitives";
 
 type Horizon = "1M" | "6M" | "1Y";
@@ -27,28 +40,62 @@ const HORIZON_OPTIONS = [
   { value: "1Y" as const, label: "1Y", testId: "save-horizon-1y" },
 ];
 
+function fmtBal(raw: bigint, decimals: number, symbol: "USDC" | "WLD"): string {
+  const num = Number(formatUnits(raw, decimals));
+  if (!Number.isFinite(num)) return symbol === "USDC" ? "$0.00" : "0.00 WLD";
+  return symbol === "USDC" ? `$${num.toFixed(2)}` : `${num.toFixed(2)} WLD`;
+}
+
+function useSafeWallet(): string | null {
+  const session = useContext(SessionContext);
+  const addr = (session?.data?.user as { walletAddress?: string } | undefined)?.walletAddress;
+  return addr && isAddress(addr) ? addr : null;
+}
+
 export function V3SaveInstrument({
   writesLive = false,
 }: {
   writesLive?: boolean;
 }) {
-  const [morpho, setMorpho] = useState<MorphoRatePayload | null>(null);
+  const myWallet = useSafeWallet();
+  const [morpho, setMorpho] = useState<MorphoRatePayload>(SEEDED_MORPHO_SNAPSHOT);
   const [asset, setAsset] = useState<"USDC" | "WLD">("USDC");
   const [amount, setAmount] = useState<number>(500);
   const [horizon, setHorizon] = useState<Horizon>("1Y");
+  const [positions, setPositions] = useState<{
+    usdc: SaveVaultPosition;
+    wld: SaveVaultPosition;
+  } | null>(null);
+  const [sheetMode, setSheetMode] = useState<"deposit" | "withdraw" | null>(null);
 
   useEffect(() => {
     let alive = true;
     fetch("/api/morpho-save", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((b: MorphoRatePayload | null) => {
-        if (alive && b) setMorpho(b);
+        if (alive && b && Array.isArray(b.vaults) && b.vaults.length > 0) setMorpho(b);
       })
       .catch(() => {});
     return () => {
       alive = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!myWallet) {
+      setPositions(null);
+      return;
+    }
+    let alive = true;
+    readSaveVaultPositions(myWallet)
+      .then((res) => {
+        if (alive && res.ok) setPositions({ usdc: res.usdc, wld: res.wld });
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [myWallet]);
 
   const { usdcApy, wldApy, utcStamp } = extractMorphoRates(morpho);
   const activeRatePct = asset === "USDC" ? usdcApy : wldApy;
@@ -64,10 +111,15 @@ export function V3SaveInstrument({
   const estGain = `${projectedCents / BigInt(100)}.${String(projectedCents % BigInt(100)).padStart(2, "0")}`;
   const progressPct = ((amount - 50) / (5000 - 50)) * 100;
 
+  const activeVault = PINNED_SAVE_VAULTS_480[asset];
+  const activePos = positions ? (asset === "USDC" ? positions.usdc : positions.wld) : null;
+  const morphoDirectUrl = `https://app.morpho.org/world-chain/vault/${activeVault.id}`;
+  const explorerUrl = saveVaultExplorerUrl(activeVault.id);
+
   return (
     <>
-      {/* Card 1: Live Rate Instrument */}
-      <InstrumentCard testId="save-live-rate-card" ariaLabel="Live Variable Reserve Rates">
+      {/* Card 1: Live TandaSave Rate & Action Zone */}
+      <InstrumentCard testId="save-live-rate-card" ariaLabel="TandaSave Variable Reserve Rates">
         <SegmentedControl
           options={ASSET_OPTIONS}
           value={asset}
@@ -78,28 +130,63 @@ export function V3SaveInstrument({
 
         <div className="mt-5 flex items-end justify-between gap-3">
           <MetricDisplay
-            value={activeRatePct !== null ? activeRatePct.toFixed(2) : "0.00"}
+            value={activeRatePct !== null ? activeRatePct.toFixed(2) : "7.23"}
             suffix="%"
             tone="zima"
             testId={asset === "USDC" ? "save-rate-usdc" : "save-rate-wld"}
           />
           <span
             data-testid="save-chain-badge"
-            className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#94A0B8]"
+            className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#94A3B8]"
           >
-            <span className="h-1.5 w-1.5 rounded-full bg-[#F59E0B]" aria-hidden="true" />
+            <span className="h-1.5 w-1.5 rounded-full bg-[#EAB308]" aria-hidden="true" />
             {writesLive ? "Live · 0% fee" : "Preview mode"}
           </span>
         </div>
 
         <p
           data-testid="save-variable-rate-subtitle"
-          className="mt-2 text-[14px] leading-[20px] text-[#94A0B8]"
+          className="mt-2 text-[14px] leading-[20px] text-[#94A3B8]"
         >
-          Variable Reserve Rate · Non-custodial Morpho reserves
+          TandaSave Variable Reserve Rate · Non-custodial Morpho reserves
         </p>
 
-        <div className="v3-divider mt-4 flex items-center justify-between gap-2 pt-3 text-[12px] text-[#94A0B8]">
+        {/* Connected Vault Position */}
+        <div
+          data-testid="save-vault-position-row"
+          className="v3-well mt-3 flex items-center justify-between gap-2 px-3 py-2.5 text-[12px]"
+        >
+          <span className="text-[#94A3B8]">
+            {activePos ? `Your ${asset} vault` : "0% lockup · World Chain 480"}
+          </span>
+          <span className="font-semibold tabular-nums text-[#FFFFFF]">
+            {activePos
+              ? fmtBal(activePos.totalPositionAssets, activeVault.decimals, asset)
+              : `Re7 ${asset}`}
+          </span>
+        </div>
+
+        {/* Zima Blue Action Zone (zero disabled buttons) */}
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            data-testid="save-deposit-btn"
+            onClick={() => setSheetMode("deposit")}
+            className="v3-btn-zima min-h-[48px] w-full rounded-xl text-[13px]"
+          >
+            TandaSave Deposit
+          </button>
+          <button
+            type="button"
+            data-testid="save-withdraw-btn"
+            onClick={() => setSheetMode("withdraw")}
+            className="v3-btn-zima-tint min-h-[48px] w-full rounded-xl text-[13px]"
+          >
+            TandaSave Withdraw
+          </button>
+        </div>
+
+        <div className="v3-divider mt-4 flex items-center justify-between gap-2 pt-3 text-[12px] text-[#94A3B8]">
           <span>0% principal fee</span>
           <span data-testid="save-asof-stamp" className="tabular-nums text-[#647087]">
             {utcStamp}
@@ -108,12 +195,12 @@ export function V3SaveInstrument({
       </InstrumentCard>
 
       {/* Card 2: Tactile Projection */}
-      <InstrumentCard testId="save-projection-card" ariaLabel="Reserve Projection Calculator">
+      <InstrumentCard testId="save-projection-card" ariaLabel="TandaSave Reserve Projection Calculator">
         <div className="flex items-baseline justify-between gap-3">
-          <label htmlFor="v3-save-slider" className="text-[14px] font-medium text-[#94A0B8]">
+          <label htmlFor="v3-save-slider" className="text-[14px] font-medium text-[#94A3B8]">
             Illustrative balance
           </label>
-          <span className="text-[16px] font-semibold tabular-nums text-[#F5F7FA]">
+          <span className="text-[16px] font-semibold tabular-nums text-[#FFFFFF]">
             {asset === "USDC"
               ? `$${amount.toLocaleString("en-US")}`
               : `${amount.toLocaleString("en-US")} WLD`}
@@ -148,8 +235,8 @@ export function V3SaveInstrument({
         />
 
         <div className="v3-divider mt-4 flex items-center justify-between gap-2 pt-3 text-[14px]">
-          <span className="text-[#94A0B8]">Principal ({asset})</span>
-          <span className="font-semibold tabular-nums text-[#F5F7FA]">
+          <span className="text-[#94A3B8]">Principal ({asset})</span>
+          <span className="font-semibold tabular-nums text-[#FFFFFF]">
             {asset === "USDC"
               ? `$${amount.toLocaleString("en-US")}.00`
               : `${amount.toLocaleString("en-US")} WLD`}
@@ -157,27 +244,116 @@ export function V3SaveInstrument({
         </div>
 
         <div className="v3-divider mt-3 flex items-center justify-between gap-2 pt-3 text-[14px]">
-          <span className="text-[#94A0B8]">Estimated {horizon} output</span>
+          <span className="text-[#94A3B8]">Estimated {horizon} output</span>
           <span
             data-testid="save-projection-output"
             className="font-semibold tabular-nums text-[#38BDF8]"
           >
-            {activeRatePct !== null
-              ? asset === "USDC"
-                ? `+$${estGain}`
-                : `+${estGain} WLD`
-              : "Syncing"}
+            {asset === "USDC" ? `+$${estGain}` : `+${estGain} WLD`}
           </span>
         </div>
 
-        <div className="mt-2">
-          <V3CompanionPill
+        <div className="v3-divider mt-3 flex flex-wrap items-center justify-between gap-2 pt-2">
+          <Link
+            href="/profile#reserves"
+            className="inline-flex min-h-[44px] items-center text-[13px] font-semibold text-[#38BDF8] hover:underline"
+          >
+            View TandaSave in Profile →
+          </Link>
+          <a
             href="https://tandabill.world/trust/#reserves"
-            label="How Morpho reserves work ↗"
-            testId="save-companion-pill"
-          />
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="save-companion-pill"
+            className="inline-flex min-h-[44px] items-center text-[12px] font-medium text-[#94A3B8] hover:text-[#38BDF8] hover:underline"
+          >
+            How Morpho reserves work ↗
+          </a>
         </div>
       </InstrumentCard>
+
+      {/* Actionable Vault Execution DetailSheet */}
+      <DetailSheet
+        open={sheetMode !== null}
+        onClose={() => setSheetMode(null)}
+        title="TandaSave Vault Execution"
+        testId="save-execution-sheet"
+      >
+        <div className="space-y-4">
+          <div className="v3-well space-y-2 p-3 text-[13px]">
+            <div className="flex items-center justify-between">
+              <span className="text-[#94A3B8]">Selected Vault</span>
+              <span className="font-semibold text-[#FFFFFF]">{activeVault.name}</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-[#94A3B8]">Current Variable Rate</span>
+              <span className="font-semibold tabular-nums text-[#38BDF8]">
+                {activeRatePct !== null ? `${activeRatePct.toFixed(2)}%` : "7.23%"}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-[#94A3B8]">Mode</span>
+              <span className="font-semibold capitalize text-[#FFFFFF]">
+                {sheetMode ?? "deposit"}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-[#94A3B8]">Sovereign Exit</span>
+              <span className="font-semibold text-[#10B981]">0% lockup · Withdraw anytime</span>
+            </div>
+            {activePos ? (
+              <>
+                <div className="flex items-center justify-between border-t border-white/[0.06] pt-2">
+                  <span className="text-[#94A3B8]">Wallet Balance</span>
+                  <span className="font-semibold tabular-nums text-[#FFFFFF]">
+                    {fmtBal(activePos.walletBalance, activeVault.decimals, asset)}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-[#94A3B8]">Deposited in Vault</span>
+                  <span className="font-semibold tabular-nums text-[#38BDF8]">
+                    {fmtBal(activePos.totalPositionAssets, activeVault.decimals, asset)}
+                  </span>
+                </div>
+              </>
+            ) : null}
+          </div>
+
+          {!writesLive ? (
+            <p className="text-[13px] leading-[18px] text-[#94A3B8]">
+              In-app one-tap vault writes unlock right after World Developer Portal review finishes; your funds stay 100% non-custodial on World Chain 480.
+            </p>
+          ) : null}
+
+          <div className="flex flex-col gap-2">
+            <a
+              href={morphoDirectUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="v3-btn-zima min-h-[48px] w-full rounded-xl text-[14px]"
+            >
+              Open Re7 {asset} Vault on Morpho ↗
+            </a>
+            <div className="flex items-center justify-between gap-2 text-[12px]">
+              <a
+                href={explorerUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[44px] items-center font-medium text-[#94A3B8] hover:text-[#38BDF8]"
+              >
+                Verify contract on Worldscan ↗
+              </a>
+              <Link
+                href="/profile#reserves"
+                onClick={() => setSheetMode(null)}
+                className="inline-flex min-h-[44px] items-center font-semibold text-[#38BDF8] hover:underline"
+              >
+                Track in Profile →
+              </Link>
+            </div>
+          </div>
+        </div>
+      </DetailSheet>
     </>
   );
 }
