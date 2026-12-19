@@ -1,5 +1,5 @@
 {
- "as_of_block": 39179029,
+ "as_of_block": 39182753,
  "bills": [
   {
    "bill_address": "0x0cddc50b30d3f300e03324b83fdd8574f086a2fd",
@@ -146,15 +146,15 @@
      "who": "0x3339c511143da4c1654d6a5210a1bbacfa10e1f3"
     },
     {
-     "amount_units": null,
+     "amount_units": 50000,
      "what": "seat 1",
      "who": "0x4edc9dd38117702303fb78ab0db8118b28ccfcd1"
     }
    ],
    "seat_count": 2,
-   "settled_at": null,
-   "settlement_id": null,
-   "status": "open",
+   "settled_at": "2026-12-19T17:03:55Z",
+   "settlement_id": 0,
+   "status": "executed",
    "token": "0x79a02482a880bce3f13e09da970dc34db4cd24d1",
    "tx_hash": "0x3d0bf16a95b3b85745549a2b80890b2d68896b678752fb2d63ae440bc24e7c90",
    "user_op_hash": null
@@ -309,9 +309,9 @@
    "user_op_hash": null
   }
  ],
- "census_note": "walker: window 39174595-39179029, new_clones=0, bills=13",
+ "census_note": "walker: window 39179030-39182753, new_clones=0, bills=13",
  "chain_id": 480,
- "generated_at": "2026-12-19T15:22:03Z",
+ "generated_at": "2026-12-19T17:26:31Z",
  "schema": "tanda-bill-snapshot/v1",
  "seat_grants": [
   {
@@ -579,6 +579,21 @@
    "settlement_id": 0,
    "total_amount": 500000000000000000,
    "tx_hash": "0x81aa72780365dd550fc1928118e08c23be88109fa5384b8f69f4c2ac8a10628d",
+   "user_op_hash": null
+  },
+  {
+   "bill_id": "0xaf224be2244653e56bdd1cb708869b3c70cfbd02",
+   "block": 39182098,
+   "claimed_amount": 50000,
+   "claimed_count": 1,
+   "confirmed_at": null,
+   "fully_confirmed_at": null,
+   "initiated_block": null,
+   "refunded": false,
+   "settled_at": "2026-12-19T17:03:55Z",
+   "settlement_id": 0,
+   "total_amount": 100000,
+   "tx_hash": "0x68cd924b7ceacc7f5e19e5957e5da24bd916a997af304d0be5159ab3d9a5ab06",
    "user_op_hash": null
   }
  ],
