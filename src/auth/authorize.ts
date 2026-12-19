@@ -51,7 +51,7 @@ export function resetConsumedNoncesForTesting(): void {
 }
 
 export type WalletCredentialBag = Partial<
-  Record<'nonce' | 'signedNonce' | 'finalPayloadJson', unknown>
+  Record<'nonce' | 'signedNonce' | 'finalPayloadJson' | 'requestId', unknown>
 >;
 
 export type AuthorizedWalletUser = {
@@ -252,6 +252,13 @@ export async function authorizeWallet(
       hostOnly.endsWith('.worldcoin.org');
     if (!domainAllowed) {
       console.log('Untrusted SIWE domain');
+      return null;
+    }
+  }
+  if (typeof credentials?.requestId === 'string' && credentials.requestId.trim() !== '') {
+    const gotRequestId = String(siweMeta.request_id ?? siweMeta.requestId ?? '').trim();
+    if (gotRequestId !== credentials.requestId.trim()) {
+      console.log('SIWE requestId mismatch');
       return null;
     }
   }

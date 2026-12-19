@@ -69,14 +69,81 @@ export async function GET(
       { status: 400 },
     );
   }
-  const appId = process.env.MINIKIT_APP_ID;
-  const url =
-    `${UPSTREAM_BASE}/${hash}` +
-    (appId ? `?app_id=${encodeURIComponent(appId)}` : '');
+  const appId = process.env.MINIKIT_APP_ID?.trim();
+  const apiKey = process.env.DEV_PORTAL_API_KEY?.trim();
+  const isPortalTxEndpoint = UPSTREAM_BASE.endsWith('/minikit/transaction');
+  const qs = new URLSearchParams();
+  if (appId) qs.set('app_id', appId);
+  if (isPortalTxEndpoint && appId) qs.set('type', 'transaction');
+  const query = qs.toString();
+  const url = `${UPSTREAM_BASE}/${hash}${query ? `?${query}` : ''}`;
+  const upstreamHeaders: Record<string, string> = { accept: 'application/json' };
+  if (apiKey) upstreamHeaders.authorization = `Bearer ${apiKey}`;
+
+  async function fetchSanitizedDebug(): Promise<{
+    simulationError?: string;
+    debugUrl?: string;
+  } | null> {
+    if (!appId || !apiKey) return null;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 1500);
+    try {
+      const dbgRes = await fetch(
+        `https://developer.world.org/api/v2/minikit/transaction/debug?app_id=${encodeURIComponent(appId)}`,
+        {
+          cache: 'no-store',
+          headers: upstreamHeaders,
+          signal: ctrl.signal,
+        },
+      );
+      if (!dbgRes.ok) return null;
+      const dbgJson = (await dbgRes.json().catch(() => null)) as
+        | { transactions?: Array<Record<string, unknown>> }
+        | Array<Record<string, unknown>>
+        | null;
+      const list = Array.isArray(dbgJson)
+        ? dbgJson
+        : Array.isArray(dbgJson?.transactions)
+          ? dbgJson.transactions
+          : [];
+      const hLower = hash.toLowerCase();
+      const match = list.find((entry) => {
+        const id = String(entry?.userOpHash ?? entry?.user_op_hash ?? entry?.id ?? '').toLowerCase();
+        const tx = String(entry?.transactionHash ?? entry?.transaction_hash ?? '').toLowerCase();
+        return id === hLower || tx === hLower;
+      });
+      if (!match) return null;
+      const rawSimErr =
+        typeof match.simulationError === 'string'
+          ? match.simulationError
+          : typeof match.simulation_error === 'string'
+            ? match.simulation_error
+            : typeof match.error === 'string'
+              ? match.error
+              : undefined;
+      const rawUrl =
+        typeof match.debugUrl === 'string'
+          ? match.debugUrl
+          : typeof match.debug_url === 'string'
+            ? match.debug_url
+            : undefined;
+      const safeUrl =
+        rawUrl && /^https:\/\/[a-z0-9.-]+(\/|$)/i.test(rawUrl) ? rawUrl : undefined;
+      const out: { simulationError?: string; debugUrl?: string } = {};
+      if (rawSimErr) out.simulationError = rawSimErr.slice(0, 240);
+      if (safeUrl) out.debugUrl = safeUrl;
+      return Object.keys(out).length > 0 ? out : null;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   try {
     const res = await fetch(url, {
       cache: 'no-store',
-      headers: { accept: 'application/json' },
+      headers: upstreamHeaders,
     });
     if (!res.ok) {
       const direct = await tryChainReceiptFallback(hash);
@@ -87,11 +154,34 @@ export async function GET(
     const body = await res.json().catch(() => null);
     if (body === null) {
       // non-JSON upstream (portal page, 5xx html): tell the client "unknown"
-      // with the same semantics as a miss — pass the code, empty object body.
+      // with the same semantics as a miss, pass the code, empty object body.
       return NextResponse.json(
         { error: 'upstream non-json', upstream_status: res.status },
         { status: res.ok ? 502 : res.status },
       );
+    }
+    if (body && typeof body === 'object' && !Array.isArray(body)) {
+      const rec = body as Record<string, unknown>;
+      const nested =
+        rec.transaction && typeof rec.transaction === 'object'
+          ? (rec.transaction as Record<string, unknown>)
+          : null;
+      const statusText = String(
+        rec.status ?? nested?.status ?? rec.transactionStatus ?? nested?.transactionStatus ?? '',
+      ).toLowerCase();
+      const errText = String(
+        rec.error ?? rec.error_code ?? nested?.error ?? nested?.error_code ?? '',
+      ).toLowerCase();
+      if (
+        apiKey &&
+        appId &&
+        (statusText === 'failed' || errText.includes('simulation_failed'))
+      ) {
+        const debug = await fetchSanitizedDebug();
+        if (debug) {
+          return NextResponse.json({ ...rec, debug }, { status: res.status });
+        }
+      }
     }
     return NextResponse.json(body, { status: res.status });
   } catch {
