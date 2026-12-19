@@ -4,6 +4,7 @@ import type { NextRequest } from "next/server";
 import { toFunctionSelector, type Address } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { hashNonce } from "@/auth/wallet/client-helpers";
+import { PORTAL_APP_ID } from "@/lib/portalAnchors";
 
 const TANDA_ROUTER_480 = "0x720febe8D0856AC74f2c191e4a3Ee6130fAea0b6" as Address;
 const FACTORY_480 = "0x0eb13774aFc2583bb75126a8F7EdbD53B9EB3691" as Address;
@@ -192,7 +193,7 @@ describe("WAVE_WORLD_TELEMETRY_17 Surface 2: userOpHash Bridge and Law S0 Error 
 
   it("queries Portal v2 /minikit/transaction with app_id and type=transaction and attaches sanitized debug info on failure", async () => {
     process.env.MINIKIT_TX_UPSTREAM_BASE = "https://developer.world.org/api/v2/minikit/transaction";
-    process.env.MINIKIT_APP_ID = "app_e691f66620f3537878f639160a0e31f7";
+    process.env.MINIKIT_APP_ID = PORTAL_APP_ID;
     process.env.DEV_PORTAL_API_KEY = "sk_test_never_leak";
 
     const seen: Array<{ url: string; auth: string | null }> = [];
@@ -231,7 +232,7 @@ describe("WAVE_WORLD_TELEMETRY_17 Surface 2: userOpHash Bridge and Law S0 Error 
 
     expect(res.status).toBe(200);
     expect(seen[0].url).toBe(
-      `https://developer.world.org/api/v2/minikit/transaction/${SYNTH_USER_OP}?app_id=app_e691f66620f3537878f639160a0e31f7&type=transaction`,
+      `https://developer.world.org/api/v2/minikit/transaction/${SYNTH_USER_OP}?app_id=${PORTAL_APP_ID}&type=transaction`,
     );
     expect(seen[0].auth).toBe("Bearer sk_test_never_leak");
     expect(body.debug).toEqual({
