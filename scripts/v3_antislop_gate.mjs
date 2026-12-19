@@ -191,6 +191,8 @@ try:
                     fail("G1", f"{vp_key} {tab}: header.height={m['hdrHeight']} != 64")
                 if vw == 1280 and m["c1Width"] != 440:
                     fail("G1", f"{vp_key} {tab}: card1.width={m['c1Width']} != 440")
+                if vw == 1280 and m["c1Left"] != 420:
+                    fail("G1", f"{vp_key} {tab}: card1.left={m['c1Left']} != 420 (not centered)")
                 if m["c1Bg"] != "rgb(15, 20, 31)":
                     fail("G2", f"{vp_key} {tab}: card1.bg={m['c1Bg']} != rgb(15, 20, 31)")
                 if m["c1Radius"] != "18px":

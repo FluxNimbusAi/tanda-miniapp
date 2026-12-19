@@ -32,15 +32,16 @@ body {
 }
 
 /* Immutable AppTabShell: identical coordinates across 360x800, 390x844, 1280x900. */
-.v3-app-shell {
+.v3-app-shell,
+div.v3-app-shell.tb-page-shell {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   width: 100%;
-  max-width: 480px;
+  max-width: 480px !important;
   min-height: 100dvh;
   height: 100dvh;
-  margin-inline: auto;
+  margin-inline: auto !important;
   background-color: var(--v3-bg-canvas);
   color: var(--v3-text-primary);
   overflow: hidden;
