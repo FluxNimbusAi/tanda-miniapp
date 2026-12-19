@@ -13,6 +13,7 @@ export interface TryDinnerTableHeroProps {
   onStartSafePractice?: () => void;
   practiceHref?: string;
   headingLevel?: "h1" | "h2";
+  topSlot?: React.ReactNode;
 }
 
 type BeatKey = "escrow" | "confirm" | "settle";
@@ -46,6 +47,7 @@ export function TryDinnerTableHero({
   onStartSafePractice,
   practiceHref = "/create?preset=micro&amount=0.01",
   headingLevel = "h2",
+  topSlot,
 }: TryDinnerTableHeroProps) {
   const [beat, setBeat] = useState<BeatKey>("escrow");
   const [glassBoxOpen, setGlassBoxOpen] = useState<boolean>(isAgentPersona);
@@ -54,6 +56,7 @@ export function TryDinnerTableHero({
 
   return (
     <InstrumentCard testId="try-dinner-table-hero" ariaLabel="Interactive practice table">
+      {topSlot ? <div className="mb-4">{topSlot}</div> : null}
       <div className="flex items-center justify-between gap-2">
         <p className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#94A0B8]">
           <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" aria-hidden="true" />
@@ -62,7 +65,7 @@ export function TryDinnerTableHero({
       </div>
 
       <div className="mt-3">
-        <MetricDisplay value={active.amount} prefix="$" suffix="USDC" tone="zima" />
+        <MetricDisplay value={active.amount} prefix="$" suffix="USDC" tone="primary" />
       </div>
 
       <div className="mt-4">
@@ -78,11 +81,11 @@ export function TryDinnerTableHero({
       <div className="mt-4 space-y-1">
         <HeadingTag
           id="try-dinner-table-heading"
-          className="text-[16px] font-semibold leading-[22px] tracking-[-0.01em] text-[#F5F7FA]"
+          className="text-[16px] font-semibold leading-[22px] tracking-[-0.01em] text-[#FFFFFF]"
         >
           {active.title}
         </HeadingTag>
-        <p className="text-[14px] leading-[20px] text-[#94A0B8]">
+        <p className="text-[14px] leading-[20px] text-[#94A3B8]">
           {active.detail}
         </p>
       </div>
@@ -93,38 +96,38 @@ export function TryDinnerTableHero({
             type="button"
             data-testid="try-safe-practice-cta"
             onClick={onStartSafePractice}
-            className="v3-well-btn w-full"
+            className="v3-btn-pink-tint inline-flex min-h-[48px] w-full items-center justify-center rounded-xl text-[13px]"
           >
-            Try $0.01 Practice Split →
+            Try $0.01 TandaBill Split →
           </button>
         ) : (
           <Link
             href={practiceHref}
             data-testid="try-safe-practice-cta"
-            className="v3-well-btn w-full"
+            className="v3-btn-pink-tint inline-flex min-h-[48px] w-full items-center justify-center rounded-xl text-[13px]"
           >
-            Try $0.01 Practice Split →
+            Try $0.01 TandaBill Split →
           </Link>
         )}
       </div>
 
-      <div className="v3-divider mt-4 pt-2">
+      <div className="v3-well mt-4 px-3 py-1">
         <button
           type="button"
           data-tap-tight="true"
           aria-expanded={glassBoxOpen}
           data-testid="try-glass-box-toggle"
           onClick={() => setGlassBoxOpen((prev) => !prev)}
-          className="flex min-h-[36px] w-full items-center justify-between text-left text-[12px] font-medium text-[#94A0B8] hover:text-[#F5F7FA]"
+          className="flex min-h-[36px] w-full items-center justify-between border-0 bg-transparent text-left text-[12px] font-medium text-[#94A3B8] hover:text-[#FFFFFF]"
         >
           <span>Protocol parameters</span>
-          <span className="text-[#38BDF8]">{glassBoxOpen ? "Hide" : "Show"}</span>
+          <span className="font-semibold text-[#FFFFFF]">{glassBoxOpen ? "Hide" : "Show"}</span>
         </button>
 
         {glassBoxOpen && (
           <div
             data-testid="try-glass-box-panel"
-            className="space-y-1.5 pb-1 text-[12px] leading-[18px] text-[#94A0B8]"
+            className="space-y-1.5 border-0 pb-2 text-[12px] leading-[18px] text-[#94A3B8]"
           >
             <p>
               TandaNomics v3.1: 40% Kaizen, 35% Diverse Escrow, and 25% TandaSave off-chain recognition.

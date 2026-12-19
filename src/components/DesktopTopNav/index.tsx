@@ -7,42 +7,54 @@ const NAV_ITEMS: ReadonlyArray<{
   id: string;
   label: string;
   href: string;
+  activeClass: string;
   matches: (pathname: string) => boolean;
 }> = [
   {
     id: "home",
     label: "Home",
     href: "/",
+    activeClass: "bg-[#F7931A]/15 text-[#F7931A]",
     matches: (p) => p === "/" || p === "/home",
   },
   {
     id: "save",
     label: "Save",
     href: "/save",
-    matches: (p) => p.startsWith("/save"),
+    activeClass: "bg-[#38BDF8]/15 text-[#38BDF8]",
+    matches: (p) => p === "/save" || p.startsWith("/save/"),
   },
   {
     id: "new",
     label: "New",
     href: "/create",
-    matches: (p) => p.startsWith("/create") || p.startsWith("/bills") || p.startsWith("/bill/"),
+    activeClass: "bg-[#EC4899]/15 text-[#EC4899]",
+    matches: (p) =>
+      p === "/create" ||
+      p.startsWith("/create/") ||
+      p === "/bills" ||
+      p.startsWith("/bills/") ||
+      p.startsWith("/bill/"),
   },
   {
     id: "learn",
     label: "Learn",
     href: "/learn",
-    matches: (p) => p.startsWith("/learn"),
+    activeClass: "bg-slate-800/90 text-[#FFFFFF]",
+    matches: (p) => p === "/learn" || p.startsWith("/learn/"),
   },
   {
     id: "profile",
     label: "Profile",
     href: "/profile",
-    matches: (p) => p.startsWith("/profile"),
+    activeClass: "bg-slate-800/90 text-[#FFFFFF]",
+    matches: (p) => p === "/profile" || p.startsWith("/profile/"),
   },
 ];
 
 export function DesktopTopNav() {
-  const pathname = usePathname() ?? "/";
+  const rawPathname = usePathname() ?? "/";
+  const pathname = rawPathname.split(/[?#]/)[0].replace(/\/+$/, "") || "/";
 
   return (
     <nav
@@ -60,8 +72,8 @@ export function DesktopTopNav() {
             aria-current={active ? "page" : undefined}
             className={`inline-flex min-h-[44px] items-center whitespace-nowrap rounded-full px-3.5 text-xs font-semibold transition ${
               active
-                ? "bg-slate-800/90 text-slate-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
-                : "text-slate-400 hover:bg-slate-900/70 hover:text-slate-100"
+                ? `${item.activeClass} shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]`
+                : "text-[#94A3B8] hover:bg-slate-900/70 hover:text-[#F1F5F9]"
             }`}
           >
             {item.label}

@@ -29,6 +29,16 @@ export interface MorphoRatePayload {
 export const CANONICAL_B1_COMFORT_CAP = "$50 Verified B1 / $25 to $500 Guest";
 export const CANONICAL_POH_PLAIN_LABEL = "Verified Human · World ID (PoH)";
 
+/** Seeded SSOT baseline rates rendered on frame 0 before live /api/morpho-save resolves. */
+export const SEEDED_MORPHO_SNAPSHOT: MorphoRatePayload = {
+  ok: true,
+  asOfUtc: "2026-12-19T21:41:45Z",
+  vaults: [
+    { assetSymbol: "USDC", openApy: 7.36 },
+    { assetSymbol: "WLD", openApy: 1.42 },
+  ],
+};
+
 export function formatMorphoUtcStamp(payload?: MorphoRatePayload | null): string {
   const rawIso = payload?.asOfUtc ?? payload?.freshnessWatermark?.asOfIso ?? null;
   if (typeof rawIso === "string" && rawIso.trim().length > 0) {

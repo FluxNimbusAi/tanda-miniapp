@@ -1,13 +1,9 @@
 import { auth } from "@/auth";
-import { loadSnapshot } from "@/lib/snapshot";
-import { billsForPayee } from "@/lib/snapshot-view";
-import { HomeLive } from "@/components/HomeLive";
-import { HomeProofBar } from "@/components/HomeLive/proofBar";
 import { V3HomeView } from "@/components/Home/V3HomeView";
 import { AppTabShell } from "@/components/v3/V3Primitives";
 
-// TandaBill v3.0 Anti-Slop Home: ONE canonical Home mounted inside AppTabShell
-// with the TandaHBS Crown + TandaBill and TandaSave twin launchpad above the fold.
+// ONE canonical Home (TBv3.2): Quick Launchpad (TandaBill + TandaSave) first,
+// TandaHBS Wallet Trust Score Showcase second. Active Splits live on /profile#splits.
 export default async function Home({
   searchParams,
 }: {
@@ -19,33 +15,11 @@ export default async function Home({
   const sp = (await searchParams) ?? {};
   const rawScan = typeof sp.scan === "string" ? sp.scan : "";
   const scanTarget = rawScan.length > 0 ? rawScan : null;
-  const snap = await loadSnapshot().catch(() => null);
-  const openBills =
-    greeting && snap
-      ? billsForPayee(snap, (user?.walletAddress ?? "").toLowerCase()).length
-      : 0;
-
-  const activeTableSlot =
-    session && openBills > 0 ? (
-      <HomeLive />
-    ) : (
-      <div className="space-y-2.5">
-        <HomeProofBar />
-        <div className="flex items-center justify-between gap-3 text-[13px]">
-          <a href="/learn" className="font-semibold text-[#38BDF8]">
-            Try a 30s demo →
-          </a>
-          <a href="/proofs" className="font-medium text-[#94A0B8] hover:text-[#F5F7FA]">
-            Latest receipts →
-          </a>
-        </div>
-      </div>
-    );
 
   return (
     <AppTabShell
       title="Tanda"
-      subtitle="Trust-checked splits & reserves"
+      subtitle="Split bills, earn reserves, verify trust"
       withBottomNav
     >
       <V3HomeView
@@ -53,7 +27,6 @@ export default async function Home({
         username={greeting}
         walletAddress={user?.walletAddress ?? null}
         initialScan={scanTarget}
-        activeTableSlot={activeTableSlot}
       />
     </AppTabShell>
   );

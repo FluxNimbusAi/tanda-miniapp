@@ -228,6 +228,11 @@ export async function GET() {
       asOfUtc: freshnessWatermark.asOfIso,
       freshnessWatermark,
     },
-    { status: 200, headers: { "Cache-Control": "no-store" } },
+    {
+      status: 200,
+      headers: {
+        "Cache-Control": "public, max-age=20, s-maxage=60, stale-while-revalidate=300",
+      },
+    },
   );
 }

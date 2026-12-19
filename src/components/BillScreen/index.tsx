@@ -1263,7 +1263,7 @@ export function BillScreen({
             <div
               data-testid="bill-consensus-heartbeat"
               aria-label="Live seat consensus heartbeat"
-              className="inline-flex items-center gap-1.5 rounded-full border border-neutral-800 bg-neutral-950/80 px-2.5 py-1"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#171E2C] px-2.5 py-1"
             >
               {status.seat_wallets.map((w, idx) => {
                 const claimed = status.claimed_mask != null && claimedMaskBits.includes(idx);
@@ -1282,11 +1282,11 @@ export function BillScreen({
                         : 'pending';
                 const dotClass =
                   dotState === 'claimed' || dotState === 'confirmed'
-                    ? 'bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.7)]'
+                    ? 'bg-[#10B981]'
                     : dotState === 'funded'
                       ? 'bg-[#38BDF8]'
                       : dotState === 'refunded'
-                        ? 'bg-amber-400'
+                        ? 'bg-[#EAB308]'
                         : 'bg-neutral-600 animate-pulse';
                 return (
                   <span
@@ -1338,26 +1338,26 @@ export function BillScreen({
                 hold?.kind === 'open' &&
                 !hasEscrowedFunds;
               const pill = isClaimed
-                ? { text: 'Claimed ✓', cls: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300' }
+                ? { text: 'Claimed ✓', cls: 'bg-[#10B981]/12 text-[#10B981]' }
                 : status.refunded
                   ? isFunded || (!hasFundedList && isCreator)
-                    ? { text: 'Returned ✓', cls: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300' }
-                    : { text: 'Closed', cls: 'border-neutral-700 bg-neutral-950 text-neutral-400' }
+                    ? { text: 'Returned ✓', cls: 'bg-[#10B981]/12 text-[#10B981]' }
+                    : { text: 'Closed', cls: 'bg-[#242E42] text-[#94A3B8]' }
                   : status.settled || settledReleased
                     ? isFunded || isConfirmed
-                      ? { text: 'Settled ✓', cls: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300' }
-                      : { text: 'Closed', cls: 'border-neutral-700 bg-neutral-950 text-neutral-400' }
+                      ? { text: 'Settled ✓', cls: 'bg-[#10B981]/12 text-[#10B981]' }
+                      : { text: 'Closed', cls: 'bg-[#242E42] text-[#94A3B8]' }
                     : windowClosedUnfunded
-                      ? { text: 'Closed', cls: 'border-neutral-700 bg-neutral-950 text-neutral-400' }
+                      ? { text: 'Closed', cls: 'bg-[#242E42] text-[#94A3B8]' }
                       : isConfirmed
-                        ? { text: 'Confirmed ✓', cls: 'border-sky-500/40 bg-sky-500/10 text-sky-300' }
+                        ? { text: 'Confirmed ✓', cls: 'bg-[#10B981]/12 text-[#10B981]' }
                         : isFunded || committedUnits > 0
-                          ? { text: 'Funded', cls: 'border-sky-500/30 bg-sky-500/10 text-sky-200' }
-                          : { text: 'Pending', cls: 'border-neutral-700 bg-neutral-950 text-neutral-400' };
+                          ? { text: 'Funded', cls: 'bg-[#EC4899]/12 text-[#EC4899]' }
+                          : { text: 'Pending', cls: 'bg-[#242E42] text-[#94A3B8]' };
               return (
                 <li
                   key={w}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-neutral-800 bg-neutral-950/60 px-3 py-2 text-xs"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#171E2C] px-3 py-2 text-xs"
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     {(() => {
@@ -1372,11 +1372,11 @@ export function BillScreen({
                               : 'pending';
                       const rowDotClass =
                         rowState === 'claimed' || rowState === 'confirmed'
-                          ? 'bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.7)]'
+                          ? 'bg-[#10B981]'
                           : rowState === 'funded'
                             ? 'bg-[#38BDF8]'
                             : rowState === 'refunded'
-                              ? 'bg-amber-400'
+                              ? 'bg-[#EAB308]'
                               : 'bg-neutral-600 animate-pulse';
                       return (
                         <span
@@ -1388,7 +1388,7 @@ export function BillScreen({
                       );
                     })()}
                     {seatHandle && (
-                      <span className="truncate font-semibold text-sky-200">
+                      <span className="truncate font-semibold text-[#F1F5F9]">
                         @{seatHandle.replace(/^@+/, '')}
                       </span>
                     )}
@@ -1397,12 +1397,12 @@ export function BillScreen({
                     </span>
                     {isCreator && <span className="text-[0.65rem] text-neutral-400">· Creator</span>}
                     {isYou && (
-                      <span className="rounded-full border border-sky-500/40 bg-sky-500/10 px-2 py-0.5 text-[0.65rem] font-semibold text-sky-300">
+                      <span className="rounded-full bg-[#EC4899]/15 px-2 py-0.5 text-[0.65rem] font-semibold text-[#EC4899]">
                         You
                       </span>
                     )}
                   </div>
-                  <span className={`rounded-full border px-2 py-0.5 text-[0.65rem] font-semibold ${pill.cls}`}>
+                  <span className={`rounded-full px-2 py-0.5 text-[0.65rem] font-semibold ${pill.cls}`}>
                     {pill.text}
                   </span>
                 </li>

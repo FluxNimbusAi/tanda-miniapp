@@ -1,10 +1,5 @@
-import { TryDinnerTableHero } from "@/components/try/TryDinnerTableHero";
-import {
-  AppTabShell,
-  InstrumentCard,
-  PrimaryButton,
-  V3CompanionPill,
-} from "@/components/v3/V3Primitives";
+import { V3LearnCatchAll } from "@/components/LearnHub/V3LearnCatchAll";
+import { AppTabShell } from "@/components/v3/V3Primitives";
 import { CONFIG } from "@/lib/config";
 import type { Metadata } from "next";
 import { ROUTE_TITLES } from "@/lib/routeTitleMatrix";
@@ -19,7 +14,7 @@ const LEARN_JSONLD = {
       applicationCategory: "FinanceApplication",
       operatingSystem: "Web",
       description:
-        "Practice a $30 split risk-free with 3 core escrow rules on World Chain.",
+        "Practice a $30 split risk-free, explore the 3 Tanda pillars, review $TANDA mechanics, and read FAQ answers.",
       offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
     },
   ],
@@ -28,11 +23,11 @@ const LEARN_JSONLD = {
 export const metadata: Metadata = {
   title: ROUTE_TITLES.learn,
   description:
-    "Test a split before using real funds: 3-beat practice table and 3 core escrow rules on World Chain.",
+    "Practice a split before using real funds, explore TandaHBS, TandaBill, TandaSave, $TANDA, and FAQ.",
   openGraph: {
     title: ROUTE_TITLES.learn,
     description:
-      "Test a split before using real funds: 3-beat practice table and 3 core escrow rules.",
+      "Practice a split before using real funds, explore the 3 pillars, $TANDA, and FAQ.",
     url: "https://app.tandabill.world/learn",
   },
   alternates: {
@@ -42,7 +37,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: ROUTE_TITLES.learn,
     description:
-      "Test a split before using real funds: 3-beat practice table and 3 core escrow rules.",
+      "Practice a split before using real funds, explore the 3 pillars, $TANDA, and FAQ.",
   },
 };
 
@@ -61,8 +56,8 @@ export default async function LearnPage({
 
   return (
     <AppTabShell
-      title="Practice"
-      subtitle="Test a split before using real funds"
+      title="Learn"
+      subtitle="Practice, 3 pillars, $TANDA, and FAQ"
       mainTestId="tab-learn"
     >
       <script
@@ -70,50 +65,11 @@ export default async function LearnPage({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(LEARN_JSONLD) }}
       />
 
-      <TryDinnerTableHero isAgentPersona={isAgentPersona} />
-
-      <InstrumentCard testId="learn-core-guarantees" ariaLabel="Three core escrow rules">
-        <ul className="divide-y divide-white/[0.06]">
-          <li className="flex items-center gap-3 pb-3">
-            <span className="w-5 shrink-0 text-[12px] font-semibold tabular-nums text-[#38BDF8]">01</span>
-            <span className="text-[14px] text-[#F5F7FA]">
-              TandaHBS screens risky wallets first
-            </span>
-          </li>
-          <li className="flex items-center gap-3 py-3">
-            <span className="w-5 shrink-0 text-[12px] font-semibold tabular-nums text-[#38BDF8]">02</span>
-            <span className="text-[14px] text-[#F5F7FA]">
-              Smart contract holds funds, never Tanda
-            </span>
-          </li>
-          <li className="flex items-center gap-3 pt-3">
-            <span className="w-5 shrink-0 text-[12px] font-semibold tabular-nums text-[#38BDF8]">03</span>
-            <span className="text-[14px] text-[#F5F7FA]">
-              Unfilled bills allow self-refund at 72h
-            </span>
-          </li>
-        </ul>
-
-        <div className="v3-divider mt-4 flex flex-wrap items-center justify-between gap-2 pt-1">
-          <V3CompanionPill
-            href="https://tandabill.world/whitepaper/"
-            label="Read Whitepaper & TandaNomics ↗"
-            testId="learn-companion-pill"
-          />
-          <a
-            href={CONFIG.faqUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="v3-companion-link"
-          >
-            Help &amp; FAQ ↗
-          </a>
-        </div>
-      </InstrumentCard>
-
-      <PrimaryButton href="/create" testId="learn-start-real-split">
-        Start a Real Split
-      </PrimaryButton>
+      {/* Keeps <TryDinnerTableHero mounted inside V3LearnCatchAll Practice mode at y=88px */}
+      <V3LearnCatchAll
+        isAgentPersona={isAgentPersona}
+        faqUrl={CONFIG.faqUrl}
+      />
     </AppTabShell>
   );
 }

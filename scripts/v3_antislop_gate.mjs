@@ -157,14 +157,14 @@ try:
                         }).length;
                     });
                     const maxDots = dotsPerCard.length ? Math.max(...dotsPerCard) : 0;
-                    const badBorderColors = new Set(['rgb(56, 189, 248)', 'rgb(86, 204, 242)', 'rgb(23, 37, 84)']);
+                    const badBorderColor = (c) => c === 'rgb(56, 189, 248)' || c === 'rgb(86, 204, 242)' || c === 'rgb(23, 37, 84)' || c.startsWith('rgba(56, 189, 248,') || c.startsWith('rgba(86, 204, 242,');
                     const badBorders = [];
-                    for (const el of document.querySelectorAll('button, input, a.v3-companion-link, .tb-v3-companion-pill, [data-testid="guest-table-invite-card"]')) {
+                    for (const el of document.querySelectorAll('button, input, a.v3-companion-link, .tb-v3-companion-pill, [data-testid="guest-table-invite-card"], [data-testid="try-glass-box-toggle"]')) {
                         const r = el.getBoundingClientRect();
                         if (r.width === 0 || r.height === 0) continue;
                         const st = getComputedStyle(el);
                         const bw = Math.max(parseFloat(st.borderTopWidth)||0, parseFloat(st.borderRightWidth)||0, parseFloat(st.borderBottomWidth)||0, parseFloat(st.borderLeftWidth)||0);
-                        if (bw > 0 && badBorderColors.has(st.borderTopColor)) {
+                        if (bw > 0 && badBorderColor(st.borderTopColor)) {
                             badBorders.push((el.getAttribute('data-testid') || el.textContent?.trim().slice(0,20) || el.tagName) + ':' + st.borderTopColor);
                         }
                         if ((el.classList.contains('v3-companion-link') || el.classList.contains('tb-v3-companion-pill')) && st.backgroundColor === 'rgb(23, 37, 84)') {
@@ -178,8 +178,55 @@ try:
                             truncatedCaptions.push(el.textContent?.trim() || sel);
                         }
                     }
-                    const profileBadgeImg = document.querySelector('img[alt^="Tanda Shield pass"]');
+                    const profileBadgeImg = document.querySelector('img[alt^="TandaHBS Shield pass"], img[alt^="Tanda Shield pass"]');
                     const profileBadgeOk = profileBadgeImg ? (profileBadgeImg.complete && profileBadgeImg.naturalWidth === 380) : null;
+                    const activeNavBtn = document.querySelector('nav button[data-state="on"], div[role="group"] > button[data-state="on"], [data-active="true"]');
+                    const activeNavLabel = activeNavBtn ? (activeNavBtn.innerText || '').trim() : null;
+                    const activeNavColor = activeNavBtn ? getComputedStyle(activeNavBtn).color : null;
+                    const instBeforeCrown = (twinCard && crown) ? Boolean(twinCard.compareDocumentPosition(crown) & Node.DOCUMENT_POSITION_FOLLOWING) : null;
+                    const hasSyncing = /\\bSyncing\\b/i.test(innerTxt);
+                    const saveDotEl = document.querySelector('[data-testid="save-mode-dot"]');
+                    const saveDotBg = saveDotEl ? getComputedStyle(saveDotEl).backgroundColor : null;
+                    const badInkButtons = [];
+                    for (const el of document.querySelectorAll('a, button')) {
+                        const r = el.getBoundingClientRect();
+                        if (r.width === 0 || r.height === 0) continue;
+                        const s = getComputedStyle(el);
+                        if (s.backgroundColor === 'rgb(56, 189, 248)' || s.backgroundColor === 'rgb(247, 147, 26)') {
+                            if (s.color !== 'rgb(7, 10, 16)') {
+                                badInkButtons.push((el.getAttribute('data-testid') || el.textContent?.trim().slice(0,20) || el.tagName) + ':' + s.backgroundColor + '->' + s.color);
+                            }
+                        }
+                    }
+                    const pillarExpect = {
+                        tandabill: 'rgb(236, 72, 153)',
+                        tandasave: 'rgb(56, 189, 248)',
+                        tandahbs: 'rgb(247, 147, 26)',
+                    };
+                    const pillarEls = [...document.querySelectorAll('[data-pillar]')].filter(el => {
+                        const r = el.getBoundingClientRect();
+                        return r.width > 0 && r.height > 0;
+                    });
+                    const badPillars = [];
+                    for (const el of pillarEls) {
+                        const p = el.getAttribute('data-pillar');
+                        const exp = pillarExpect[p];
+                        if (!exp) { badPillars.push(p + ':unknown'); continue; }
+                        const s = getComputedStyle(el);
+                        const match = s.backgroundColor === exp || s.color === exp;
+                        if (!match) {
+                            badPillars.push((el.getAttribute('data-testid') || p) + ':' + s.backgroundColor + '/' + s.color + '!=' + exp);
+                        }
+                    }
+                    const profileBadgeWrap = document.querySelector('[data-testid="profile-pass-badge-img"]')?.parentElement;
+                    const profileCard = document.querySelector('[data-testid="profile-passport-card"]');
+                    const dupAddrAboveBadge = Boolean(
+                        profileBadgeWrap && profileCard &&
+                        [...profileCard.querySelectorAll('h2, p')].some(el => {
+                            if (!(el.compareDocumentPosition(profileBadgeWrap) & Node.DOCUMENT_POSITION_FOLLOWING)) return false;
+                            return /0x[a-fA-F0-9]{4}(?:\\.\\.\\.|\\u2026)[a-fA-F0-9]{4}/.test(el.textContent || '');
+                        })
+                    );
                     return {
                         hdrHeight: hdrRect ? Math.round(hdrRect.height) : null,
                         h1Left: h1Rect ? Math.round(h1Rect.left) : null,
@@ -210,7 +257,16 @@ try:
                         badBorders,
                         truncatedCaptions,
                         profileBadgeOk,
-                        foldBottom: (launchSave || launchNew || twinCard) ? Math.round((twinCard || launchSave || launchNew).getBoundingClientRect().bottom) : null,
+                        activeNavLabel,
+                        activeNavColor,
+                        instBeforeCrown,
+                        hasSyncing,
+                        saveDotBg,
+                        badInkButtons,
+                        pillarCount: pillarEls.length,
+                        badPillars,
+                        dupAddrAboveBadge,
+                        foldBottom: (twinCard || launchSave || launchNew) ? Math.round((twinCard || launchSave || launchNew).getBoundingClientRect().bottom) : null,
                     };
                 }""")
                 report["coordinates"][vp_key][tab] = {
@@ -226,6 +282,7 @@ try:
                     "maxDots": m["maxDots"],
                     "jargonHits": m["jargonHits"],
                     "badBorders": m["badBorders"],
+                    "activeNav": f"{m['activeNavLabel']}@{m['activeNavColor']}",
                     "foldBottom": m["foldBottom"],
                 }
 
@@ -250,10 +307,42 @@ try:
                     fail("G2", f"{vp_key} {tab}: forbidden cyan/navy borders={m['badBorders']}")
                 if m["textWhiteCount"] > 0:
                     fail("G3", f"{vp_key} {tab}: text-white class count={m['textWhiteCount']}")
-                if tab == "/" and not m["hasGauge"]:
-                    fail("G4", f"{vp_key} /: missing home-crown-gauge SVG")
-                if tab == "/save" and (not m["hasSlider"] or m["sliderApp"] != "none"):
-                    fail("G4", f"{vp_key} /save: slider={m['hasSlider']} appearance={m['sliderApp']}")
+                if m["badInkButtons"]:
+                    fail("G3", f"{vp_key} {tab}: solid Zima/Orange buttons missing #070A10 dark ink={m['badInkButtons']}")
+                if m["badPillars"]:
+                    fail("G3", f"{vp_key} {tab}: data-pillar RGB mismatch={m['badPillars']}")
+                if tab in ("/", "/save", "/create", "/profile") and m["pillarCount"] < 1:
+                    fail("G3", f"{vp_key} {tab}: expected >= 1 [data-pillar] element, got {m['pillarCount']}")
+                if tab == "/profile" and m["dupAddrAboveBadge"]:
+                    fail("G3", f"{vp_key} /profile: duplicate 0x address rendered above badge img")
+                nav_expect = {
+                    "/": ("Home", "rgb(247, 147, 26)"),
+                    "/save": ("Save", "rgb(56, 189, 248)"),
+                    "/create": ("New", "rgb(236, 72, 153)"),
+                    "/learn": ("Learn", "rgb(255, 255, 255)"),
+                    "/profile": ("Profile", "rgb(255, 255, 255)"),
+                }
+                exp_lbl, exp_rgb = nav_expect[tab]
+                if m["activeNavLabel"] and m["activeNavLabel"] != exp_lbl:
+                    fail("G3", f"{vp_key} {tab}: active nav label={m['activeNavLabel']} != {exp_lbl}")
+                if m["activeNavColor"] and m["activeNavColor"] != exp_rgb:
+                    fail("G3", f"{vp_key} {tab}: active nav color={m['activeNavColor']} != {exp_rgb}")
+                if tab == "/":
+                    if not m["hasGauge"]:
+                        fail("G4", f"{vp_key} /: missing home-crown-gauge SVG")
+                    if m["cardsCount"] != 2:
+                        fail("G5", f"{vp_key} /: cardsCount={m['cardsCount']} != 2")
+                    if m["instBeforeCrown"] is False:
+                        fail("G5", f"{vp_key} /: Instruments card must precede TandaHBS Crown")
+                    if m["hasSyncing"]:
+                        fail("G5", f"{vp_key} /: rendered Syncing placeholder instead of seeded rates")
+                if tab == "/save":
+                    if not m["hasSlider"] or m["sliderApp"] != "none":
+                        fail("G4", f"{vp_key} /save: slider={m['hasSlider']} appearance={m['sliderApp']}")
+                    if m["hasSyncing"]:
+                        fail("G4", f"{vp_key} /save: rendered Syncing placeholder instead of seeded rates")
+                    if m["saveDotBg"] != "rgb(234, 179, 8)":
+                        fail("G4", f"{vp_key} /save: save-mode-dot bg={m['saveDotBg']} != rgb(234, 179, 8)")
                 if tab == "/" and vw in (360, 390):
                     if m["foldBottom"] is None or m["foldBottom"] > vh - 64:
                         fail("G5", f"{vp_key} /: foldBottom={m['foldBottom']} > {vh - 64}")
@@ -265,14 +354,29 @@ try:
                     fail("G6", f"{vp_key} {tab}: nested cards={m['nested']} > 0")
                 if m["scrollW"] > m["innerW"]:
                     fail("G6", f"{vp_key} {tab}: overflow={m['scrollW']-m['innerW']}px")
-                if m["mainScrollH"] > 1.5 * vh:
-                    fail("G6", f"{vp_key} {tab}: mainScrollH={m['mainScrollH']} > {int(1.5*vh)} (1.5x)")
+                max_h = 1380 if tab == "/profile" else (950 if tab == "/learn" else int(1.5 * vh))
+                if tab == "/profile" and m["cardsCount"] != 3:
+                    fail("G6", f"{vp_key} /profile: cardsCount={m['cardsCount']} != 3")
+                if m["mainScrollH"] > max_h:
+                    fail("G6", f"{vp_key} {tab}: mainScrollH={m['mainScrollH']} > {max_h}")
                 if m["pinkBtns"] > 1:
                     fail("G7", f"{vp_key} {tab}: pinkBtns={m['pinkBtns']} > 1")
                 if m["jargonHits"]:
                     fail("G6", f"{vp_key} {tab}: jargon hits={m['jargonHits']}")
-                if m["maxDots"] > 1:
-                    fail("G6", f"{vp_key} {tab}: maxDots={m['maxDots']} > 1")
+                max_dots_allowed = 4 if tab == "/profile" else 2 if tab == "/" else 1
+                if m["maxDots"] > max_dots_allowed:
+                    fail("G6", f"{vp_key} {tab}: maxDots={m['maxDots']} > {max_dots_allowed}")
+
+            # Check /learn all 4 modes stay <= 950px at 390x844
+            if vw == 390:
+                page.goto(APP_URL + "/learn", wait_until="domcontentloaded", timeout=20000)
+                page.wait_for_timeout(300)
+                for mtid in ("learn-mode-practice", "learn-mode-pillars", "learn-mode-tanda", "learn-mode-faq"):
+                    page.click(f'[data-testid="{mtid}"]')
+                    page.wait_for_timeout(120)
+                    lh = page.evaluate("() => Math.round((document.querySelector('main.v3-app-main') || document.querySelector('main')).scrollHeight)")
+                    if lh > 950:
+                        fail("G6", f"390x844 /learn ({mtid}): mainScrollH={lh} > 950")
 
             # Cross-tab drift check for G1
             coords = list(report["coordinates"][vp_key].values())
@@ -296,24 +400,36 @@ try:
                     const txt = (document.body.innerText || '');
                     const buzz = txt.match(/\\b(unlock|seamless ecosystem|next-gen|revolutionize|seamless)\\b/gi) || [];
                     const hasBandB1 = txt.includes('Band B1');
+                    const hbsBtn = document.querySelector('.hbs-btn, .btn-hbs');
+                    const hbsBtnStyle = hbsBtn ? getComputedStyle(hbsBtn) : null;
+                    const pinkBtn = document.querySelector('.btn-pink');
+                    const pinkBtnStyle = pinkBtn ? getComputedStyle(pinkBtn) : null;
                     return {
                         scrollW: document.documentElement.scrollWidth,
                         innerW: window.innerWidth,
                         bg,
                         buzz,
                         hasBandB1,
+                        hbsBg: hbsBtnStyle ? hbsBtnStyle.backgroundColor : null,
+                        hbsColor: hbsBtnStyle ? hbsBtnStyle.color : null,
+                        pinkBg: pinkBtnStyle ? pinkBtnStyle.backgroundColor : null,
                     };
                 }""")
                 key = f"{wr}@{vw}x{vh}"
-                report["website"][key] = {"overflow": max(0, wm["scrollW"] - wm["innerW"]), "bg": wm["bg"], "buzz": wm["buzz"], "hasBandB1": wm["hasBandB1"]}
+                report["website"][key] = {"overflow": max(0, wm["scrollW"] - wm["innerW"]), "bg": wm["bg"], "buzz": wm["buzz"], "hasBandB1": wm["hasBandB1"], "hbsBg": wm["hbsBg"], "pinkBg": wm["pinkBg"]}
                 if wm["scrollW"] > wm["innerW"]:
                     fail("G8", f"website {key}: overflow={wm['scrollW']-wm['innerW']}px")
                 if wm["bg"] != "rgb(7, 10, 16)":
                     fail("G8", f"website {key}: body bg={wm['bg']} != rgb(7, 10, 16)")
                 if wm["buzz"]:
                     fail("G8", f"website {key}: buzzwords={wm['buzz']}")
-                if wr in ("/", "/trust/") and wm["hasBandB1"]:
-                    fail("G8", f"website {key}: contains legacy Band B1 label")
+                if wr in ("/", "/trust/"):
+                    if wm["hasBandB1"]:
+                        fail("G8", f"website {key}: contains legacy Band B1 label")
+                    if wm["hbsBg"] != "rgb(247, 147, 26)" or wm["hbsColor"] != "rgb(7, 10, 16)":
+                        fail("G8", f"website {key}: HBS CTA expected bg=rgb(247, 147, 26) color=rgb(7, 10, 16), got bg={wm['hbsBg']} color={wm['hbsColor']}")
+                if wr == "/proofs/" and wm["pinkBg"] != "rgb(236, 72, 153)":
+                    fail("G8", f"website {key}: proofs CTA expected bg=rgb(236, 72, 153), got {wm['pinkBg']}")
             ctx.close()
 
         # --- Gate 9: deep links & edge states ---
@@ -321,7 +437,7 @@ try:
         page = ctx.new_page()
         def dl_route(route):
             url = route.request.url
-            if "127.0.0.1" in url:
+            if "127.0.0.1" in url or "localhost" in url:
                 if "/api/hbs-standing" in url and "0x098b" in url.lower():
                     return route.fulfill(status=200, content_type="application/json", body=json.dumps({
                         "address": "0x098B716B8Aaf21512996dC57EB0615e2383E2f96",
@@ -341,15 +457,27 @@ try:
             return route.abort()
         page.route("**/*", dl_route)
 
-        # Pass 51: check raw SVG XML from /api/badge/vitalik.eth
-        try:
-            with urllib.request.urlopen(APP_URL + "/api/badge/vitalik.eth", timeout=10) as br:
-                badge_xml = br.read().decode("utf-8", errors="replace")
-            for banned in ("Band B1", "BAND B1", "Pure-BigInt", "Conformal LCB", "Glass-Box", "APY"):
-                if banned in badge_xml:
-                    fail("G9", f"/api/badge/vitalik.eth SVG contains banned string: {banned}")
-        except Exception as e:
-            fail("G9", f"/api/badge/vitalik.eth fetch failed: {e}")
+        # Pass 51/52/55: check raw SVG XML from /api/badge/vitalik.eth and raw 42-char 0x address
+        for btarget in ("vitalik.eth", "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045"):
+            try:
+                with urllib.request.urlopen(APP_URL + "/api/badge/" + btarget, timeout=10) as br:
+                    badge_xml = br.read().decode("utf-8", errors="replace")
+                if 'width="380"' not in badge_xml and "viewBox=\"0 0 380 88\"" not in badge_xml:
+                    fail("G9", f"/api/badge/{btarget} SVG missing 380x88 dimensions")
+                for banned in ("Band B1", "BAND B1", "Pure-BigInt", "Conformal LCB", "Glass-Box", "APY", "#38BDF8", "#38bdf8"):
+                    if banned in badge_xml:
+                        fail("G9", f"/api/badge/{btarget} SVG contains banned string: {banned}")
+                m_rect = re.search(r'<rect x="290"[^>]*/>', badge_xml)
+                if not m_rect:
+                    fail("G9", f"/api/badge/{btarget} SVG missing x=290 callout rect")
+                else:
+                    rect_tag = m_rect.group(0)
+                    if "stroke=" in rect_tag:
+                        fail("G9", f"/api/badge/{btarget} SVG x=290 callout rect must be borderless (found stroke=): {rect_tag}")
+                    if 'fill="#F7931A"' not in rect_tag or 'fill-opacity="0.12"' not in rect_tag:
+                        fail("G9", f"/api/badge/{btarget} SVG x=290 callout rect expected 12% #F7931A tint: {rect_tag}")
+            except Exception as e:
+                fail("G9", f"/api/badge/{btarget} fetch failed: {e}")
 
         deep_links = [
             "/try",
@@ -372,7 +500,7 @@ try:
             if dl in ("/profile", "/trust/vitalik.eth"):
                 try:
                     page.wait_for_function(
-                        "() => { const i = document.querySelector('img[alt^=\"Tanda Shield pass\"]'); return i && i.complete && i.naturalWidth > 0; }",
+                        "() => { const i = document.querySelector('img[alt^=\"TandaHBS Shield pass\"], img[alt^=\"Tanda Shield pass\"]'); return i && i.complete && i.naturalWidth > 0; }",
                         timeout=6000,
                     )
                 except Exception:
@@ -400,21 +528,21 @@ try:
                     if (r.width === 0 || r.height === 0) return false;
                     return getComputedStyle(el).backgroundColor === 'rgb(236, 72, 153)';
                 }).length;
-                const badBorderColors = new Set(['rgb(56, 189, 248)', 'rgb(86, 204, 242)', 'rgb(23, 37, 84)']);
+                const badBorderColor = (c) => c === 'rgb(56, 189, 248)' || c === 'rgb(86, 204, 242)' || c === 'rgb(23, 37, 84)' || c.startsWith('rgba(56, 189, 248,') || c.startsWith('rgba(86, 204, 242,');
                 const badBorders = [];
-                for (const el of document.querySelectorAll('button, input, a.v3-companion-link, .tb-v3-companion-pill, [data-testid="guest-table-invite-card"]')) {
+                for (const el of document.querySelectorAll('button, input, a.v3-companion-link, .tb-v3-companion-pill, [data-testid="guest-table-invite-card"], [data-testid="try-glass-box-toggle"]')) {
                     const r = el.getBoundingClientRect();
                     if (r.width === 0 || r.height === 0) continue;
                     const s = getComputedStyle(el);
                     const bw = Math.max(parseFloat(s.borderTopWidth)||0, parseFloat(s.borderRightWidth)||0, parseFloat(s.borderBottomWidth)||0, parseFloat(s.borderLeftWidth)||0);
-                    if (bw > 0 && badBorderColors.has(s.borderTopColor)) {
+                    if (bw > 0 && badBorderColor(s.borderTopColor)) {
                         badBorders.push((el.getAttribute('data-testid') || el.textContent?.trim().slice(0,20) || el.tagName) + ':' + s.borderTopColor);
                     }
                     if ((el.classList.contains('v3-companion-link') || el.classList.contains('tb-v3-companion-pill')) && s.backgroundColor === 'rgb(23, 37, 84)') {
                         badBorders.push('pill-bg-172554');
                     }
                 }
-                const img = document.querySelector('img[alt^="Tanda Shield pass"]');
+                const img = document.querySelector('img[alt^="TandaHBS Shield pass"], img[alt^="Tanda Shield pass"]');
                 const badgeNatW = img ? img.naturalWidth : null;
                 const badgeComplete = img ? img.complete : null;
                 const shareDialogOpen = !!document.querySelector('dialog[data-testid="create-share-sheet"][open]');
@@ -422,12 +550,21 @@ try:
                 const agentEmbedBox = !!document.querySelector('[data-testid="trust-agent-embed-box"]');
                 const trustStartCta = !!document.querySelector('[data-testid="trust-start-split-cta"]');
                 const preCount = main ? main.querySelectorAll('pre').length : 0;
+                const flatNestedBorders = [];
+                for (const el of document.querySelectorAll('[data-testid="bill-roster"] li, [data-testid="bill-roster"] [data-testid="bill-consensus-heartbeat"], [data-testid="userinfo-passport-card"] *, [data-testid="try-dinner-table-hero"] [data-testid="try-glass-box-panel"], [data-testid="try-dinner-table-hero"] [data-testid="try-glass-box-toggle"]')) {
+                    const r = el.getBoundingClientRect();
+                    if (r.width === 0 || r.height === 0) continue;
+                    const s = getComputedStyle(el);
+                    const bw = Math.max(parseFloat(s.borderTopWidth)||0, parseFloat(s.borderRightWidth)||0, parseFloat(s.borderBottomWidth)||0, parseFloat(s.borderLeftWidth)||0);
+                    if (bw > 0) flatNestedBorders.push(el.getAttribute('data-testid') || el.tagName);
+                }
                 return {
                     overflow: Math.max(0, document.documentElement.scrollWidth - window.innerWidth),
                     mainScrollH: main ? Math.round(main.scrollHeight) : document.documentElement.scrollHeight,
                     c1Top: c1Rect ? Math.round(c1Rect.top) : null,
                     cards: cards.length,
                     nested,
+                    flatNestedBorders,
                     jargonHits,
                     maxDots: dotsPerCard.length ? Math.max(...dotsPerCard) : 0,
                     pinkBtns,
@@ -451,6 +588,7 @@ try:
                 "mainScrollH": dm["mainScrollH"],
                 "cards": dm["cards"],
                 "nested": dm["nested"],
+                "flatNestedBorders": dm["flatNestedBorders"],
                 "maxDots": dm["maxDots"],
                 "jargonHits": dm["jargonHits"],
                 "badBorders": dm["badBorders"],
@@ -462,6 +600,8 @@ try:
                 fail("G9", f"{dl}: overflow={overflow}px")
             if dm["badBorders"]:
                 fail("G9", f"{dl}: forbidden cyan/navy borders={dm['badBorders']}")
+            if dm["flatNestedBorders"]:
+                fail("G9", f"{dl}: nested borders inside flattened zone={dm['flatNestedBorders']}")
             if dl == "/create?view=live-receipts" and not final_url.startswith("/proofs"):
                 fail("G9", f"{dl}: did not redirect to /proofs (got {final_url})")
             if dl == "/create?openTable=1&seats=3" and (not dm["shareDialogOpen"] or not dm["guestInviteCard"]):

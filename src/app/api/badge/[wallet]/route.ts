@@ -20,7 +20,7 @@ import {
   type WashSettlement,
 } from "@/lib/server/standingWashGuard";
 import { FOUNDER_EXCLUDED_WALLET } from "@/lib/tandaRiverUtility";
-import { resolveBenchmarkHandle } from "@/lib/benchmarkHandles";
+import { resolveBenchmarkHandle, resolveFallbackWorldHandle } from "@/lib/benchmarkHandles";
 import { resolveHandle } from "@/lib/worldUsernames";
 import { buildFreshnessWatermark } from "@/lib/server/trustAttestationSigner";
 import {
@@ -31,7 +31,6 @@ import {
 } from "@/lib/server/standingResilienceCache";
 import {
   renderTandaShieldInnerPaths,
-  resolveShieldColors,
   type ShieldActorKind,
 } from "@/components/TandaShieldCrest";
 
@@ -71,6 +70,11 @@ async function resolveSubjectWallet(rawParam: string): Promise<{
     return { address: checksummed.toLowerCase(), displayLabel: shortAddress(checksummed) };
   }
 
+  // Guard against truncated display labels (e.g. 0xF76b...6D5F) leaking into badge URLs
+  if (/^0x[a-fA-F0-9]{2,8}(?:\.{3}|\u2026)[a-fA-F0-9]{2,8}$/.test(trimmed)) {
+    return { address: null, displayLabel: trimmed };
+  }
+
   const benchmark = resolveBenchmarkHandle(trimmed);
   if (benchmark) {
     return {
@@ -94,6 +98,13 @@ async function resolveSubjectWallet(rawParam: string): Promise<{
       }
     } catch {
       /* fail soft below */
+    }
+    const fb = resolveFallbackWorldHandle(cleanHandle);
+    if (fb) {
+      return {
+        address: fb.lower,
+        displayLabel: fb.token,
+      };
     }
   }
 
@@ -233,14 +244,16 @@ function buildSvgBadge({
   const safeSubject = escapeXml(subjectLabel);
   const safeStatus = escapeXml(statusText);
   const safeCacheStatus = escapeXml(cacheStatus);
-  const { rim } = resolveShieldColors({ bandId, actorKind, pocActive, quarantined });
   const crestPaths = renderTandaShieldInnerPaths({
     bandId,
     actorKind,
     pocActive,
     quarantined,
   });
-  const scoreColor = quarantined ? "#FB7185" : "#38BDF8";
+  const scoreColor = quarantined ? "#FB7185" : "#F7931A";
+  const outerStroke = quarantined ? "#EF4444" : "#F7931A";
+  const calloutFill = quarantined ? "#EF4444" : "#F7931A";
+  const calloutOpacity = quarantined ? "0.14" : "0.12";
   const statusColor = quarantined ? "#FDA4AF" : "#10B981";
   const aria = escapeXml(
     `TandaHBS Portable Badge for ${subjectLabel}: ${score100} of 100, ${statusText}`,
@@ -250,17 +263,17 @@ function buildSvgBadge({
     `<svg xmlns="http://www.w3.org/2000/svg" width="380" height="88" viewBox="0 0 380 88" role="img" aria-label="${aria}" data-freshness-status="${safeCacheStatus}">`,
     `<defs><clipPath id="tb-badge-clip"><rect x="60" y="12" width="222" height="66"/></clipPath></defs>`,
     `<rect width="380" height="88" rx="14" fill="#070B14"/>`,
-    `<rect x="1.5" y="1.5" width="377" height="85" rx="12.5" fill="#0D1526" stroke="${rim}" stroke-opacity="0.45" stroke-width="1"/>`,
+    `<rect x="1.5" y="1.5" width="377" height="85" rx="12.5" fill="#0D1526" stroke="${outerStroke}" stroke-opacity="0.38" stroke-width="1"/>`,
     `<line x1="18" y1="2" x2="362" y2="2" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1"/>`,
     `<g transform="translate(14 22)">${crestPaths}</g>`,
     `<g clip-path="url(#tb-badge-clip)">`,
-    `<text x="62" y="27" fill="#38BDF8" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="10" font-weight="700" letter-spacing="1">TANDAHBS STANDING</text>`,
+    `<text x="62" y="27" fill="#F7931A" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="10" font-weight="700" letter-spacing="1">TANDAHBS STANDING</text>`,
     `<text x="62" y="47" fill="#F8FAFC" font-family="system-ui,-apple-system,sans-serif" font-size="14" font-weight="700">${safeSubject}</text>`,
     `<text x="62" y="67" fill="${statusColor}" font-family="system-ui,-apple-system,sans-serif" font-size="11" font-weight="600">${safeStatus}</text>`,
     `</g>`,
-    `<rect x="290" y="16" width="76" height="56" rx="10" fill="#070B14" stroke="${rim}" stroke-opacity="0.5"/>`,
+    `<rect x="290" y="16" width="76" height="56" rx="10" fill="${calloutFill}" fill-opacity="${calloutOpacity}"/>`,
     `<text x="328" y="44" text-anchor="middle" fill="${scoreColor}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="22" font-weight="700">${score100}</text>`,
-    `<text x="328" y="62" text-anchor="middle" fill="#94A3B8" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="10" font-weight="700">${quarantined ? "VETO" : "STANDING"}</text>`,
+    `<text x="328" y="62" text-anchor="middle" fill="${scoreColor}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="10" font-weight="700">${quarantined ? "VETO" : "STANDING"}</text>`,
     `</svg>`,
   ].join("");
 }

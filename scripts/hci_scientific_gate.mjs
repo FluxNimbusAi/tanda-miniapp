@@ -164,9 +164,9 @@ export function runScientificHciGate(repoRoot = ROOT) {
       failures.push("Missing src/styles/v3-tokens.css (Rubric v3.0 Anti-Slop design tokens)");
     } else {
       const tokSrc = fs.readFileSync(v3TokensPath, "utf8");
-      for (const tok of ["#070A10", "#0F141F", "#171E2C", "#242E42", "#131A28", "#EC4899", "#38BDF8", ".v3-app-shell", ".v3-app-header", ".v3-segmented", ".v3-range-slider", "dialog.v3-detail-sheet"]) {
+      for (const tok of ["#070A10", "#0F141F", "#171E2C", "#242E42", "#131A28", "#EC4899", "#38BDF8", "#F7931A", "#EAB308", ".v3-app-shell", ".v3-app-header", ".v3-segmented", ".v3-range-slider", "dialog.v3-detail-sheet"]) {
         if (!tokSrc.includes(tok)) {
-          failures.push(`src/styles/v3-tokens.css: missing v3.0 token/selector ${tok}`);
+          failures.push(`src/styles/v3-tokens.css: missing v3.2 token/selector ${tok}`);
         }
       }
     }

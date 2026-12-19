@@ -46,9 +46,9 @@ export default async function CreatePage({
         <>
           <InstrumentCard testId="create-my-splits-card" ariaLabel="Your escrow splits">
             <div className="mb-3 flex items-center justify-between gap-2">
-              <h2 className="text-[16px] font-semibold text-[#F5F7FA]">My Splits</h2>
-              <Link href="/create" className="text-[12px] font-semibold text-[#38BDF8]">
-                ← New Split
+              <h2 className="text-[16px] font-semibold text-[#FFFFFF]">My TandaBill Splits</h2>
+              <Link href="/create" className="text-[12px] font-semibold text-[#EC4899]">
+                ← New TandaBill Split
               </Link>
             </div>
             <BillsDashboard address={address} />

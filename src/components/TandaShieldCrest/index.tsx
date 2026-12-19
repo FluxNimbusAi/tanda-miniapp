@@ -3,7 +3,7 @@ import React from "react";
 export type ShieldActorKind = "newcomer" | "poh" | "hba" | "quarantined";
 
 const BAND_RIM_COLOR: Record<string, string> = {
-  B1: "#38BDF8",
+  B1: "#F7931A",
   B2: "#2DD4BF",
   B3: "#10B981",
   B4: "#F59E0B",
@@ -22,14 +22,14 @@ export function resolveShieldColors({
   quarantined?: boolean;
 }) {
   const normalizedBand = bandId.toUpperCase();
-  const rim = quarantined ? "#FB7185" : (BAND_RIM_COLOR[normalizedBand] ?? "#38BDF8");
+  const rim = quarantined ? "#FB7185" : (BAND_RIM_COLOR[normalizedBand] ?? "#F7931A");
   const crown = quarantined ? "#FB7185" : pocActive ? "#F59E0B" : "#475569";
   const heart = quarantined
     ? "#FB7185"
     : actorKind === "poh"
       ? "#10B981"
       : actorKind === "hba"
-        ? "#38BDF8"
+        ? "#F7931A"
         : "#94A3B8";
   return { rim, crown, heart };
 }
