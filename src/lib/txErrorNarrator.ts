@@ -117,39 +117,39 @@ export function narrateTxError(raw: string | undefined | null): string {
   const s = typeof raw === 'string' ? raw : '';
   switch (classifyTxError(s)) {
     case 'transfer_failed':
-      return 'The bill could not pull your USDC — the payment allowance is missing or expired. Tap Fund again: the escrow batch grants a fresh allowance in the same signature.';
+      return 'The bill could not pull your USDC: the payment allowance is missing or expired. Tap Fund again: the escrow batch grants a fresh allowance in the same signature.';
     case 'allowance_expired':
-      return "The time-limited grant letting this bill move your USDC expired before the money leg ran. Send Fund again — the batch sets a new grant and pulls in one go.";
+      return "The time-limited grant letting this bill move your USDC expired before the money leg ran. Send Fund again: the batch sets a new grant and pulls in one go.";
     case 'permit_deadline_too_long':
-      return 'World App rejected the payment approval window — nothing was sent and zero funds moved. Refresh and tap Sign again.';
+      return 'World App rejected the payment approval window. Nothing was sent and zero funds moved. Refresh and tap Sign again.';
     case 'selector_missing':
-      return "That action isn't in the contract version deployed on-chain today. It arrives with the next TandaBill upgrade — nothing was sent and nothing was lost.";
+      return "That action isn't in the contract version deployed on-chain today. It arrives with the next TandaBill upgrade: nothing was sent and nothing was lost.";
     case 'invalid_contract':
-      return "World App blocked this contract step because its entrypoint is not in the active Mini App allowlist yet — nothing was sent and zero funds moved. Launch a World App rail bill on this page, or sign from a connected browser wallet.";
+      return "World App blocked this contract step because its entrypoint is not in the active Mini App allowlist yet. Nothing was sent and zero funds moved. Launch a World App rail bill on this page, or sign from a connected browser wallet.";
     case 'wrong_network':
-      return `Your wallet is on a different network — switch to ${CHAIN.displayName} and tap again. Nothing was sent.`;
+      return `Your wallet is on a different network. Switch to ${CHAIN.displayName} and tap again. Nothing was sent.`;
     case 'daily_limit':
-      return "World App allows 100 transactions per day and today's limit is reached — nothing was lost; retry after the daily reset or use a connected browser wallet.";
+      return "World App allows 100 transactions per day and today's limit is reached. Nothing was lost; retry after the daily reset or use a connected browser wallet.";
     case 'account_mismatch':
-      return 'Your browser wallet switched to a different account — switch back to your signed-in wallet (or sign in with the active account) and tap again. Nothing was sent.';
+      return 'Your browser wallet switched to a different account. Switch back to your signed-in wallet (or sign in with the active account) and tap again. Nothing was sent.';
     case 'wallet_locked':
-      return 'Unlock or connect your wallet account first, then tap again — nothing was sent.';
+      return 'Unlock or connect your wallet account first, then tap again. Nothing was sent.';
     case 'wallet_unreachable':
-      return 'We could not reach a wallet — open TandaBill inside World App or connect a browser wallet, then tap again. Nothing was sent.';
+      return 'We could not reach a wallet. Open TandaBill inside World App or connect a browser wallet, then tap again. Nothing was sent.';
     case 'already_confirmed':
-      return 'All required seats have already confirmed on-chain — wait for the safety window to finish before releasing payouts. Nothing was charged.';
+      return 'All required seats have already confirmed on-chain. Wait for the safety window to finish before releasing payouts. Nothing was charged.';
     case 'window_pending':
-      return 'The safety confirmation window is still counting down — wait for the timer to finish before releasing payouts.';
+      return 'The safety confirmation window is still counting down. Wait for the timer to finish before releasing payouts.';
     case 'refund_locked':
       return 'Escrow refund is locked because seats have already confirmed or the 72-hour hold has not elapsed yet.';
     case 'not_owner':
-      return 'Only the bill creator wallet can submit this step — nothing was sent.';
+      return 'Only the bill creator wallet can submit this step. Nothing was sent.';
     case 'not_claimable':
-      return 'No unclaimed payout is waiting for this seat right now — nothing was sent.';
+      return 'No unclaimed payout is waiting for this seat right now. Nothing was sent.';
     case 'simulation_failed':
-      return 'World App pre-check stopped this action before any funds moved — refresh the bill to see the active step.';
+      return 'World App pre-check stopped this action before any funds moved. Refresh the bill to see the active step.';
     case 'user_rejected':
-      return 'You dismissed the sign sheet — nothing was sent.';
+      return 'You dismissed the sign sheet. Nothing was sent.';
     case 'stuck_relayer':
     case 'stuck_indexer':
       // Already named by the golden-path lifecycle: honest passthrough.
@@ -157,7 +157,7 @@ export function narrateTxError(raw: string | undefined | null): string {
     case 'insufficient_funds':
       return 'Your wallet does not hold enough USDC for that amount.';
     case 'empty':
-      return 'The wallet returned no error and no receipt — nothing was confirmed on-chain. Try again, then check the bill status.';
+      return 'The wallet returned no error and no receipt. Nothing was confirmed on-chain. Try again, then check the bill status.';
     case 'unknown':
     default:
       return `The network rejected the transaction: ${s.trim().slice(0, 140)}`;

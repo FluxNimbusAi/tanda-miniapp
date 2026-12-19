@@ -6,14 +6,16 @@
 // as_of} instead of pretending offline. The Explorer must never observe an
 // error state. Zero network: fetch stubbed.
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { NextRequest } from 'next/server';
 
 type Body = Record<string, unknown>;
+const NO_REQ = {} as NextRequest;
 
 async function getRoute(): Promise<{ status: number; body: Body }> {
   process.env.BILL_INDEX_URL = 'http://idx.test';
   vi.resetModules();
   const { GET } = await import('../route');
-  const res = (await GET()) as unknown as Response;
+  const res = (await GET(NO_REQ)) as unknown as Response;
   return { status: res.status, body: (await res.json()) as Body };
 }
 
@@ -83,7 +85,7 @@ describe('GET /api/live-status', () => {
       }
       return new Response(JSON.stringify({ status: 'ok', chain_id: 4801, bills_indexed: 18 }), { status: 200 });
     }));
-    const res = (await GET()) as unknown as Response;
+    const res = (await GET(NO_REQ)) as unknown as Response;
     const body = (await res.json()) as Body;
     expect(res.status).toBe(200);
     expect(body.source).toBe('chain');
@@ -133,7 +135,7 @@ describe('GET /api/live-status', () => {
         ),
       ),
     );
-    const live = (await (await GET()).json()) as Body;
+    const live = (await (await GET(NO_REQ)).json()) as Body;
     expect(live.indexed).toBe(true);
     expect(live.source).toBe('live');
     // Same module instance; upstream now unreachable.
@@ -143,7 +145,7 @@ describe('GET /api/live-status', () => {
         throw new TypeError('fetch failed');
       }),
     );
-    const res = await GET();
+    const res = await GET(NO_REQ);
     const body = (await res.json()) as Body;
     expect(res.status).toBe(200);
     expect(body).toEqual({
@@ -186,7 +188,7 @@ describe('GET /api/live-status', () => {
         return new Response('unavailable', { status: 503 });
       }),
     );
-    const res = await GET();
+    const res = await GET(NO_REQ);
     const body = (await res.json()) as Body;
     expect(res.status).toBe(200);
     expect(body.source).toBe('chain');
@@ -215,12 +217,12 @@ describe('GET /api/live-status', () => {
       return new Response('unavailable', { status: 503 });
     });
     vi.stubGlobal('fetch', fetchMock);
-    const first = (await (await GET()).json()) as Body;
+    const first = (await (await GET(NO_REQ)).json()) as Body;
     expect(first.source).toBe('chain');
     const callsAfterFirst = fetchMock.mock.calls.length;
 
     vi.advanceTimersByTime(5_000);
-    const second = (await (await GET()).json()) as Body;
+    const second = (await (await GET(NO_REQ)).json()) as Body;
     expect(second).toEqual(first);
     expect(fetchMock.mock.calls.length).toBe(callsAfterFirst);
     vi.useRealTimers();
@@ -248,7 +250,7 @@ describe('GET /api/live-status', () => {
         throw new TypeError('fetch failed');
       }),
     );
-    const first = (await (await GET()).json()) as Body;
+    const first = (await (await GET(NO_REQ)).json()) as Body;
     expect(first.source).toBe('chain');
     expect(first.indexed).toBe(true);
 
@@ -260,7 +262,7 @@ describe('GET /api/live-status', () => {
         throw new TypeError('fetch failed');
       }),
     );
-    const stale = (await (await GET()).json()) as Body;
+    const stale = (await (await GET(NO_REQ)).json()) as Body;
     expect(stale.source).toBe('cache');
     expect(stale.stale).toBe(true);
     expect(stale.indexed).toBe(false);

@@ -16,7 +16,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 import { keccak256, toBytes } from 'viem';
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { CHAIN } from '@/config/chainProfile';
 import { planeEnvelope, planeDegraded } from '@/lib/plane';
 import { loadSnapshot } from '@/lib/snapshot';
@@ -25,6 +25,14 @@ const INDEXER = (process.env.BILL_INDEX_URL ?? 'http://127.0.0.1:8096').replace(
   /\/+$/,
   '',
 );
+
+const MIN_BLOCK_RE = /^[1-9][0-9]*$/;
+const MIN_BLOCK_RETRY_ATTEMPTS = 2;
+const MIN_BLOCK_RETRY_DELAY_MS = 250;
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
 // Module-level last-known-good. Serverless instances are ephemeral, so this is
 // only ONE rung: the Explorer browser snapshot covers cold instances. Never a
@@ -221,9 +229,40 @@ function cachedResponse(good: { body: Record<string, unknown>; asOf: number }) {
   );
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const minBlockRaw =
+    req?.nextUrl?.searchParams?.get('minBlock') ??
+    (typeof req?.url === 'string'
+      ? new URL(req.url, 'http://localhost').searchParams.get('minBlock')
+      : null);
+  let minBlock: number | null = null;
+  if (minBlockRaw !== null && minBlockRaw !== '') {
+    if (!MIN_BLOCK_RE.test(minBlockRaw)) {
+      return NextResponse.json(
+        { error: 'minBlock must be an integer >= 1' },
+        { status: 400 },
+      );
+    }
+    minBlock = parseInt(minBlockRaw, 10);
+  }
   if (chainMemo && Date.now() - chainMemo.ts < CHAIN_MEMO_TTL_MS) {
-    return NextResponse.json(chainMemo.body, { status: 200 });
+    const memoBlock =
+      typeof chainMemo.body.blockNumber === 'number'
+        ? chainMemo.body.blockNumber
+        : null;
+    if (minBlock === null) {
+      return NextResponse.json(chainMemo.body, { status: 200 });
+    }
+    if (memoBlock !== null && memoBlock >= minBlock) {
+      return NextResponse.json(
+        {
+          ...chainMemo.body,
+          requestedMinBlock: minBlock,
+          minBlockSatisfied: true,
+        },
+        { status: 200 },
+      );
+    }
   }
   const nowSec = Math.floor(Date.now() / 1000);
   // OWNER REGRESSION LAW (thread 52402, 2026-12-04): the rolling ~10k-block log
@@ -240,7 +279,18 @@ export async function GET() {
   );
   // PRIMARY rung: direct chain read, envelope-stamped. The PC indexer only
   // enriches (attached as indexer_live) — its absence changes nothing.
-  const chain = await chainProbe();
+  let chain = await chainProbe();
+  if (minBlock !== null && chain !== null) {
+    for (
+      let attempt = 0;
+      attempt < MIN_BLOCK_RETRY_ATTEMPTS && chain !== null && chain.tip < minBlock;
+      attempt++
+    ) {
+      await sleep(MIN_BLOCK_RETRY_DELAY_MS);
+      const next = await chainProbe();
+      if (next !== null) chain = next;
+    }
+  }
   if (chain !== null) {
     for (const a of chain.resolvedAddrs) snapResolvedAddrs.add(a);
     const resolvedCount =
@@ -261,6 +311,10 @@ export async function GET() {
       as_of: nowSec,
       note: 'direct public-RPC chain read (last ~10k blocks) floored by cumulative snapshot',
     };
+    const minBlockFields =
+      minBlock !== null
+        ? { requestedMinBlock: minBlock, minBlockSatisfied: chain.tip >= minBlock }
+        : {};
     if (base.indexed) {
       lkg = { body: base, asOf: nowSec };
     }
@@ -272,14 +326,14 @@ export async function GET() {
           lkg = { body, asOf: nowSec };
           const enriched = { ...base, indexer_live: body };
           if (base.indexed) chainMemo = { ts: Date.now(), body: enriched };
-          return NextResponse.json(enriched, { status: 200 });
+          return NextResponse.json({ ...enriched, ...minBlockFields }, { status: 200 });
         }
       }
     } catch {
       /* loopback-only in production — the expected shape */
     }
     if (base.indexed) chainMemo = { ts: Date.now(), body: base };
-    return NextResponse.json(base, { status: 200 });
+    return NextResponse.json({ ...base, ...minBlockFields }, { status: 200 });
   }
   // Chain plane degraded -> warm fallbacks, each honestly envelope-stamped
   // with blockNumber:null (the fail-closed signal).

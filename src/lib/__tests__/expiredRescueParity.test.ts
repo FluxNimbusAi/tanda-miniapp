@@ -382,7 +382,7 @@ describe("findExpiredRescueOnChain + self-rescue parity (tanda#366)", () => {
     vi.stubGlobal("fetch", fetchStub as unknown as typeof fetch);
 
     const { GET } = await import("../../app/api/live-status/route");
-    const res = await GET();
+    const res = await GET({} as never);
     const body = (await res.json()) as Record<string, unknown>;
     expect(res.status).toBe(200);
     expect(body.source).toBe("chain");
