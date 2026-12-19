@@ -80,6 +80,7 @@ export function LiveStanding({ wallet }: { wallet: string }) {
   // G1-F (decree t_9d121222): Verified Freelancer Escrow Badge copy feedback.
   const [badgeCopied, setBadgeCopied] = useState(false);
   const [portableBadgeCopied, setPortableBadgeCopied] = useState(false);
+  const [portableHtmlCopied, setPortableHtmlCopied] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
   const chainPrefix = useChainMarkPrefix();
 
@@ -418,8 +419,10 @@ export function LiveStanding({ wallet }: { wallet: string }) {
           )}
           {ir && (
             <div className="border-t border-slate-800/70 pt-4 text-xs leading-relaxed text-slate-300">
-              <span className="font-semibold text-amber-300">
-                $TANDA Recognition · Band {ir.internalBand}:
+              <span className={`font-semibold ${quarantined || ir.riverStatus === "quarantined" ? "text-rose-300" : "text-amber-300"}`}>
+                {quarantined || ir.riverStatus === "quarantined"
+                  ? "$TANDA Recognition · Blocked ($0 Cap) · Quarantined:"
+                  : `$TANDA Recognition · Band ${ir.internalBand}:`}
               </span>{" "}
               Sustainable usage pool funded by verified protocol activity, never alters standing.
             </div>
@@ -604,6 +607,11 @@ export function LiveStanding({ wallet }: { wallet: string }) {
         const badgeStatus = quarantined
           ? "Blocked ($0 Cap) · Quarantined"
           : `Band ${badgeBandId} · $${humanCap.toLocaleString("en-US")} Human / $${guestCap.toLocaleString("en-US")} Guest`;
+        const badgeEndpointPath = `/api/badge/${encodeURIComponent(badgeToken)}`;
+        const badgeEndpointUrl = `https://app.tandabill.world${badgeEndpointPath}`;
+        const standingPageUrl = `https://app.tandabill.world/trust/${encodeURIComponent(badgeToken)}`;
+        const badgeMarkdownSnippet = `[![TandaHBS Standing](${badgeEndpointUrl})](${standingPageUrl})`;
+        const badgeHtmlSnippet = `<a href="${standingPageUrl}"><img src="${badgeEndpointUrl}" width="380" height="88" alt="TandaHBS Standing" /></a>`;
         return (
           <div
             data-testid="standing-portable-badge-panel"
@@ -726,14 +734,29 @@ export function LiveStanding({ wallet }: { wallet: string }) {
                 {quarantined ? "VETO" : `BAND ${badgeBandId}`}
               </text>
             </svg>
+            <div className="space-y-1">
+              <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-slate-400">
+                Live Endpoint Preview (380x88 SVG)
+              </span>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={badgeEndpointPath}
+                width={380}
+                height={88}
+                alt={`TandaHBS 380x88 SVG shield for ${badgeLabel}`}
+                loading="lazy"
+                decoding="async"
+                data-testid="standing-portable-badge-img"
+                className="block h-auto w-full max-w-[380px] rounded-xl border border-slate-800/70 bg-[#070B14]"
+              />
+            </div>
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 data-tap-tight="true"
                 data-testid="standing-portable-badge-copy"
                 onClick={() => {
-                  const badgeMd = `[![TandaHBS Standing](https://app.tandabill.world/api/badge/${encodeURIComponent(badgeToken)})](https://app.tandabill.world/trust/${encodeURIComponent(badgeToken)})`;
-                  void navigator.clipboard?.writeText(badgeMd).catch(() => {});
+                  void navigator.clipboard?.writeText(badgeMarkdownSnippet).catch(() => {});
                   setPortableBadgeCopied(true);
                   setTimeout(() => setPortableBadgeCopied(false), 2200);
                 }}
@@ -741,8 +764,21 @@ export function LiveStanding({ wallet }: { wallet: string }) {
               >
                 {portableBadgeCopied ? "Copied Markdown ✓" : "Copy Portable GitHub Badge"}
               </button>
+              <button
+                type="button"
+                data-tap-tight="true"
+                data-testid="standing-portable-badge-copy-html"
+                onClick={() => {
+                  void navigator.clipboard?.writeText(badgeHtmlSnippet).catch(() => {});
+                  setPortableHtmlCopied(true);
+                  setTimeout(() => setPortableHtmlCopied(false), 2200);
+                }}
+                className="inline-flex h-9 min-h-[36px] items-center justify-center rounded-lg border border-slate-700 bg-slate-900 px-3 text-xs font-semibold text-slate-200"
+              >
+                {portableHtmlCopied ? "Copied HTML ✓" : "Copy HTML Embed"}
+              </button>
               <a
-                href={`/api/badge/${encodeURIComponent(badgeToken)}`}
+                href={badgeEndpointPath}
                 target="_blank"
                 rel="noopener noreferrer"
                 data-tap-tight="true"
@@ -751,6 +787,27 @@ export function LiveStanding({ wallet }: { wallet: string }) {
               >
                 Open SVG Shield ↗
               </a>
+            </div>
+            <div
+              data-testid="standing-portable-badge-embeds"
+              className="max-w-full space-y-2 overflow-x-auto rounded-lg bg-[#0D1526] p-3 text-[11px]"
+            >
+              <div>
+                <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400">
+                  Markdown
+                </div>
+                <code className="mt-1 block break-all font-mono text-[11px] text-slate-300">
+                  {badgeMarkdownSnippet}
+                </code>
+              </div>
+              <div>
+                <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400">
+                  HTML
+                </div>
+                <code className="mt-1 block break-all font-mono text-[11px] text-slate-300">
+                  {badgeHtmlSnippet}
+                </code>
+              </div>
             </div>
           </div>
         );

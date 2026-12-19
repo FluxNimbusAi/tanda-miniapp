@@ -119,11 +119,11 @@ export const SettlementTimeline = ({ bill }: { bill: string }) => {
         className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-[#232834] px-3 py-2.5"
       >
         <p className="text-xs opacity-85">
-          {act.cta !== "" ? (
+          {act.cta === "Claim your payout" ? (
+            <span className="font-medium">{act.note}</span>
+          ) : act.cta !== "" ? (
             <>
-              <span className="font-semibold">
-                {act.cta === "Claim your payout" ? "Seated participants claim payouts" : act.cta}
-              </span>
+              <span className="font-semibold">{act.cta}</span>
               {": "}
               {act.note}
             </>

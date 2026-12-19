@@ -631,7 +631,7 @@ describe("TandaHBS v2.0 Two-Part Multi-Chain Engine & Home Showcase", () => {
       payload.historicInsights.archetypeLabel,
     );
     expect(screen.getByTestId("showcase-assurance-pill").textContent).toMatch(
-      /Assurance \d+% · \+\/-\d+\.\d/,
+      /Assurance \d+% · Verified Floor \d+(\.\d)?\/100/,
     );
     const copyBtn = screen.getByTestId("showcase-copy-attestation");
     fireEvent.click(copyBtn);

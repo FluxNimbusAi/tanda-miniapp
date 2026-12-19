@@ -453,7 +453,10 @@ describe("Wave V-SIGNATURE visual uniformity, Circles retirement, and Pass #40 f
 
     render(<SettlementTimeline bill={BILL_ADDR} />);
     const timelineCta = await screen.findByTestId("timeline-cta-note");
-    expect(timelineCta).toHaveTextContent("Seated participants claim payouts");
+    expect(timelineCta).toHaveTextContent(
+      "Seated participants pull-claim payouts on-chain: the settlement event is your receipt.",
+    );
+    expect(timelineCta.textContent).not.toContain("Seated participants claim payouts:");
     expect(timelineCta.textContent).not.toContain("Claim your payout");
     expect(timelineCta.textContent).not.toMatch(BANNED_DASH_RE);
 
