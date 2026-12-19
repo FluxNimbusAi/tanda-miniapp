@@ -57,6 +57,12 @@ export default async function SavePage() {
           <h1 className="text-lg font-bold tracking-tight text-foreground">
             TandaSave Reserves
           </h1>
+          <p
+            data-testid="save-variable-rate-subtitle"
+            className="text-xs text-slate-400"
+          >
+            Variable Reserve Rate · Non-custodial Morpho reserves
+          </p>
         </div>
         <ReserveDesk address={address} />
         <p className="text-[10px] uppercase tracking-wider text-[#8a8a93]">

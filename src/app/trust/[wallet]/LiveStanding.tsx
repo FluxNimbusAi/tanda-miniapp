@@ -744,7 +744,8 @@ export function LiveStanding({ wallet }: { wallet: string }) {
                 width={380}
                 height={88}
                 alt={`TandaHBS 380x88 SVG shield for ${badgeLabel}`}
-                loading="lazy"
+                loading="eager"
+                fetchPriority="low"
                 decoding="async"
                 data-testid="standing-portable-badge-img"
                 className="block h-auto w-full max-w-[380px] rounded-xl border border-slate-800/70 bg-[#070B14]"

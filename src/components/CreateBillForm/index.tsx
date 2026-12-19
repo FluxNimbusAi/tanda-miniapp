@@ -1422,6 +1422,12 @@ const WLD_USD_REFERENCE = 0.4;
           Open Table (Claim by Link)
         </button>
       </div>
+      <p
+        data-testid="create-open-table-hint"
+        className="text-[11px] text-slate-400"
+      >
+        Includes Itemized + 20% Pool split calculator in Open Table mode.
+      </p>
       {openTableMode && (() => {
         const openTableUrl = created && isAddress(created)
           ? buildOpenTableClaimUrl({
