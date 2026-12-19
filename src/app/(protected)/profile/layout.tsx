@@ -20,6 +20,18 @@ export const metadata: Metadata = {
   },
 };
 
-export default function ProfileLayout({ children }: { children: ReactNode }) {
-  return children;
+import { auth } from "@/auth";
+import { ProfileSessionProvider } from "./ProfileSessionContext";
+
+export default async function ProfileLayout({ children }: { children: ReactNode }) {
+  const session = await auth().catch(() => null);
+  const user = session?.user as { walletAddress?: string; username?: string } | undefined;
+  return (
+    <ProfileSessionProvider
+      walletAddress={user?.walletAddress ?? null}
+      username={user?.username ?? null}
+    >
+      {children}
+    </ProfileSessionProvider>
+  );
 }

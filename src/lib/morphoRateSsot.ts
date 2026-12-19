@@ -34,7 +34,7 @@ export const SEEDED_MORPHO_SNAPSHOT: MorphoRatePayload = {
   ok: true,
   asOfUtc: "2026-12-19T21:41:45Z",
   vaults: [
-    { assetSymbol: "USDC", openApy: 7.33 },
+    { assetSymbol: "USDC", openApy: 7.36 },
     { assetSymbol: "WLD", openApy: 1.42 },
   ],
 };

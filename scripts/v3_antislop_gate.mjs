@@ -185,6 +185,28 @@ try:
                     const activeNavColor = activeNavBtn ? getComputedStyle(activeNavBtn).color : null;
                     const instBeforeCrown = (twinCard && crown) ? Boolean(twinCard.compareDocumentPosition(crown) & Node.DOCUMENT_POSITION_FOLLOWING) : null;
                     const hasSyncing = /\\bSyncing\\b/i.test(innerTxt);
+                    const saveDotEl = document.querySelector('[data-testid="save-mode-dot"]');
+                    const saveDotBg = saveDotEl ? getComputedStyle(saveDotEl).backgroundColor : null;
+                    const badInkButtons = [];
+                    for (const el of document.querySelectorAll('a, button')) {
+                        const r = el.getBoundingClientRect();
+                        if (r.width === 0 || r.height === 0) continue;
+                        const s = getComputedStyle(el);
+                        if (s.backgroundColor === 'rgb(56, 189, 248)' || s.backgroundColor === 'rgb(247, 147, 26)') {
+                            if (s.color !== 'rgb(7, 10, 16)') {
+                                badInkButtons.push((el.getAttribute('data-testid') || el.textContent?.trim().slice(0,20) || el.tagName) + ':' + s.backgroundColor + '->' + s.color);
+                            }
+                        }
+                    }
+                    const profileBadgeWrap = document.querySelector('[data-testid="profile-pass-badge-img"]')?.parentElement;
+                    const profileCard = document.querySelector('[data-testid="profile-passport-card"]');
+                    const dupAddrAboveBadge = Boolean(
+                        profileBadgeWrap && profileCard &&
+                        [...profileCard.querySelectorAll('h2, p')].some(el => {
+                            if (!(el.compareDocumentPosition(profileBadgeWrap) & Node.DOCUMENT_POSITION_FOLLOWING)) return false;
+                            return /0x[a-fA-F0-9]{4}(?:\\.\\.\\.|\\u2026)[a-fA-F0-9]{4}/.test(el.textContent || '');
+                        })
+                    );
                     return {
                         hdrHeight: hdrRect ? Math.round(hdrRect.height) : null,
                         h1Left: h1Rect ? Math.round(h1Rect.left) : null,
@@ -219,6 +241,9 @@ try:
                         activeNavColor,
                         instBeforeCrown,
                         hasSyncing,
+                        saveDotBg,
+                        badInkButtons,
+                        dupAddrAboveBadge,
                         foldBottom: (twinCard || launchSave || launchNew) ? Math.round((twinCard || launchSave || launchNew).getBoundingClientRect().bottom) : null,
                     };
                 }""")
@@ -260,6 +285,10 @@ try:
                     fail("G2", f"{vp_key} {tab}: forbidden cyan/navy borders={m['badBorders']}")
                 if m["textWhiteCount"] > 0:
                     fail("G3", f"{vp_key} {tab}: text-white class count={m['textWhiteCount']}")
+                if m["badInkButtons"]:
+                    fail("G3", f"{vp_key} {tab}: solid Zima/Orange buttons missing #070A10 dark ink={m['badInkButtons']}")
+                if tab == "/profile" and m["dupAddrAboveBadge"]:
+                    fail("G3", f"{vp_key} /profile: duplicate 0x address rendered above badge img")
                 nav_expect = {
                     "/": ("Home", "rgb(247, 147, 26)"),
                     "/save": ("Save", "rgb(56, 189, 248)"),
@@ -286,6 +315,8 @@ try:
                         fail("G4", f"{vp_key} /save: slider={m['hasSlider']} appearance={m['sliderApp']}")
                     if m["hasSyncing"]:
                         fail("G4", f"{vp_key} /save: rendered Syncing placeholder instead of seeded rates")
+                    if m["saveDotBg"] != "rgb(234, 179, 8)":
+                        fail("G4", f"{vp_key} /save: save-mode-dot bg={m['saveDotBg']} != rgb(234, 179, 8)")
                 if tab == "/" and vw in (360, 390):
                     if m["foldBottom"] is None or m["foldBottom"] > vh - 64:
                         fail("G5", f"{vp_key} /: foldBottom={m['foldBottom']} > {vh - 64}")
@@ -343,24 +374,36 @@ try:
                     const txt = (document.body.innerText || '');
                     const buzz = txt.match(/\\b(unlock|seamless ecosystem|next-gen|revolutionize|seamless)\\b/gi) || [];
                     const hasBandB1 = txt.includes('Band B1');
+                    const hbsBtn = document.querySelector('.hbs-btn, .btn-hbs');
+                    const hbsBtnStyle = hbsBtn ? getComputedStyle(hbsBtn) : null;
+                    const pinkBtn = document.querySelector('.btn-pink');
+                    const pinkBtnStyle = pinkBtn ? getComputedStyle(pinkBtn) : null;
                     return {
                         scrollW: document.documentElement.scrollWidth,
                         innerW: window.innerWidth,
                         bg,
                         buzz,
                         hasBandB1,
+                        hbsBg: hbsBtnStyle ? hbsBtnStyle.backgroundColor : null,
+                        hbsColor: hbsBtnStyle ? hbsBtnStyle.color : null,
+                        pinkBg: pinkBtnStyle ? pinkBtnStyle.backgroundColor : null,
                     };
                 }""")
                 key = f"{wr}@{vw}x{vh}"
-                report["website"][key] = {"overflow": max(0, wm["scrollW"] - wm["innerW"]), "bg": wm["bg"], "buzz": wm["buzz"], "hasBandB1": wm["hasBandB1"]}
+                report["website"][key] = {"overflow": max(0, wm["scrollW"] - wm["innerW"]), "bg": wm["bg"], "buzz": wm["buzz"], "hasBandB1": wm["hasBandB1"], "hbsBg": wm["hbsBg"], "pinkBg": wm["pinkBg"]}
                 if wm["scrollW"] > wm["innerW"]:
                     fail("G8", f"website {key}: overflow={wm['scrollW']-wm['innerW']}px")
                 if wm["bg"] != "rgb(7, 10, 16)":
                     fail("G8", f"website {key}: body bg={wm['bg']} != rgb(7, 10, 16)")
                 if wm["buzz"]:
                     fail("G8", f"website {key}: buzzwords={wm['buzz']}")
-                if wr in ("/", "/trust/") and wm["hasBandB1"]:
-                    fail("G8", f"website {key}: contains legacy Band B1 label")
+                if wr in ("/", "/trust/"):
+                    if wm["hasBandB1"]:
+                        fail("G8", f"website {key}: contains legacy Band B1 label")
+                    if wm["hbsBg"] != "rgb(247, 147, 26)" or wm["hbsColor"] != "rgb(7, 10, 16)":
+                        fail("G8", f"website {key}: HBS CTA expected bg=rgb(247, 147, 26) color=rgb(7, 10, 16), got bg={wm['hbsBg']} color={wm['hbsColor']}")
+                if wr == "/proofs/" and wm["pinkBg"] != "rgb(236, 72, 153)":
+                    fail("G8", f"website {key}: proofs CTA expected bg=rgb(236, 72, 153), got {wm['pinkBg']}")
             ctx.close()
 
         # --- Gate 9: deep links & edge states ---
@@ -388,16 +431,25 @@ try:
             return route.abort()
         page.route("**/*", dl_route)
 
-        # Pass 51/52: check raw SVG XML from /api/badge/vitalik.eth and raw 42-char 0x address
+        # Pass 51/52/55: check raw SVG XML from /api/badge/vitalik.eth and raw 42-char 0x address
         for btarget in ("vitalik.eth", "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045"):
             try:
                 with urllib.request.urlopen(APP_URL + "/api/badge/" + btarget, timeout=10) as br:
                     badge_xml = br.read().decode("utf-8", errors="replace")
                 if 'width="380"' not in badge_xml and "viewBox=\"0 0 380 88\"" not in badge_xml:
                     fail("G9", f"/api/badge/{btarget} SVG missing 380x88 dimensions")
-                for banned in ("Band B1", "BAND B1", "Pure-BigInt", "Conformal LCB", "Glass-Box", "APY"):
+                for banned in ("Band B1", "BAND B1", "Pure-BigInt", "Conformal LCB", "Glass-Box", "APY", "#38BDF8", "#38bdf8"):
                     if banned in badge_xml:
                         fail("G9", f"/api/badge/{btarget} SVG contains banned string: {banned}")
+                m_rect = re.search(r'<rect x="290"[^>]*/>', badge_xml)
+                if not m_rect:
+                    fail("G9", f"/api/badge/{btarget} SVG missing x=290 callout rect")
+                else:
+                    rect_tag = m_rect.group(0)
+                    if "stroke=" in rect_tag:
+                        fail("G9", f"/api/badge/{btarget} SVG x=290 callout rect must be borderless (found stroke=): {rect_tag}")
+                    if 'fill="#F7931A"' not in rect_tag or 'fill-opacity="0.12"' not in rect_tag:
+                        fail("G9", f"/api/badge/{btarget} SVG x=290 callout rect expected 12% #F7931A tint: {rect_tag}")
             except Exception as e:
                 fail("G9", f"/api/badge/{btarget} fetch failed: {e}")
 

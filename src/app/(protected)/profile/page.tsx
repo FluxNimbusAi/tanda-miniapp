@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useContext, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -28,6 +28,7 @@ import {
   V3CompanionPill,
   V3SignalsSheetContent,
 } from "@/components/v3/V3Primitives";
+import { ProfileSessionContext } from "./ProfileSessionContext";
 
 type StandingSummary = {
   address?: string;
@@ -36,6 +37,7 @@ type StandingSummary = {
   quarantined?: boolean;
   registryVeto?: boolean;
   trustScore100?: number;
+  band?: { id?: string; label?: string };
   trustScore?: { score100?: number; ci90Halfwidth?: number };
   twoPartScore?: {
     part1WalletUsage?: { subcategories?: Array<{ score100?: number }> };
@@ -68,18 +70,51 @@ function fmtBal(raw: bigint, decimals: number, symbol: "USDC" | "WLD"): string {
   return symbol === "USDC" ? `$${num.toFixed(2)}` : `${num.toFixed(2)} WLD`;
 }
 
+function readPillScore(wallet: string): number | null {
+  try {
+    const raw = window.sessionStorage.getItem(`tandahbs:pill:${wallet.toLowerCase()}`);
+    if (!raw) return null;
+    const cached = JSON.parse(raw) as { score?: unknown; ts?: unknown };
+    if (
+      typeof cached?.score !== "number" ||
+      !Number.isFinite(cached.score) ||
+      typeof cached?.ts !== "number" ||
+      Date.now() - cached.ts > 10 * 60 * 1000
+    ) {
+      return null;
+    }
+    return cached.score;
+  } catch {
+    return null;
+  }
+}
+
+function writePillScore(wallet: string, score100: number, bandId: string | null) {
+  try {
+    window.sessionStorage.setItem(
+      `tandahbs:pill:${wallet.toLowerCase()}`,
+      JSON.stringify({ score: score100, band: bandId, ts: Date.now() }),
+    );
+  } catch {
+    /* storage unavailable */
+  }
+}
+
 function ProfilePageInner() {
   const session = useSession();
+  const serverSession = useContext(ProfileSessionContext);
   const searchParams = useSearchParams();
   const isAgentPersona = searchParams.get("persona")?.toLowerCase() === "agent";
   const user = session.data?.user as
     | { walletAddress?: string; username?: string }
     | undefined;
-  const rawWallet = user?.walletAddress?.trim() ?? "";
+  const rawWallet = (user?.walletAddress ?? serverSession.walletAddress ?? "").trim();
+  const effUsername = (user?.username ?? serverSession.username ?? "").trim() || null;
   const validWallet = rawWallet && isAddress(rawWallet) ? getAddress(rawWallet) : null;
   const badgeTarget = validWallet ?? FALLBACK_SHIELD_TARGET;
 
   const [standing, setStanding] = useState<StandingSummary | null>(null);
+  const [cachedSelfScore, setCachedSelfScore] = useState<number | null>(null);
   const [bills, setBills] = useState<LedgerBill[]>([]);
   const [morpho, setMorpho] = useState<MorphoRatePayload>(SEEDED_MORPHO_SNAPSHOT);
   const [positions, setPositions] = useState<{
@@ -95,17 +130,63 @@ function ProfilePageInner() {
   }, [badgeTarget]);
 
   useEffect(() => {
+    if (!validWallet) {
+      setCachedSelfScore(null);
+      return;
+    }
+    setCachedSelfScore(readPillScore(validWallet));
+    const onSelfStanding = (ev: Event) => {
+      const detail = (ev as CustomEvent).detail as
+        | { address?: string; score100?: number; bandId?: string | null }
+        | undefined;
+      if (!detail?.address || detail.address.toLowerCase() !== validWallet.toLowerCase()) return;
+      if (typeof detail.score100 === "number" && Number.isFinite(detail.score100)) {
+        setCachedSelfScore(detail.score100);
+        writePillScore(
+          validWallet,
+          detail.score100,
+          typeof detail.bandId === "string" && detail.bandId.trim() ? detail.bandId.trim() : null,
+        );
+      }
+    };
+    window.addEventListener("tandahbs:self-standing", onSelfStanding);
+    return () => window.removeEventListener("tandahbs:self-standing", onSelfStanding);
+  }, [validWallet]);
+
+  useEffect(() => {
     let alive = true;
-    fetch(`/api/hbs-standing?q=${encodeURIComponent(badgeTarget)}`, { cache: "no-store" })
+    const url = validWallet
+      ? `/api/hbs-standing?address=${encodeURIComponent(validWallet)}&requester=${encodeURIComponent(validWallet)}`
+      : `/api/hbs-standing?q=${encodeURIComponent(badgeTarget)}`;
+    fetch(url, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d: StandingSummary | null) => {
-        if (alive && d) setStanding(d);
+        if (!alive || !d) return;
+        setStanding(d);
+        if (validWallet && d.address && d.address.toLowerCase() === validWallet.toLowerCase()) {
+          const nextScore =
+            typeof d.trustScore100 === "number"
+              ? d.trustScore100
+              : typeof d.trustScore?.score100 === "number"
+                ? d.trustScore.score100
+                : null;
+          if (nextScore !== null && Number.isFinite(nextScore)) {
+            const nextBand = typeof d.band?.id === "string" && d.band.id.trim() ? d.band.id.trim() : null;
+            setCachedSelfScore(nextScore);
+            writePillScore(validWallet, nextScore, nextBand);
+            window.dispatchEvent(
+              new CustomEvent("tandahbs:self-standing", {
+                detail: { address: validWallet, score100: nextScore, bandId: nextBand },
+              }),
+            );
+          }
+        }
       })
       .catch(() => {});
     return () => {
       alive = false;
     };
-  }, [badgeTarget]);
+  }, [badgeTarget, validWallet]);
 
   useEffect(() => {
     let alive = true;
@@ -143,42 +224,48 @@ function ProfilePageInner() {
     };
   }, [validWallet]);
 
+  // Guard against stale standing from a previous subject during session hydration.
+  const activeStanding =
+    validWallet &&
+    standing?.address &&
+    standing.address.toLowerCase() !== validWallet.toLowerCase()
+      ? null
+      : standing;
+
   const quarantined =
-    standing?.quarantined === true ||
-    standing?.registryVeto === true ||
-    (standing?.address ?? badgeTarget).toLowerCase() === VETO_LOWER;
+    activeStanding?.quarantined === true ||
+    activeStanding?.registryVeto === true ||
+    (activeStanding?.address ?? badgeTarget).toLowerCase() === VETO_LOWER;
 
   const score = quarantined
     ? 0
-    : typeof standing?.trustScore100 === "number"
-      ? standing.trustScore100
-      : typeof standing?.trustScore?.score100 === "number"
-        ? standing.trustScore.score100
-        : badgeTarget === FALLBACK_SHIELD_TARGET
-          ? 64
-          : 50;
+    : typeof activeStanding?.trustScore100 === "number"
+      ? activeStanding.trustScore100
+      : typeof activeStanding?.trustScore?.score100 === "number"
+        ? activeStanding.trustScore.score100
+        : validWallet && cachedSelfScore !== null
+          ? cachedSelfScore
+          : badgeTarget === FALLBACK_SHIELD_TARGET
+            ? 64
+            : 50;
 
   const ciHalf =
-    typeof standing?.trustScore?.ci90Halfwidth === "number"
-      ? standing.trustScore.ci90Halfwidth
+    typeof activeStanding?.trustScore?.ci90Halfwidth === "number"
+      ? activeStanding.trustScore.ci90Halfwidth
       : 4.3;
   const verifiedFloor = quarantined ? "0.0" : Math.max(0, score - ciHalf).toFixed(1);
 
-  const displayName =
-    user?.username
-      ? `@${user.username}`
-      : standing?.worldHandle ??
-        (validWallet ? shortAddr(validWallet) : "Sample Passport");
-
-  const showAddrSubtitle =
-    validWallet !== null && displayName !== shortAddr(validWallet);
+  const displayName = effUsername
+    ? `@${effUsername}`
+    : activeStanding?.worldHandle ??
+      (validWallet ? "Connected Passport" : "Sample Passport");
 
   const badgePath = `/api/badge/${encodeURIComponent(badgeTarget)}`;
   const badgeUrl = `https://app.tandabill.world${badgePath}`;
   const trustUrl = `https://app.tandabill.world/trust/${encodeURIComponent(badgeTarget)}`;
 
-  const p1 = standing?.twoPartScore?.part1WalletUsage?.subcategories ?? [];
-  const p2 = standing?.twoPartScore?.part2TandaBillUsage?.subcategories ?? [];
+  const p1 = activeStanding?.twoPartScore?.part1WalletUsage?.subcategories ?? [];
+  const p2 = activeStanding?.twoPartScore?.part2TandaBillUsage?.subcategories ?? [];
   const axisScores = quarantined
     ? [0, 0, 0, 0, 0, 0, 0, 0]
     : [
@@ -191,17 +278,19 @@ function ProfilePageInner() {
         p2[2]?.score100 ?? 50,
         p2[3]?.score100 ?? 50,
       ];
-  const activeChainIds = (standing?.multichainScan?.networks ?? [])
+  const activeChainIds = (activeStanding?.multichainScan?.networks ?? [])
     .filter((n) => n?.active && typeof n.chainId === "number")
     .map((n) => n.chainId as number);
 
   const { usdcApy, wldApy } = extractMorphoRates(morpho);
-  const usdcRate = usdcApy !== null ? `${usdcApy.toFixed(2)}%` : "7.33%";
+  const usdcRate = usdcApy !== null ? `${usdcApy.toFixed(2)}%` : "7.36%";
   const wldRate = wldApy !== null ? `${wldApy.toFixed(2)}%` : "1.42%";
 
-  const walletAuthed = session.status === "authenticated" && validWallet !== null;
-  const worldIdVerified = Boolean(user?.username || standing?.worldHandle);
-  const pohVerified = standing?.verified === true;
+  const walletAuthed =
+    (session.status === "authenticated" || Boolean(serverSession.walletAddress)) &&
+    validWallet !== null;
+  const worldIdVerified = Boolean(effUsername || activeStanding?.worldHandle);
+  const pohVerified = activeStanding?.verified === true;
 
   return (
     <AppTabShell
@@ -219,11 +308,7 @@ function ProfilePageInner() {
             <h2 className="mt-0.5 truncate text-[16px] font-semibold leading-[22px] text-[#FFFFFF]">
               {displayName}
             </h2>
-            {showAddrSubtitle ? (
-              <p className="mt-0.5 truncate font-mono text-[12px] text-[#94A3B8]">
-                {shortAddr(validWallet)}
-              </p>
-            ) : !validWallet ? (
+            {!validWallet ? (
               <p className="mt-0.5 truncate text-[12px] text-[#94A3B8]">
                 Sign in to load your pass
               </p>

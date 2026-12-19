@@ -130,7 +130,7 @@ export function V3SaveInstrument({
 
         <div className="mt-5 flex items-end justify-between gap-3">
           <MetricDisplay
-            value={activeRatePct !== null ? activeRatePct.toFixed(2) : "7.23"}
+            value={activeRatePct !== null ? activeRatePct.toFixed(2) : "7.36"}
             suffix="%"
             tone="zima"
             testId={asset === "USDC" ? "save-rate-usdc" : "save-rate-wld"}
@@ -139,7 +139,11 @@ export function V3SaveInstrument({
             data-testid="save-chain-badge"
             className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#94A3B8]"
           >
-            <span className="h-1.5 w-1.5 rounded-full bg-[#EAB308]" aria-hidden="true" />
+            <span
+              data-testid="save-mode-dot"
+              className={`h-1.5 w-1.5 rounded-full ${writesLive ? "bg-[#10B981]" : "bg-[#EAB308]"}`}
+              aria-hidden="true"
+            />
             {writesLive ? "Live · 0% fee" : "Preview mode"}
           </span>
         </div>
@@ -288,7 +292,7 @@ export function V3SaveInstrument({
             <div className="flex items-center justify-between">
               <span className="text-[#94A3B8]">Current Variable Rate</span>
               <span className="font-semibold tabular-nums text-[#38BDF8]">
-                {activeRatePct !== null ? `${activeRatePct.toFixed(2)}%` : "7.33%"}
+                {activeRatePct !== null ? `${activeRatePct.toFixed(2)}%` : "7.36%"}
               </span>
             </div>
             <div className="flex items-center justify-between">

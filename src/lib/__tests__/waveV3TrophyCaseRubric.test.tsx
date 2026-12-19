@@ -71,6 +71,25 @@ import { V3SaveInstrument } from "@/components/ReserveDesk/V3SaveInstrument";
 import { V3SplitComposer } from "@/components/CreateBillForm/V3SplitComposer";
 import { V3TrustShieldPass } from "@/app/trust/[wallet]/V3TrustShieldPass";
 import { V3LearnCatchAll } from "@/components/LearnHub/V3LearnCatchAll";
+import { ProfileSessionProvider } from "@/app/(protected)/profile/ProfileSessionContext";
+import ProfilePage from "@/app/(protected)/profile/page";
+
+vi.mock("@/components/AuthButton", () => ({
+  AuthButton: () => <button type="button">Sign in</button>,
+}));
+vi.mock("@/components/UserInfo", () => ({
+  UserInfo: () => <div data-testid="mock-userinfo" />,
+}));
+vi.mock("@/components/OpenInWorldApp", () => ({
+  OpenInWorldApp: () => <a data-testid="profile-open-in-wa" href="https://world.org">Open</a>,
+}));
+vi.mock("@/lib/morphoSaveWrite", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/morphoSaveWrite")>();
+  return {
+    ...actual,
+    readSaveVaultPositions: vi.fn(async () => ({ ok: false })),
+  };
+});
 
 afterEach(() => {
   cleanup();
@@ -159,7 +178,8 @@ describe("Wave V3.2 Three-Pillar Color & Topology Elevation", () => {
     );
 
     const { container } = render(<V3SaveInstrument writesLive={false} />);
-    expect(screen.getByTestId("save-rate-usdc")).toHaveTextContent("7.33%");
+    expect(screen.getByTestId("save-rate-usdc")).toHaveTextContent("7.36%");
+    expect(screen.getByTestId("save-mode-dot")).toHaveClass("bg-[#EAB308]");
     await waitFor(() => {
       expect(screen.getByTestId("save-rate-usdc")).toHaveTextContent("7.20%");
     });
@@ -363,5 +383,83 @@ describe("Wave V3.2 Three-Pillar Color & Topology Elevation", () => {
     expect(screen.getByTestId("sheet-radar-polygon").getAttribute("points")).toBe(
       "58,52 58,52 58,52 58,52 58,52 58,52 58,52 58,52",
     );
+  });
+
+  it("syncs connected /profile session score via requester self-lookup with no duplicate 0x line and borderless orange badge callout", async () => {
+    const SELF_ADDR = "0xF76b2c6eA85C30ef3562b471A1E33C8d57786D5F";
+    mockSessionState = { status: "unauthenticated", data: null };
+    const calls: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        const u = String(url);
+        calls.push(u);
+        if (u.includes("/api/hbs-standing")) {
+          return new Response(
+            JSON.stringify({
+              address: SELF_ADDR,
+              trustScore100: 72,
+              band: { id: "B1", label: "Starter" },
+              trustScore: { score100: 72, ci90Halfwidth: 5.3 },
+            }),
+            { status: 200, headers: { "content-type": "application/json" } },
+          );
+        }
+        if (u.includes("/api/morpho-save")) {
+          return new Response(
+            JSON.stringify({
+              vaults: [
+                { assetSymbol: "USDC", openApy: 7.36 },
+                { assetSymbol: "WLD", openApy: 1.42 },
+              ],
+            }),
+            { status: 200, headers: { "content-type": "application/json" } },
+          );
+        }
+        return new Response(JSON.stringify({ bills: [] }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }),
+    );
+
+    render(
+      <ProfileSessionProvider walletAddress={SELF_ADDR} username={null}>
+        <ProfilePage />
+      </ProfileSessionProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("profile-passport-card")).toHaveTextContent("72");
+      expect(screen.getByTestId("profile-passport-card")).toHaveTextContent("Floor 66.7");
+    });
+    expect(
+      calls.some(
+        (u) =>
+          u.includes(`/api/hbs-standing?address=${SELF_ADDR}`) &&
+          u.includes(`requester=${SELF_ADDR}`),
+      ),
+    ).toBe(true);
+    const card = screen.getByTestId("profile-passport-card");
+    const badgeImg = screen.getByTestId("profile-pass-badge-img");
+    expect(badgeImg).toHaveAttribute("src", `/api/badge/${SELF_ADDR}`);
+    const headingsAboveBadge = Array.from(card.querySelectorAll("h2, p")).filter((el) =>
+      Boolean(el.compareDocumentPosition(badgeImg) & Node.DOCUMENT_POSITION_FOLLOWING),
+    );
+    expect(
+      headingsAboveBadge.some((el) => /0xF76b(?:\.{3}|\u2026)6D5F/i.test(el.textContent ?? "")),
+    ).toBe(false);
+
+    const badgeRouteSrc = fs.readFileSync(
+      path.resolve(process.cwd(), "src/app/api/badge/[wallet]/route.ts"),
+      "utf8",
+    );
+    expect(badgeRouteSrc).toContain(
+      `<rect x="290" y="16" width="76" height="56" rx="10" fill="\${calloutFill}" fill-opacity="\${calloutOpacity}"/>`,
+    );
+    expect(badgeRouteSrc).not.toContain("#38BDF8");
+    expect(
+      fs.readFileSync(path.resolve(process.cwd(), "src/components/TandaShieldCrest/index.tsx"), "utf8"),
+    ).not.toContain("#38BDF8");
   });
 });

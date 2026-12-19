@@ -83,19 +83,57 @@ export function V3HomeView({
     if (!clean) return;
     setLoading(true);
     try {
-      const res = await fetch(`/api/hbs-standing?q=${encodeURIComponent(clean)}`, {
-        cache: "no-store",
-      });
+      const isSelf =
+        Boolean(walletAddress) &&
+        clean.toLowerCase() === (walletAddress ?? "").toLowerCase();
+      const url = isSelf && walletAddress
+        ? `/api/hbs-standing?address=${encodeURIComponent(walletAddress)}&requester=${encodeURIComponent(walletAddress)}`
+        : `/api/hbs-standing?q=${encodeURIComponent(clean)}`;
+      const res = await fetch(url, { cache: "no-store" });
       if (res.ok) {
-        const body = (await res.json()) as StandingData;
+        const body = (await res.json()) as StandingData & {
+          band?: { id?: string | null };
+        };
         setStanding(body);
+        if (
+          isSelf &&
+          walletAddress &&
+          typeof body.address === "string" &&
+          body.address.toLowerCase() === walletAddress.toLowerCase()
+        ) {
+          const nextScore =
+            typeof body.trustScore100 === "number"
+              ? body.trustScore100
+              : typeof body.trustScore?.score100 === "number"
+                ? body.trustScore.score100
+                : null;
+          if (nextScore !== null && Number.isFinite(nextScore)) {
+            const nextBand =
+              typeof body.band?.id === "string" && body.band.id.trim()
+                ? body.band.id.trim()
+                : null;
+            try {
+              window.sessionStorage.setItem(
+                `tandahbs:pill:${walletAddress.toLowerCase()}`,
+                JSON.stringify({ score: nextScore, band: nextBand, ts: Date.now() }),
+              );
+            } catch {
+              /* storage unavailable */
+            }
+            window.dispatchEvent(
+              new CustomEvent("tandahbs:self-standing", {
+                detail: { address: walletAddress, score100: nextScore, bandId: nextBand },
+              }),
+            );
+          }
+        }
       }
     } catch {
       // Retain calm baseline standing when offline
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [walletAddress]);
 
   useEffect(() => {
     void loadStanding(subject);
