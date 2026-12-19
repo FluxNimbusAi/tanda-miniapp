@@ -369,7 +369,11 @@ export async function GET(req: NextRequest) {
   // RT-WEB-01 + RT-WEB-04: evaluate quota & CSO HBS Behavioral Shield BEFORE upstream RPC/indexer work.
   const verifiedSessionWallet = await resolveVerifiedSessionWallet(req);
   const requesterRaw = (req.nextUrl.searchParams.get("requester") ?? "").trim().toLowerCase();
-  const claimedRequester = ADDR_RE.test(requesterRaw) ? requesterRaw : null;
+  const claimedRequester = ADDR_RE.test(requesterRaw)
+    ? requesterRaw
+    : verifiedSessionWallet && ADDR_RE.test(verifiedSessionWallet)
+      ? verifiedSessionWallet.toLowerCase()
+      : null;
   const sessionMatchesRequester = Boolean(
     verifiedSessionWallet && (!claimedRequester || verifiedSessionWallet === claimedRequester),
   );

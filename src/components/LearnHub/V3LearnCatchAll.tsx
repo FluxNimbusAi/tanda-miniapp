@@ -174,13 +174,13 @@ export function V3LearnCatchAll({
             </div>
             <div className="flex items-center justify-between gap-3 py-2.5">
               <dt className="text-[#94A3B8]">On-chain status</dt>
-              <dd className="font-semibold text-[#EAB308]">Phase 2 PAUSED_NO_GO</dd>
+              <dd className="text-right font-semibold text-[#EAB308]">Unlaunched · Human review</dd>
             </div>
           </dl>
 
           <p className="mt-3 text-[13px] leading-[19px] text-[#94A3B8]">
             Recognition tracks 40% Kaizen feedback, 35% diverse verified escrow, and 25% TandaSave reserves.
-            Zero tokens are minted or promised for purchase at checkout.
+            Phase 2 $TANDA remains unlaunched and held under human review, $0 transferable token today.
           </p>
 
           <div className="v3-divider mt-4 pt-2.5">
@@ -200,7 +200,7 @@ export function V3LearnCatchAll({
             <div className="pb-3.5">
               <h2 className="font-semibold text-[#FFFFFF]">Who holds escrow funds?</h2>
               <p className="mt-1 leading-[19px] text-[#94A3B8]">
-                Verified Chain-480 smart contracts hold USDC or WLD directly. Unfilled bills unlock self-rescue refunds after 72h.
+                Verified Chain-480 smart contracts hold USDC or WLD after a 5-minute (300s) exact-share Permit2 authorization. Unfilled bills refund at 72h.
               </p>
             </div>
             <div className="py-3.5">

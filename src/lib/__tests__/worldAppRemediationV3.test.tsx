@@ -258,7 +258,7 @@ describe("World App permit_deadline_too_long fix & consumer P2P UX upgrades", ()
       // Never pre-emptively block allowlisted open bills
       expect(screen.queryByTestId("bill-legacy-rail-upgrade")).toBeNull();
       expect(screen.getByTestId("bill-wayfinding-bar")).toBeInTheDocument();
-      expect(screen.getByTestId("bill-back-to-bills")).toHaveAttribute("href", "/bills");
+      expect(screen.getByTestId("bill-back-to-bills")).toHaveAttribute("href", "/profile#splits");
 
       fireEvent.click(screen.getByTestId("action-fund"));
       const eip712 = await screen.findByTestId("guardian-eip712");

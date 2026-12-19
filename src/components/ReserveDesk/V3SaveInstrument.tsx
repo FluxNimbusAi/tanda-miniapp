@@ -339,19 +339,39 @@ export function V3SaveInstrument({
             >
               Open Re7 {asset} Vault on Morpho ↗
             </a>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
+              <a
+                href={`https://worldscan.org/address/${PINNED_SAVE_VAULTS_480.USDC.id}#code`}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="save-sheet-usdc-vault-link"
+                className="inline-flex min-h-[36px] items-center font-mono text-[12px] text-[#94A3B8] hover:text-[#38BDF8]"
+              >
+                Re7 USDC 0xb1E8...45B ↗
+              </a>
+              <a
+                href={`https://worldscan.org/address/${PINNED_SAVE_VAULTS_480.WLD.id}#code`}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="save-sheet-wld-vault-link"
+                className="inline-flex min-h-[36px] items-center font-mono text-[12px] text-[#94A3B8] hover:text-[#38BDF8]"
+              >
+                Re7 WLD 0x3488...Ab9f ↗
+              </a>
+            </div>
             <div className="flex items-center justify-between gap-2 text-[12px]">
               <a
                 href={explorerUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-[44px] items-center font-medium text-[#94A3B8] hover:text-[#38BDF8]"
+                className="inline-flex min-h-[40px] items-center font-medium text-[#94A3B8] hover:text-[#38BDF8]"
               >
-                Verify contract on Worldscan ↗
+                Verify active vault on Worldscan ↗
               </a>
               <Link
                 href="/profile#reserves"
                 onClick={() => setSheetMode(null)}
-                className="inline-flex min-h-[44px] items-center font-semibold text-[#38BDF8] hover:underline"
+                className="inline-flex min-h-[40px] items-center font-semibold text-[#38BDF8] hover:underline"
               >
                 Track in Profile →
               </Link>

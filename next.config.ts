@@ -83,7 +83,7 @@ const nextConfig: NextConfig = {
     if (config.cache && typeof config.cache === 'object') {
       config.cache = {
         ...config.cache,
-        version: `${config.cache.version ?? 'next'}-nl-v2-postcss-strip-2-vendor-layer-tbv3-2-pass56`,
+        version: `${config.cache.version ?? 'next'}-nl-v2-postcss-strip-2-vendor-layer-tbv3-2-pass2-12`,
       };
     }
     return config;

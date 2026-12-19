@@ -322,6 +322,17 @@ export function BillScreen({
   const [openTableCopied, setOpenTableCopied] = useState(false);
   const [openTableAuthOpen, setOpenTableAuthOpen] = useState(false);
   const [openTableHost, setOpenTableHost] = useState('app.tandabill.world');
+  const [openedFromProofs, setOpenedFromProofs] = useState(false);
+  useEffect(() => {
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      const fromProofsParam = sp.get('from')?.toLowerCase() === 'proofs';
+      const refPath = document.referrer ? new URL(document.referrer).pathname : '';
+      setOpenedFromProofs(fromProofsParam || refPath.startsWith('/proofs'));
+    } catch {
+      setOpenedFromProofs(false);
+    }
+  }, []);
   const lifecycle = useUserOpStatus();
   const handledSeq = useRef(0);
   const lastAction = useRef<string | null>(null);
@@ -1059,15 +1070,35 @@ export function BillScreen({
       </div>
     ) : null;
 
+  const isCanaryReceipt = Boolean(
+    (status?.bill_owner && isCanaryHba(status.bill_owner)) ||
+      (Array.isArray(status?.seat_wallets) && status.seat_wallets.some((w) => isCanaryHba(w))),
+  );
+  const viewerOwnsOrSeated =
+    Boolean(myWallet) &&
+    !isCanaryReceipt &&
+    (viewerIsOwner === true ||
+      viewerSeatIdx >= 0 ||
+      Boolean(savedCtx) ||
+      historyBills.some((b) => b.bill_id?.toLowerCase() === billId.toLowerCase()));
+  const backHref = openedFromProofs || !viewerOwnsOrSeated ? '/proofs' : '/profile#splits';
+  const backLabel = openedFromProofs || !viewerOwnsOrSeated ? '← Live Proofs' : '← My TandaBill Splits';
+
   return (
     <div className="flex flex-col gap-6" data-testid="bill-screen">
       <section className="tb-v3-card" data-testid="bill-header">
+        <div className="mb-1 flex items-center justify-between gap-2">
+          <Link
+            href={backHref}
+            data-testid="bill-top-back-link"
+            className="inline-flex min-h-[28px] items-center text-[12px] font-semibold text-[#94A3B8] hover:text-[#F1F5F9] hover:underline"
+          >
+            {backLabel}
+          </Link>
+        </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p data-testid="bill-title" className="text-lg font-semibold tracking-tight text-[#F5F7FA]">{sym} bill receipt</p>
-          {Boolean(
-            (status?.bill_owner && isCanaryHba(status.bill_owner)) ||
-              (Array.isArray(status?.seat_wallets) && status.seat_wallets.some((w) => isCanaryHba(w))),
-          ) && (
+          {isCanaryReceipt && (
             <span
               data-testid="bill-protocol-canary"
               className="text-[12px] font-medium text-[#38BDF8]"
@@ -2475,27 +2506,27 @@ export function BillScreen({
         className="flex flex-wrap items-center justify-between gap-3 px-1 text-[12px] font-medium text-[#94A0B8]"
       >
         <Link
-          href={session.status === 'authenticated' || Boolean(myWallet) ? '/bills' : '/proofs'}
+          href={backHref}
           data-testid="bill-back-to-bills"
-          className="inline-flex min-h-[36px] items-center border-0 bg-transparent text-[#94A0B8] hover:text-[#38BDF8]"
+          className="inline-flex min-h-[36px] items-center border-0 bg-transparent text-[#94A0B8] hover:text-[#F1F5F9]"
         >
-          {session.status === 'authenticated' || Boolean(myWallet) ? '← Your Bills' : '← Live Receipts'}
+          {backLabel}
         </Link>
         <div className="flex items-center gap-4">
           <button
             type="button"
             data-testid="bill-refresh-btn"
             onClick={() => void fetchStatus()}
-            className="inline-flex min-h-[36px] items-center border-0 bg-transparent p-0 text-[12px] font-medium text-[#94A0B8] hover:text-[#38BDF8]"
+            className="inline-flex min-h-[36px] items-center border-0 bg-transparent p-0 text-[12px] font-medium text-[#94A0B8] hover:text-[#F1F5F9]"
           >
             Refresh
           </button>
           <Link
             href="/create"
             data-testid="bill-new-split-link"
-            className="inline-flex min-h-[36px] items-center border-0 bg-transparent text-[#38BDF8] hover:underline"
+            className="inline-flex min-h-[36px] items-center border-0 bg-transparent text-[#EC4899] hover:underline"
           >
-            + New Split
+            + New TandaBill Split
           </Link>
         </div>
       </nav>

@@ -2,9 +2,13 @@
 
 import { useMemo, useState } from "react";
 import { parseNonNegativeUnits } from "@/lib/scientificSplitEngine";
+import { qrSvg } from "@/lib/qrSvg";
 import {
+  allocateDisplayCents,
   computeSnapSettleQuote,
   formatAtomicToken,
+  formatEqualSplitSummary,
+  formatExactAtomicUnits,
   type SnapLineItem,
 } from "@/lib/split/snapSettleMath";
 
@@ -16,6 +20,19 @@ export interface GuestTableInviteCardProps {
   tokenSymbol: "USDC" | "WLD";
   tokenDecimals: number;
   inviteUrl: string;
+}
+
+function resolveQrPayload(url: string): string {
+  if (new TextEncoder().encode(url).length <= 134) return url;
+  try {
+    const parsed = new URL(url);
+    parsed.searchParams.delete("amount");
+    const shorter = parsed.toString();
+    if (new TextEncoder().encode(shorter).length <= 134) return shorter;
+    return `${parsed.origin}${parsed.pathname}?openTable=1`;
+  } catch {
+    return url.slice(0, 134);
+  }
 }
 
 export function GuestTableInviteCard({
@@ -71,14 +88,44 @@ export function GuestTableInviteCard({
     return computeSnapSettleQuote(seatIds, items, basePool);
   }, [mode, safeSeats, seatIds, totalAtomic]);
 
+  const qr = useMemo(() => {
+    try {
+      return qrSvg(resolveQrPayload(inviteUrl), { modulePx: 3 });
+    } catch {
+      return null;
+    }
+  }, [inviteUrl]);
+
   const prefix = tokenSymbol === "USDC" ? "$" : "";
   const fmt = (atomic: bigint) =>
     `${prefix}${formatAtomicToken(atomic, tokenDecimals)} ${tokenSymbol}`;
 
+  const equalSummary = useMemo(
+    () => formatEqualSplitSummary(quote, tokenDecimals, tokenSymbol),
+    [quote, tokenDecimals, tokenSymbol],
+  );
+
+  const displaySeatAmounts = useMemo(() => {
+    if (mode === "equal") {
+      return equalSummary.displayShares.map((s) => `${prefix}${s} ${tokenSymbol}`);
+    }
+    return quote.seats.map((seat) => {
+      const c = allocateDisplayCents(seat.permit2ExactAmountAtomic, tokenDecimals, 1)[0];
+      return `${prefix}${c} ${tokenSymbol}`;
+    });
+  }, [mode, equalSummary.displayShares, quote.seats, tokenDecimals, prefix, tokenSymbol]);
+
+  const permit2Subline =
+    mode === "equal"
+      ? equalSummary.permit2Subline
+      : `Exact Permit2 caps: ${quote.seats
+          .map((s) => formatExactAtomicUnits(s.permit2ExactAmountAtomic, tokenDecimals))
+          .join(" + ")} = ${formatExactAtomicUnits(quote.grandTotalAtomic, tokenDecimals)} ${tokenSymbol} · 0-unit drift`;
+
   const summaryText = [
     `TandaBill Guest Table Split (${safeSeats} seats, ${fmt(quote.grandTotalAtomic)})`,
     ...quote.seats.map(
-      (s) => `${s.seatId}: ${fmt(s.permit2ExactAmountAtomic)} exact Permit2 bound`,
+      (s) => `${s.seatId}: ${formatExactAtomicUnits(s.permit2ExactAmountAtomic, tokenDecimals)} ${tokenSymbol} exact Permit2 cap`,
     ),
     `Fee: $0.00 | 72h self-rescue | Join: ${inviteUrl}`,
   ].join("\n");
@@ -91,7 +138,7 @@ export function GuestTableInviteCard({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
-          <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#38BDF8]">
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#EC4899]">
             Guest Table Split · Exact Bounds
           </p>
           <p className="mt-0.5 text-xs text-[#94A0B8]">
@@ -140,7 +187,7 @@ export function GuestTableInviteCard({
       </div>
 
       <ul className="divide-y divide-white/[0.06] rounded-lg bg-[#0F141F] px-3">
-        {quote.seats.map((seat) => (
+        {quote.seats.map((seat, idx) => (
           <li
             key={seat.seatId}
             data-testid={`guest-table-seat-${seat.seatId.toLowerCase().replace(/\s+/g, "-")}`}
@@ -148,11 +195,42 @@ export function GuestTableInviteCard({
           >
             <span className="text-[#94A0B8]">{seat.seatId}</span>
             <span className="font-semibold text-[#F5F7FA]">
-              {fmt(seat.permit2ExactAmountAtomic)}
+              {displaySeatAmounts[idx]}
             </span>
           </li>
         ))}
       </ul>
+
+      <p
+        data-testid="guest-table-permit2-subline"
+        className="break-words text-[12px] leading-[17px] tabular-nums text-[#94A3B8]"
+      >
+        {permit2Subline}
+      </p>
+
+      {qr ? (
+        <div className="flex flex-col items-center gap-2 rounded-xl border-0 bg-[#0F141F] p-3">
+          <div
+            style={{ background: "#FFFFFF", padding: 8, borderRadius: 12 }}
+            className="inline-flex items-center justify-center"
+          >
+            <svg
+              data-testid="guest-table-invite-qr"
+              width={132}
+              height={132}
+              viewBox={`0 0 ${qr.size} ${qr.size}`}
+              role="img"
+              aria-label="Open Table invite QR code"
+            >
+              <rect width={qr.size} height={qr.size} fill="#FFFFFF" />
+              <path d={qr.d} fill="#070A10" />
+            </svg>
+          </div>
+          <p className="text-center text-[12px] text-[#94A3B8]">
+            Scan to join this {safeSeats}-seat table
+          </p>
+        </div>
+      ) : null}
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="font-mono text-[11px] tabular-nums text-[#94A0B8]">

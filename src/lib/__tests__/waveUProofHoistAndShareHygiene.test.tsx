@@ -372,7 +372,7 @@ describe("Wave U (U1-U3): Proof Hoist, Anti-Scam Share Hygiene & Gauntlet Polish
     expect(screen.getByTestId("group-seat-1").textContent).toContain("share $15.00");
   });
 
-  it("U3: cent-exact BigInt allocator splits $85 across 3 seats as $28.34 / $28.33 / $28.33 and signed-out BillScreen links to ← Live Receipts", async () => {
+  it("U3: cent-exact BigInt allocator splits $85 across 3 seats as $28.34 / $28.33 / $28.33 and signed-out BillScreen links to ← Live Proofs", async () => {
     const alloc = allocateDeterministicMicroShares(parseUsdcToMicroBigInt("85"), 3);
     expect(alloc.sharesFormatted).toEqual(["28.34", "28.33", "28.33"]);
     expect(alloc.exactSumVerified).toBe(true);
@@ -400,6 +400,6 @@ describe("Wave U (U1-U3): Proof Hoist, Anti-Scam Share Hygiene & Gauntlet Polish
     render(<BillScreen billId="0xc0901cfd785c31dcb7c4f93620f46ead11910222" />);
     const backLink = screen.getByTestId("bill-back-to-bills");
     expect(backLink).toHaveAttribute("href", "/proofs");
-    expect(backLink.textContent).toBe("← Live Receipts");
+    expect(backLink.textContent).toBe("← Live Proofs");
   });
 });

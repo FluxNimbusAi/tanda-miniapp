@@ -433,7 +433,16 @@ export function V3CompanionPill({
   );
 }
 
-const AXES_LABELS = ["AGE", "CAD", "DIV", "HYG", "ESC", "PEER", "RESC", "SAVE"] as const;
+const AXES_META = [
+  { code: "AGE", label: "Wallet Age" },
+  { code: "CAD", label: "Tx Cadence" },
+  { code: "DIV", label: "Chain Diversity" },
+  { code: "HYG", label: "Address Hygiene" },
+  { code: "ESC", label: "Escrow Record" },
+  { code: "PEER", label: "Peer Circle" },
+  { code: "RESC", label: "Self-Rescue" },
+  { code: "SAVE", label: "Reserve Habit" },
+] as const;
 
 const CHAIN_LIST = [
   { id: 480, name: "World Chain", note: "Root" },
@@ -467,7 +476,7 @@ export function V3SignalsSheetContent({
 }) {
   const points = quarantined
     ? "58,52 58,52 58,52 58,52 58,52 58,52 58,52 58,52"
-    : AXES_LABELS.map((_, i) => radarPoint(i, axisScores[i] ?? score100)).join(" ");
+    : AXES_META.map((_, i) => radarPoint(i, axisScores[i] ?? score100)).join(" ");
 
   return (
     <div className="space-y-4">
@@ -483,12 +492,12 @@ export function V3SignalsSheetContent({
         </span>
       </div>
 
-      <div className="flex items-center gap-4">
+      <div className="flex flex-col items-center gap-3">
         <svg viewBox="0 0 116 104" width="116" height="104" role="img" aria-label="8-axis standing radar" className="shrink-0">
           {[40, 26, 13].map((rad) => (
             <polygon
               key={rad}
-              points={AXES_LABELS.map((_, i) => {
+              points={AXES_META.map((_, i) => {
                 const a = ((-90 + i * 45) * Math.PI) / 180;
                 return `${(58 + Math.cos(a) * rad).toFixed(1)},${(52 + Math.sin(a) * rad).toFixed(1)}`;
               }).join(" ")}
@@ -505,11 +514,14 @@ export function V3SignalsSheetContent({
             strokeWidth="1.75"
           />
         </svg>
-        <div className="grid flex-1 grid-cols-2 gap-x-3 gap-y-1.5 text-[12px] tabular-nums">
-          {AXES_LABELS.map((lbl, i) => (
-            <div key={lbl} className="flex items-center justify-between text-[#94A3B8]">
-              <span>{lbl}</span>
-              <span className="font-semibold text-[#FFFFFF]">
+        <div className="grid w-full grid-cols-2 gap-x-3 gap-y-2 text-[12px] tabular-nums">
+          {AXES_META.map((ax, i) => (
+            <div key={ax.code} className="flex items-center justify-between gap-2">
+              <span className="min-w-0 truncate text-[#94A3B8]">
+                <span className="font-mono text-[11px] font-semibold text-[#F7931A]">{ax.code}</span>{" "}
+                <span className="text-[#F1F5F9]">{ax.label}</span>
+              </span>
+              <span className="shrink-0 font-semibold text-[#FFFFFF]">
                 {quarantined ? 0 : Math.round(axisScores[i] ?? score100)}
               </span>
             </div>
