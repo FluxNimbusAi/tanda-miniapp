@@ -25,6 +25,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { loadSnapshot } from "@/lib/snapshot";
 import { billRows, settlementRows, type SnapshotSettlementRow } from "@/lib/snapshot-view";
 import type { Snapshot as ChainSnapshot } from "@/lib/snapshot";
+import { isCanaryHba } from "@/lib/u6Prb";
 import { normalizeHandle, resolveHandle } from "@/lib/worldUsernames";
 
 type LiveStatus = {
@@ -1209,11 +1210,16 @@ export const LiveExplorer = ({
                 const creatorHandle = meta?.creator ? handles[meta.creator] : undefined;
                 const isYourCircle =
                   !!viewerLower && !!meta && meta.participants.includes(viewerLower);
+                const isCanaryParticipant = Boolean(
+                  (meta?.creator && isCanaryHba(meta.creator)) ||
+                    meta?.participants?.some((addr) => isCanaryHba(addr)),
+                );
                 const isProtocolCanary =
-                  executedHere &&
-                  billTokenLabel(cardToken ? { token: cardToken } : null) === "USDC" &&
-                  settled > 0 &&
-                  settled <= 10_000;
+                  isCanaryParticipant ||
+                  (executedHere &&
+                    billTokenLabel(cardToken ? { token: cardToken } : null) === "USDC" &&
+                    settled > 0 &&
+                    settled <= 10_000);
                 const rowBlock = (row as { block?: number }).block;
                 const settledAgeTag =
                   typeof rowBlock === "number" && rowBlock > 1_000_000_000
