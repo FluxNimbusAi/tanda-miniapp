@@ -1,5 +1,5 @@
 {
- "as_of_block": 39182753,
+ "as_of_block": 39188133,
  "bills": [
   {
    "bill_address": "0x0cddc50b30d3f300e03324b83fdd8574f086a2fd",
@@ -141,7 +141,7 @@
    "creator": "0x3339c511143da4c1654d6a5210a1bbacfa10e1f3",
    "legs": [
     {
-     "amount_units": null,
+     "amount_units": 50000,
      "what": "created",
      "who": "0x3339c511143da4c1654d6a5210a1bbacfa10e1f3"
     },
@@ -309,9 +309,9 @@
    "user_op_hash": null
   }
  ],
- "census_note": "walker: window 39179030-39182753, new_clones=0, bills=13",
+ "census_note": "walker: window 39182754-39188133, new_clones=0, bills=13",
  "chain_id": 480,
- "generated_at": "2026-12-19T17:26:31Z",
+ "generated_at": "2026-12-19T20:25:30Z",
  "schema": "tanda-bill-snapshot/v1",
  "seat_grants": [
   {
@@ -584,8 +584,8 @@
   {
    "bill_id": "0xaf224be2244653e56bdd1cb708869b3c70cfbd02",
    "block": 39182098,
-   "claimed_amount": 50000,
-   "claimed_count": 1,
+   "claimed_amount": 100000,
+   "claimed_count": 2,
    "confirmed_at": null,
    "fully_confirmed_at": null,
    "initiated_block": null,
