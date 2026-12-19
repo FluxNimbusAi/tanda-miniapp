@@ -13,6 +13,7 @@ export interface ScanChainConfig {
   name: string;
   role: string;
   rpcUrl: string;
+  fallbackRpcUrls?: string[];
   pohRoot: boolean;
   usdcAddress: string;
   wldAddress?: string;
@@ -26,6 +27,7 @@ export const SCAN_CHAINS: ScanChainConfig[] = [
     name: "World Chain",
     role: "PoH & TandaBill Escrow Root",
     rpcUrl: "https://worldchain-mainnet.g.alchemy.com/public",
+    fallbackRpcUrls: ["https://480.rpc.thirdweb.com", "https://worldchain.drpc.org"],
     pohRoot: true,
     usdcAddress: "0x79A02482A880bCE3F13e09Da970dC34db4CD24d1",
     wldAddress: "0x2cFc85d8E48F8EAB294be644d9E25C3030863003",
@@ -37,6 +39,7 @@ export const SCAN_CHAINS: ScanChainConfig[] = [
     name: "Ethereum",
     role: "L1 Settlement Anchor",
     rpcUrl: "https://ethereum-rpc.publicnode.com",
+    fallbackRpcUrls: ["https://eth.drpc.org", "https://cloudflare-eth.com"],
     pohRoot: false,
     usdcAddress: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
   },
@@ -46,6 +49,7 @@ export const SCAN_CHAINS: ScanChainConfig[] = [
     name: "Base",
     role: "Consumer L2 Commerce",
     rpcUrl: "https://base-rpc.publicnode.com",
+    fallbackRpcUrls: ["https://mainnet.base.org", "https://base.drpc.org"],
     pohRoot: false,
     usdcAddress: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
   },
@@ -55,6 +59,7 @@ export const SCAN_CHAINS: ScanChainConfig[] = [
     name: "Arbitrum One",
     role: "DeFi Activity L2",
     rpcUrl: "https://arbitrum-one-rpc.publicnode.com",
+    fallbackRpcUrls: ["https://arb1.arbitrum.io/rpc", "https://arbitrum.drpc.org"],
     pohRoot: false,
     usdcAddress: "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
   },
@@ -64,6 +69,7 @@ export const SCAN_CHAINS: ScanChainConfig[] = [
     name: "OP Mainnet",
     role: "Superchain L2",
     rpcUrl: "https://optimism-rpc.publicnode.com",
+    fallbackRpcUrls: ["https://mainnet.optimism.io", "https://1rpc.io/op"],
     pohRoot: false,
     usdcAddress: "0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85",
   },
@@ -73,6 +79,7 @@ export const SCAN_CHAINS: ScanChainConfig[] = [
     name: "Polygon PoS",
     role: "Payments Sidechain",
     rpcUrl: "https://polygon-bor-rpc.publicnode.com",
+    fallbackRpcUrls: ["https://1rpc.io/matic", "https://polygon.drpc.org"],
     pohRoot: false,
     usdcAddress: "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
   },
@@ -1270,16 +1277,35 @@ async function scanSingleChain(
     permit2Status: "unavailable",
   };
 
+  const rpcCandidates = [chain.rpcUrl, ...(chain.fallbackRpcUrls ?? [])];
+  let rows: unknown[] | null = null;
+  for (let idx = 0; idx < rpcCandidates.length; idx += 1) {
+    const rpcUrl = rpcCandidates[idx];
+    try {
+      const res = await fetch(rpcUrl, {
+        method: "POST",
+        headers: { "content-type": "application/json", "user-agent": "TandaBill-MiniApp-TrustEngine/2.0" },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(idx === 0 ? 1700 : 1500),
+      });
+      if (!res.ok) continue;
+      const parsed = (await res.json()) as unknown;
+      if (!Array.isArray(parsed)) continue;
+      const hasCoreResult = parsed.some((item) => {
+        if (!item || typeof item !== "object") return false;
+        const rec = item as { id?: unknown; result?: unknown };
+        return (rec.id === 1 || rec.id === 2) && typeof rec.result === "string";
+      });
+      if (!hasCoreResult) continue;
+      rows = parsed;
+      break;
+    } catch {
+      continue;
+    }
+  }
+  if (!rows) return fallbackRow;
+
   try {
-    const res = await fetch(chain.rpcUrl, {
-      method: "POST",
-      headers: { "content-type": "application/json", "user-agent": "TandaBill-MiniApp-TrustEngine/2.0" },
-      body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(2200),
-    });
-    if (!res.ok) return fallbackRow;
-    const rows = (await res.json()) as unknown;
-    if (!Array.isArray(rows)) return fallbackRow;
 
     const byId = new Map<number, { result?: unknown }>();
     for (const item of rows) {
