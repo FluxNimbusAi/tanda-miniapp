@@ -115,7 +115,8 @@ function ProfilePageInner() {
       : standing?.worldHandle ??
         (myWallet ? shortAddr(myWallet) : "Sample Passport");
 
-  const badgeUrl = `https://app.tandabill.world/api/badge/${encodeURIComponent(target)}`;
+  const badgePath = `/api/badge/${encodeURIComponent(target)}`;
+  const badgeUrl = `https://app.tandabill.world${badgePath}`;
   const trustUrl = `https://app.tandabill.world/trust/${encodeURIComponent(target)}`;
 
   const p1 = standing?.twoPartScore?.part1WalletUsage?.subcategories ?? [];
@@ -172,7 +173,7 @@ function ProfilePageInner() {
 
         <div className="mt-3 overflow-hidden rounded-xl">
           <img
-            src={badgeUrl}
+            src={badgePath}
             width={380}
             height={88}
             loading="eager"

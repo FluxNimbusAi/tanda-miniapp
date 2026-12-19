@@ -87,20 +87,20 @@ export function GuestTableInviteCard({
     <section
       data-testid="guest-table-invite-card"
       aria-label="Guest table exact split breakdown"
-      className="obsidian-tonal-well flex flex-col gap-3 rounded-xl border border-slate-400/15 bg-[#0D1526]/90 p-3.5 text-xs text-slate-200"
+      className="flex flex-col gap-3 rounded-xl border-0 bg-[#171E2C] p-3.5 text-xs text-[#F5F7FA]"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
-          <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-sky-300">
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#38BDF8]">
             Guest Table Split · Exact Bounds
           </p>
-          <p className="mt-0.5 text-xs text-slate-300">
+          <p className="mt-0.5 text-xs text-[#94A0B8]">
             Integer Permit2 seat caps computed before any funds move.
           </p>
         </div>
         <span
           data-testid="guest-table-sum-verified"
-          className="shrink-0 rounded-full border border-emerald-400/35 bg-emerald-400/10 px-2.5 py-1 font-mono text-[10px] font-semibold text-emerald-300"
+          className="shrink-0 text-[11px] font-medium text-[#10B981]"
         >
           Sum invariant verified · $0.00 fee
         </span>
@@ -109,17 +109,17 @@ export function GuestTableInviteCard({
       <div
         role="group"
         aria-label="Table split calculation mode"
-        className="grid grid-cols-2 gap-1 rounded-lg bg-[#070B14] p-1"
+        className="grid grid-cols-2 gap-1 rounded-lg bg-[#0F141F] p-1"
       >
         <button
           type="button"
           data-testid="guest-table-mode-equal"
           aria-pressed={mode === "equal"}
           onClick={() => setMode("equal")}
-          className={`min-h-[44px] rounded-md px-2 text-xs font-semibold transition ${
+          className={`v3-segmented-btn min-h-[40px] rounded-md border-0 px-2 text-xs font-semibold transition ${
             mode === "equal"
-              ? "bg-slate-800 text-slate-50 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
-              : "bg-transparent text-slate-400 hover:text-slate-200"
+              ? "bg-[#242E42] text-[#F5F7FA]"
+              : "bg-transparent text-[#94A0B8] hover:text-[#F5F7FA]"
           }`}
         >
           Equal Table Pool
@@ -129,25 +129,25 @@ export function GuestTableInviteCard({
           data-testid="guest-table-mode-itemized"
           aria-pressed={mode === "itemized"}
           onClick={() => setMode("itemized")}
-          className={`min-h-[44px] rounded-md px-2 text-xs font-semibold transition ${
+          className={`v3-segmented-btn min-h-[40px] rounded-md border-0 px-2 text-xs font-semibold transition ${
             mode === "itemized"
-              ? "bg-slate-800 text-slate-50 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
-              : "bg-transparent text-slate-400 hover:text-slate-200"
+              ? "bg-[#242E42] text-[#F5F7FA]"
+              : "bg-transparent text-[#94A0B8] hover:text-[#F5F7FA]"
           }`}
         >
           Itemized + 20% Pool
         </button>
       </div>
 
-      <ul className="divide-y divide-slate-800/70 rounded-lg bg-[#070B14]/70 px-3">
+      <ul className="divide-y divide-white/[0.06] rounded-lg bg-[#0F141F] px-3">
         {quote.seats.map((seat) => (
           <li
             key={seat.seatId}
             data-testid={`guest-table-seat-${seat.seatId.toLowerCase().replace(/\s+/g, "-")}`}
             className="flex items-center justify-between gap-2 py-2 font-mono text-xs tabular-nums"
           >
-            <span className="text-slate-300">{seat.seatId}</span>
-            <span className="font-semibold text-slate-50">
+            <span className="text-[#94A0B8]">{seat.seatId}</span>
+            <span className="font-semibold text-[#F5F7FA]">
               {fmt(seat.permit2ExactAmountAtomic)}
             </span>
           </li>
@@ -155,7 +155,7 @@ export function GuestTableInviteCard({
       </ul>
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-mono text-[11px] tabular-nums text-slate-400">
+        <span className="font-mono text-[11px] tabular-nums text-[#94A0B8]">
           Shared pool: {fmt(quote.forTheTablePoolAtomic)} · Total: {fmt(quote.grandTotalAtomic)}
         </span>
         <button
@@ -166,7 +166,7 @@ export function GuestTableInviteCard({
             setCopied(true);
             setTimeout(() => setCopied(false), 1800);
           }}
-          className="obsidian-btn-quiet inline-flex min-h-[44px] items-center justify-center rounded-xl px-3.5 text-xs font-semibold text-sky-200"
+          className="v3-well-btn inline-flex min-h-[44px] items-center justify-center rounded-xl border-0 bg-[#242E42] px-3.5 text-xs font-semibold text-[#F5F7FA]"
         >
           {copied ? "Copied Invite Summary" : "Copy Guest Invite Summary"}
         </button>

@@ -6,6 +6,7 @@ import {
   V3CompanionPill,
 } from "@/components/v3/V3Primitives";
 import { loadSnapshot } from "@/lib/snapshot";
+import { getBundledSnapshot } from "@/lib/bundledSnapshot";
 import { settlementRows } from "@/lib/snapshot-view";
 import { newestFirst } from "@/lib/feedSelector";
 import { isCanaryHba } from "@/lib/u6Prb";
@@ -48,7 +49,7 @@ function shortAddr(addr: string): string {
 }
 
 export default async function ProofsSummaryPage() {
-  const snap = await loadSnapshot().catch(() => null);
+  const snap = (await loadSnapshot().catch(() => null)) ?? getBundledSnapshot();
   const billByLower = new Map(
     (snap?.bills ?? []).map((b) => [String(b.bill_address ?? "").toLowerCase(), b]),
   );

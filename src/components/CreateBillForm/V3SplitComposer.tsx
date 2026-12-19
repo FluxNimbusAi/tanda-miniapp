@@ -725,14 +725,6 @@ export function V3SplitComposer() {
         </Link>
       ) : null}
 
-      <div className="flex justify-center">
-        <V3CompanionPill
-          href="https://tandabill.world/proofs/"
-          label="Details on tandabill.world ↗"
-          testId="create-companion-pill"
-        />
-      </div>
-
       {/* Itemized + Tip Sheet */}
       <DetailSheet
         open={itemizedOpen}
@@ -841,6 +833,13 @@ export function V3SplitComposer() {
           tokenDecimals={tDec}
           inviteUrl={openTableUrl}
         />
+        <div className="v3-divider mt-3 pt-2">
+          <V3CompanionPill
+            href="https://tandabill.world/proofs/"
+            label="Details on tandabill.world ↗"
+            testId="create-companion-pill"
+          />
+        </div>
       </DetailSheet>
 
       {authModalOpen ? (

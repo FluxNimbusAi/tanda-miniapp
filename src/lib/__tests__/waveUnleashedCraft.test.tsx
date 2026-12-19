@@ -109,7 +109,7 @@ describe("WAVE_UNLEASHED Sprint 1 craft and cascade suite", () => {
     expect(svg).toContain('width="380" height="88" viewBox="0 0 380 88"');
     expect(svg).toContain('<clipPath id="tb-badge-clip"><rect x="60" y="12" width="222" height="66"/></clipPath>');
     expect(svg).toContain('<rect x="290" y="16" width="76" height="56"');
-    expect(svg).toContain("Band B1 · $50 Human / $25 Guest");
+    expect(svg).toContain("Starter Standing · $50 Human / $25 Guest");
   });
 
   it("keeps Home inactive on /trust/[wallet] routes in DesktopTopNav", () => {

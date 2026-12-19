@@ -541,7 +541,7 @@ progress.hbs-ring::-moz-progress-bar {
 }
 
 /* Night Ledger cohesive active pill/tab & secondary action tones (unlayered to pair cleanly with FIX-1 button baseline) */
-button:not([data-tap-tight]):not([data-cta]):not([data-state]):is(
+button:not([data-tap-tight]):not([data-cta]):not([data-state]):not(.v3-segmented-btn):is(
   [aria-pressed="true"],
   [aria-selected="true"],
   [aria-checked="true"]:not([data-arcade-card])
@@ -571,13 +571,13 @@ button[data-btn-tone="emerald"]:hover:not(:disabled),
 a[data-btn-tone="emerald"]:hover {
   background-color: var(--color-emerald-500);
 }
-button[data-tap-tight] {
+button[data-tap-tight]:not(.v3-well-btn):not(.v3-segmented-btn) {
   padding-inline: 0.75rem;
   background-color: rgba(86, 204, 242, 0.12);
   border: 1px solid rgba(86, 204, 242, 0.42);
   color: var(--color-sky-500);
 }
-button[data-tap-tight][aria-pressed="true"] {
+button[data-tap-tight][aria-pressed="true"]:not(.v3-well-btn):not(.v3-segmented-btn) {
   background-color: rgba(86, 204, 242, 0.24);
   border-color: var(--color-sky-500);
   color: var(--foreground);
@@ -1451,9 +1451,9 @@ html.tb-cold-timeout [data-testid="route-loading"] {
 }
 
 .tb-v3-companion-pill {
-  background-color: #172554;
-  border: 1px solid rgba(96, 165, 250, 0.28);
-  color: #93C5FD;
+  background-color: transparent;
+  border: 0;
+  color: #94A0B8;
 }
 
 body[data-permit2-signing="true"] .tb-v3-companion-pill {

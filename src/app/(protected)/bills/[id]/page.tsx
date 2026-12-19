@@ -1,6 +1,7 @@
 import { BillScreen } from "@/components/BillScreen";
 import { AppTabShell } from "@/components/v3/V3Primitives";
 import { resolveCanonicalBillAlias } from "@/lib/canonicalBills";
+import { getBundledBillSeed } from "@/lib/bundledSnapshot";
 import { isAddress } from "viem";
 import type { Metadata } from "next";
 import { ROUTE_TITLES } from "@/lib/routeTitleMatrix";
@@ -43,13 +44,14 @@ export default async function BillDetailPage({
   const shapeValid = /^0x[0-9a-fA-F]{40}$/.test(resolvedId);
   const readOnlyBillId =
     shapeValid && !isAddress(resolvedId) ? resolvedId.toLowerCase() : resolvedId;
+  const initialSnapshotBill = getBundledBillSeed(readOnlyBillId);
   return (
     <AppTabShell
       title="Bill"
       subtitle="Escrow settlement ticket"
       mainTestId="tab-bill-detail"
     >
-      <BillScreen billId={readOnlyBillId} />
+      <BillScreen billId={readOnlyBillId} initialSnapshotBill={initialSnapshotBill} />
     </AppTabShell>
   );
 }

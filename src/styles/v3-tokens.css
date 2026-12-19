@@ -191,6 +191,13 @@ nav[data-bottom-strip] a[aria-current="page"] svg {
   border: 0;
 }
 
+.v3-well input,
+.v3-well textarea {
+  border: 0 !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
 .v3-overline,
 .tb-v3-overline {
   margin: 0;
@@ -220,8 +227,9 @@ nav[data-bottom-strip] a[aria-current="page"] svg {
   height: 32px;
   min-height: 32px !important;
   border-radius: 8px;
-  border: 0;
+  border: 0 !important;
   background-color: transparent;
+  box-shadow: none !important;
   color: var(--v3-text-secondary);
   font-size: 13px;
   line-height: 18px;
@@ -232,9 +240,13 @@ nav[data-bottom-strip] a[aria-current="page"] svg {
   transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1), color 150ms ease;
 }
 
-.v3-segmented-btn[aria-pressed="true"] {
-  background-color: var(--v3-bg-thumb);
-  color: var(--v3-text-primary);
+.v3-segmented-btn[aria-pressed="true"],
+.v3-app-shell .v3-segmented-btn[aria-pressed="true"],
+dialog.v3-detail-sheet .v3-segmented-btn[aria-pressed="true"] {
+  background-color: var(--v3-bg-thumb) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: var(--v3-text-primary) !important;
   font-weight: 600;
 }
 
@@ -280,16 +292,19 @@ nav[data-bottom-strip] a[aria-current="page"] svg {
 }
 
 /* Understated secondary action well button (#171E2C, zero neon borders). */
-.v3-well-btn {
+.v3-well-btn,
+.v3-app-shell .v3-well-btn,
+dialog.v3-detail-sheet .v3-well-btn {
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-height: 44px;
   border-radius: 12px;
-  border: 0;
-  background-color: var(--v3-bg-well);
-  color: var(--v3-text-primary);
+  border: 0 !important;
+  box-shadow: none !important;
+  background-color: var(--v3-bg-well) !important;
+  color: var(--v3-text-primary) !important;
   font-size: 13px;
   font-weight: 600;
   padding-inline: 14px;
@@ -298,8 +313,10 @@ nav[data-bottom-strip] a[aria-current="page"] svg {
   transition: background-color 150ms ease;
 }
 
-.v3-well-btn:hover:not(:disabled) {
-  background-color: var(--v3-bg-thumb);
+.v3-well-btn:hover:not(:disabled),
+.v3-app-shell .v3-well-btn:hover:not(:disabled),
+dialog.v3-detail-sheet .v3-well-btn:hover:not(:disabled) {
+  background-color: var(--v3-bg-thumb) !important;
 }
 
 .v3-well-btn:focus-visible {
@@ -377,18 +394,19 @@ input[type="range"].v3-range-slider:focus-visible {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
-  color: var(--v3-text-secondary);
+  color: var(--v3-text-secondary) !important;
   text-decoration: none;
-  border: 0;
-  background: transparent;
-  padding-inline: 2px;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding-inline: 0;
 }
 
 .v3-companion-link:hover,
 .tb-v3-companion-pill:hover {
-  color: var(--v3-accent-zima);
+  color: var(--v3-accent-zima) !important;
   text-decoration: underline;
   text-underline-offset: 3px;
 }

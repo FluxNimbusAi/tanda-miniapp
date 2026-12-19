@@ -141,6 +141,8 @@ type Status = {
   active_seats?: number;
   seat_wallets?: string[];
   funded_wallets?: string[];
+  source?: string;
+  as_of_block?: number;
 
 } | null;
 
@@ -248,8 +250,14 @@ const ACTIONS: ActionSpec[] = [
   },
 ];
 
-export function BillScreen({ billId }: { billId: string }) {
-  const [status, setStatus] = useState<Status>(null);
+export function BillScreen({
+  billId,
+  initialSnapshotBill = null,
+}: {
+  billId: string;
+  initialSnapshotBill?: Record<string, unknown> | null;
+}) {
+  const [status, setStatus] = useState<Status>((initialSnapshotBill as Status) ?? null);
   const [pending, setPending] = useState<string | null>(null);
   const [txState, setTxState] = useState<string | null>(null);
   const [expenseAmt, setExpenseAmt] = useState('');
@@ -409,12 +417,19 @@ export function BillScreen({ billId }: { billId: string }) {
     // PHASE 2A §3.1: pass the session wallet so the oracle can read the
     // PERMIT2 standing allowance that decides the CONDITIONAL leg 1.
     const ownerQ = myWallet ? `&owner=${encodeURIComponent(myWallet)}` : '';
+    const fallbackStatus: Status = (initialSnapshotBill as Status) ?? { missing: true };
     fetch(`/api/bill-status?bill=${encodeURIComponent(billId)}${ownerQ}`, { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : r.status === 503 ? { degraded: true } : { missing: true }))
-      .then((d) => { if (!cancelled) setStatus(d?.state ? d : d?.degraded ? d : { missing: true }); })
-      .catch(() => { if (!cancelled) setStatus({ missing: true }); });
+      .then((r) => (r.ok ? r.json() : r.status === 503 ? { degraded: true } : fallbackStatus))
+      .then((d) => {
+        if (!cancelled) {
+          setStatus(d?.state ? d : d?.degraded ? ((initialSnapshotBill as Status) ?? d) : fallbackStatus);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setStatus(fallbackStatus);
+      });
     return () => { cancelled = true; };
-  }, [billId, myWallet]);
+  }, [billId, myWallet, initialSnapshotBill]);
 
   useEffect(() => fetchStatus(), [fetchStatus]);
 
@@ -1045,75 +1060,29 @@ export function BillScreen({ billId }: { billId: string }) {
     ) : null;
 
   return (
-    <div className="flex flex-col gap-4" data-testid="bill-screen">
-      <nav
-        data-testid="bill-wayfinding-bar"
-        aria-label="Bill navigation"
-        className="flex flex-wrap items-center justify-between gap-2"
-      >
-        <Link
-          href={session.status === 'authenticated' || Boolean(myWallet) ? '/bills' : '/proofs'}
-          data-testid="bill-back-to-bills"
-          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-neutral-800 bg-neutral-900/80 px-3 text-xs font-semibold text-sky-300 hover:border-sky-500/40"
-        >
-          {session.status === 'authenticated' || Boolean(myWallet) ? '← Your Bills' : '← Live Receipts'}
-        </Link>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            data-tap-tight
-            data-testid="bill-refresh-btn"
-            onClick={() => void fetchStatus()}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-neutral-800 bg-neutral-900/80 px-3 text-xs font-semibold text-neutral-300 hover:border-neutral-600"
-          >
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              width="14"
-              height="14"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <polyline points="23 4 23 10 17 10" />
-              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
-            </svg>
-            Refresh
-          </button>
-          <Link
-            href="/create"
-            data-testid="bill-new-split-link"
-            className="inline-flex min-h-[44px] items-center rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 text-xs font-semibold text-sky-300 hover:border-sky-400"
-          >
-            + New Split
-          </Link>
-        </div>
-      </nav>
-      <section className="rounded-2xl border border-neutral-800 bg-neutral-900 p-4" data-testid="bill-header">
-        <div className="flex flex-wrap items-center gap-2">
-          <p data-testid="bill-title" className="text-lg font-bold tracking-tight text-neutral-50">{sym} bill receipt</p>
+    <div className="flex flex-col gap-6" data-testid="bill-screen">
+      <section className="tb-v3-card" data-testid="bill-header">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p data-testid="bill-title" className="text-lg font-semibold tracking-tight text-[#F5F7FA]">{sym} bill receipt</p>
           {Boolean(
             (status?.bill_owner && isCanaryHba(status.bill_owner)) ||
               (Array.isArray(status?.seat_wallets) && status.seat_wallets.some((w) => isCanaryHba(w))),
           ) && (
             <span
               data-testid="bill-protocol-canary"
-              className="inline-flex items-center rounded-full border border-slate-500/40 bg-slate-800/70 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-slate-300"
+              className="text-[12px] font-medium text-[#38BDF8]"
             >
               Protocol Canary · Sponsored HBA
             </span>
           )}
         </div>
         <details className="mt-0.5" data-testid="bill-address-details">
-          <summary className="inline-flex min-h-[44px] cursor-pointer items-center text-[0.7rem] font-mono text-neutral-400">{billId.slice(0, 10)}…{billId.slice(-6)}</summary>
-          <p className="break-all pt-1 font-mono text-[0.65rem] text-neutral-400" data-testid="bill-address-full">{billId}</p>
+          <summary className="inline-flex min-h-[36px] cursor-pointer items-center text-[12px] font-mono text-[#94A0B8]">{billId.slice(0, 10)}…{billId.slice(-6)}</summary>
+          <p className="break-all pt-1 font-mono text-[11px] text-[#94A0B8]" data-testid="bill-address-full">{billId}</p>
           {isAddress(billId) && (
-            <div className="mt-1.5 flex flex-wrap gap-2">
+            <div className="mt-2 flex flex-wrap gap-2">
               <button
                 type="button"
-                data-tap-tight
                 data-testid="bill-copy-address"
                 onClick={() => {
                   void navigator.clipboard?.writeText(getAddress(billId)).catch(() => {});
@@ -1121,7 +1090,7 @@ export function BillScreen({ billId }: { billId: string }) {
                   setAddrCopied(true);
                   setTimeout(() => setAddrCopied(false), 2000);
                 }}
-                className="min-h-[44px] rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-1.5 text-xs font-semibold text-neutral-300 hover:border-neutral-500"
+                className="v3-well-btn min-h-[40px] rounded-xl border-0 bg-[#171E2C] px-3 text-xs font-semibold text-[#F5F7FA]"
               >
                 {addrCopied ? 'Contract copied ✓' : 'Copy contract'}
               </button>
@@ -1130,14 +1099,14 @@ export function BillScreen({ billId }: { billId: string }) {
                 href={`${CHAIN.explorerBase}/address/${getAddress(billId)}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-[44px] items-center rounded-lg border border-sky-500/35 bg-sky-500/10 px-3 py-1.5 text-xs font-semibold text-sky-300 hover:border-sky-400"
+                className="v3-well-btn inline-flex min-h-[40px] items-center rounded-xl border-0 bg-[#171E2C] px-3 text-xs font-semibold text-[#38BDF8]"
               >
-                Verify contract on Worldscan ↗
+                Verify on Worldscan ↗
               </a>
             </div>
           )}
         </details>
-        <p data-testid="bill-state" className="mt-1 text-sm font-semibold text-neutral-100">
+        <p data-testid="bill-state" className="mt-1 text-sm font-semibold text-[#F5F7FA]">
           {status ? (degraded ? 'Chain state temporarily unavailable'
             : status.refunded ? 'Refunded via 72h self-rescue ✓'
             : STAGES[3].done ? 'Paid out ✓'
@@ -1145,25 +1114,20 @@ export function BillScreen({ billId }: { billId: string }) {
             : STAGES[2].done ? (status.executable ? "Confirmed ✓ Ready to execute payout" : status.fully_confirmed ? "Confirmed ✓ Safety window active" : "Confirmed · awaiting remaining seats")
             : STAGES[1].done ? "Funded · Escrow holds the money"
             : hold?.kind === 'open' && !hasEscrowedFunds ? "Window closed · No funds were escrowed"
+            : status.missing ? "Bill not found on World Chain"
             : "Created · Waiting on funding")
             : 'Reading the chain…'}
         </p>
         {degraded && <StaleBanner kind="degraded" />}
-        {status?.missing && (
-          <div data-testid="bill-missing-note" className="mt-2 flex flex-col gap-2 rounded-xl border border-amber-700/50 bg-amber-950/30 p-3">
-            <p className="text-xs text-amber-300">
-              We could not find this bill on-chain. This link may point to a different network, or the bill was never created.
+        {status?.missing ? (
+          <div data-testid="bill-missing-note" className="v3-well mt-3 border-0 bg-[#171E2C] p-3">
+            <p className="text-[13px] leading-[19px] text-[#F59E0B]">
+              We could not find this bill on World Chain. Check the link or browse live receipts.
             </p>
-            <Link
-              href={session.status === 'authenticated' || Boolean(myWallet) ? '/bills' : '/proofs'}
-              className="inline-flex min-h-[44px] items-center self-start text-xs text-cyan-400"
-            >
-              {session.status === 'authenticated' || Boolean(myWallet) ? '← Back to your bills' : '← Live Receipts'}
-            </Link>
           </div>
-        )}
-        {status?.amount_units != null && (
-          <p data-testid="bill-money" className="mt-0.5 text-xs text-neutral-400">
+        ) : null}
+        {!status?.missing && status?.amount_units != null && (
+          <p data-testid="bill-money" className="mt-1 text-[13px] tabular-nums text-[#38BDF8]">
             {Number(status.amount_units) > 0
               ? `${fixedAmount(status.amount_units, dec, 2, "0.00")} ${sym} escrowed`
               : committedUnits > 0 && !settledReleased && !status.refunded
@@ -1175,23 +1139,31 @@ export function BillScreen({ billId }: { billId: string }) {
                     : `0.00 ${sym} escrowed`}
           </p>
         )}
-        {showPlannedDraft && plannedAmount && (
+        {!status?.missing && showPlannedDraft && plannedAmount && (
           <p
             data-testid="bill-planned-badge"
-            className="mt-1 inline-flex flex-wrap items-center gap-1.5 rounded-full border border-sky-500/40 bg-sky-500/10 px-2.5 py-0.5 text-[0.7rem] font-semibold text-sky-200 tabular-nums"
+            className="mt-1.5 inline-flex flex-wrap items-center gap-1.5 text-[12px] font-medium text-[#38BDF8] tabular-nums"
           >
             <span>{`Planned split: ${plannedAmount} ${sym}`}</span>
-            {savedCtx?.note && <span className="text-sky-300/90">{`· ${savedCtx.note}`}</span>}
+            {savedCtx?.note && <span className="text-[#94A0B8]">{`· ${savedCtx.note}`}</span>}
             {!savedCtx?.note && urlWho && (
-              <span className="text-sky-300/90">{`· from @${urlWho}`}</span>
+              <span className="text-[#94A0B8]">{`· from @${urlWho}`}</span>
             )}
           </p>
         )}
-        <p data-testid="bill-source-badge" className="mt-2 inline-flex items-center gap-1 rounded-full border border-neutral-700 bg-neutral-950 px-2.5 py-1 text-[0.65rem] text-neutral-400">
-          {!status ? "Reading chain. The first answer can take a few seconds." : degraded ? "Chain read degraded. Retry on refresh." : dead ? "No bill found at this address" : `Live readback · ${CHAIN.shortLabel} · just now`}
-        </p>
-        {signedOut && (
-          <p data-testid="bill-readonly-status" className="mt-2 rounded-lg border border-neutral-700 bg-neutral-900/60 px-3 py-2 text-[0.7rem] text-neutral-300">
+        {!status?.missing && (
+          <p data-testid="bill-source-badge" className="mt-2 text-[12px] text-[#94A0B8]">
+            {!status
+              ? "Reading chain. The first answer can take a few seconds."
+              : degraded
+                ? "Chain read degraded. Retry on refresh."
+                : status.source === "snapshot"
+                  ? `Snapshot receipt · ${CHAIN.shortLabel} block ${String(status.as_of_block ?? "")}`
+                  : `Live readback · ${CHAIN.shortLabel} · just now`}
+          </p>
+        )}
+        {!status?.missing && signedOut && (
+          <p data-testid="bill-readonly-status" className="v3-well mt-2 border-0 bg-[#171E2C] px-3 py-2 text-[12px] text-[#94A0B8]">
             Read-only view: this bill is shown for transparency. Sign in to fund, confirm or claim.
           </p>
         )}
@@ -1200,37 +1172,41 @@ export function BillScreen({ billId }: { billId: string }) {
             <WalletRailStatus sessionWallet={myWallet} testId="bill-wallet-rail" />
           </div>
         )}
-        <div data-testid="bill-stepper" className="mt-3 flex items-stretch gap-1" role="list" aria-label="Bill lifecycle">
-          {STAGES.map((s) => {
-            const visualDone =
-              s.done ||
-              (s.key === "funded" && committedUnits > 0) ||
-              (s.key === "confirmed" && !!status?.fully_confirmed);
-            return (
-              <div key={s.key} role="listitem" className="flex flex-1 flex-col items-center gap-1" data-testid={`stage-${s.key}`} data-done={s.done ? "yes" : "no"}>
-                <div className={"h-1.5 w-full rounded-full " + (visualDone ? "bg-sky-400" : "bg-neutral-700")} />
-                <span className={"text-[0.6rem] font-semibold uppercase tracking-wide " + (visualDone ? "text-sky-300" : "text-neutral-500")}>{s.label}</span>
-              </div>
-            );
-          })}
-        </div>
-        <p data-testid="bill-what-next" className="mt-2 rounded-xl border border-sky-700/40 bg-sky-950/30 px-3 py-2 text-xs font-semibold text-sky-200">
-          {NEXT_LINE}
-        </p>
-        {showStewardshipCallout && (
+        {!status?.missing && (
+          <div data-testid="bill-stepper" className="mt-3 flex items-stretch gap-1" role="list" aria-label="Bill lifecycle">
+            {STAGES.map((s) => {
+              const visualDone =
+                s.done ||
+                (s.key === "funded" && committedUnits > 0) ||
+                (s.key === "confirmed" && !!status?.fully_confirmed);
+              return (
+                <div key={s.key} role="listitem" className="flex flex-1 flex-col items-center gap-1" data-testid={`stage-${s.key}`} data-done={s.done ? "yes" : "no"}>
+                  <div className={"h-1.5 w-full rounded-full " + (visualDone ? "bg-[#38BDF8]" : "bg-[#242E42]")} />
+                  <span className={"text-[0.6rem] font-semibold uppercase tracking-wide " + (visualDone ? "text-[#38BDF8]" : "text-[#647087]")}>{s.label}</span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+        {!status?.missing && (
+          <p data-testid="bill-what-next" className="v3-well mt-3 border-0 bg-[#171E2C] px-3 py-2.5 text-[12px] font-medium text-[#F5F7FA]">
+            {NEXT_LINE}
+          </p>
+        )}
+        {!status?.missing && showStewardshipCallout && (
           <p
             data-testid="bill-stewardship-callout"
-            className="mt-2 rounded-xl border border-emerald-500/30 bg-emerald-950/20 px-3 py-2 text-[11px] leading-relaxed text-emerald-200"
+            className="v3-well mt-2 border-0 bg-[#171E2C] px-3 py-2 text-[11px] leading-relaxed text-[#94A0B8]"
           >
             Community Stewardship: this step is permissionless on World Chain, any participant or Steward can complete it ($0 platform fee, no trust-score penalty, eligible for Stewardship recognition).
           </p>
         )}
-        {status?.fully_confirmed && !status?.executable && !closed && safetyRemainingSec !== null && (
+        {!status?.missing && status?.fully_confirmed && !status?.executable && !closed && safetyRemainingSec !== null && (
           <div
             data-testid="bill-safety-window"
-            className="mt-2 flex items-center justify-between gap-2 rounded-xl border border-sky-700/40 bg-sky-950/30 px-3 py-2"
+            className="v3-well mt-2 flex items-center justify-between gap-2 border-0 bg-[#171E2C] px-3 py-2"
           >
-            <p role="status" className="text-xs font-medium text-sky-200 tabular-nums">
+            <p role="status" className="text-xs font-medium text-[#38BDF8] tabular-nums">
               All seats confirmed ✓ · Payout release unlocks in {formatHoldClock(safetyRemainingSec)}.
             </p>
           </div>
@@ -1238,14 +1214,12 @@ export function BillScreen({ billId }: { billId: string }) {
         {/* PHASE 1C: MAX_HOLD expiry countdown + 1-tap refund once the door opens.
             #247 DEFECT-1: a closed receipt shows no refund door and no 1-tap.
             Smelling-Salts UX truth: an expired bill with 0.00 escrowed has no funds to pull back. */}
-        {hold !== null && !closed && (hold.kind === 'countdown' || hasEscrowedFunds) && (
+        {!status?.missing && hold !== null && !closed && (hold.kind === 'countdown' || hasEscrowedFunds) && (
           <div
             data-testid="hold-countdown"
-            className={`mt-2 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-3 py-2 ${
-              hold.kind === 'open' ? 'border-rose-700/60 bg-rose-950/40' : 'border-amber-700/50 bg-amber-950/30'
-            }`}
+            className="v3-well mt-2 flex flex-wrap items-center justify-between gap-3 border-0 bg-[#171E2C] px-3 py-2"
           >
-            <p role="status" className="text-xs font-semibold text-amber-200 tabular-nums">
+            <p role="status" className={`text-xs font-medium tabular-nums ${hold.kind === 'open' ? 'text-[#EF4444]' : 'text-[#F59E0B]'}`}>
               {hold.kind === 'countdown'
                 ? !hasEscrowedFunds
                   ? plannedAmount
@@ -2494,6 +2468,37 @@ export function BillScreen({ billId }: { billId: string }) {
       )}
 
       {(intentOrigin === 'advanced' || closed) && signFeedbackNode}
+
+      <nav
+        data-testid="bill-wayfinding-bar"
+        aria-label="Bill navigation"
+        className="flex flex-wrap items-center justify-between gap-3 px-1 text-[12px] font-medium text-[#94A0B8]"
+      >
+        <Link
+          href={session.status === 'authenticated' || Boolean(myWallet) ? '/bills' : '/proofs'}
+          data-testid="bill-back-to-bills"
+          className="inline-flex min-h-[36px] items-center border-0 bg-transparent text-[#94A0B8] hover:text-[#38BDF8]"
+        >
+          {session.status === 'authenticated' || Boolean(myWallet) ? '← Your Bills' : '← Live Receipts'}
+        </Link>
+        <div className="flex items-center gap-4">
+          <button
+            type="button"
+            data-testid="bill-refresh-btn"
+            onClick={() => void fetchStatus()}
+            className="inline-flex min-h-[36px] items-center border-0 bg-transparent p-0 text-[12px] font-medium text-[#94A0B8] hover:text-[#38BDF8]"
+          >
+            Refresh
+          </button>
+          <Link
+            href="/create"
+            data-testid="bill-new-split-link"
+            className="inline-flex min-h-[36px] items-center border-0 bg-transparent text-[#38BDF8] hover:underline"
+          >
+            + New Split
+          </Link>
+        </div>
+      </nav>
 
       <p data-testid="bill-safety-line" className="text-center text-[0.7rem] text-neutral-600">
         Funds are held in escrow until everyone is paid.

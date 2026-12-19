@@ -157,6 +157,29 @@ try:
                         }).length;
                     });
                     const maxDots = dotsPerCard.length ? Math.max(...dotsPerCard) : 0;
+                    const badBorderColors = new Set(['rgb(56, 189, 248)', 'rgb(86, 204, 242)', 'rgb(23, 37, 84)']);
+                    const badBorders = [];
+                    for (const el of document.querySelectorAll('button, input, a.v3-companion-link, .tb-v3-companion-pill, [data-testid="guest-table-invite-card"]')) {
+                        const r = el.getBoundingClientRect();
+                        if (r.width === 0 || r.height === 0) continue;
+                        const st = getComputedStyle(el);
+                        const bw = Math.max(parseFloat(st.borderTopWidth)||0, parseFloat(st.borderRightWidth)||0, parseFloat(st.borderBottomWidth)||0, parseFloat(st.borderLeftWidth)||0);
+                        if (bw > 0 && badBorderColors.has(st.borderTopColor)) {
+                            badBorders.push((el.getAttribute('data-testid') || el.textContent?.trim().slice(0,20) || el.tagName) + ':' + st.borderTopColor);
+                        }
+                        if ((el.classList.contains('v3-companion-link') || el.classList.contains('tb-v3-companion-pill')) && st.backgroundColor === 'rgb(23, 37, 84)') {
+                            badBorders.push('pill-bg-172554');
+                        }
+                    }
+                    const truncatedCaptions = [];
+                    for (const sel of ['[data-testid="home-tandahbs-crown"] p span.truncate', '[data-testid="home-launch-tandabill-new"] p']) {
+                        const el = document.querySelector(sel);
+                        if (el && el.scrollWidth > el.clientWidth + 1) {
+                            truncatedCaptions.push(el.textContent?.trim() || sel);
+                        }
+                    }
+                    const profileBadgeImg = document.querySelector('img[alt^="Tanda Shield pass"]');
+                    const profileBadgeOk = profileBadgeImg ? (profileBadgeImg.complete && profileBadgeImg.naturalWidth === 380) : null;
                     return {
                         hdrHeight: hdrRect ? Math.round(hdrRect.height) : null,
                         h1Left: h1Rect ? Math.round(h1Rect.left) : null,
@@ -184,6 +207,9 @@ try:
                         textWhiteCount,
                         jargonHits,
                         maxDots,
+                        badBorders,
+                        truncatedCaptions,
+                        profileBadgeOk,
                         foldBottom: (launchSave || launchNew || twinCard) ? Math.round((twinCard || launchSave || launchNew).getBoundingClientRect().bottom) : null,
                     };
                 }""")
@@ -199,6 +225,7 @@ try:
                     "pinkBtns": m["pinkBtns"],
                     "maxDots": m["maxDots"],
                     "jargonHits": m["jargonHits"],
+                    "badBorders": m["badBorders"],
                     "foldBottom": m["foldBottom"],
                 }
 
@@ -219,6 +246,8 @@ try:
                     fail("G2", f"{vp_key} {tab}: card1 missing inset specular shadow ({m['c1Shadow']})")
                 if m["grads"]:
                     fail("G2", f"{vp_key} {tab}: gradients found on {m['grads']}")
+                if m["badBorders"]:
+                    fail("G2", f"{vp_key} {tab}: forbidden cyan/navy borders={m['badBorders']}")
                 if m["textWhiteCount"] > 0:
                     fail("G3", f"{vp_key} {tab}: text-white class count={m['textWhiteCount']}")
                 if tab == "/" and not m["hasGauge"]:
@@ -228,6 +257,8 @@ try:
                 if tab == "/" and vw in (360, 390):
                     if m["foldBottom"] is None or m["foldBottom"] > vh - 64:
                         fail("G5", f"{vp_key} /: foldBottom={m['foldBottom']} > {vh - 64}")
+                    if m["truncatedCaptions"]:
+                        fail("G5", f"{vp_key} /: truncated captions={m['truncatedCaptions']}")
                 if m["cardsCount"] > 3:
                     fail("G6", f"{vp_key} {tab}: cardsCount={m['cardsCount']} > 3")
                 if m["nested"] > 0:
@@ -264,21 +295,25 @@ try:
                     const bg = getComputedStyle(document.body).backgroundColor;
                     const txt = (document.body.innerText || '');
                     const buzz = txt.match(/\\b(unlock|seamless ecosystem|next-gen|revolutionize|seamless)\\b/gi) || [];
+                    const hasBandB1 = txt.includes('Band B1');
                     return {
                         scrollW: document.documentElement.scrollWidth,
                         innerW: window.innerWidth,
                         bg,
                         buzz,
+                        hasBandB1,
                     };
                 }""")
                 key = f"{wr}@{vw}x{vh}"
-                report["website"][key] = {"overflow": max(0, wm["scrollW"] - wm["innerW"]), "bg": wm["bg"], "buzz": wm["buzz"]}
+                report["website"][key] = {"overflow": max(0, wm["scrollW"] - wm["innerW"]), "bg": wm["bg"], "buzz": wm["buzz"], "hasBandB1": wm["hasBandB1"]}
                 if wm["scrollW"] > wm["innerW"]:
                     fail("G8", f"website {key}: overflow={wm['scrollW']-wm['innerW']}px")
                 if wm["bg"] != "rgb(7, 10, 16)":
                     fail("G8", f"website {key}: body bg={wm['bg']} != rgb(7, 10, 16)")
                 if wm["buzz"]:
                     fail("G8", f"website {key}: buzzwords={wm['buzz']}")
+                if wr in ("/", "/trust/") and wm["hasBandB1"]:
+                    fail("G8", f"website {key}: contains legacy Band B1 label")
             ctx.close()
 
         # --- Gate 9: deep links & edge states ---
@@ -306,6 +341,16 @@ try:
             return route.abort()
         page.route("**/*", dl_route)
 
+        # Pass 51: check raw SVG XML from /api/badge/vitalik.eth
+        try:
+            with urllib.request.urlopen(APP_URL + "/api/badge/vitalik.eth", timeout=10) as br:
+                badge_xml = br.read().decode("utf-8", errors="replace")
+            for banned in ("Band B1", "BAND B1", "Pure-BigInt", "Conformal LCB", "Glass-Box", "APY"):
+                if banned in badge_xml:
+                    fail("G9", f"/api/badge/vitalik.eth SVG contains banned string: {banned}")
+        except Exception as e:
+            fail("G9", f"/api/badge/vitalik.eth fetch failed: {e}")
+
         deep_links = [
             "/try",
             "/create?openTable=1&seats=3",
@@ -316,17 +361,27 @@ try:
             "/trust/vitalik.eth?persona=agent",
             "/trust/0x098B716B8Aaf21512996dC57EB0615e2383E2f96",
             "/?minikit_sim=1",
+            "/profile",
             "/profile?persona=agent",
         ]
         for dl in deep_links:
             resp = page.goto(APP_URL + dl, wait_until="domcontentloaded", timeout=20000)
-            page.wait_for_timeout(900)
+            page.wait_for_timeout(1000)
             st = resp.status if resp else 0
             final_url = page.url.replace(APP_URL, "")
+            if dl in ("/profile", "/trust/vitalik.eth"):
+                try:
+                    page.wait_for_function(
+                        "() => { const i = document.querySelector('img[alt^=\"Tanda Shield pass\"]'); return i && i.complete && i.naturalWidth > 0; }",
+                        timeout=6000,
+                    )
+                except Exception:
+                    pass
             dm = page.evaluate("""() => {
                 const main = document.querySelector('main.v3-app-main') || document.querySelector('main');
                 const cards = main ? [...main.querySelectorAll('.tanda-card, .tb-v3-card')].filter(el => el.offsetParent !== null) : [];
-                const nested = [...document.querySelectorAll('.tanda-card .tanda-card, .tb-v3-card .tb-v3-card')].length;
+                const c1Rect = cards[0] ? cards[0].getBoundingClientRect() : null;
+                const nested = [...document.querySelectorAll('.tanda-card .tanda-card, .tb-v3-card .tb-v3-card, dialog.v3-detail-sheet .tanda-card, dialog.v3-detail-sheet .tb-v3-card')].length;
                 const txt = (document.body.innerText || '');
                 const jargonList = ['Pure-BigInt', 'Conformal LCB', 'Glass-Box', 'Basis-Point Parity', 'Band B1'];
                 const jargonHits = jargonList.filter(j => txt.toLowerCase().includes(j.toLowerCase()));
@@ -345,6 +400,23 @@ try:
                     if (r.width === 0 || r.height === 0) return false;
                     return getComputedStyle(el).backgroundColor === 'rgb(236, 72, 153)';
                 }).length;
+                const badBorderColors = new Set(['rgb(56, 189, 248)', 'rgb(86, 204, 242)', 'rgb(23, 37, 84)']);
+                const badBorders = [];
+                for (const el of document.querySelectorAll('button, input, a.v3-companion-link, .tb-v3-companion-pill, [data-testid="guest-table-invite-card"]')) {
+                    const r = el.getBoundingClientRect();
+                    if (r.width === 0 || r.height === 0) continue;
+                    const s = getComputedStyle(el);
+                    const bw = Math.max(parseFloat(s.borderTopWidth)||0, parseFloat(s.borderRightWidth)||0, parseFloat(s.borderBottomWidth)||0, parseFloat(s.borderLeftWidth)||0);
+                    if (bw > 0 && badBorderColors.has(s.borderTopColor)) {
+                        badBorders.push((el.getAttribute('data-testid') || el.textContent?.trim().slice(0,20) || el.tagName) + ':' + s.borderTopColor);
+                    }
+                    if ((el.classList.contains('v3-companion-link') || el.classList.contains('tb-v3-companion-pill')) && s.backgroundColor === 'rgb(23, 37, 84)') {
+                        badBorders.push('pill-bg-172554');
+                    }
+                }
+                const img = document.querySelector('img[alt^="Tanda Shield pass"]');
+                const badgeNatW = img ? img.naturalWidth : null;
+                const badgeComplete = img ? img.complete : null;
                 const shareDialogOpen = !!document.querySelector('dialog[data-testid="create-share-sheet"][open]');
                 const guestInviteCard = !!document.querySelector('[data-testid="guest-table-invite-card"]');
                 const agentEmbedBox = !!document.querySelector('[data-testid="trust-agent-embed-box"]');
@@ -353,11 +425,15 @@ try:
                 return {
                     overflow: Math.max(0, document.documentElement.scrollWidth - window.innerWidth),
                     mainScrollH: main ? Math.round(main.scrollHeight) : document.documentElement.scrollHeight,
+                    c1Top: c1Rect ? Math.round(c1Rect.top) : null,
                     cards: cards.length,
                     nested,
                     jargonHits,
                     maxDots: dotsPerCard.length ? Math.max(...dotsPerCard) : 0,
                     pinkBtns,
+                    badBorders,
+                    badgeNatW,
+                    badgeComplete,
                     shareDialogOpen,
                     guestInviteCard,
                     agentEmbedBox,
@@ -371,16 +447,21 @@ try:
                 "status": st,
                 "final": final_url,
                 "overflow": overflow,
+                "c1Top": dm["c1Top"],
                 "mainScrollH": dm["mainScrollH"],
                 "cards": dm["cards"],
                 "nested": dm["nested"],
                 "maxDots": dm["maxDots"],
                 "jargonHits": dm["jargonHits"],
+                "badBorders": dm["badBorders"],
+                "badgeNatW": dm["badgeNatW"],
             }
             if st >= 400:
                 fail("G9", f"{dl}: HTTP {st}")
             if overflow > 0:
                 fail("G9", f"{dl}: overflow={overflow}px")
+            if dm["badBorders"]:
+                fail("G9", f"{dl}: forbidden cyan/navy borders={dm['badBorders']}")
             if dl == "/create?view=live-receipts" and not final_url.startswith("/proofs"):
                 fail("G9", f"{dl}: did not redirect to /proofs (got {final_url})")
             if dl == "/create?openTable=1&seats=3" and (not dm["shareDialogOpen"] or not dm["guestInviteCard"]):
@@ -390,6 +471,20 @@ try:
                     fail("G9", f"{dl}: jargon hits={dm['jargonHits']}")
                 if dm["maxDots"] > 1:
                     fail("G9", f"{dl}: maxDots={dm['maxDots']} > 1")
+                if "Settled receipts appear here as they finalize" in dm["txt"]:
+                    fail("G9", f"{dl}: cold load showed empty fallback instead of snapshot receipts")
+            if dl == "/profile":
+                if not dm["badgeComplete"] or dm["badgeNatW"] != 380:
+                    fail("G9", f"{dl}: badge img complete={dm['badgeComplete']} naturalWidth={dm['badgeNatW']} != 380")
+            if dl == "/bills/0x7bA9a0e4D5F3BeF62B656904DF7d51fa1e21dd49":
+                if dm["c1Top"] != 88:
+                    fail("G9", f"{dl}: card1.top={dm['c1Top']} != 88")
+                if dm["nested"] > 0:
+                    fail("G9", f"{dl}: nested={dm['nested']} > 0")
+                if "We could not find this bill" in dm["txt"]:
+                    fail("G9", f"{dl}: Canary bill rendered missing instead of snapshot ticket")
+                if "Paid out" not in dm["txt"] and "Settled" not in dm["txt"]:
+                    fail("G9", f"{dl}: Canary bill did not render settled/paid-out status")
             if dl == "/trust/vitalik.eth":
                 if dm["cards"] != 2:
                     fail("G9", f"{dl}: cards={dm['cards']} != 2")
@@ -403,6 +498,8 @@ try:
                     fail("G9", f"{dl}: jargon hits={dm['jargonHits']}")
                 if dm["maxDots"] > 1:
                     fail("G9", f"{dl}: maxDots={dm['maxDots']} > 1")
+                if not dm["badgeComplete"] or dm["badgeNatW"] != 380:
+                    fail("G9", f"{dl}: badge img complete={dm['badgeComplete']} naturalWidth={dm['badgeNatW']} != 380")
             if dl == "/trust/vitalik.eth?persona=agent":
                 if not dm["agentEmbedBox"] or dm["preCount"] < 2:
                     fail("G9", f"{dl}: agentEmbedBox={dm['agentEmbedBox']} preCount={dm['preCount']}")

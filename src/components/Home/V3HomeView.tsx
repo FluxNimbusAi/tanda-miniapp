@@ -253,7 +253,7 @@ export function V3HomeView({
               <span className="truncate">
                 {isQuarantined
                   ? "Restricted 0/100 · Escrow blocked"
-                  : `Verified Standing · Floor ${verifiedFloor} · 6 chains private`}
+                  : `Floor ${verifiedFloor} · 6 chains private`}
               </span>
             </p>
           </div>
@@ -275,8 +275,7 @@ export function V3HomeView({
           />
           <button
             type="submit"
-            data-tap-tight="true"
-            className="inline-flex h-9 shrink-0 items-center justify-center rounded-lg bg-[#242E42] px-3 text-[12px] font-semibold text-[#F5F7FA]"
+            className="v3-well-btn inline-flex h-9 min-h-[36px] shrink-0 items-center justify-center rounded-lg bg-[#242E42] px-3 text-[12px] font-semibold text-[#F5F7FA]"
           >
             Check
           </button>
@@ -291,10 +290,9 @@ export function V3HomeView({
           </p>
           <button
             type="button"
-            data-tap-tight="true"
             data-testid="home-inspect-signals-btn"
             onClick={() => setSheetOpen(true)}
-            className="inline-flex min-h-[36px] shrink-0 items-center px-1 text-[12px] font-semibold text-[#38BDF8] hover:underline"
+            className="inline-flex min-h-[36px] shrink-0 items-center border-0 bg-transparent px-1 text-[12px] font-semibold text-[#38BDF8] hover:underline"
           >
             Signals
           </button>
@@ -312,13 +310,13 @@ export function V3HomeView({
             <div className="text-[16px] font-semibold leading-[22px] tracking-[-0.01em] text-[#F5F7FA]">
               Split a Bill
             </div>
-            <p className="mt-0.5 truncate text-[12px] leading-[16px] text-[#94A0B8]">
-              $0 fee escrow in USDC or WLD
+            <p className="mt-0.5 whitespace-nowrap text-[12px] leading-[16px] text-[#94A0B8]">
+              $0 fee · USDC or WLD
             </p>
           </div>
           <span
             data-cta=""
-            className="inline-flex h-10 min-h-[40px] shrink-0 items-center justify-center rounded-xl bg-[#EC4899] px-4 text-[13px] font-semibold text-[#FFFFFF] whitespace-nowrap"
+            className="inline-flex h-10 min-h-[40px] shrink-0 items-center justify-center rounded-xl bg-[#EC4899] px-3.5 text-[13px] font-semibold text-[#FFFFFF] whitespace-nowrap"
           >
             New Split →
           </span>
