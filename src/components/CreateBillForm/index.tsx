@@ -78,6 +78,7 @@ import {
   buildOpenTableDraftUrl,
   type OpenTableSeatCount,
 } from '@/lib/openTableLink';
+import { GuestTableInviteCard } from '@/components/split/GuestTableInviteCard';
 
 const ADDR_RE = /^0x[0-9a-fA-F]{40}$/;
 type Resolved = { kind: 'address' | 'username'; address: string; username?: string } | null;
@@ -1438,6 +1439,7 @@ const WLD_USD_REFERENCE = 0.4;
             });
         const qr = qrSvg(openTableUrl);
         return (
+          <>
           <section
             data-testid="create-open-table-panel"
             aria-label="Open Table claim link setup"
@@ -1520,6 +1522,14 @@ const WLD_USD_REFERENCE = 0.4;
               </span>
             </div>
           </section>
+          <GuestTableInviteCard
+            seatCount={openTableSeats}
+            amountStr={amountOk ? amount : "30"}
+            tokenSymbol={tokenInfo.symbol as "USDC" | "WLD"}
+            tokenDecimals={tDec}
+            inviteUrl={openTableUrl}
+          />
+          </>
         );
       })()}
       {seatMode && (

@@ -4,6 +4,7 @@ import { TopBar } from '@worldcoin/mini-apps-ui-kit-react';
 import { HeaderAccountPill } from "@/components/HeaderAccountPill";
 import { UnifiedAuthDock } from "@/components/UnifiedAuthDock";
 import { LearnHub } from '@/components/LearnHub';
+import { TryDinnerTableHero } from "@/components/try/TryDinnerTableHero";
 import {
   normalizeConciergeLocale,
   parseWelcomeParams,
@@ -179,6 +180,10 @@ export default async function LearnPage({
             Learn &amp; Simulate
           </h1>
         </div>
+        <TryDinnerTableHero
+          isAgentPersona={initialRole === "agent"}
+          practiceHref="/create?preset=micro&amount=0.01"
+        />
         <LearnHub
           lang={lang}
           initialLocale={lang}

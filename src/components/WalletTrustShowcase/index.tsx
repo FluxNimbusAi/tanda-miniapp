@@ -156,6 +156,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
   // KZ-001 (Gate A, Owner IHITL directive): "Updated HH:MM" stamp on every
   // successful scan so repeat scans carry perceptible feedback.
   const [updatedLabel, setUpdatedLabel] = useState<string | null>(null);
+  const [asOfIso, setAsOfIso] = useState<string | null>(null);
   const [copiedAttestation, setCopiedAttestation] = useState<string>("");
   // G1-F (decree t_9d121222): Verified Freelancer Escrow Badge copy feedback.
   const [copiedBadge, setCopiedBadge] = useState<string>("");
@@ -436,6 +437,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
         const cached = scanCacheRef.current.get(cacheKey);
         if (cached && Date.now() - cached.atMs < SCAN_CACHE_TTL_MS) {
           setData(cached.body);
+          setAsOfIso(cached.body.freshnessWatermark?.asOfIso ?? new Date().toISOString());
           stampUpdatedTime();
           setLoading(false);
           return;
@@ -462,6 +464,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
         }
         scanCacheRef.current.set(cacheKey, { body, atMs: Date.now() });
         setData(body);
+        setAsOfIso(body.freshnessWatermark?.asOfIso ?? new Date().toISOString());
         if (walletAddress && body.address?.toLowerCase() === walletAddress.toLowerCase()) {
           setSelfStanding({
             address: body.address,
@@ -973,6 +976,18 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                 ) : undefined
               }
             />
+
+            {(data.freshnessWatermark?.asOfIso ?? asOfIso) && (
+              <p
+                data-testid="showcase-asof-stamp"
+                className="font-mono text-[10px] tabular-nums text-slate-400"
+              >
+                Live standing as of {data.freshnessWatermark?.asOfIso ?? asOfIso}
+                {typeof data.freshnessWatermark?.worldChainHeadBlock === "number"
+                  ? ` · World Chain #${data.freshnessWatermark.worldChainHeadBlock}`
+                  : ""}
+              </p>
+            )}
 
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -1599,7 +1614,8 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                 width={380}
                 height={88}
                 alt={`TandaHBS 380x88 SVG shield for ${subjectHandle ?? (displayAddress ? shortBadgeAddress(displayAddress) : shareTargetToken)}`}
-                loading="lazy"
+                loading="eager"
+                fetchPriority="low"
                 decoding="async"
                 data-testid="showcase-portable-badge-img"
                 className="block h-auto w-full max-w-[380px] rounded-xl border border-slate-800/70 bg-[#070B14]"
