@@ -101,23 +101,27 @@ export default async function TrustBureauPage({
         />
       </Page.Header>
       <Page.Main className="flex w-full flex-col items-start gap-4 mb-24 overscroll-none">
-        <h1 className="text-xl font-bold text-foreground">TandaBureau Card</h1>
+        <h1 className="shrink-0 text-xl font-bold text-foreground">TandaBureau Card</h1>
         <p
-          className="max-w-full overflow-hidden rounded-lg bg-slate-900/75 px-3 py-1.5 text-xs text-slate-300"
+          className="shrink-0 max-w-full break-all rounded-lg border border-slate-800/80 bg-slate-900/75 px-3 py-2 text-xs leading-relaxed text-slate-300"
           data-testid="trust-bureau-subject"
         >
           Subject: <span className="font-mono break-all">{decoded}</span>
         </p>
-        <p className="text-xs opacity-70">
+        <p className="shrink-0 text-xs leading-relaxed opacity-70">
           Bureau Cards carry mechanics and share metadata: the standing below
           is fetched live per visit; it is never cached or invented.
         </p>
-        <LiveStanding wallet={decoded} />
+        <div className="w-full shrink-0 pt-1">
+          <LiveStanding wallet={decoded} />
+        </div>
         {/* WAVE V1-B (slice 3-2): passive AddressBook human-standing badge (fail-open). */}
-        <AddressVerifiedBadge wallet={decoded} />
+        <div className="w-full shrink-0">
+          <AddressVerifiedBadge wallet={decoded} />
+        </div>
         <Link
           href="/"
-          className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-line bg-surface-2 px-4 text-xs font-semibold text-foreground hover:border-sky-500"
+          className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-xl border border-line bg-surface-2 px-4 text-xs font-semibold text-foreground hover:border-sky-500"
         >
           Run the live 6-chain scan →
         </Link>

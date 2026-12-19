@@ -7,6 +7,7 @@ import { AddressVerifiedBadge } from "@/components/AddressVerifiedBadge";
 import {
   ChainNetworkMarkSvg,
   ChainNetworkSpriteDefs,
+  HbsArcDialSvg,
   HbsBehavioralRadarSvg,
   HbsCadenceHistogram,
   HbsCryptoSealBar,
@@ -160,6 +161,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
   const [copiedBadge, setCopiedBadge] = useState<string>("");
   const [depthTab, setDepthTab] = useState<"summary" | "graphic" | "chains" | "badge">("summary");
   const [copiedPortableBadge, setCopiedPortableBadge] = useState<string>("");
+  const [copiedPortableHtml, setCopiedPortableHtml] = useState<string>("");
   const [selfStanding, setSelfStanding] = useState<PassportStandingSummary | null>(null);
   const [scanSource, setScanSource] = useState<"example" | "live">(
     signedIn && walletAddress ? "live" : "example",
@@ -562,6 +564,11 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
     scoreVal === 0 ||
     Boolean(dataFlags?.quarantined) ||
     Boolean(dataFlags?.registryVeto);
+  const ciHalfwidthValue = ts ? (ts.ci90Halfwidth ?? fa?.ci90Halfwidth ?? 0) : 0;
+  const verifiedFloor =
+    !vetoZero && ts && ts.assurance01 > 0.15
+      ? Math.max(0, Number((scoreVal - ciHalfwidthValue).toFixed(1)))
+      : null;
   const displayAddress = (() => {
     if (!subjectAddress) return subjectAddress;
     try {
@@ -635,6 +642,11 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
   const shareTargetToken = data?.worldHandle ?? data?.address ?? DEFAULT_SHOWCASE_WALLET;
   const prefilledCreateHref = `/create?to=${encodeURIComponent(shareTargetToken)}`;
   const bureauHref = `/trust/${encodeURIComponent(shareTargetToken)}`;
+  const badgeEndpointPath = `/api/badge/${encodeURIComponent(shareTargetToken)}`;
+  const badgeEndpointUrl = `https://app.tandabill.world${badgeEndpointPath}`;
+  const standingPageUrl = `https://app.tandabill.world${bureauHref}`;
+  const badgeMarkdownSnippet = `[![TandaHBS Standing](${badgeEndpointUrl})](${standingPageUrl})`;
+  const badgeHtmlSnippet = `<a href="${standingPageUrl}"><img src="${badgeEndpointUrl}" width="380" height="88" alt="TandaHBS Standing" /></a>`;
 
   return (
     <section
@@ -949,14 +961,14 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                 ) : undefined
               }
               assuranceNode={
-                ts ? (
+                !vetoZero && ts ? (
                   <span
                     data-testid="showcase-assurance-pill"
                     className="font-mono text-[11px] font-semibold tabular-nums text-emerald-300"
                   >
                     {ts.assurance01 <= 0.15
                       ? "Calm B1 Prior · Early Sample"
-                      : `Assurance ${Math.round(ts.assurance01 * 100)}% · +/-${(ts.ci90Halfwidth ?? fa?.ci90Halfwidth ?? 0).toFixed(1)}`}
+                      : `Assurance ${Math.round(ts.assurance01 * 100)}% · Verified Floor ${verifiedFloor}/100`}
                   </span>
                 ) : undefined
               }
@@ -1185,6 +1197,13 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
 
               {tp && (
                 <div className="obsidian-tonal-well flex flex-wrap items-center gap-6 rounded-xl p-4">
+                  <HbsArcDialSvg
+                    score={scoreVal}
+                    lcb100={verifiedFloor}
+                    quarantined={vetoZero}
+                    bandLabel={vetoZero ? "VETO" : `BAND ${data.band.id}`}
+                    ringTestId="showcase-score-dial"
+                  />
                   <HbsBehavioralRadarSvg
                     part1Score={tp.part1WalletUsage.score100}
                     part2Score={tp.part2TandaBillUsage.score100}
@@ -1377,8 +1396,16 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                     <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-amber-400">
                       $TANDA Recognition · Sustainable Pool · Verified Usage Funded
                     </div>
-                    <span className="font-mono text-[11px] font-semibold text-emerald-300">
-                      Band {ir.internalBand} · {formatRiverStatusLabel(ir.riverStatus)}
+                    <span
+                      className={`font-mono text-[11px] font-semibold ${
+                        vetoZero || ir.riverStatus === "quarantined"
+                          ? "text-rose-300"
+                          : "text-emerald-300"
+                      }`}
+                    >
+                      {vetoZero || ir.riverStatus === "quarantined"
+                        ? formatRiverStatusLabel(ir.riverStatus)
+                        : `Band ${ir.internalBand} · ${formatRiverStatusLabel(ir.riverStatus)}`}
                     </span>
                   </div>
                   <p className="mt-1.5 text-[11px] text-slate-400 tabular-nums">
@@ -1562,14 +1589,29 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                 </svg>
               );
             })()}
+            <div className="space-y-1">
+              <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-slate-400">
+                Live Endpoint Preview (380x88 SVG)
+              </span>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={badgeEndpointPath}
+                width={380}
+                height={88}
+                alt={`TandaHBS 380x88 SVG shield for ${subjectHandle ?? (displayAddress ? shortBadgeAddress(displayAddress) : shareTargetToken)}`}
+                loading="lazy"
+                decoding="async"
+                data-testid="showcase-portable-badge-img"
+                className="block h-auto w-full max-w-[380px] rounded-xl border border-slate-800/70 bg-[#070B14]"
+              />
+            </div>
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 data-tap-tight="true"
                 data-testid="showcase-portable-badge-copy"
                 onClick={() => {
-                  const badgeMd = `[![TandaHBS Standing](https://app.tandabill.world/api/badge/${encodeURIComponent(shareTargetToken)})](https://app.tandabill.world/trust/${encodeURIComponent(shareTargetToken)})`;
-                  void navigator.clipboard?.writeText(badgeMd).catch(() => {});
+                  void navigator.clipboard?.writeText(badgeMarkdownSnippet).catch(() => {});
                   setCopiedPortableBadge("Copied Markdown ✓");
                   setTimeout(() => setCopiedPortableBadge(""), 2200);
                 }}
@@ -1577,8 +1619,21 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
               >
                 {copiedPortableBadge || "Copy Portable GitHub Badge"}
               </button>
+              <button
+                type="button"
+                data-tap-tight="true"
+                data-testid="showcase-portable-badge-copy-html"
+                onClick={() => {
+                  void navigator.clipboard?.writeText(badgeHtmlSnippet).catch(() => {});
+                  setCopiedPortableHtml("Copied HTML ✓");
+                  setTimeout(() => setCopiedPortableHtml(""), 2200);
+                }}
+                className="obsidian-btn-quiet inline-flex min-h-[44px] items-center justify-center rounded-xl px-4 text-xs font-semibold text-slate-200"
+              >
+                {copiedPortableHtml || "Copy HTML Embed"}
+              </button>
               <a
-                href={`/api/badge/${encodeURIComponent(shareTargetToken)}`}
+                href={badgeEndpointPath}
                 target="_blank"
                 rel="noopener noreferrer"
                 data-tap-tight="true"
@@ -1647,6 +1702,27 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
               >
                 {x402Busy ? "Verifying Lease…" : "Verify Signed Lease (x402)"}
               </button>
+            </div>
+            <div
+              data-testid="showcase-portable-badge-embeds"
+              className="obsidian-tonal-well max-w-full space-y-2 overflow-x-auto rounded-xl p-3 text-[11px]"
+            >
+              <div>
+                <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400">
+                  Markdown
+                </div>
+                <code className="mt-1 block break-all font-mono text-[11px] text-slate-300">
+                  {badgeMarkdownSnippet}
+                </code>
+              </div>
+              <div>
+                <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400">
+                  HTML
+                </div>
+                <code className="mt-1 block break-all font-mono text-[11px] text-slate-300">
+                  {badgeHtmlSnippet}
+                </code>
+              </div>
             </div>
             {x402Result && (
               <div
