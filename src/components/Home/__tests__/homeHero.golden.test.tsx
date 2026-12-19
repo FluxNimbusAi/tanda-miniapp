@@ -159,7 +159,7 @@ describe("canonical Home 2-Crown Top Row & Ethical Hook [IHITL]", () => {
   it("unmounts PillarStrip from Home and pairs ethical TandaHBS hook + plain-text independence note in WalletTrustShowcase", () => {
     const pageSrc = readFileSync(resolve(process.cwd(), "src/app/page.tsx"), "utf8");
     expect(pageSrc).not.toContain("<PillarStrip");
-    expect(pageSrc).toContain("<HomeHero signedIn={!!session} liveBillHref={liveBillHref} />");
+    expect(pageSrc).toContain("<V3HomeView");
 
     const showcaseSrc = readFileSync(
       resolve(process.cwd(), "src/components/WalletTrustShowcase/index.tsx"),

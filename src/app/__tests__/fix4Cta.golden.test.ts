@@ -106,7 +106,7 @@ describe("/profile World App mount law [U6-A gm_20261214_flux_0256 item 3]", () 
       /<OpenInWorldApp\b[^>]*path=["']\/profile["'][^>]*testId=["']profile-open-in-wa["']/,
     );
     expect(mount, "profile must mount OpenInWorldApp with path=/profile + profile-open-in-wa").not.toBeNull();
-    const mainAt = src.indexOf("<Page.Main");
+    const mainAt = Math.max(src.indexOf("<Page.Main"), src.indexOf("<AppTabShell"));
     const mountAt = src.indexOf("<OpenInWorldApp");
     expect(mainAt).toBeGreaterThan(-1);
     expect(mountAt).toBeGreaterThan(mainAt);

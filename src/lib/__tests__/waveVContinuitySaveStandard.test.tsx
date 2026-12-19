@@ -299,26 +299,25 @@ describe("Wave V-CONTINUITY: 5-Tab Save Standard, Shell Tiers & 1:1 Score Parity
     );
     const walletBadgeSvg = await walletBadgeRes.text();
     expect(walletBadgeSvg).toContain(TEST_WALLET_SHORT_ASCII);
-    expect(walletBadgeSvg).toContain("Band B1 · $50 Human / $25 Guest");
+    expect(walletBadgeSvg).toContain("Starter Standing · $50 Human / $25 Guest");
   });
 
-  it("harmonizes Create, Learn, and Profile headers to World Chain · 480 with uniform tb-instrument-card framing and zero Law S0 dashes", () => {
+  it("harmonizes Create, Learn, and Profile headers under AppTabShell/V3TopBar with uniform card framing and zero Law S0 dashes", () => {
     const createPage = rd("src/app/(protected)/create/page.tsx");
-    expect(createPage).toContain("create-chain-badge");
+    expect(createPage).toMatch(/<(?:V3TopBar|AppTabShell)/);
+    expect(createPage).toMatch(/title="(?:New|TandaBill)"/);
     expect(createPage).not.toContain('rounded-full border border-[#F7931A]/60');
-    expect(createPage).toContain("Multi-Sig Split");
 
     const createForm = rd("src/components/CreateBillForm/index.tsx");
-    expect(createForm).toContain("tb-instrument-card");
+    expect(createForm).toContain("tb-v3-card");
 
     const learnPage = rd("src/app/(protected)/learn/page.tsx");
-    expect(learnPage).toContain("learn-chain-badge");
-    expect(learnPage).toContain("Learn &amp; Simulate");
+    expect(learnPage).toMatch(/<(?:V3TopBar|AppTabShell)/);
+    expect(learnPage).toMatch(/learn-core-guarantees|<TryDinnerTableHero/);
 
     const profilePage = rd("src/app/(protected)/profile/page.tsx");
-    expect(profilePage).toContain("profile-chain-badge");
-    expect(profilePage).toContain("Passport &amp; Standing");
-    expect(profilePage).toContain("tb-instrument-card");
+    expect(profilePage).toMatch(/<(?:V3TopBar|AppTabShell)/);
+    expect(profilePage).toMatch(/tb-v3-card|<InstrumentCard/);
     expect(profilePage).not.toContain("obsidian-passport-card");
 
     const worldIdCard = rd("src/components/WorldIdVerifyCard/index.tsx");

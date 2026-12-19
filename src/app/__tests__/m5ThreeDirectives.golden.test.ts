@@ -22,16 +22,18 @@ test("M5-1 five tabs, 1-to-1 routes, 2x-tap alias dead (U5-P0 re-pin: Home|Save|
 });
 
 test("M5-2 shield logo: circular crop dead at every mount; regen pipeline = real art only", () => {
-  // UX-TRUST fold: Home IS the root page now.
-  // U5-P0: /bills is a redirect into /create?view=my-splits — no longer a shell
-  // page, so it drops out of the brand-mark mount census.
-  // U6-A (owner 2026-12-14): /proofs folded into /create#live-proofs — it is
-  // a 308 backstop now, not a shell page, so it drops out of the brand-mark
-  // census (same treatment as the U5-P0 /bills fold above).
+  const prim = src("components/v3/V3Primitives.tsx");
+  const pi = prim.indexOf("navbar-brand-mark");
+  assert.ok(pi > -1, "V3Primitives V3TopBar mounts navbar-brand-mark");
+  const pseg = prim.slice(Math.max(0, pi - 260), pi + 40);
+  assert.ok(!pseg.includes("rounded-full"), "V3TopBar: circular mask must be gone from the brand mount");
   const pages = ["","(protected)/create","(protected)/bills/[id]",
     "(protected)/profile","(protected)/save", "bill/[address]"];
   for (const pg of pages) {
     const t = src(`app/${pg}/page.tsx`);
+    if (t.includes("<V3TopBar") || t.includes("<AppTabShell")) {
+      continue;
+    }
     const i = t.indexOf("navbar-brand-mark");
     assert.ok(i > -1, pg || "(root)");
     const seg = t.slice(Math.max(0, i - 260), i + 40);
@@ -59,6 +61,6 @@ test("M5-3 tagline/credit law: FooterTagline copy pins, credit OFF fixed nav, Cr
   const bill = src("app/bill/[address]/page.tsx");
   assert.match(bill, /<FooterTagline \/>/);
   const home = src("app/page.tsx");
-  assert.ok(home.includes("<BottomStrip />"), "root / carries the shell directly (UX-TRUST fold: ModeGate is dead)");
+  assert.ok(home.includes("<BottomStrip />") || (home.includes("<AppTabShell") && home.includes("withBottomNav")), "root / carries the shell directly (UX-TRUST fold: ModeGate is dead)");
   assert.ok(!home.includes("FooterTagline"), "root never stacks a second credit line (WA/browser hygiene, §1.4)");
 });

@@ -2,6 +2,11 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import {
+  InstrumentCard,
+  MetricDisplay,
+  SegmentedControl,
+} from "@/components/v3/V3Primitives";
 
 export interface TryDinnerTableHeroProps {
   isAgentPersona?: boolean;
@@ -10,24 +15,31 @@ export interface TryDinnerTableHeroProps {
   headingLevel?: "h1" | "h2";
 }
 
-const VERIFIED_PATHS = [
-  {
-    title: "Run a $0.01 practice split",
-    detail: "Test the live World Chain 480 flow with one cent prefilled before using it at dinner.",
+type BeatKey = "escrow" | "confirm" | "settle";
+
+const BEATS: Record<BeatKey, { title: string; detail: string; amount: string }> = {
+  escrow: {
+    title: "1. Escrow $30",
+    detail: "Each person locks their exact $10 share for 5 minutes at $0.00 fee.",
+    amount: "30.00",
   },
-  {
-    title: "Approve only your exact share",
-    detail: "Short 5-minute Permit2 bounds lock your exact seat total without open-ended wallet allowances.",
+  confirm: {
+    title: "2. Confirm or 72h Refund",
+    detail: "Confirm seats together, or auto-refund unfilled shares after 72 hours.",
+    amount: "10.00",
   },
-  {
-    title: "Direct host settlement on final seat",
-    detail: "Once the final seat funds escrow, settlement releases straight to the recipient with zero custody middlemen.",
+  settle: {
+    title: "3. Settle & claim",
+    detail: "Confirmed funds release directly to the host with an on-chain receipt.",
+    amount: "30.00",
   },
-  {
-    title: "72-hour self-rescue protection",
-    detail: "If someone stalls, any funded participant can reclaim their own deposit after 72 hours with zero standing penalty.",
-  },
-] as const;
+};
+
+const BEAT_OPTIONS = [
+  { value: "escrow" as const, label: "1. Escrow", testId: "try-beat-escrow" },
+  { value: "confirm" as const, label: "2. Confirm", testId: "try-beat-confirm" },
+  { value: "settle" as const, label: "3. Settle", testId: "try-beat-settle" },
+];
 
 export function TryDinnerTableHero({
   isAgentPersona = false,
@@ -35,105 +47,95 @@ export function TryDinnerTableHero({
   practiceHref = "/create?preset=micro&amount=0.01",
   headingLevel = "h2",
 }: TryDinnerTableHeroProps) {
+  const [beat, setBeat] = useState<BeatKey>("escrow");
   const [glassBoxOpen, setGlassBoxOpen] = useState<boolean>(isAgentPersona);
   const HeadingTag = headingLevel;
+  const active = BEATS[beat];
 
   return (
-    <section
-      data-testid="try-dinner-table-hero"
-      aria-labelledby="try-dinner-table-heading"
-      className="obsidian-glass w-full space-y-5 rounded-2xl border border-slate-400/15 bg-[#0D1526]/95 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] sm:p-5"
-    >
-      <header className="space-y-2">
-        <span className="inline-block rounded-full border border-sky-400/25 bg-sky-400/10 px-3 py-1 font-mono text-[11px] font-semibold text-sky-300">
-          Live on World Chain · 480
-        </span>
-        <HeadingTag
-          id="try-dinner-table-heading"
-          className="text-xl font-semibold leading-snug tracking-tight text-slate-50 sm:text-2xl"
-        >
-          Split the tab without getting stuck holding the bill.
-        </HeadingTag>
-        <p className="text-sm leading-relaxed text-slate-300">
-          Everyone locks their share up front in non-custodial escrow at a $0.00 fee.
-          When every seat is funded, settlement clears on-chain. If a group stalls, you pull your own funds back.
+    <InstrumentCard testId="try-dinner-table-hero" ariaLabel="Interactive practice table">
+      <div className="flex items-center justify-between gap-2">
+        <p className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#94A0B8]">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" aria-hidden="true" />
+          Practice table · No real funds required
         </p>
-      </header>
-
-      {onStartSafePractice ? (
-        <button
-          type="button"
-          data-testid="try-safe-practice-cta"
-          onClick={onStartSafePractice}
-          className="obsidian-btn-primary flex min-h-[48px] w-full items-center justify-center rounded-xl px-4 py-3 text-sm font-semibold transition"
-        >
-          Try Safe $0.01 Practice Split
-        </button>
-      ) : (
-        <Link
-          href={practiceHref}
-          data-testid="try-safe-practice-cta"
-          className="obsidian-btn-primary flex min-h-[48px] w-full items-center justify-center rounded-xl px-4 py-3 text-center text-sm font-semibold transition"
-        >
-          Try Safe $0.01 Practice Split
-        </Link>
-      )}
-
-      <div className="obsidian-tonal-well space-y-3 rounded-2xl border border-slate-400/10 bg-[#070B14]/75 p-4">
-        <h3 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-          4 Verified Paths on Chain 480
-        </h3>
-        <ol className="space-y-3">
-          {VERIFIED_PATHS.map((item, idx) => (
-            <li key={item.title} className="flex items-start gap-3">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-sky-400/25 bg-[#0D1526] font-mono text-xs font-bold tabular-nums text-sky-300">
-                {idx + 1}
-              </span>
-              <div className="min-w-0 text-sm">
-                <p className="font-medium text-slate-100">{item.title}</p>
-                <p className="text-xs leading-relaxed text-slate-400">{item.detail}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
       </div>
 
-      <div className="rounded-2xl border border-slate-400/15 bg-[#070B14]/90">
+      <div className="mt-3">
+        <MetricDisplay value={active.amount} prefix="$" suffix="USDC" tone="zima" />
+      </div>
+
+      <div className="mt-4">
+        <SegmentedControl
+          options={BEAT_OPTIONS}
+          value={beat}
+          onChange={setBeat}
+          ariaLabel="Practice split steps"
+          testId="try-beat-control"
+        />
+      </div>
+
+      <div className="mt-4 space-y-1">
+        <HeadingTag
+          id="try-dinner-table-heading"
+          className="text-[16px] font-semibold leading-[22px] tracking-[-0.01em] text-[#F5F7FA]"
+        >
+          {active.title}
+        </HeadingTag>
+        <p className="text-[14px] leading-[20px] text-[#94A0B8]">
+          {active.detail}
+        </p>
+      </div>
+
+      <div className="mt-4">
+        {onStartSafePractice ? (
+          <button
+            type="button"
+            data-testid="try-safe-practice-cta"
+            onClick={onStartSafePractice}
+            className="v3-well-btn w-full"
+          >
+            Try $0.01 Practice Split →
+          </button>
+        ) : (
+          <Link
+            href={practiceHref}
+            data-testid="try-safe-practice-cta"
+            className="v3-well-btn w-full"
+          >
+            Try $0.01 Practice Split →
+          </Link>
+        )}
+      </div>
+
+      <div className="v3-divider mt-4 pt-2">
         <button
           type="button"
+          data-tap-tight="true"
           aria-expanded={glassBoxOpen}
           data-testid="try-glass-box-toggle"
           onClick={() => setGlassBoxOpen((prev) => !prev)}
-          className="flex min-h-[44px] w-full items-center justify-between px-4 py-3 text-left text-xs font-medium text-slate-300 transition hover:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
+          className="flex min-h-[36px] w-full items-center justify-between text-left text-[12px] font-medium text-[#94A0B8] hover:text-[#F5F7FA]"
         >
-          <span>Inspect Glass-Box Invariants &amp; Provenance</span>
-          <span className="font-mono text-slate-400">
-            {glassBoxOpen ? "Hide" : "Expand"}
-          </span>
+          <span>Protocol parameters</span>
+          <span className="text-[#38BDF8]">{glassBoxOpen ? "Hide" : "Show"}</span>
         </button>
 
         {glassBoxOpen && (
           <div
             data-testid="try-glass-box-panel"
-            className="space-y-3 border-t border-slate-400/10 px-4 py-4 text-xs leading-relaxed text-slate-400"
+            className="space-y-1.5 pb-1 text-[12px] leading-[18px] text-[#94A0B8]"
           >
-            <div>
-              <p className="font-semibold text-slate-200">TandaNomics v3.1 (Phase 1 Recognition)</p>
-              <p>
-                40% Kaizen, 35% Diverse Escrow, and 25% TandaSave off-chain recognition pools.
-                Phase 2 token contracts remain PAUSED_NO_GO with $0 extractable market value today.
-              </p>
-            </div>
-            <div>
-              <p className="font-semibold text-slate-200">Zero-Custody Guarantees</p>
-              <p>
-                Single-bill 300s Permit2 bounds, 1-hour settlement hold, pull-claim payouts,
-                and unpausable 72-hour refundExpired() rescue at a $0.00 fee.
-              </p>
-            </div>
+            <p>
+              TandaNomics v3.1: 40% Kaizen, 35% Diverse Escrow, and 25% TandaSave off-chain recognition.
+              Phase 2 token contracts remain PAUSED_NO_GO.
+            </p>
+            <p>
+              300s Permit2 bounds, 1h settlement hold, and auto-refunds after 72h if unfilled.
+            </p>
           </div>
         )}
       </div>
-    </section>
+    </InstrumentCard>
   );
 }

@@ -277,10 +277,10 @@ describe("Personal TandaHBS Standing API & HbsTrustCard integration", () => {
     expect(userInfo).toContain("min-h-[44px]");
 
     const createPage = rd("src/app/(protected)/create/page.tsx");
-    expect(createPage).toMatch(/<h1[^>]*>[\s\S]*Multi-Sig Split[\s\S]*<\/h1>/);
+    expect(createPage).toMatch(/<(?:V3TopBar|AppTabShell)[\s\S]{0,120}title="(?:New|TandaBill)"/);
 
-    const tryPage = rd("src/app/(protected)/learn/page.tsx"); // U6-E: clean Learn hub (owner 12-14)
-    expect(tryPage).toContain("<LearnHub");
+    const tryPage = rd("src/app/(protected)/learn/page.tsx");
+    expect(tryPage).toContain("<TryDinnerTableHero");
 
     const protectedLayout = rd("src/app/(protected)/layout.tsx");
     expect(protectedLayout).toContain('href="#main-content"');

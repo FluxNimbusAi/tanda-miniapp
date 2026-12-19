@@ -101,6 +101,7 @@ describe("CSO Scientific HCI 4-Step Gate & Invisible-Chain Leak Sanitizer", () =
       cwd: process.cwd(),
       encoding: "utf8",
     });
-    expect(out).toContain("SCIENTIFIC HCI 4-STEP GATE PASS");
+    expect(out).toContain("RUBRIC v3.0 GATE PASS");
+    expect(out).toContain("SCIENTIFIC HCI");
   });
 });

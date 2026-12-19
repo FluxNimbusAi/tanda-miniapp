@@ -1,0 +1,855 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { useSession } from "next-auth/react";
+import { getAddress, isAddress, type Address } from "viem";
+import { CHAIN } from "@/config/chainProfile";
+import { DEPLOY_STATE } from "@/config/deployState";
+import { tokensForChain } from "@/config/router2a";
+import { laneCreateBill } from "@/lib/routerWrite";
+import { sendOps } from "@/components/TxLane";
+import { probeCapability } from "@/lib/capability";
+import { useUserOpStatus } from "@/lib/useUserOpStatus";
+import { billCreatedFromReceipt, fetchTransactionReceipt } from "@/lib/chainBillCreated";
+import { deadEndLine } from "@/lib/deadEnds";
+import { saveBillContext } from "@/lib/billContextMemory";
+import { normalizeHandle, resolveHandle } from "@/lib/worldUsernames";
+import { resolveBenchmarkHandle } from "@/lib/benchmarkHandles";
+import { parseWeb3AddressInput } from "@/lib/web3Address";
+import { parseCreateUrlPrefill } from "@/lib/createUrlPrefill";
+import { amountPattern } from "@/lib/tokenFormat";
+import { parseNonNegativeUnits } from "@/lib/scientificSplitEngine";
+import {
+  computeSnapSettleQuote,
+  formatAtomicToken,
+  type SnapLineItem,
+} from "@/lib/split/snapSettleMath";
+import {
+  OPEN_TABLE_SEAT_CHOICES,
+  buildOpenTableClaimUrl,
+  buildOpenTableDraftUrl,
+  type OpenTableSeatCount,
+} from "@/lib/openTableLink";
+import { GuestTableInviteCard } from "@/components/split/GuestTableInviteCard";
+import { InAppAuthDialog } from "@/components/UnifiedAuthDock";
+import { signInAtIntent } from "@/lib/signInIntent";
+import { TxFlightStrip } from "@/components/TxFlightStrip";
+import { writeRecentBill } from "@/lib/recentBills";
+import {
+  DetailSheet,
+  InstrumentCard,
+  PrimaryButton,
+  SegmentedControl,
+  V3CompanionPill,
+} from "@/components/v3/V3Primitives";
+
+const VETO_LOWER = "0x098b716b8aaf21512996dc57eb0615e2383e2f96";
+const ZERO = BigInt(0);
+
+type SeatEntry = {
+  address: Address;
+  label: string;
+  standing: number | null;
+  quarantined: boolean;
+  checking: boolean;
+};
+
+type TokenChoice = "USDC" | "WLD";
+type SplitStyle = "equal" | "itemized";
+type TableMode = "usernames" | "opentable";
+
+const SPLIT_STYLE_OPTIONS = [
+  { value: "equal" as const, label: "Equal", testId: "create-style-equal" },
+  { value: "itemized" as const, label: "Itemized + Tip", testId: "create-style-itemized" },
+];
+
+const TABLE_MODE_OPTIONS = [
+  { value: "usernames" as const, label: "@Usernames", testId: "create-mode-usernames" },
+  { value: "opentable" as const, label: "Open Table Link", testId: "create-open-table-toggle" },
+];
+
+function shortAddr(addr: string): string {
+  return addr.length > 14 ? `${addr.slice(0, 6)}...${addr.slice(-4)}` : addr;
+}
+
+function safeParseUnits(raw: string, decimals: number): bigint {
+  try {
+    return parseNonNegativeUnits(raw, decimals);
+  } catch {
+    return ZERO;
+  }
+}
+
+export function V3SplitComposer() {
+  const session = useSession();
+  const myWallet = (session.data?.user as { walletAddress?: string } | undefined)?.walletAddress;
+  const signedIn = session.status === "authenticated" || Boolean(myWallet);
+
+  const availableTokens = tokensForChain(CHAIN.chainId);
+  const wldAvailable = availableTokens.some((t) => t.symbol === "WLD");
+
+  const [tokenSym, setTokenSym] = useState<TokenChoice>("USDC");
+  const tokenInfo = availableTokens.find((t) => t.symbol === tokenSym) ?? availableTokens[0];
+  const tDec = tokenInfo.decimals;
+
+  const [amount, setAmount] = useState("");
+  const [splitStyle, setSplitStyle] = useState<SplitStyle>("equal");
+  const [tableMode, setTableMode] = useState<TableMode>("usernames");
+  const [openTableSeats, setOpenTableSeats] = useState<OpenTableSeatCount>(3);
+  const [payeeInput, setPayeeInput] = useState("");
+  const [payeeError, setPayeeError] = useState<string | null>(null);
+  const [resolving, setResolving] = useState(false);
+  const [seats, setSeats] = useState<SeatEntry[]>([]);
+  const [itemizedOpen, setItemizedOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [clientOrigin, setClientOrigin] = useState("https://app.tandabill.world");
+  const [txError, setTxError] = useState<string | null>(null);
+  const [browserCreated, setBrowserCreated] = useState<Address | null>(null);
+  const [browserPolling, setBrowserPolling] = useState(false);
+
+  const [itemLines, setItemLines] = useState<string[]>(["24.00", "36.00"]);
+  const [taxStr, setTaxStr] = useState("5.40");
+  const [tipPct, setTipPct] = useState<"15" | "18" | "20">("20");
+
+  const lifecycle = useUserOpStatus();
+  const { snapshot, retry, reset } = lifecycle;
+  const inflight =
+    browserPolling ||
+    (!snapshot.terminal && (snapshot.stage === "pending" || snapshot.stage === "mined"));
+  const created: Address | null =
+    browserCreated ??
+    (snapshot.stage === "indexed" && snapshot.billAddress && isAddress(snapshot.billAddress)
+      ? (snapshot.billAddress as Address)
+      : null);
+
+  const savedBillRef = useRef<string | null>(null);
+  const configuredOpenTableRef = useRef<string | null>(null);
+
+  const activeRoster = useMemo<Address[]>(() => {
+    if (tableMode === "opentable") {
+      return myWallet && isAddress(myWallet) ? [getAddress(myWallet)] : [];
+    }
+    if (seats.length > 1 && myWallet && isAddress(myWallet)) {
+      return [getAddress(myWallet), ...seats.map((s) => s.address)];
+    }
+    return seats.length > 0 ? [seats[0].address] : [];
+  }, [tableMode, myWallet, seats]);
+
+  const tokenOptions = useMemo(
+    () => [
+      { value: "USDC" as const, label: "USDC", testId: "create-token-usdc" },
+      {
+        value: "WLD" as const,
+        label: wldAvailable ? "World WLD" : "WLD",
+        testId: "create-token-wld",
+      },
+    ],
+    [wldAvailable],
+  );
+
+  const amountOk = amountPattern(tDec).test(amount) && Number(amount) > 0;
+  const anyQuarantined = seats.some((s) => s.quarantined);
+  const canSubmitSignedIn =
+    amountOk &&
+    !anyQuarantined &&
+    !inflight &&
+    (tableMode === "opentable" ? Boolean(myWallet) : seats.length > 0);
+
+  const openTableUrl =
+    created && isAddress(created)
+      ? buildOpenTableClaimUrl({
+          host: clientOrigin,
+          bill: created,
+          seats: openTableSeats,
+          amount: amountOk ? amount : undefined,
+          token: tokenSym,
+        })
+      : buildOpenTableDraftUrl({
+          host: clientOrigin,
+          seats: openTableSeats,
+          amount: amountOk ? amount : undefined,
+          token: tokenSym,
+        });
+
+  const itemizedQuote = useMemo(() => {
+    const subtotal = itemLines.reduce((acc, v) => acc + safeParseUnits(v, tDec), ZERO);
+    const tipUnits = (subtotal * BigInt(Number(tipPct))) / BigInt(100);
+    const taxUnits = safeParseUnits(taxStr, tDec);
+    const seatIds = itemLines.map((_, i) => (i === 0 ? "You" : `Guest ${i}`));
+    const items: SnapLineItem[] = itemLines.map((v, i) => ({
+      id: `item-${i}`,
+      label: seatIds[i],
+      amountAtomic: safeParseUnits(v, tDec),
+      claimedBySeatIds: [seatIds[i]],
+    }));
+    return computeSnapSettleQuote(seatIds, items, taxUnits + tipUnits);
+  }, [itemLines, taxStr, tipPct, tDec]);
+
+  const equalQuote = useMemo(() => {
+    const numSeats = tableMode === "opentable" ? openTableSeats : Math.max(2, seats.length + 1);
+    const totalUnits = safeParseUnits(amount || "0", tDec);
+    if (totalUnits <= ZERO) return null;
+    const seatIds = Array.from({ length: numSeats }, (_, idx) => `Seat ${idx + 1}`);
+    return computeSnapSettleQuote(
+      seatIds,
+      [
+        {
+          id: "equal-total",
+          label: "Shared split total",
+          amountAtomic: totalUnits,
+          claimedBySeatIds: [],
+        },
+      ],
+      ZERO,
+    );
+  }, [amount, tableMode, openTableSeats, seats.length, tDec]);
+
+  const perSeatPreview = useMemo(() => {
+    if (!equalQuote) return null;
+    const shares = equalQuote.seats.map((s) => formatAtomicToken(s.permit2ExactAmountAtomic, tDec));
+    const uniform = new Set(shares).size === 1;
+    const n = equalQuote.seats.length;
+    if (uniform) {
+      return tokenSym === "USDC"
+        ? `$${shares[0]} each (${n} seats)`
+        : `${shares[0]} WLD each (${n} seats)`;
+    }
+    const first = shares[0];
+    const last = shares[shares.length - 1];
+    return tokenSym === "USDC"
+      ? `$${first} to $${last} (${n} seats, exact)`
+      : `${first} to ${last} WLD (${n} seats, exact)`;
+  }, [equalQuote, tDec, tokenSym]);
+
+  async function probeStanding(addr: Address, label: string) {
+    const knownVeto = addr.toLowerCase() === VETO_LOWER;
+    if (knownVeto) {
+      setSeats((prev) =>
+        prev.map((s) =>
+          s.address.toLowerCase() === addr.toLowerCase()
+            ? { ...s, standing: 0, quarantined: true, checking: false }
+            : s,
+        ),
+      );
+      return;
+    }
+    try {
+      const res = await fetch(`/api/hbs-standing?q=${encodeURIComponent(addr)}`, {
+        cache: "no-store",
+      });
+      if (!res.ok) throw new Error("lookup_failed");
+      const data = (await res.json()) as {
+        quarantined?: boolean;
+        registryVeto?: boolean;
+        trustScore100?: number;
+        trustScore?: { score100?: number };
+      };
+      const isVet = data.quarantined === true || data.registryVeto === true;
+      const sc = isVet
+        ? 0
+        : typeof data.trustScore100 === "number"
+          ? data.trustScore100
+          : typeof data.trustScore?.score100 === "number"
+            ? data.trustScore.score100
+            : 50;
+      setSeats((prev) =>
+        prev.map((s) =>
+          s.address.toLowerCase() === addr.toLowerCase()
+            ? { ...s, label, standing: sc, quarantined: isVet, checking: false }
+            : s,
+        ),
+      );
+    } catch {
+      setSeats((prev) =>
+        prev.map((s) =>
+          s.address.toLowerCase() === addr.toLowerCase()
+            ? { ...s, standing: null, checking: false }
+            : s,
+        ),
+      );
+    }
+  }
+
+  async function addSeat(rawOverride?: string) {
+    const raw = (rawOverride ?? payeeInput).trim();
+    if (!raw || seats.length >= 5) return;
+    setPayeeError(null);
+    setResolving(true);
+    try {
+      let addr: Address | null = null;
+      let label = raw;
+
+      const parsed = parseWeb3AddressInput(raw, CHAIN.chainId);
+      if (parsed.ok) {
+        addr = parsed.address;
+        label = shortAddr(parsed.address);
+      } else {
+        const bench = resolveBenchmarkHandle(raw);
+        if (bench) {
+          addr = getAddress(bench.lower);
+          label = bench.handle;
+        } else {
+          const norm = normalizeHandle(raw);
+          if (!norm) {
+            setPayeeError("Enter a valid @username or 0x address.");
+            return;
+          }
+          const rec = await resolveHandle(norm);
+          if (!rec?.address) {
+            setPayeeError("No matching username found.");
+            return;
+          }
+          addr = getAddress(rec.address);
+          label = `@${rec.username.replace(/^@/, "")}`;
+        }
+      }
+
+      if (myWallet && addr.toLowerCase() === myWallet.toLowerCase()) {
+        setPayeeError("That is your own wallet. Add a friend instead.");
+        return;
+      }
+      if (seats.some((s) => s.address.toLowerCase() === addr!.toLowerCase())) {
+        if (!rawOverride) setPayeeInput("");
+        return;
+      }
+
+      const initialVeto = addr.toLowerCase() === VETO_LOWER;
+      setSeats((prev) => [
+        ...prev,
+        {
+          address: addr!,
+          label,
+          standing: initialVeto ? 0 : null,
+          quarantined: initialVeto,
+          checking: !initialVeto,
+        },
+      ]);
+      setPayeeInput("");
+      if (!initialVeto) {
+        void probeStanding(addr, label);
+      }
+    } catch {
+      setPayeeError("Could not resolve that handle right now.");
+    } finally {
+      setResolving(false);
+    }
+  }
+
+  const prefillDone = useRef(false);
+  useEffect(() => {
+    if (prefillDone.current) return;
+    prefillDone.current = true;
+    try {
+      setClientOrigin(window.location.origin);
+      const prefill = parseCreateUrlPrefill(window.location.search);
+      if (prefill.amount) setAmount(prefill.amount);
+      if (prefill.openTable) {
+        setTableMode("opentable");
+        if (prefill.openTableSeats) setOpenTableSeats(prefill.openTableSeats);
+        setShareOpen(true);
+      }
+      if (prefill.to) {
+        setPayeeInput(prefill.to);
+        void addSeat(prefill.to);
+      }
+    } catch {
+      // Ignore unavailable window
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Persist context, recent bills, and Open Table config once a bill clone address lands.
+  useEffect(() => {
+    if (!created) {
+      savedBillRef.current = null;
+      return;
+    }
+    if (savedBillRef.current === created.toLowerCase()) return;
+    savedBillRef.current = created.toLowerCase();
+
+    const handlesRecord: Record<string, string> = {};
+    for (const s of seats) {
+      if (s.label.startsWith("@")) {
+        handlesRecord[s.address.toLowerCase()] = s.label.slice(1);
+      }
+    }
+    if (amountOk) {
+      saveBillContext({
+        billId: created,
+        plannedAmount: amount,
+        tokenSym,
+        note: "",
+        seats: activeRoster,
+        handles: handlesRecord,
+      });
+    }
+    writeRecentBill({
+      bill_id: created,
+      creator: myWallet ?? "",
+      seats: [...activeRoster],
+      token: tokenInfo.symbol,
+      amount: amountOk ? amount : "0",
+      decimals: tDec,
+      created_at: new Date().toISOString(),
+    });
+  }, [created, amount, amountOk, tokenSym, activeRoster, seats, myWallet, tokenInfo.symbol, tDec]);
+
+  useEffect(() => {
+    if (!created || tableMode !== "opentable" || !isAddress(created) || typeof fetch !== "function") {
+      return;
+    }
+    if (configuredOpenTableRef.current === created.toLowerCase()) return;
+    configuredOpenTableRef.current = created.toLowerCase();
+    void fetch("/api/open-table", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        action: "configure",
+        bill: created,
+        targetSeats: openTableSeats,
+        amount: amountOk ? amount : undefined,
+        token: tokenSym,
+      }),
+    }).catch(() => {
+      // Fail-soft: URL query params keep Open Table active if API store misses.
+    });
+  }, [created, tableMode, openTableSeats, amountOk, amount, tokenSym]);
+
+  async function trackBrowserCreate(hash: string, roster: Address[], amt: string) {
+    setBrowserPolling(true);
+    try {
+      for (let i = 0; i < 30; i++) {
+        const receipt = await fetchTransactionReceipt(CHAIN.rpcUrl, hash, 6000).catch(() => null);
+        const decoded = billCreatedFromReceipt(receipt, DEPLOY_STATE.factory);
+        if (decoded.status === "success") {
+          setBrowserCreated(decoded.bill_address as Address);
+          void fetch("/api/index-bill", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              billAddress: decoded.bill_address,
+              creator: myWallet,
+              seats: roster,
+              token: tokenInfo.symbol,
+              totalAmount: amt,
+            }),
+          }).catch(() => {});
+          return;
+        }
+        if (decoded.status === "no_event") {
+          setTxError("Wallet confirmed, but no bill was minted on-chain. Nothing was charged.");
+          return;
+        }
+        await new Promise((res) => setTimeout(res, 2000));
+      }
+      setTxError("Still confirming on-chain. Your bill will appear in My Splits shortly.");
+    } finally {
+      setBrowserPolling(false);
+    }
+  }
+
+  async function submitBill() {
+    setTxError(null);
+    if (!signedIn) {
+      if (probeCapability() === "worldapp") {
+        void signInAtIntent("/create");
+      } else {
+        setAuthModalOpen(true);
+      }
+      return;
+    }
+    if (!myWallet || !canSubmitSignedIn) return;
+    reset();
+    try {
+      const op = laneCreateBill(tokenInfo.address, activeRoster);
+      if (!op.ops) {
+        setTxError(op.error);
+        return;
+      }
+      const res = await sendOps(op.ops);
+      if (res.ok && res.hash) {
+        if (res.lane === "eip1193") {
+          void trackBrowserCreate(res.hash, activeRoster, amount);
+          return;
+        }
+        lifecycle.track(res.hash);
+        return;
+      }
+      const reason = res.ok ? "not_ready" : res.reason;
+      setTxError(deadEndLine(reason));
+    } catch {
+      setTxError("Could not submit right now. Nothing was sent.");
+    }
+  }
+
+  return (
+    <>
+      {/* Card 1: Total & Token */}
+      <InstrumentCard testId="create-amount-card" ariaLabel="Split amount and token">
+        <SegmentedControl
+          options={tokenOptions}
+          value={tokenSym}
+          onChange={(next) => {
+            if (next === "WLD" && !wldAvailable) return;
+            setTokenSym(next);
+          }}
+          ariaLabel="Select token"
+          testId="create-token-toggle"
+        />
+
+        <div className="v3-well mt-4 flex items-baseline gap-2 px-4 py-3">
+          {tokenSym === "USDC" ? (
+            <span
+              data-v3-affix="prefix"
+              className="text-[16px] font-medium leading-[22px] text-[#94A0B8]"
+            >
+              $
+            </span>
+          ) : null}
+          <label htmlFor="v3-create-amount" className="sr-only">
+            Split amount
+          </label>
+          <input
+            id="v3-create-amount"
+            data-testid="create-amount"
+            data-v3-metric=""
+            inputMode="decimal"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value.trim())}
+            placeholder="0.00"
+            className="min-w-0 flex-1 border-0 bg-transparent text-[34px] font-semibold leading-[40px] tracking-[-0.03em] tabular-nums text-[#38BDF8] placeholder:text-[#647087] focus:outline-none"
+          />
+          <span
+            data-v3-affix="suffix"
+            className="shrink-0 text-[16px] font-medium leading-[22px] text-[#94A0B8]"
+          >
+            {tokenSym}
+          </span>
+        </div>
+
+        <div className="mt-3 flex items-center justify-between gap-2 text-[12px] text-[#94A0B8]">
+          <span>$0.00 fee · Auto-refunds after 72h if unfilled</span>
+          <Link href="/create?view=my-splits" className="shrink-0 font-medium text-[#38BDF8] hover:underline">
+            My Splits →
+          </Link>
+        </div>
+      </InstrumentCard>
+
+      {/* Card 2: Split Style & Table */}
+      <InstrumentCard testId="create-table-card" ariaLabel="Split method and seats">
+        <div className="space-y-3">
+          <SegmentedControl
+            options={SPLIT_STYLE_OPTIONS}
+            value={splitStyle}
+            onChange={(next) => {
+              setSplitStyle(next);
+              if (next === "itemized") setItemizedOpen(true);
+            }}
+            ariaLabel="Split calculation style"
+            testId="create-style-toggle"
+          />
+
+          <SegmentedControl
+            options={TABLE_MODE_OPTIONS}
+            value={tableMode}
+            onChange={setTableMode}
+            ariaLabel="Table seating mode"
+            testId="create-mode-toggle"
+          />
+        </div>
+
+        {tableMode === "usernames" ? (
+          <div className="mt-4 space-y-3">
+            <div className="v3-well flex h-11 items-center gap-1 pl-3 pr-1">
+              <label htmlFor="v3-create-payee" className="sr-only">
+                Add @username or 0x wallet
+              </label>
+              <input
+                id="v3-create-payee"
+                data-testid="create-payee"
+                type="text"
+                value={payeeInput}
+                onChange={(e) => setPayeeInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    void addSeat();
+                  }
+                }}
+                placeholder="Add @username or 0x..."
+                autoComplete="off"
+                spellCheck={false}
+                className="min-w-0 flex-1 border-0 bg-transparent text-[14px] text-[#F5F7FA] placeholder:text-[#647087] focus:outline-none"
+              />
+              <button
+                type="button"
+                data-tap-tight="true"
+                data-testid="create-add-seat-btn"
+                disabled={resolving || !payeeInput.trim()}
+                onClick={() => void addSeat()}
+                className="inline-flex h-9 shrink-0 items-center justify-center rounded-lg bg-[#242E42] px-3 text-[12px] font-semibold text-[#F5F7FA] disabled:opacity-40"
+              >
+                {resolving ? "..." : "Add"}
+              </button>
+            </div>
+
+            {payeeError ? (
+              <p role="alert" className="text-[12px] text-[#EF4444]">
+                {payeeError}
+              </p>
+            ) : null}
+
+            {anyQuarantined ? (
+              <p
+                role="alert"
+                data-testid="create-veto-warning"
+                className="text-[12px] font-medium text-[#EF4444]"
+              >
+                Restricted wallet (0/100): remove restricted seat before creating escrow.
+              </p>
+            ) : null}
+
+            {seats.length > 0 ? (
+              <ul className="divide-y divide-white/[0.06]" aria-label="Added participants">
+                {seats.map((seat) => (
+                  <li
+                    key={seat.address}
+                    data-testid={`create-seat-row-${seat.address}`}
+                    className="flex items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0 text-[14px]"
+                  >
+                    <span className="truncate font-medium text-[#F5F7FA]">{seat.label}</span>
+                    <div className="flex shrink-0 items-center gap-3 text-[12px] tabular-nums">
+                      <span
+                        className={
+                          seat.quarantined
+                            ? "font-semibold text-[#EF4444]"
+                            : seat.checking
+                              ? "text-[#F59E0B]"
+                              : "text-[#38BDF8]"
+                        }
+                      >
+                        {seat.checking
+                          ? "Checking"
+                          : seat.quarantined
+                            ? "Restricted 0/100"
+                            : seat.standing !== null
+                              ? `Standing ${seat.standing}`
+                              : "Ready"}
+                      </span>
+                      <button
+                        type="button"
+                        data-tap-tight="true"
+                        aria-label={`Remove ${seat.label}`}
+                        onClick={() =>
+                          setSeats((prev) => prev.filter((s) => s.address !== seat.address))
+                        }
+                        className="text-[#94A0B8] hover:text-[#F5F7FA]"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-[12px] text-[#94A0B8]">
+                {perSeatPreview ?? "Each seat is checked silently before escrow locks."}
+              </p>
+            )}
+          </div>
+        ) : (
+          <div className="mt-4 space-y-3">
+            <SegmentedControl
+              options={OPEN_TABLE_SEAT_CHOICES.map((n) => ({
+                value: String(n),
+                label: `${n} seats`,
+                testId: `create-open-table-seats-${n}`,
+              }))}
+              value={String(openTableSeats)}
+              onChange={(v) => setOpenTableSeats(Number(v) as OpenTableSeatCount)}
+              ariaLabel="Open Table seat count"
+              testId="create-open-table-panel"
+            />
+            <div className="flex items-center justify-between gap-2 text-[12px] text-[#94A0B8]">
+              <span data-testid="create-per-seat-preview" className="tabular-nums">
+                {perSeatPreview ?? `Claim-by-link table for ${openTableSeats} seats`}
+              </span>
+              <button
+                type="button"
+                data-tap-tight="true"
+                data-testid="create-open-table-share-btn"
+                onClick={() => setShareOpen(true)}
+                className="shrink-0 font-semibold text-[#38BDF8] hover:underline"
+              >
+                Share QR Link →
+              </button>
+            </div>
+          </div>
+        )}
+      </InstrumentCard>
+
+      {/* Single 52px Barbie Pink Primary CTA */}
+      <PrimaryButton
+        testId="create-submit"
+        disabled={signedIn ? !canSubmitSignedIn : inflight}
+        onClick={() => void submitBill()}
+      >
+        {inflight
+          ? "Creating..."
+          : created
+            ? "Split Created"
+            : signedIn
+              ? "Create Escrowed Split"
+              : "Sign In to Create Split"}
+      </PrimaryButton>
+
+      {txError ? (
+        <p role="status" className="text-center text-[12px] text-[#F59E0B]">
+          {txError}
+        </p>
+      ) : null}
+
+      {(!browserPolling && (inflight || snapshot.stage === "failed")) ? (
+        <TxFlightStrip snapshot={snapshot} captionTestId="create-lifecycle" onRetry={() => retry()} />
+      ) : null}
+
+      {created ? (
+        <Link
+          href={`/bills/${encodeURIComponent(created)}`}
+          data-testid="create-open-ticket-link"
+          className="text-center text-[14px] font-semibold text-[#38BDF8]"
+        >
+          Open Escrow Ticket →
+        </Link>
+      ) : null}
+
+      {/* Itemized + Tip Sheet */}
+      <DetailSheet
+        open={itemizedOpen}
+        onClose={() => setItemizedOpen(false)}
+        title="Itemized + Tip"
+        testId="create-itemized-sheet"
+      >
+        <div className="space-y-4">
+          <div className="space-y-2.5">
+            {itemLines.map((val, idx) => (
+              <div key={idx} className="flex items-center justify-between gap-3">
+                <label htmlFor={`item-line-${idx}`} className="text-[14px] text-[#94A0B8]">
+                  {idx === 0 ? "Your items" : `Guest ${idx} items`}
+                </label>
+                <input
+                  id={`item-line-${idx}`}
+                  data-testid={`create-item-input-${idx}`}
+                  inputMode="decimal"
+                  value={val}
+                  onChange={(e) => {
+                    const next = [...itemLines];
+                    next[idx] = e.target.value;
+                    setItemLines(next);
+                  }}
+                  className="v3-well w-28 px-3 py-2 text-right text-[14px] font-semibold tabular-nums text-[#F5F7FA]"
+                />
+              </div>
+            ))}
+            <div className="flex items-center justify-between gap-3">
+              <label htmlFor="item-tax" className="text-[14px] text-[#94A0B8]">
+                Tax
+              </label>
+              <input
+                id="item-tax"
+                data-testid="create-item-tax"
+                inputMode="decimal"
+                value={taxStr}
+                onChange={(e) => setTaxStr(e.target.value)}
+                className="v3-well w-28 px-3 py-2 text-right text-[14px] font-semibold tabular-nums text-[#F5F7FA]"
+              />
+            </div>
+          </div>
+
+          <SegmentedControl
+            options={[
+              { value: "15" as const, label: "15% tip" },
+              { value: "18" as const, label: "18% tip" },
+              { value: "20" as const, label: "20% tip" },
+            ]}
+            value={tipPct}
+            onChange={setTipPct}
+            ariaLabel="Tip percentage"
+          />
+
+          <ul
+            data-testid="create-itemized-seat-shares"
+            className="v3-divider divide-y divide-white/[0.06] pt-2 text-[13px] tabular-nums"
+          >
+            {itemizedQuote.seats.map((seat) => (
+              <li key={seat.seatId} className="flex items-center justify-between py-2">
+                <span className="text-[#94A0B8]">{seat.seatId}</span>
+                <span className="font-medium text-[#F5F7FA]">
+                  {tokenSym === "USDC" ? "$" : ""}
+                  {formatAtomicToken(seat.permit2ExactAmountAtomic, tDec)} {tokenSym}
+                </span>
+              </li>
+            ))}
+          </ul>
+
+          <div className="v3-divider flex items-center justify-between pt-3 text-[14px]">
+            <span className="text-[#94A0B8]">Total</span>
+            <span
+              data-testid="create-itemized-total"
+              className="font-semibold tabular-nums text-[#38BDF8]"
+            >
+              {tokenSym === "USDC" ? "$" : ""}
+              {formatAtomicToken(itemizedQuote.grandTotalAtomic, tDec)} {tokenSym}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            data-testid="create-itemized-apply-btn"
+            onClick={() => {
+              setAmount(formatAtomicToken(itemizedQuote.grandTotalAtomic, tDec));
+              setItemizedOpen(false);
+            }}
+            className="v3-well-btn w-full"
+          >
+            Apply Total to Split
+          </button>
+        </div>
+      </DetailSheet>
+
+      {/* Open Table QR Share Sheet */}
+      <DetailSheet
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        title="Open Table Invite"
+        testId="create-share-sheet"
+      >
+        <GuestTableInviteCard
+          seatCount={openTableSeats}
+          amountStr={amountOk ? amount : "30.00"}
+          tokenSymbol={tokenInfo.symbol as "USDC" | "WLD"}
+          tokenDecimals={tDec}
+          inviteUrl={openTableUrl}
+        />
+        <div className="v3-divider mt-3 pt-2">
+          <V3CompanionPill
+            href="https://tandabill.world/proofs/"
+            label="Details on tandabill.world ↗"
+            testId="create-companion-pill"
+          />
+        </div>
+      </DetailSheet>
+
+      {authModalOpen ? (
+        <InAppAuthDialog
+          open={authModalOpen}
+          redirectPath="/create"
+          onClose={() => setAuthModalOpen(false)}
+          title="Sign in to create your split"
+        />
+      ) : null}
+    </>
+  );
+}

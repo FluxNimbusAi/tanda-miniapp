@@ -1,339 +1,342 @@
 "use client";
 
-import Image from "next/image";
-import { TopBar } from "@worldcoin/mini-apps-ui-kit-react";
-import { HeaderAccountPill } from "@/components/HeaderAccountPill";
-import { InAppAuthDialog, UnifiedAuthDock } from "@/components/UnifiedAuthDock";
-import { probeCapability } from "@/lib/capability";
-import { ViewPermissions } from "@/components/ViewPermissions";
-import { CommunityCard } from "@/components/CommunityCard";
-import { Page } from "@/components/PageLayout";
-import { UserInfo } from "@/components/UserInfo";
-import { PersonalDossierDrawer } from "@/components/UserInfo/PersonalDossierDrawer";
-import { NotificationConsent } from "@/components/NotificationConsent";
-import { AuthButton } from "@/components/AuthButton";
-import { CreditLine } from "@/components/CreditLine";
-import { useEffect, useState } from "react";
-import QRCode from "qrcode";
-import { SHIPPED_CE_LOOPS } from "@/lib/ceKaizenAirlock";
-import { HbsTrustCard } from "@/components/HbsTrustCard";
-import { OpenInWorldApp } from "@/components/OpenInWorldApp";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { WorldIdVerifyCard } from "@/components/WorldIdVerifyCard";
+import { AuthButton } from "@/components/AuthButton";
+import { UserInfo } from "@/components/UserInfo";
+import { OpenInWorldApp } from "@/components/OpenInWorldApp";
+import { CreditLine } from "@/components/CreditLine";
+import {
+  AppTabShell,
+  DetailSheet,
+  InstrumentCard,
+  MetricDisplay,
+  V3CompanionPill,
+  V3SignalsSheetContent,
+} from "@/components/v3/V3Primitives";
 
-function InviteQrCanvas() {
-  const [dataUrl, setDataUrl] = useState<string | null>(null);
-  useEffect(() => {
-    QRCode.toDataURL("https://app.tandabill.world/", {
-      width: 168,
-      margin: 1,
-      color: { dark: "#111827", light: "#ffffff" },
-    })
-      .then(setDataUrl)
-      .catch(() => {});
-  }, []);
-  if (!dataUrl) {
-    return <div className="h-[84px] w-[84px] animate-pulse rounded-lg bg-white/10" aria-hidden />;
-  }
-  return (
-    <img
-      src={dataUrl}
-      width={84}
-      height={84}
-      alt="Invite friends QR code"
-      data-testid="profile-invite-qr-img"
-      className="rounded-lg"
-    />
-  );
+type StandingSummary = {
+  address?: string;
+  worldHandle?: string | null;
+  verified?: boolean;
+  quarantined?: boolean;
+  registryVeto?: boolean;
+  trustScore100?: number;
+  trustScore?: { score100?: number; ci90Halfwidth?: number };
+  twoPartScore?: {
+    part1WalletUsage?: { subcategories?: Array<{ score100?: number }> };
+    part2TandaBillUsage?: { subcategories?: Array<{ score100?: number }> };
+  };
+  multichainScan?: {
+    networks?: Array<{ chainId?: number; active?: boolean }>;
+  };
+};
+
+type LedgerBill = {
+  bill_id?: string;
+  status?: string;
+};
+
+const VETO_LOWER = "0x098b716b8aaf21512996dc57eb0615e2383e2f96";
+const FALLBACK_SHIELD_TARGET = "vitalik.eth";
+
+function shortAddr(raw: string): string {
+  return raw.length > 14 ? `${raw.slice(0, 6)}...${raw.slice(-4)}` : raw;
 }
 
-function CopyInviteLink() {
-  const [copied, setCopied] = useState(false);
-  return (
-    <button
-      type="button"
-      data-testid="profile-invite-copy"
-      data-tap-tight="true"
-      onClick={() => {
-        void navigator.clipboard
-          ?.writeText("https://app.tandabill.world/")
-          .then(() => setCopied(true))
-          .catch(() => {});
-      }}
-      className="obsidian-btn-quiet inline-flex min-h-[44px] items-center justify-center rounded-full px-3.5 text-xs font-semibold text-sky-200"
-    >
-      {copied ? "✓ Copied" : "Copy invite link"}
-    </button>
-  );
-}
-
-export default function ProfilePage() {
+function ProfilePageInner() {
   const session = useSession();
-  const [verifyDialogOpen, setVerifyDialogOpen] = useState(false);
+  const searchParams = useSearchParams();
+  const isAgentPersona = searchParams.get("persona")?.toLowerCase() === "agent";
   const user = session.data?.user as
     | { walletAddress?: string; username?: string }
     | undefined;
   const myWallet = user?.walletAddress ?? null;
+  const target = myWallet ?? FALLBACK_SHIELD_TARGET;
+
+  const [standing, setStanding] = useState<StandingSummary | null>(null);
+  const [bills, setBills] = useState<LedgerBill[]>([]);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    fetch(`/api/hbs-standing?q=${encodeURIComponent(target)}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: StandingSummary | null) => {
+        if (alive && d) setStanding(d);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [target]);
+
+  useEffect(() => {
+    if (!myWallet) return;
+    let alive = true;
+    fetch(`/api/bills-for?wallet=${encodeURIComponent(myWallet)}&live=1`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { bills?: LedgerBill[] } | null) => {
+        if (alive && Array.isArray(d?.bills)) setBills(d.bills.slice(0, 4));
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [myWallet]);
+
+  const quarantined =
+    standing?.quarantined === true ||
+    standing?.registryVeto === true ||
+    (standing?.address ?? target).toLowerCase() === VETO_LOWER;
+
+  const score = quarantined
+    ? 0
+    : typeof standing?.trustScore100 === "number"
+      ? standing.trustScore100
+      : typeof standing?.trustScore?.score100 === "number"
+        ? standing.trustScore.score100
+        : target === FALLBACK_SHIELD_TARGET
+          ? 64
+          : 50;
+
+  const ciHalf =
+    typeof standing?.trustScore?.ci90Halfwidth === "number"
+      ? standing.trustScore.ci90Halfwidth
+      : 4.3;
+  const verifiedFloor = quarantined ? "0.0" : Math.max(0, score - ciHalf).toFixed(1);
+
+  const displayName =
+    user?.username
+      ? `@${user.username}`
+      : standing?.worldHandle ??
+        (myWallet ? shortAddr(myWallet) : "Sample Passport");
+
+  const badgePath = `/api/badge/${encodeURIComponent(target)}`;
+  const badgeUrl = `https://app.tandabill.world${badgePath}`;
+  const trustUrl = `https://app.tandabill.world/trust/${encodeURIComponent(target)}`;
+
+  const p1 = standing?.twoPartScore?.part1WalletUsage?.subcategories ?? [];
+  const p2 = standing?.twoPartScore?.part2TandaBillUsage?.subcategories ?? [];
+  const axisScores = quarantined
+    ? [0, 0, 0, 0, 0, 0, 0, 0]
+    : [
+        p1[0]?.score100 ?? score,
+        p1[1]?.score100 ?? score,
+        p1[2]?.score100 ?? score,
+        p1[3]?.score100 ?? score,
+        p2[0]?.score100 ?? 50,
+        p2[1]?.score100 ?? 50,
+        p2[2]?.score100 ?? 50,
+        p2[3]?.score100 ?? 50,
+      ];
+  const activeChainIds = (standing?.multichainScan?.networks ?? [])
+    .filter((n) => n?.active && typeof n.chainId === "number")
+    .map((n) => n.chainId as number);
+
   return (
-    <Page>
-      <Page.Header className="p-0">
-        <TopBar
-          title="Profile"
-          className="max-phone:gap-4!"
-          startAdornment={
-            <Image
-              src="/brand/navbar-mark.png"
-              alt="TandaBill brand mark"
-              width={36}
-              height={36}
-              priority
-              unoptimized
-              className="h-9 w-9 shrink-0 object-contain"
-              data-testid="navbar-brand-mark"
-            />
-          }
-          endAdornment={
-            <div className="flex min-w-0 max-w-full items-center gap-1 sm:gap-1.5">
-              <HeaderAccountPill hideUsername={false} />
-              <UnifiedAuthDock variant="topbar" redirectPath="/profile" compact />
-            </div>
-          }
-        />
-      </Page.Header>
-      <Page.Main className="flex flex-col gap-4 max-[639px]:gap-2 px-4 pt-2 min-[640px]:px-5 min-[640px]:pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <p
-              data-testid="profile-chain-badge"
-              className="text-[11px] font-medium text-[#F7931A]"
-            >
-              World Chain · 480
+    <AppTabShell
+      title="Profile"
+      subtitle="Your trust pass & split receipts"
+      mainTestId="tab-profile"
+    >
+      {/* Card 1: Tanda Shield Pass */}
+      <InstrumentCard testId="profile-passport-card" ariaLabel="Tanda Shield Pass">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="truncate text-[16px] font-semibold leading-[22px] text-[#F5F7FA]">
+              {displayName}
+            </h2>
+            <p className="mt-0.5 truncate text-[12px] text-[#94A0B8]">
+              {myWallet ? shortAddr(myWallet) : "Sign in to load your pass"}
             </p>
-            <h1
-              className="mt-0.5 text-lg font-bold tracking-tight text-foreground"
-              data-testid="profile-heading"
-            >
-              Passport &amp; Standing
-            </h1>
           </div>
-          {session.status === "loading" && (
+          <span className="inline-flex shrink-0 items-center gap-1.5 text-[12px] font-medium text-[#94A0B8]">
             <span
-              role="status"
-              data-testid="profile-syncing-pill"
-              className="obsidian-tonal-well inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 font-mono text-[10px] text-sky-300"
-            >
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-sky-400" aria-hidden="true" />
-              Syncing live chain...
-            </span>
-          )}
-        </div>
-        <h2
-          data-testid="profile-group-identity"
-          className="text-xs font-bold uppercase tracking-wider text-slate-400"
-        >
-          Identity &amp; Standing
-        </h2>
-        {session.status === "authenticated" ? (
-          <>
-            <WorldIdVerifyCard />
-            <UserInfo />
-          </>
-        ) : (
-          <div
-            className="tb-instrument-card grid gap-1.5 rounded-2xl border border-line bg-[#0B0B0F] p-2.5 min-[640px]:gap-4 min-[640px]:p-5"
-            data-testid="profile-signed-out"
-          >
-            <div className="flex items-center gap-2.5 min-[640px]:gap-3">
-              <Image
-                src="/brand/navbar-mark.png"
-                alt=""
-                width={36}
-                height={36}
-                unoptimized
-                className="h-9 w-9 shrink-0 object-contain opacity-80 min-[640px]:h-10 min-[640px]:w-10"
-                data-testid="profile-shield-grayscale"
-              />
-              <div className="min-w-0">
-                <p className="text-sm font-bold text-slate-50">Connect your TandaHBS Passport</p>
-                <p className="text-xs leading-snug text-slate-400">
-                  Balances stay private. Your split history and standing sync to your wallet.
-                </p>
-              </div>
-            </div>
-
-            <div className="w-full [&_button]:w-full">
-              <AuthButton />
-            </div>
-
-            <section
-              id="worldid-verify"
-              data-testid="profile-worldid-verify"
-              aria-label="World ID human standing preview"
-              className="obsidian-tonal-well flex flex-col gap-1 rounded-xl px-2.5 py-2 text-left min-[640px]:gap-2 min-[640px]:p-3.5"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#FF3B9A]">
-                  Verified Human · World ID (PoH)
-                </span>
-                <span className="font-mono text-[10.5px] font-semibold text-[#38BDF8]">
-                  $50 Verified B1 / $25 to $500 Guest
-                </span>
-              </div>
-              <p className="text-xs leading-snug text-slate-300">
-                Verify once with World ID (PoH) to unlock Verified Human caps from $50 Verified B1 up to $15,000 USDC.
-              </p>
-              <button
-                type="button"
-                data-testid="profile-worldid-verify-cta"
-                data-cta
-                onClick={() => {
-                  if (probeCapability() === "worldapp") {
-                    const signInEl = document.querySelector<HTMLElement>(
-                      '[data-testid="profile-signed-out"] button:not([data-testid="profile-worldid-verify-cta"])',
-                    );
-                    signInEl?.focus();
-                    signInEl?.scrollIntoView({ behavior: "smooth", block: "center" });
-                    return;
-                  }
-                  setVerifyDialogOpen(true);
-                }}
-                className="inline-flex min-h-[44px] min-[640px]:min-h-[48px] w-full items-center justify-center whitespace-nowrap rounded-full bg-rose-500 px-5 text-sm font-bold text-background transition hover:bg-rose-600"
-              >
-                Verify human standing →
-              </button>
-              {verifyDialogOpen && (
-                <InAppAuthDialog
-                  open={verifyDialogOpen}
-                  redirectPath="/profile#worldid-verify"
-                  onClose={() => setVerifyDialogOpen(false)}
-                  title="Verify Human Standing"
-                />
-              )}
-            </section>
-
-            <OpenInWorldApp
-              path="/profile"
-              testId="profile-open-in-wa"
-              variant="quiet"
-              label="Open TandaBill in World App →"
-              className="w-full rounded-full px-4 py-1.5 text-xs font-semibold"
+              className={`h-1.5 w-1.5 rounded-full ${quarantined ? "bg-[#EF4444]" : "bg-[#10B981]"}`}
+              aria-hidden="true"
             />
+            {quarantined ? "Restricted" : "Verified"}
+          </span>
+        </div>
 
-            <div className="flex flex-wrap gap-5 border-t border-slate-800/70 pt-0.5 min-[640px]:pt-2">
-              <Link
-                href="/proofs"
-                className="inline-flex min-h-[44px] items-center text-xs font-semibold text-sky-400 hover:text-sky-300"
-                data-testid="profile-proof-exit"
-              >
-                See settled bills →
-              </Link>
-              <Link
-                href="/#how-it-works"
-                className="inline-flex min-h-[44px] items-center text-xs font-semibold text-sky-400 hover:text-sky-300"
-                data-testid="profile-guide-exit"
-              >
-                How it works ↓
-              </Link>
-            </div>
-          </div>
-        )}
-        <div id="standing-statement" className="scroll-mt-4">
-          <HbsTrustCard
-            variant="profile"
-            verified={session.status === "authenticated"}
-            walletAddress={myWallet}
+        <div className="mt-3">
+          <MetricDisplay
+            value={String(score)}
+            suffix="/ 100"
+            tone={quarantined ? "veto" : "zima"}
           />
         </div>
-        <PersonalDossierDrawer
-          walletAddress={myWallet}
-          username={user?.username ?? null}
-        />
-        <h2
-          data-testid="profile-group-grow"
-          className="text-xs font-bold uppercase tracking-wider text-slate-400"
-        >
-          Grow Your Cap
-        </h2>
-        <section
-          data-testid="tanda-poc-hub"
-          aria-labelledby="tanda-poc-hub-heading"
-          className="tb-instrument-card rounded-2xl border border-line bg-[#0B0B0F] px-4 py-4"
-        >
-          <h2
-            id="tanda-poc-hub-heading"
-            className="text-sm font-semibold text-foreground"
-          >
-            Proof-of-Contribution Hub
-          </h2>
-          <p className="mt-2 text-xs text-slate-400">
-            The token behind trusted-circle tandas: savings reserves, HBS
-            trust scores and river rewards. Non-gaming preview: nothing to
-            buy, no points, no mint yet. Checkout settles in USDC or WLD.
-          </p>
-          <p className="mt-1 text-xs text-slate-300">
-            $TANDA never buys or affects TandaHBS standing.
-          </p>
-          <Link
-            href="/save"
-            className="mt-2 inline-flex min-h-[44px] items-center text-sm font-bold text-sky-400 hover:underline"
-            data-testid="tanda-poc-hub-save-link"
-          >
-            See your save position →
-          </Link>
-        </section>
-        <h2
-          data-testid="profile-group-community"
-          className="text-xs font-bold uppercase tracking-wider text-slate-400"
-        >
-          Community &amp; Tools
-        </h2>
-        <details data-testid="profile-invite-qr" className="tb-disclosure px-4 py-3">
-          <summary className="flex min-h-[44px] cursor-pointer items-center justify-between rounded-lg text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">Invite Friends</summary>
-          <div className="mt-3 flex items-center gap-4">
-            <InviteQrCanvas />
-            <div className="flex flex-col items-start gap-2 text-xs text-slate-400">
-              <span>Scan to open TandaBill on another device, or copy the invite link.</span>
-              <CopyInviteLink />
-            </div>
+
+        <div className="mt-3 overflow-hidden rounded-xl">
+          <img
+            src={badgePath}
+            width={380}
+            height={88}
+            loading="eager"
+            fetchPriority="low"
+            alt={`Tanda Shield pass for ${displayName}`}
+            className="block h-auto w-full"
+          />
+        </div>
+
+        <dl className="mt-3 divide-y divide-white/[0.06] text-[13px]">
+          <div className="flex items-center justify-between py-2">
+            <dt className="text-[#94A0B8]">Wallet Standing</dt>
+            <dd className="font-medium tabular-nums text-[#F5F7FA]">
+              Standing {score} · Floor {verifiedFloor}
+            </dd>
           </div>
-        </details>
-        <details data-testid="profile-support-24h" className="tb-disclosure px-4 py-3">
-          <summary className="flex min-h-[44px] cursor-pointer items-center justify-between rounded-lg text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">24h Support</summary>
-          <p className="mt-2 text-xs text-slate-400">
-            Every bill carries a 24h swarm response window: questions, disputes, and refund
-            paths answered within a day. Protocol fee: $0.00.
-          </p>
-        </details>
-        <details data-testid="profile-shipped-loops" className="tb-disclosure px-4 py-3">
-          <summary className="flex min-h-[44px] cursor-pointer items-center justify-between rounded-lg text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">You Said, We Shipped</summary>
-          <ul className="mt-2 flex flex-col gap-2 text-xs text-slate-400">
-            {SHIPPED_CE_LOOPS.map((loop) => (
-              <li key={loop.id}>
-                <strong className="text-slate-200">{loop.title}</strong>: {loop.summary}
-              </li>
-            ))}
-          </ul>
-        </details>
-        <NotificationConsent />
-        <ViewPermissions />
-        <CommunityCard walletAddress={myWallet} />
-        <CreditLine />
-        <p
-          data-testid="profile-studio-attribution"
-          className="mt-4 pb-2 text-center text-xs text-slate-400"
-        >
-          ~brought to you by{" "}
-          <a
-            href="https://fluxnimbusai.com"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-medium text-slate-300 underline-offset-2 transition hover:text-sky-300 hover:underline"
+          <div className="flex items-center justify-between py-2">
+            <dt className="text-[#94A0B8]">World ID Verification</dt>
+            <dd className="font-medium text-[#F5F7FA]">
+              {standing?.verified ? "Verified human" : "Ready in World App"}
+            </dd>
+          </div>
+          <div className="flex items-center justify-between py-2">
+            <dt className="text-[#94A0B8]">6-Chain Privacy Scan</dt>
+            <dd className="font-medium text-[#F5F7FA]">Balances private</dd>
+          </div>
+        </dl>
+
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            data-tap-tight="true"
+            data-testid="profile-inspect-signals-btn"
+            onClick={() => setSheetOpen(true)}
+            className="v3-well-btn"
           >
-            FluxNimbusAi.com
-          </a>
-        </p>
-      </Page.Main>
-    </Page>
+            Inspect 8-Axis Radar
+          </button>
+          <button
+            type="button"
+            data-tap-tight="true"
+            onClick={() => {
+              void navigator.clipboard?.writeText(trustUrl).catch(() => {});
+              setCopied(true);
+              setTimeout(() => setCopied(false), 1800);
+            }}
+            className="v3-well-btn"
+          >
+            {copied ? "Link Copied" : "Share Trust Link"}
+          </button>
+        </div>
+
+        <div className="mt-2.5 flex flex-col gap-2">
+          {session.status !== "authenticated" ? <AuthButton /> : <UserInfo />}
+          <OpenInWorldApp
+            path="/profile"
+            testId="profile-open-in-wa"
+            variant="quiet"
+            label="Open TandaBill in World App →"
+            className="v3-well-btn w-full"
+          />
+        </div>
+
+        {isAgentPersona ? (
+          <div
+            data-testid="profile-agent-embed-box"
+            className="v3-divider mt-3 space-y-2 pt-3 text-[12px]"
+          >
+            <p className="font-semibold text-[#F5F7FA]">Agent Embed Snippets</p>
+            <pre className="v3-well overflow-x-auto p-2.5 font-mono text-[12px] text-[#38BDF8]">
+              {`[![TandaHBS Standing](${badgeUrl})](${trustUrl})`}
+            </pre>
+            <pre className="v3-well overflow-x-auto p-2.5 font-mono text-[12px] text-[#38BDF8]">
+              {`<a href="${trustUrl}"><img src="${badgeUrl}" width="380" height="88" alt="TandaHBS Standing" /></a>`}
+            </pre>
+          </div>
+        ) : null}
+      </InstrumentCard>
+
+      {/* Card 2: Your Receipts */}
+      <InstrumentCard testId="profile-split-ledger" ariaLabel="Your split receipts">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <h2 className="text-[16px] font-semibold text-[#F5F7FA]">Your Receipts</h2>
+          <Link
+            href="/proofs"
+            data-testid="profile-proof-exit"
+            className="text-[12px] font-semibold text-[#38BDF8]"
+          >
+            Latest proofs →
+          </Link>
+        </div>
+
+        {bills.length > 0 ? (
+          <ul className="divide-y divide-white/[0.06]">
+            {bills.map((b) => {
+              const id = String(b.bill_id ?? "");
+              const status = String(b.status ?? "open");
+              return (
+                <li key={id} className="flex items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0">
+                  <Link
+                    href={`/bills/${id}`}
+                    className="font-mono text-[14px] font-medium text-[#F5F7FA] hover:text-[#38BDF8]"
+                  >
+                    {shortAddr(id)}
+                  </Link>
+                  <span className="inline-flex items-center gap-1.5 text-[12px] text-[#94A0B8]">
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        status === "executed"
+                          ? "bg-[#10B981]"
+                          : status === "refunded"
+                            ? "bg-[#38BDF8]"
+                            : "bg-[#F59E0B]"
+                      }`}
+                      aria-hidden="true"
+                    />
+                    {status}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="text-[14px] text-[#94A0B8]">
+            {session.status === "authenticated"
+              ? "Your split receipts appear here once created."
+              : "Sign in to view your split history."}
+          </p>
+        )}
+
+        <div className="v3-divider mt-3 flex flex-wrap items-center justify-between gap-2 pt-2">
+          <V3CompanionPill
+            href="https://tandabill.world/trust/"
+            label="Details on tandabill.world ↗"
+            testId="profile-companion-pill"
+          />
+          <CreditLine />
+        </div>
+      </InstrumentCard>
+
+      <DetailSheet
+        open={sheetOpen}
+        onClose={() => setSheetOpen(false)}
+        title="Standing Signals"
+        testId="profile-signals-sheet"
+      >
+        <V3SignalsSheetContent
+          subjectLabel={displayName}
+          score100={score}
+          quarantined={quarantined}
+          axisScores={axisScores}
+          activeChainIds={activeChainIds.length ? activeChainIds : [480]}
+          companionHref={`https://tandabill.world/trust/?q=${encodeURIComponent(target)}`}
+        />
+      </DetailSheet>
+    </AppTabShell>
+  );
+}
+
+export default function ProfilePage() {
+  return (
+    <Suspense fallback={null}>
+      <ProfilePageInner />
+    </Suspense>
   );
 }

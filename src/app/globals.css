@@ -1,11 +1,12 @@
 @layer vendor, theme, base, components, utilities;
 @import "tailwindcss";
+@import "../styles/v3-tokens.css";
 
 :root {
   /* Night Ledger always-dark invariant [t_1bb63dcb]: tokens pinned
      from design/design.css --bg/--text. Dark is a product conviction,
      not an OS preference. */
-  --background: #090B10;
+  --background: #070A10;
   --foreground: #F1F5F9;
   /* dp2 (#89): card surface + hairline lifted verbatim from design/design.css
      (--surface #12141d, border rgba(255,255,255,.07)). BillsDashboard rows off
@@ -114,10 +115,10 @@
   --color-amber-600: #d9a514;
   --color-amber-700: #b98a12;
   --color-rose-300: #fda4af;
-  --color-rose-500: #FF3B9A;  /* Baton C: neon pink = primary CTA + active nav accent */
-  --color-rose-600: #E02E6B;
-  --color-red-500: #FF3B9A;
-  --color-red-600: #E02E6B;
+  --color-rose-500: #EC4899;  /* v3.0 Barbie Pink: single primary commit CTA + active nav indicator */
+  --color-rose-600: #DB2777;
+  --color-red-500: #EF4444;
+  --color-red-600: #DC2626;
   --color-sky-500: #56CCF2;  /* Baton C: baby blue = chain badges, chips, links, focus rings, progress steps */
   --color-blue-500: #56CCF2;
 }
@@ -225,7 +226,7 @@ body {
 :root {
   /* Baton C-Polish (t_ba7c0390): canvas moves to the pinned #090B10 family;
      golden amended in-same-commit. */
-  --background: #090B10;
+  --background: #070A10;
   --foreground: #F1F5F9;
 
   /* BATON-C-16 (t_c30bea3f): brand font fix. The vendored ui-kit stylesheet
@@ -540,7 +541,7 @@ progress.hbs-ring::-moz-progress-bar {
 }
 
 /* Night Ledger cohesive active pill/tab & secondary action tones (unlayered to pair cleanly with FIX-1 button baseline) */
-button:not([data-tap-tight]):not([data-cta]):not([data-state]):is(
+button:not([data-tap-tight]):not([data-cta]):not([data-state]):not(.v3-segmented-btn):is(
   [aria-pressed="true"],
   [aria-selected="true"],
   [aria-checked="true"]:not([data-arcade-card])
@@ -570,13 +571,13 @@ button[data-btn-tone="emerald"]:hover:not(:disabled),
 a[data-btn-tone="emerald"]:hover {
   background-color: var(--color-emerald-500);
 }
-button[data-tap-tight] {
+button[data-tap-tight]:not(.v3-well-btn):not(.v3-segmented-btn) {
   padding-inline: 0.75rem;
   background-color: rgba(86, 204, 242, 0.12);
   border: 1px solid rgba(86, 204, 242, 0.42);
   color: var(--color-sky-500);
 }
-button[data-tap-tight][aria-pressed="true"] {
+button[data-tap-tight][aria-pressed="true"]:not(.v3-well-btn):not(.v3-segmented-btn) {
   background-color: rgba(86, 204, 242, 0.24);
   border-color: var(--color-sky-500);
   color: var(--foreground);
@@ -1428,3 +1429,60 @@ html.tb-cold-timeout [data-testid="route-loading"] {
   }
 }
 
+/* TandaBill v3.0 Matte Obsidian Anti-Slop (matches v3-tokens.css) */
+.tb-v3-card {
+  background-color: #0F141F;
+  border-radius: 18px;
+  padding: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.tb-v3-divider {
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.tb-v3-overline {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #8B95A8;
+}
+
+.tb-v3-companion-pill {
+  background-color: transparent;
+  border: 0;
+  color: #94A0B8;
+}
+
+body[data-permit2-signing="true"] .tb-v3-companion-pill {
+  display: none;
+}
+
+dialog.tb-v3-sheet {
+  position: fixed;
+  inset: auto 0 0 0;
+  margin: 0 auto;
+  width: 100%;
+  max-width: 480px;
+  background-color: #131D33;
+  color: #F8FAFC;
+  border: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 24px 24px 0 0;
+  padding: 12px 20px calc(20px + env(safe-area-inset-bottom));
+  box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.72);
+  overscroll-behavior: contain;
+}
+
+dialog.tb-v3-sheet:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.tb-v3-sheet::backdrop {
+  background: rgba(7, 11, 20, 0.72);
+  backdrop-filter: blur(4px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}

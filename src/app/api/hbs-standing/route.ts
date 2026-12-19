@@ -1124,5 +1124,10 @@ export async function GET(req: NextRequest) {
     trustAttestation: signedTrustAttestation,
   };
 
-  return NextResponse.json(finalPayload, { headers: NO_STORE_HEADERS });
+  return NextResponse.json(finalPayload, {
+    headers: {
+      ...NO_STORE_HEADERS,
+      "Access-Control-Allow-Origin": "*",
+    },
+  });
 }

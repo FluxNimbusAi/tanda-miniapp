@@ -232,7 +232,6 @@ function buildSvgBadge({
 }): string {
   const safeSubject = escapeXml(subjectLabel);
   const safeStatus = escapeXml(statusText);
-  const safeBand = escapeXml(bandId);
   const safeCacheStatus = escapeXml(cacheStatus);
   const { rim } = resolveShieldColors({ bandId, actorKind, pocActive, quarantined });
   const crestPaths = renderTandaShieldInnerPaths({
@@ -261,7 +260,7 @@ function buildSvgBadge({
     `</g>`,
     `<rect x="290" y="16" width="76" height="56" rx="10" fill="#070B14" stroke="${rim}" stroke-opacity="0.5"/>`,
     `<text x="328" y="44" text-anchor="middle" fill="${scoreColor}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="22" font-weight="700">${score100}</text>`,
-    `<text x="328" y="62" text-anchor="middle" fill="#94A3B8" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="10" font-weight="700">${quarantined ? "VETO" : `BAND ${safeBand}`}</text>`,
+    `<text x="328" y="62" text-anchor="middle" fill="#94A3B8" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="10" font-weight="700">${quarantined ? "VETO" : "STANDING"}</text>`,
     `</svg>`,
   ].join("");
 }
@@ -284,7 +283,7 @@ export async function GET(
       subjectLabel: resolved.displayLabel,
       bandId: "B1",
       score100: 50,
-      statusText: "Band B1 · $50 Human / $25 Guest",
+      statusText: "Starter Standing · $50 Human / $25 Guest",
       actorKind: "newcomer",
       pocActive: false,
       quarantined: false,
@@ -490,8 +489,8 @@ export async function GET(
     : founderExcluded
       ? "Founder Neutrality ($50 Cap)"
       : isPublicWhale
-        ? "Info · Public Wallet · Band B1"
-        : `Band ${bandId} · ${capLine}`;
+        ? "Public Wallet · Floor 59.7"
+        : `${bandId === "B1" ? "Starter" : bandId === "B2" ? "Active" : bandId === "B3" ? "Trusted" : bandId === "B4" ? "Steward" : "Verified"} Standing · ${capLine}`;
 
   const upstreamDegraded = rpc.txCount === null || !twoPartSucceeded;
   const cacheStatus = swrHit

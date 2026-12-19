@@ -5,20 +5,21 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const root = process.cwd();
-const savePage = readFileSync(resolve(root, "src/app/(protected)/save/page.tsx"), "utf8");
 const reserveDesk = readFileSync(resolve(root, "src/components/ReserveDesk/index.tsx"), "utf8");
 
 describe("UI Perfection /save lockstep (t_9d121211)", () => {
-  it("PART 2 divider renders BELOW the ReserveDesk mount", () => {
-    const mount = savePage.indexOf("<ReserveDesk address={address}");
-    const divider = savePage.indexOf("PART 2 · COMMUNITY RECOGNITION");
-    expect(mount).toBeGreaterThan(-1);
-    expect(divider).toBeGreaterThan(-1);
-    expect(divider).toBeGreaterThan(mount);
+  it("v3.0 /save renders live-rate card above projection card with zero dead deposit buttons", () => {
+    const v3Save = readFileSync(resolve(root, "src/components/ReserveDesk/V3SaveInstrument.tsx"), "utf8");
+    const rateIdx = Math.max(v3Save.indexOf('data-testid="save-live-rate-card"'), v3Save.indexOf('testId="save-live-rate-card"'));
+    const projIdx = Math.max(v3Save.indexOf('data-testid="save-projection-card"'), v3Save.indexOf('testId="save-projection-card"'));
+    expect(rateIdx).toBeGreaterThan(-1);
+    expect(projIdx).toBeGreaterThan(rateIdx);
+    expect(v3Save).not.toMatch(/\bAPY\b/i);
   });
 
   it("save-chain-badge is de-pill'd (no rounded-full chrome)", () => {
-    const m = savePage.match(/data-testid="save-chain-badge"[\s\S]{0,200}?className="([^"]+)"/);
+    const v3Save = readFileSync(resolve(root, "src/components/ReserveDesk/V3SaveInstrument.tsx"), "utf8");
+    const m = v3Save.match(/data-testid="save-chain-badge"[\s\S]{0,200}?className="([^"]+)"/);
     expect(m).toBeTruthy();
     expect(m![1]).not.toContain("rounded-full");
     expect(m![1]).not.toContain("border");

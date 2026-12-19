@@ -137,19 +137,86 @@ export function runScientificHciGate(repoRoot = ROOT) {
     }
   }
 
+  // Visual Rubric v3.0 (Trophy Case Matte Obsidian Anti-Slop)
+  if (fs.existsSync(path.join(repoRoot, "src/app"))) {
+    const v3HomePath = path.join(repoRoot, "src/components/Home/V3HomeView.tsx");
+    if (fs.existsSync(v3HomePath)) {
+      const homeSrc = fs.readFileSync(v3HomePath, "utf8");
+      for (const tid of [
+        'home-tandahbs-crown',
+        'home-launch-tandabill-new',
+        'home-launch-tandasave-save',
+      ]) {
+        if (!homeSrc.includes(`data-testid="${tid}"`) && !homeSrc.includes(`testId="${tid}"`)) {
+          failures.push(`V3HomeView.tsx: missing Rubric v3.0 testid ${tid}`);
+        }
+      }
+    }
+    const createPagePath = path.join(repoRoot, "src/app/(protected)/create/page.tsx");
+    if (fs.existsSync(createPagePath)) {
+      const createSrc = fs.readFileSync(createPagePath, "utf8");
+      if (createSrc.includes("<LiveExplorer")) {
+        failures.push("create/page.tsx: LiveExplorer must stay decoupled from /create (Rubric v3.0)");
+      }
+    }
+    const v3TokensPath = path.join(repoRoot, "src/styles/v3-tokens.css");
+    if (!fs.existsSync(v3TokensPath)) {
+      failures.push("Missing src/styles/v3-tokens.css (Rubric v3.0 Anti-Slop design tokens)");
+    } else {
+      const tokSrc = fs.readFileSync(v3TokensPath, "utf8");
+      for (const tok of ["#070A10", "#0F141F", "#171E2C", "#242E42", "#131A28", "#EC4899", "#38BDF8", ".v3-app-shell", ".v3-app-header", ".v3-segmented", ".v3-range-slider", "dialog.v3-detail-sheet"]) {
+        if (!tokSrc.includes(tok)) {
+          failures.push(`src/styles/v3-tokens.css: missing v3.0 token/selector ${tok}`);
+        }
+      }
+    }
+    const primitivesPath = path.join(repoRoot, "src/components/v3/V3Primitives.tsx");
+    if (!fs.existsSync(primitivesPath)) {
+      failures.push("Missing src/components/v3/V3Primitives.tsx (6 shared primitives)");
+    } else {
+      const primSrc = fs.readFileSync(primitivesPath, "utf8");
+      for (const fn of ["AppTabShell", "InstrumentCard", "SegmentedControl", "MetricDisplay", "PrimaryButton", "DetailSheet"]) {
+        if (!primSrc.includes(`export function ${fn}`)) {
+          failures.push(`V3Primitives.tsx: missing exported primitive ${fn}`);
+        }
+      }
+    }
+    for (const tabFile of [
+      "src/app/page.tsx",
+      "src/app/(protected)/save/page.tsx",
+      "src/app/(protected)/create/page.tsx",
+      "src/app/(protected)/learn/page.tsx",
+      "src/app/(protected)/profile/page.tsx",
+    ]) {
+      const p = path.join(repoRoot, tabFile);
+      if (fs.existsSync(p) && !fs.readFileSync(p, "utf8").includes("<AppTabShell")) {
+        failures.push(`${tabFile}: must mount shared <AppTabShell> (Rubric v3.0 uniformity)`);
+      }
+    }
+    const globalsPath = path.join(repoRoot, "src/app/globals.css");
+    if (fs.existsSync(globalsPath)) {
+      const cssSrc = fs.readFileSync(globalsPath, "utf8");
+      for (const tok of ["v3-tokens.css", "#070A10"]) {
+        if (!cssSrc.includes(tok)) {
+          failures.push(`globals.css: missing v3.0 import/background ${tok}`);
+        }
+      }
+    }
+  }
+
   return { ok: failures.length === 0, auditedModules: activeModules, failures };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const result = runScientificHciGate(ROOT);
   if (!result.ok) {
-    console.error("SCIENTIFIC HCI 4-STEP PRE-COMMIT GATE FAILED:");
+    console.error("SCIENTIFIC HCI & RUBRIC v3.0 GATE FAILED:");
     for (const err of result.failures) {
       console.error(`  - ${err}`);
     }
     process.exit(1);
   }
   console.log(
-    `SCIENTIFIC HCI 4-STEP GATE PASS — ${result.auditedModules.length} module(s) verified for Invisible-Chain sanitization, SSOT & trademark hygiene, $0.00 checkout purity, and mainnet invariants.`,
+    `SCIENTIFIC HCI & RUBRIC v3.0 GATE PASS: ${result.auditedModules.length} module(s) verified for Invisible-Chain sanitization, SSOT & trademark hygiene, $0.00 checkout purity, v3.0 Trophy Case layout, and mainnet invariants.`,
   );
 }

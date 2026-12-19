@@ -86,7 +86,7 @@ describe("WAVE_TFH_VERIFY & Gauntlet Pass #43", () => {
     await waitFor(() => {
       expect(screen.getByTestId("page-signature-footer")).toBeInTheDocument();
     });
-    expect(rd("src/app/(protected)/profile/page.tsx")).toContain("profile-studio-attribution");
+    expect(rd("src/app/(protected)/profile/page.tsx")).toContain("<CreditLine />");
   });
 
   it("prioritizes World @username inside MiniKit WebView in HeaderAccountPill", async () => {

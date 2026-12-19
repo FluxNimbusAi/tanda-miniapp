@@ -35,43 +35,39 @@ test("M55-3 Home state-aware: status bar for open bills, live proof bar otherwis
   assert.ok(hl.includes("newestFirst"), "proof bar = newest REAL settlement");
 });
 
-test("M55-4 [UX-TRUST fold] safe zone on the ONE Home; sign-in is the hero CTA at intent, not a pill + capsule stack", () => {
+test("M55-4 [UX-TRUST fold] safe zone on the ONE Home; v3.0 Trophy Case mounts AppTabShell and V3HomeView", () => {
   const home = src("app/page.tsx");
-  assert.match(home, /endAdornment=\{[\s\S]{0,400}<HeaderAccountPill/, "TopBar corner carries the HBS identity pill (owner decree gm_20261215_flux_2123 supersedes the 12-02 corner yield)");
-  assert.ok(!home.includes("Marble"), "Marble avatar button out of the corner");
-  assert.ok(!home.includes("home-connect-pill"), "the sign-in pill/capsule stack is dead (§1.1)");
-  assert.match(home, /<HomeHero signedIn=\{!!session\}/, "hero carries the clean at-intent sign-in CTA");
-  assert.ok(home.includes("<HomeLive />"), "state-aware lane mounted on Home");
+  const v3Home = src("components/Home/V3HomeView.tsx");
+  assert.match(home, /<AppTabShell/, "root mounts unified 64px AppTabShell");
+  assert.match(home, /<V3HomeView/, "root mounts V3HomeView Trophy Case");
+  assert.ok(!home.includes("Marble") && !v3Home.includes("Marble"), "Marble avatar button out of the corner");
+  assert.ok(!home.includes("home-connect-pill") && !v3Home.includes("home-connect-pill"), "the sign-in pill/capsule stack is dead");
+  assert.ok(v3Home.includes('testId="home-tandahbs-crown"') || v3Home.includes('data-testid="home-tandahbs-crown"'), "Card 1 TandaHBS Crown present");
+  assert.ok(v3Home.includes('data-testid="home-launch-tandabill-new"'), "Card 2 TandaBill doorway present");
+  assert.ok(v3Home.includes('data-testid="home-launch-tandasave-save"'), "Card 2 TandaSave doorway present");
 });
 
-test("M55-6 owner phone catch (12-03): no giant user card on Home; sleek one-line greeting; Sign out lives on /profile only", () => {
+test("M55-6 owner phone catch (12-03): no giant user card on Home; Sign out lives on /profile only", () => {
   const home = src("app/page.tsx");
-  assert.ok(!home.includes("UserInfo"), "giant UserInfo card (Marble ghost pill + sign-out) removed from Home");
-  assert.ok(!home.includes("Sign out"), "sign-out strictly off Home");
-  assert.match(home, /data-testid="home-greeting"/, "single-line @username greeting on Home");
+  const v3Home = src("components/Home/V3HomeView.tsx");
+  assert.ok(!home.includes("UserInfo") && !v3Home.includes("UserInfo"), "giant UserInfo card removed from Home");
+  assert.ok(!home.includes("Sign out") && !v3Home.includes("Sign out"), "sign-out strictly off Home");
   const prof = src("app/(protected)/profile/page.tsx");
   assert.ok(prof.includes("UserInfo"), "Sign out lane preserved on /profile");
 });
 
-test("M55-7 [UX-TRUST fold] proof bar sits BELOW the hero on the ONE Home; §3 adds the scroll cue + anchored walkthrough under it", () => {
-  const home = src("app/page.tsx");
-  assert.ok(home.indexOf("<HomeHero") < home.indexOf("<HomeProofBar />"), "proof bar mounted after hero");
-  assert.ok(home.includes("openBills === 0 && <HomeProofBar />"), "bar only when the user has no open bills (home live lane owns the slot otherwise)");
-  assert.ok(home.indexOf("<HomeProofBar />") < home.indexOf("<HowItWorks />"), "walkthrough lives below the fold (§3)");
-  assert.match(home, /data-testid="home-scroll-cue"/, "How it works scroll cue anchored above the tab bar");
-  assert.ok(!home.includes("ProofBarClient"), "root server page rides the async server bar directly");
-  const hiw = src("components/Home/HowItWorks.tsx");
-  assert.match(hiw, /id="how-it-works"/);
-  for (const s of ["Built for real life", "How escrow protects everyone", "Why your wallet stays safe", "Zero custody", "Exact-amount approvals", "Real humans", "72h automatic exit"]) {
-    assert.ok(hiw.includes(s), "scroll section carries: " + s);
-  }
-  assert.ok(!hiw.includes("hiw-actions"), "Wave V-SIGNATURE removes oversized hiw-actions directory from Home");
+test("M55-7 [UX-TRUST fold] v3.0 Home orders Crown -> Dual Launchpad -> Active Table; signature footer + FAQ SSOT stay intact", () => {
+  const v3Home = src("components/Home/V3HomeView.tsx");
+  const c1 = Math.max(v3Home.indexOf('testId="home-tandahbs-crown"'), v3Home.indexOf('data-testid="home-tandahbs-crown"'));
+  const c2 = Math.max(v3Home.indexOf('testId="home-instruments-card"'), v3Home.indexOf('data-testid="home-instruments-card"'));
+  const c3 = Math.max(v3Home.indexOf('testId="home-active-table"'), v3Home.indexOf('data-testid="home-active-table"'));
+  assert.ok(c1 > -1 && c2 > c1 && c3 > c2, "Home orders Card 1 Crown -> Card 2 Instruments -> Card 3 Active Table");
+  assert.match(v3Home, /id="how-it-works"/, "how-it-works anchor preserved on Card 3");
+  assert.ok(!v3Home.includes("hiw-actions"), "oversized hiw-actions directory stays removed from Home");
   assert.ok(src("components/PageLayout/index.tsx").includes("page-signature-footer"), "Wave V-SIGNATURE permanent signature footer in PageLayout");
-  assert.ok(src("components/LearnHub/index.tsx").includes("CONFIG.faqUrl"), "Wave V-SIGNATURE moves FAQ link neatly into LearnHub");
-  // FAQ URL is SSOT-sourced (brief 12-04 refactor): anchor in the component,
-  // value pinned here — single-source law, same anchor-then-gate discipline.
+  assert.ok(src("app/(protected)/learn/page.tsx").includes("CONFIG.faqUrl"), "FAQ link preserved in /learn under v3.0 Trophy Case");
   assert.ok(src("lib/config.ts").includes("faqUrl: \"https://tandabill.world/trust/#support\""), "guide URL lives in the SSOT (K5: consolidated Help)");
-  assert.ok(!/Sepolia|testnet|4801|World Test/i.test(hiw), "walkthrough copy is mainnet-clean by construction");
+  assert.ok(!/Sepolia|testnet|4801|World Test/i.test(v3Home), "Home copy is mainnet-clean by construction");
 });
 
 test("M55-5 proof-bar omission branch: no rows means no bar — behavior, not luck", () => {

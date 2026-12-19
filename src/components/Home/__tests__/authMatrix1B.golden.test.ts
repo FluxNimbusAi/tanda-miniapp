@@ -25,7 +25,7 @@ test("1B: signInAtIntent covers all three capability legs, never a dead button",
 });
 
 test("1B: ONE Home route — /home and /guide are redirects, capsule never mounts", () => {
-  assert.match(home, /<HomeHero signedIn=\{!!session\} liveBillHref=\{liveBillHref\} \/>/, "root IS the Home");
+  assert.match(home, /<V3HomeView/, "root IS the v3.0 Trophy Case Home");
   assert.ok(!/<WalletConnect/.test(home) && !/import \{ WalletConnect \}/.test(home), "capsule never mounts on Home");
   assert.ok(!/ModeGate/.test(home.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "")), "no dual gate survives");
   const legacy = read("src/app/(protected)/home/page.tsx");

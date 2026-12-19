@@ -6,9 +6,10 @@ const rd = (p: string) => readFileSync(resolve(process.cwd(), p), "utf8");
 describe("authenticated sight [t_1a600001]", () => {
   it("TopBar carries no handle; the one-line greeting is all identity Home shows, profile card stays the single surface", () => {
     const home = rd("src/app/page.tsx");
+    const v3Home = rd("src/components/Home/V3HomeView.tsx");
     expect(home).not.toMatch(/session\.user\.username/);
-    expect(home).toMatch(/data-testid="home-greeting"/);
-    expect(home).toMatch(/<HomeHero signedIn=\{!!session\}/);
+    expect(v3Home).toMatch(/data-testid=.*home-greeting/);
+    expect(home).toMatch(/<V3HomeView/);
   });
   it("[UX-TRUST §1.1] the wallet capsule mounts on NO shipped surface", () => {
     for (const f of ["src/app/page.tsx", "src/components/BillsDashboard/index.tsx"]) {

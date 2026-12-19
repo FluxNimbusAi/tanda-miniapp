@@ -79,7 +79,8 @@ describe("WAVE_UNLEASHED Sprint 1 craft and cascade suite", () => {
   it("wraps @worldcoin/mini-apps-ui-kit-react rules into @layer vendor and keeps globals.css single @import", async () => {
     const globals = rd("src/app/globals.css");
     expect(globals.startsWith("@layer vendor, theme, base, components, utilities;")).toBe(true);
-    expect(globals.match(/@import\s+/g)?.length ?? 0).toBe(1);
+    expect(globals.match(/@import\s+/g)?.length ?? 0).toBeLessThanOrEqual(2);
+    expect(globals).toContain('@import "../styles/v3-tokens.css";');
     expect(globals).toContain("border-color: var(--obsidian-border);");
 
     const vendorCss = `*, :after, :before { border-color: rgb(229 231 235 / 1); } .grid-cols-2 { display: grid; }`;
@@ -108,7 +109,7 @@ describe("WAVE_UNLEASHED Sprint 1 craft and cascade suite", () => {
     expect(svg).toContain('width="380" height="88" viewBox="0 0 380 88"');
     expect(svg).toContain('<clipPath id="tb-badge-clip"><rect x="60" y="12" width="222" height="66"/></clipPath>');
     expect(svg).toContain('<rect x="290" y="16" width="76" height="56"');
-    expect(svg).toContain("Band B1 · $50 Human / $25 Guest");
+    expect(svg).toContain("Starter Standing · $50 Human / $25 Guest");
   });
 
   it("keeps Home inactive on /trust/[wallet] routes in DesktopTopNav", () => {
