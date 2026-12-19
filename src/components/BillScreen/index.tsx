@@ -84,6 +84,7 @@ import {
   saveBillContext,
   type BillContextEntry,
 } from '@/lib/billContextMemory';
+import { isCanaryHba } from '@/lib/u6Prb';
 
 
 function shortChecksumAddr(addr: string): string {
@@ -1080,7 +1081,20 @@ export function BillScreen({ billId }: { billId: string }) {
         </div>
       </nav>
       <section className="rounded-2xl border border-neutral-800 bg-neutral-900 p-4" data-testid="bill-header">
-        <p data-testid="bill-title" className="text-lg font-bold tracking-tight text-neutral-50">{sym} bill receipt</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <p data-testid="bill-title" className="text-lg font-bold tracking-tight text-neutral-50">{sym} bill receipt</p>
+          {Boolean(
+            (status?.bill_owner && isCanaryHba(status.bill_owner)) ||
+              (Array.isArray(status?.seat_wallets) && status.seat_wallets.some((w) => isCanaryHba(w))),
+          ) && (
+            <span
+              data-testid="bill-protocol-canary"
+              className="inline-flex items-center rounded-full border border-slate-500/40 bg-slate-800/70 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-slate-300"
+            >
+              Protocol Canary · Sponsored HBA
+            </span>
+          )}
+        </div>
         <details className="mt-0.5" data-testid="bill-address-details">
           <summary className="inline-flex min-h-[44px] cursor-pointer items-center text-[0.7rem] font-mono text-neutral-400">{billId.slice(0, 10)}…{billId.slice(-6)}</summary>
           <p className="break-all pt-1 font-mono text-[0.65rem] text-neutral-400" data-testid="bill-address-full">{billId}</p>
