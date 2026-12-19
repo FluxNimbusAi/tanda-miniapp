@@ -595,7 +595,7 @@ export function V3SplitComposer() {
                 data-testid="create-add-seat-btn"
                 disabled={resolving || !payeeInput.trim()}
                 onClick={() => void addSeat()}
-                className="inline-flex h-9 shrink-0 items-center justify-center rounded-lg bg-[#242E42] px-3 text-[12px] font-semibold text-[#F1F5F9] disabled:opacity-40"
+                className="v3-btn-pink-tint inline-flex h-9 shrink-0 items-center justify-center rounded-lg px-3 text-[12px] font-semibold disabled:opacity-40"
               >
                 {resolving ? "..." : "Add"}
               </button>
@@ -642,7 +642,7 @@ export function V3SplitComposer() {
                               ? "bg-[#EF4444]"
                               : seat.checking
                                 ? "bg-[#EAB308]"
-                                : "bg-[#10B981]"
+                                : "bg-[#F7931A]"
                           }`}
                           aria-hidden="true"
                         />
@@ -661,7 +661,7 @@ export function V3SplitComposer() {
                         onClick={() =>
                           setSeats((prev) => prev.filter((s) => s.address !== seat.address))
                         }
-                        className="text-[#94A3B8] hover:text-[#FFFFFF]"
+                        className="font-semibold text-[#EC4899] hover:underline"
                       >
                         Remove
                       </button>
@@ -814,7 +814,7 @@ export function V3SplitComposer() {
             <span className="text-[#94A3B8]">Total</span>
             <span
               data-testid="create-itemized-total"
-              className="font-semibold tabular-nums text-[#FFFFFF]"
+              className="font-semibold tabular-nums text-[#EC4899]"
             >
               {tokenSym === "USDC" ? "$" : ""}
               {formatAtomicToken(itemizedQuote.grandTotalAtomic, tDec)} {tokenSym}

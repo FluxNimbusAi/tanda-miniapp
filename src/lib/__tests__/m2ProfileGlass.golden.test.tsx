@@ -85,7 +85,7 @@ describe("M-2 /profile glass & copy polish", () => {
     const uiSrc = rd("src/components/UserInfo/index.tsx");
     expect(uiSrc).not.toContain("min-h-[44px] items-center rounded-full border border-neutral-700");
     expect(uiSrc).not.toContain("min-h-[48px] items-center rounded-full bg-[#56CCF2]");
-    expect(uiSrc).toContain("text-[#38BDF8]");
+    expect(uiSrc).toContain("text-[#F7931A]");
     expect(uiSrc).toContain("max-w-[210px]");
     expect(uiSrc).toContain("Wallet session");
   });

@@ -16,7 +16,7 @@ const MODE_OPTIONS = [
   { value: "practice" as const, label: "Practice", testId: "learn-mode-practice" },
   { value: "pillars" as const, label: "3 Pillars", testId: "learn-mode-pillars" },
   { value: "tanda" as const, label: "$TANDA", testId: "learn-mode-tanda" },
-  { value: "faq" as const, label: "FAQ", testId: "learn-mode-faq" },
+  { value: "faq" as const, label: "FAQ & Safety", testId: "learn-mode-faq" },
 ];
 
 export function V3LearnCatchAll({

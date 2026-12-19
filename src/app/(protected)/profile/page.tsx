@@ -196,7 +196,7 @@ function ProfilePageInner() {
     .map((n) => n.chainId as number);
 
   const { usdcApy, wldApy } = extractMorphoRates(morpho);
-  const usdcRate = usdcApy !== null ? `${usdcApy.toFixed(2)}%` : "7.23%";
+  const usdcRate = usdcApy !== null ? `${usdcApy.toFixed(2)}%` : "7.33%";
   const wldRate = wldApy !== null ? `${wldApy.toFixed(2)}%` : "1.42%";
 
   const walletAuthed = session.status === "authenticated" && validWallet !== null;
@@ -273,33 +273,33 @@ function ProfilePageInner() {
           className="mt-3 divide-y divide-white/[0.06] text-[13px]"
         >
           <div className="flex items-center justify-between gap-2 py-2">
-            <dt className="text-[#94A3B8]">1. Wallet Login</dt>
+            <dt className="text-[#94A3B8]">1. Wallet Session</dt>
             <dd className="inline-flex items-center gap-1.5 font-medium text-[#FFFFFF]">
               <span
                 className={`h-1.5 w-1.5 rounded-full ${walletAuthed ? "bg-[#10B981]" : "bg-[#EAB308]"}`}
                 aria-hidden="true"
               />
-              {walletAuthed ? shortAddr(validWallet) : "Not signed in"}
+              {walletAuthed ? `EVM SIWE · ${shortAddr(validWallet)}` : "EVM SIWE or World App"}
             </dd>
           </div>
           <div className="flex items-center justify-between gap-2 py-2">
-            <dt className="text-[#94A3B8]">2. World ID Account</dt>
+            <dt className="text-[#94A3B8]">2. World ID Link</dt>
             <dd className="inline-flex items-center gap-1.5 font-medium text-[#FFFFFF]">
               <span
                 className={`h-1.5 w-1.5 rounded-full ${worldIdVerified ? "bg-[#10B981]" : "bg-[#EAB308]"}`}
                 aria-hidden="true"
               />
-              {worldIdVerified ? "Linked" : "Optional in World App"}
+              {worldIdVerified ? "Linked" : "Link in World App"}
             </dd>
           </div>
           <div className="flex items-center justify-between gap-2 py-2">
-            <dt className="text-[#94A3B8]">3. Proof of Humanity (PoH)</dt>
-            <dd className="inline-flex items-center gap-1.5 font-medium text-[#FFFFFF]">
+            <dt className="text-[#94A3B8]">3. Proof of Humanity</dt>
+            <dd className="inline-flex items-center gap-1.5 font-medium tabular-nums text-[#FFFFFF]">
               <span
                 className={`h-1.5 w-1.5 rounded-full ${pohVerified ? "bg-[#10B981]" : "bg-[#EAB308]"}`}
                 aria-hidden="true"
               />
-              {pohVerified ? "Verified human" : "Ready in World App"}
+              {pohVerified ? "Verified $50 to $15,000" : "Guest $25 to $500"}
             </dd>
           </div>
         </dl>

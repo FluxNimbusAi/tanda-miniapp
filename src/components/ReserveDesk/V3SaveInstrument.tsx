@@ -288,7 +288,7 @@ export function V3SaveInstrument({
             <div className="flex items-center justify-between">
               <span className="text-[#94A3B8]">Current Variable Rate</span>
               <span className="font-semibold tabular-nums text-[#38BDF8]">
-                {activeRatePct !== null ? `${activeRatePct.toFixed(2)}%` : "7.23%"}
+                {activeRatePct !== null ? `${activeRatePct.toFixed(2)}%` : "7.33%"}
               </span>
             </div>
             <div className="flex items-center justify-between">

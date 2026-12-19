@@ -111,14 +111,14 @@ export function TryDinnerTableHero({
         )}
       </div>
 
-      <div className="v3-divider mt-4 pt-2">
+      <div className="v3-well mt-4 px-3 py-1">
         <button
           type="button"
           data-tap-tight="true"
           aria-expanded={glassBoxOpen}
           data-testid="try-glass-box-toggle"
           onClick={() => setGlassBoxOpen((prev) => !prev)}
-          className="flex min-h-[36px] w-full items-center justify-between text-left text-[12px] font-medium text-[#94A3B8] hover:text-[#FFFFFF]"
+          className="flex min-h-[36px] w-full items-center justify-between border-0 bg-transparent text-left text-[12px] font-medium text-[#94A3B8] hover:text-[#FFFFFF]"
         >
           <span>Protocol parameters</span>
           <span className="font-semibold text-[#FFFFFF]">{glassBoxOpen ? "Hide" : "Show"}</span>
@@ -127,7 +127,7 @@ export function TryDinnerTableHero({
         {glassBoxOpen && (
           <div
             data-testid="try-glass-box-panel"
-            className="space-y-1.5 pb-1 text-[12px] leading-[18px] text-[#94A3B8]"
+            className="space-y-1.5 border-0 pb-2 text-[12px] leading-[18px] text-[#94A3B8]"
           >
             <p>
               TandaNomics v3.1: 40% Kaizen, 35% Diverse Escrow, and 25% TandaSave off-chain recognition.

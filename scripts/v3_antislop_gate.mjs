@@ -157,14 +157,14 @@ try:
                         }).length;
                     });
                     const maxDots = dotsPerCard.length ? Math.max(...dotsPerCard) : 0;
-                    const badBorderColors = new Set(['rgb(56, 189, 248)', 'rgb(86, 204, 242)', 'rgb(23, 37, 84)']);
+                    const badBorderColor = (c) => c === 'rgb(56, 189, 248)' || c === 'rgb(86, 204, 242)' || c === 'rgb(23, 37, 84)' || c.startsWith('rgba(56, 189, 248,') || c.startsWith('rgba(86, 204, 242,');
                     const badBorders = [];
-                    for (const el of document.querySelectorAll('button, input, a.v3-companion-link, .tb-v3-companion-pill, [data-testid="guest-table-invite-card"]')) {
+                    for (const el of document.querySelectorAll('button, input, a.v3-companion-link, .tb-v3-companion-pill, [data-testid="guest-table-invite-card"], [data-testid="try-glass-box-toggle"]')) {
                         const r = el.getBoundingClientRect();
                         if (r.width === 0 || r.height === 0) continue;
                         const st = getComputedStyle(el);
                         const bw = Math.max(parseFloat(st.borderTopWidth)||0, parseFloat(st.borderRightWidth)||0, parseFloat(st.borderBottomWidth)||0, parseFloat(st.borderLeftWidth)||0);
-                        if (bw > 0 && badBorderColors.has(st.borderTopColor)) {
+                        if (bw > 0 && badBorderColor(st.borderTopColor)) {
                             badBorders.push((el.getAttribute('data-testid') || el.textContent?.trim().slice(0,20) || el.tagName) + ':' + st.borderTopColor);
                         }
                         if ((el.classList.contains('v3-companion-link') || el.classList.contains('tb-v3-companion-pill')) && st.backgroundColor === 'rgb(23, 37, 84)') {
@@ -368,7 +368,7 @@ try:
         page = ctx.new_page()
         def dl_route(route):
             url = route.request.url
-            if "127.0.0.1" in url:
+            if "127.0.0.1" in url or "localhost" in url:
                 if "/api/hbs-standing" in url and "0x098b" in url.lower():
                     return route.fulfill(status=200, content_type="application/json", body=json.dumps({
                         "address": "0x098B716B8Aaf21512996dC57EB0615e2383E2f96",
@@ -450,14 +450,14 @@ try:
                     if (r.width === 0 || r.height === 0) return false;
                     return getComputedStyle(el).backgroundColor === 'rgb(236, 72, 153)';
                 }).length;
-                const badBorderColors = new Set(['rgb(56, 189, 248)', 'rgb(86, 204, 242)', 'rgb(23, 37, 84)']);
+                const badBorderColor = (c) => c === 'rgb(56, 189, 248)' || c === 'rgb(86, 204, 242)' || c === 'rgb(23, 37, 84)' || c.startsWith('rgba(56, 189, 248,') || c.startsWith('rgba(86, 204, 242,');
                 const badBorders = [];
-                for (const el of document.querySelectorAll('button, input, a.v3-companion-link, .tb-v3-companion-pill, [data-testid="guest-table-invite-card"]')) {
+                for (const el of document.querySelectorAll('button, input, a.v3-companion-link, .tb-v3-companion-pill, [data-testid="guest-table-invite-card"], [data-testid="try-glass-box-toggle"]')) {
                     const r = el.getBoundingClientRect();
                     if (r.width === 0 || r.height === 0) continue;
                     const s = getComputedStyle(el);
                     const bw = Math.max(parseFloat(s.borderTopWidth)||0, parseFloat(s.borderRightWidth)||0, parseFloat(s.borderBottomWidth)||0, parseFloat(s.borderLeftWidth)||0);
-                    if (bw > 0 && badBorderColors.has(s.borderTopColor)) {
+                    if (bw > 0 && badBorderColor(s.borderTopColor)) {
                         badBorders.push((el.getAttribute('data-testid') || el.textContent?.trim().slice(0,20) || el.tagName) + ':' + s.borderTopColor);
                     }
                     if ((el.classList.contains('v3-companion-link') || el.classList.contains('tb-v3-companion-pill')) && s.backgroundColor === 'rgb(23, 37, 84)') {
@@ -472,12 +472,21 @@ try:
                 const agentEmbedBox = !!document.querySelector('[data-testid="trust-agent-embed-box"]');
                 const trustStartCta = !!document.querySelector('[data-testid="trust-start-split-cta"]');
                 const preCount = main ? main.querySelectorAll('pre').length : 0;
+                const flatNestedBorders = [];
+                for (const el of document.querySelectorAll('[data-testid="bill-roster"] li, [data-testid="bill-roster"] [data-testid="bill-consensus-heartbeat"], [data-testid="userinfo-passport-card"] *, [data-testid="try-dinner-table-hero"] [data-testid="try-glass-box-panel"], [data-testid="try-dinner-table-hero"] [data-testid="try-glass-box-toggle"]')) {
+                    const r = el.getBoundingClientRect();
+                    if (r.width === 0 || r.height === 0) continue;
+                    const s = getComputedStyle(el);
+                    const bw = Math.max(parseFloat(s.borderTopWidth)||0, parseFloat(s.borderRightWidth)||0, parseFloat(s.borderBottomWidth)||0, parseFloat(s.borderLeftWidth)||0);
+                    if (bw > 0) flatNestedBorders.push(el.getAttribute('data-testid') || el.tagName);
+                }
                 return {
                     overflow: Math.max(0, document.documentElement.scrollWidth - window.innerWidth),
                     mainScrollH: main ? Math.round(main.scrollHeight) : document.documentElement.scrollHeight,
                     c1Top: c1Rect ? Math.round(c1Rect.top) : null,
                     cards: cards.length,
                     nested,
+                    flatNestedBorders,
                     jargonHits,
                     maxDots: dotsPerCard.length ? Math.max(...dotsPerCard) : 0,
                     pinkBtns,
@@ -501,6 +510,7 @@ try:
                 "mainScrollH": dm["mainScrollH"],
                 "cards": dm["cards"],
                 "nested": dm["nested"],
+                "flatNestedBorders": dm["flatNestedBorders"],
                 "maxDots": dm["maxDots"],
                 "jargonHits": dm["jargonHits"],
                 "badBorders": dm["badBorders"],
@@ -512,6 +522,8 @@ try:
                 fail("G9", f"{dl}: overflow={overflow}px")
             if dm["badBorders"]:
                 fail("G9", f"{dl}: forbidden cyan/navy borders={dm['badBorders']}")
+            if dm["flatNestedBorders"]:
+                fail("G9", f"{dl}: nested borders inside flattened zone={dm['flatNestedBorders']}")
             if dl == "/create?view=live-receipts" and not final_url.startswith("/proofs"):
                 fail("G9", f"{dl}: did not redirect to /proofs (got {final_url})")
             if dl == "/create?openTable=1&seats=3" and (not dm["shareDialogOpen"] or not dm["guestInviteCard"]):

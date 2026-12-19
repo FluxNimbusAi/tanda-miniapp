@@ -175,13 +175,13 @@ export const UserInfo = () => {
   return (
     <section
       data-testid="userinfo-passport-card"
-      className="flex w-full flex-col gap-3 rounded-2xl border border-line bg-surface p-4"
+      className="flex w-full flex-col gap-3 rounded-2xl bg-[#171E2C] p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <span
             data-testid="user-avatar"
-            className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-sky-400/30 bg-[#111520]"
+            className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#111520]"
           >
             <Image
               src="/brand/navbar-mark.png"
@@ -203,7 +203,7 @@ export const UserInfo = () => {
                 data-testid="userinfo-identity"
                 className={
                   username
-                    ? "max-w-[210px] truncate text-xs font-semibold text-[#38BDF8] sm:text-sm"
+                    ? "max-w-[210px] truncate text-xs font-semibold text-[#F7931A] sm:text-sm"
                     : "truncate text-xs font-semibold text-foreground sm:text-sm"
                 }
               >
@@ -212,7 +212,7 @@ export const UserInfo = () => {
               {session?.data?.user?.profilePictureUrl && (
                 <CircularIcon size="sm" className="ml-0 shrink-0">
                   <CheckCircleSolid
-                    className="text-sky-400"
+                    className="text-[#F7931A]"
                     style={{ width: 14, height: 14 }}
                   />
                 </CircularIcon>
@@ -233,7 +233,7 @@ export const UserInfo = () => {
             type="button"
             data-testid="userinfo-copy-handle"
             onClick={() => void copyText(username, '@handle copied')}
-            className="inline-flex min-h-[44px] items-center rounded-lg border border-neutral-700 bg-neutral-900/70 px-3 text-xs font-semibold text-neutral-200 hover:border-sky-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+            className="inline-flex min-h-[44px] items-center rounded-lg bg-[#242E42] px-3 text-xs font-semibold text-[#F1F5F9] hover:bg-[#2F3B54] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F7931A]"
           >
             Copy @handle
           </button>
@@ -243,7 +243,7 @@ export const UserInfo = () => {
             type="button"
             data-testid="userinfo-copy-wallet"
             onClick={() => void copyText(walletAddress, 'Address copied')}
-            className="inline-flex min-h-[44px] items-center rounded-lg border border-neutral-700 bg-neutral-900/70 px-3 text-xs font-semibold text-neutral-200 hover:border-sky-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+            className="inline-flex min-h-[44px] items-center rounded-lg bg-[#242E42] px-3 text-xs font-semibold text-[#F1F5F9] hover:bg-[#2F3B54] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F7931A]"
           >
             Copy address
           </button>
@@ -254,7 +254,7 @@ export const UserInfo = () => {
           data-testid="userinfo-split-pass-toggle"
           aria-expanded={passOpen}
           onClick={() => setPassOpen((prev) => !prev)}
-          className="ml-auto inline-flex min-h-[48px] items-center rounded-lg bg-[#56CCF2]/15 px-4 text-xs font-bold text-[#56CCF2] ring-1 ring-inset ring-[#56CCF2]/50 hover:bg-[#56CCF2]/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+          className="v3-btn-pink-tint ml-auto inline-flex min-h-[48px] items-center rounded-lg px-4 text-xs font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EC4899]"
         >
           {passOpen ? 'Hide split QR' : 'Split with me QR'}
         </button>
@@ -272,7 +272,7 @@ export const UserInfo = () => {
       {passOpen && (
         <div
           data-testid="userinfo-split-pass-panel"
-          className="flex flex-col items-center gap-3 rounded-xl border border-neutral-800 bg-neutral-950/75 p-4 text-center"
+          className="flex flex-col items-center gap-3 rounded-xl bg-[#0F141F] p-4 text-center"
         >
           <div
             role="group"
@@ -288,10 +288,10 @@ export const UserInfo = () => {
                   data-testid={`userinfo-pass-amt-${preset.id}`}
                   aria-pressed={active}
                   onClick={() => setSelectedUnits(preset.units)}
-                  className={`inline-flex min-h-[44px] items-center rounded-full border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                  className={`inline-flex min-h-[44px] items-center rounded-full px-3 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EC4899] ${
                     active
-                      ? 'border-sky-400 bg-sky-500/20 text-sky-200'
-                      : 'border-neutral-700 bg-neutral-900 text-neutral-300 hover:border-neutral-500'
+                      ? 'bg-[#EC4899]/20 text-[#EC4899]'
+                      : 'bg-[#171E2C] text-[#94A3B8] hover:bg-[#242E42]'
                   }`}
                 >
                   {preset.label}
@@ -331,7 +331,7 @@ export const UserInfo = () => {
             type="button"
             data-testid="userinfo-pass-share"
             onClick={() => void handleSharePass()}
-            className="inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-sky-500/20 px-4 text-sm font-bold text-sky-200 ring-1 ring-inset ring-sky-400/50 hover:bg-sky-500/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+            className="v3-btn-pink-tint inline-flex min-h-[48px] w-full items-center justify-center rounded-xl px-4 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EC4899]"
           >
             Share or Copy Split Pass
           </button>

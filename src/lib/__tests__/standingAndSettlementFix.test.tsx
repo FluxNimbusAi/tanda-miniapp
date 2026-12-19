@@ -271,7 +271,8 @@ describe("Personal TandaHBS Standing API & HbsTrustCard integration", () => {
     expect(nextConfig).not.toMatch(/source:\s*'\/rewards'[^}]*status:\s*307/);
 
     const userInfo = rd("src/components/UserInfo/index.tsx");
-    expect(userInfo).toContain("border-line bg-surface");
+    expect(userInfo).toMatch(/bg-\[#171E2C\]/);
+    expect(userInfo).not.toContain("border-line");
     expect(userInfo).not.toContain("border-gray-200");
     expect(userInfo).not.toContain("capitalize");
     expect(userInfo).toContain("min-h-[44px]");

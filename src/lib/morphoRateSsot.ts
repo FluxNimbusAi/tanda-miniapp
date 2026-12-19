@@ -32,9 +32,9 @@ export const CANONICAL_POH_PLAIN_LABEL = "Verified Human · World ID (PoH)";
 /** Seeded SSOT baseline rates rendered on frame 0 before live /api/morpho-save resolves. */
 export const SEEDED_MORPHO_SNAPSHOT: MorphoRatePayload = {
   ok: true,
-  asOfUtc: "2026-12-19T17:26:31Z",
+  asOfUtc: "2026-12-19T21:41:45Z",
   vaults: [
-    { assetSymbol: "USDC", openApy: 7.23 },
+    { assetSymbol: "USDC", openApy: 7.33 },
     { assetSymbol: "WLD", openApy: 1.42 },
   ],
 };
