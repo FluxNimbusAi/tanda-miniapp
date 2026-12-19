@@ -709,6 +709,7 @@ export function V3SplitComposer() {
       {/* Single 52px Barbie Pink Primary CTA */}
       <PrimaryButton
         testId="create-submit"
+        dataPillar="tandabill"
         disabled={signedIn ? !canSubmitSignedIn : inflight}
         onClick={() => void submitBill()}
       >

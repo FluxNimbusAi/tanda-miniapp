@@ -175,6 +175,7 @@ export function V3SaveInstrument({
           <button
             type="button"
             data-testid="save-deposit-btn"
+            data-pillar="tandasave"
             onClick={() => setSheetMode("deposit")}
             className="v3-btn-zima min-h-[48px] w-full rounded-xl text-[13px]"
           >

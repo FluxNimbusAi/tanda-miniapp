@@ -394,6 +394,7 @@ function ProfilePageInner() {
             type="button"
             data-tap-tight="true"
             data-testid="profile-inspect-signals-btn"
+            data-pillar="tandahbs"
             onClick={() => setSheetOpen(true)}
             className="v3-btn-hbs min-h-[44px] w-full rounded-xl px-2.5 text-[13px]"
           >
@@ -458,6 +459,7 @@ function ProfilePageInner() {
           <Link
             href="/proofs"
             data-testid="profile-proof-exit"
+            data-pillar="tandabill"
             className="shrink-0 text-[12px] font-semibold text-[#EC4899] hover:underline"
           >
             TandaBill Proofs →
@@ -513,6 +515,7 @@ function ProfilePageInner() {
         <div className="mt-3">
           <Link
             href="/create"
+            data-pillar="tandabill"
             className="v3-btn-pink-tint inline-flex min-h-[44px] w-full items-center justify-center rounded-xl text-[13px]"
           >
             New TandaBill Split →
@@ -577,6 +580,7 @@ function ProfilePageInner() {
         <div className="mt-3">
           <Link
             href="/save"
+            data-pillar="tandasave"
             className="v3-btn-zima-tint inline-flex min-h-[44px] w-full items-center justify-center rounded-xl text-[13px]"
           >
             Open TandaSave →

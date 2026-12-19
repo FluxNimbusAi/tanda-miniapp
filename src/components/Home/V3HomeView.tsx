@@ -283,6 +283,7 @@ export function V3HomeView({
           </div>
           <span
             data-cta=""
+            data-pillar="tandabill"
             className="v3-btn-pink inline-flex h-10 min-h-[40px] shrink-0 items-center justify-center rounded-xl bg-[#EC4899] px-3.5 text-[13px] font-bold text-[#FFFFFF] whitespace-nowrap"
           >
             TandaBill →
@@ -302,7 +303,10 @@ export function V3HomeView({
               {headlineMetric}
             </p>
           </div>
-          <span className="v3-btn-zima-tint inline-flex h-10 min-h-[40px] shrink-0 items-center justify-center rounded-xl px-3.5 text-[13px] font-bold whitespace-nowrap">
+          <span
+            data-pillar="tandasave"
+            className="v3-btn-zima-tint inline-flex h-10 min-h-[40px] shrink-0 items-center justify-center rounded-xl px-3.5 text-[13px] font-bold whitespace-nowrap"
+          >
             TandaSave →
           </span>
         </Link>
@@ -410,6 +414,7 @@ export function V3HomeView({
             type="submit"
             data-tap-tight="true"
             data-testid="home-scan-submit"
+            data-pillar="tandahbs"
             className="v3-btn-hbs h-9 min-h-[36px] shrink-0 rounded-lg px-3.5 text-[12px]"
           >
             Scan
@@ -533,6 +538,7 @@ export function V3HomeView({
             type="button"
             data-tap-tight="true"
             data-testid="home-inspect-signals-btn"
+            data-pillar="tandahbs"
             onClick={() => setSheetOpen(true)}
             className="v3-btn-hbs-tint min-h-[44px] rounded-xl px-3.5 text-[12px]"
           >

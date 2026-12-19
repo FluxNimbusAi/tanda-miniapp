@@ -198,6 +198,26 @@ try:
                             }
                         }
                     }
+                    const pillarExpect = {
+                        tandabill: 'rgb(236, 72, 153)',
+                        tandasave: 'rgb(56, 189, 248)',
+                        tandahbs: 'rgb(247, 147, 26)',
+                    };
+                    const pillarEls = [...document.querySelectorAll('[data-pillar]')].filter(el => {
+                        const r = el.getBoundingClientRect();
+                        return r.width > 0 && r.height > 0;
+                    });
+                    const badPillars = [];
+                    for (const el of pillarEls) {
+                        const p = el.getAttribute('data-pillar');
+                        const exp = pillarExpect[p];
+                        if (!exp) { badPillars.push(p + ':unknown'); continue; }
+                        const s = getComputedStyle(el);
+                        const match = s.backgroundColor === exp || s.color === exp;
+                        if (!match) {
+                            badPillars.push((el.getAttribute('data-testid') || p) + ':' + s.backgroundColor + '/' + s.color + '!=' + exp);
+                        }
+                    }
                     const profileBadgeWrap = document.querySelector('[data-testid="profile-pass-badge-img"]')?.parentElement;
                     const profileCard = document.querySelector('[data-testid="profile-passport-card"]');
                     const dupAddrAboveBadge = Boolean(
@@ -243,6 +263,8 @@ try:
                         hasSyncing,
                         saveDotBg,
                         badInkButtons,
+                        pillarCount: pillarEls.length,
+                        badPillars,
                         dupAddrAboveBadge,
                         foldBottom: (twinCard || launchSave || launchNew) ? Math.round((twinCard || launchSave || launchNew).getBoundingClientRect().bottom) : null,
                     };
@@ -287,6 +309,10 @@ try:
                     fail("G3", f"{vp_key} {tab}: text-white class count={m['textWhiteCount']}")
                 if m["badInkButtons"]:
                     fail("G3", f"{vp_key} {tab}: solid Zima/Orange buttons missing #070A10 dark ink={m['badInkButtons']}")
+                if m["badPillars"]:
+                    fail("G3", f"{vp_key} {tab}: data-pillar RGB mismatch={m['badPillars']}")
+                if tab in ("/", "/save", "/create", "/profile") and m["pillarCount"] < 1:
+                    fail("G3", f"{vp_key} {tab}: expected >= 1 [data-pillar] element, got {m['pillarCount']}")
                 if tab == "/profile" and m["dupAddrAboveBadge"]:
                     fail("G3", f"{vp_key} /profile: duplicate 0x address rendered above badge img")
                 nav_expect = {

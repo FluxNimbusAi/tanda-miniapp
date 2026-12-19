@@ -215,6 +215,7 @@ export function PrimaryButton({
   type = "button",
   testId,
   cta = true,
+  dataPillar,
   className = "",
 }: {
   children: ReactNode;
@@ -224,6 +225,7 @@ export function PrimaryButton({
   type?: "button" | "submit";
   testId?: string;
   cta?: boolean;
+  dataPillar?: "tandabill" | "tandasave" | "tandahbs";
   className?: string;
 }) {
   if (href && !disabled) {
@@ -232,6 +234,7 @@ export function PrimaryButton({
         href={href}
         data-testid={testId}
         data-cta={cta ? "" : undefined}
+        data-pillar={dataPillar}
         className={`v3-primary-btn ${className}`}
       >
         {children}
@@ -245,6 +248,7 @@ export function PrimaryButton({
       onClick={onClick}
       data-testid={testId}
       data-cta={cta && !disabled ? "" : undefined}
+      data-pillar={dataPillar}
       className={`v3-primary-btn ${className}`}
     >
       {children}
