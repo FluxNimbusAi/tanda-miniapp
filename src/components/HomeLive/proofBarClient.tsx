@@ -32,9 +32,9 @@ export const ProofBarClient = () => {
     <Link
       href="/proofs"
       data-testid="home-proof-bar"
-      className="flex w-full min-h-[44px] flex-nowrap items-center justify-between gap-2 overflow-hidden whitespace-nowrap rounded-xl border border-emerald-500/60 bg-emerald-500/5 px-3 text-sm text-emerald-400/90 active:bg-emerald-500/10"
+      className="flex w-full min-h-[44px] items-center justify-between gap-2 rounded-xl bg-[#171E2C] px-3 py-2 text-sm text-emerald-400/90 active:bg-[#242E42]"
     >
-      <span className="min-w-0 flex-1 truncate text-xs font-medium">Chain-480 Proof · {`${billTokenLabel({ token }) === "USDC" ? "$" : ""}${fixedAmount(amt, billDecimals({ token }), 2, "0.00")} ${billTokenLabel({ token })}`} · {paidOut ? "Split Paid Out ✓" : "Escrow Executed ✓"}</span>
+      <span className="min-w-0 flex-1 whitespace-normal break-words text-xs font-medium leading-snug">Chain-480 Proof · {`${billTokenLabel({ token }) === "USDC" ? "$" : ""}${fixedAmount(amt, billDecimals({ token }), 2, "0.00")} ${billTokenLabel({ token })}`} · {paidOut ? "Split Paid Out ✓" : "Escrow Executed ✓"}</span>
       <span className="shrink-0 whitespace-nowrap text-xs font-semibold text-[#38BDF8]">Receipt →</span>
     </Link>
   );
