@@ -27,8 +27,48 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
+const mockSendOps = vi.fn();
+const mockTrack = vi.fn();
+const mockReset = vi.fn();
+const mockRetry = vi.fn();
+const mockFetchReceipt = vi.fn();
+const mockBillCreatedFromReceipt = vi.fn();
+let mockSessionState: { status: string; data: { user: { walletAddress?: string } } | null } = {
+  status: "authenticated",
+  data: { user: { walletAddress: "0x1111111111111111111111111111111111111111" } },
+};
+
+vi.mock("next-auth/react", () => ({
+  useSession: () => mockSessionState,
+}));
+
+vi.mock("@/components/TxLane", () => ({
+  sendOps: (...args: unknown[]) => mockSendOps(...args),
+}));
+
+vi.mock("@/lib/useUserOpStatus", () => ({
+  useUserOpStatus: () => ({
+    snapshot: { stage: "idle", terminal: true, billAddress: null },
+    track: mockTrack,
+    retry: mockRetry,
+    reset: mockReset,
+  }),
+}));
+
+vi.mock("@/lib/chainBillCreated", () => ({
+  fetchTransactionReceipt: (...args: unknown[]) => mockFetchReceipt(...args),
+  billCreatedFromReceipt: (...args: unknown[]) => mockBillCreatedFromReceipt(...args),
+}));
+
+vi.mock("@/components/AddressVerifiedBadge", () => ({
+  AddressVerifiedBadge: () => <span data-testid="mock-verified-badge" />,
+}));
+
+import * as router2a from "@/config/router2a";
 import { V3HomeView } from "@/components/Home/V3HomeView";
 import { V3SaveInstrument } from "@/components/ReserveDesk/V3SaveInstrument";
+import { V3SplitComposer } from "@/components/CreateBillForm/V3SplitComposer";
+import { V3TrustShieldPass } from "@/app/trust/[wallet]/V3TrustShieldPass";
 
 afterEach(() => {
   cleanup();
@@ -160,9 +200,144 @@ describe("Wave V3.0 Trophy Case Layout & Rubric v3.0", () => {
       "src/components/ReserveDesk/V3SaveInstrument.tsx",
       "src/components/CreateBillForm/V3SplitComposer.tsx",
       "src/components/try/TryDinnerTableHero.tsx",
+      "src/app/trust/[wallet]/V3TrustShieldPass.tsx",
     ]) {
       const txt = fs.readFileSync(path.resolve(process.cwd(), rel), "utf8");
       expect(txt).not.toMatch(/[\u2013\u2014]/);
     }
+  });
+
+  it("auto-opens Open Table GuestTableInviteCard inside DetailSheet on /create?openTable=1&seats=3", async () => {
+    window.history.replaceState({}, "", "/create?openTable=1&seats=3");
+    mockSessionState = {
+      status: "authenticated",
+      data: { user: { walletAddress: "0x1111111111111111111111111111111111111111" } },
+    };
+    render(<V3SplitComposer />);
+    await waitFor(() => {
+      const dlg = screen.getByTestId("create-share-sheet");
+      expect(dlg).toHaveAttribute("open");
+    });
+    expect(screen.getByTestId("guest-table-invite-card")).toBeInTheDocument();
+    window.history.replaceState({}, "", "/");
+  });
+
+  it("computes Itemized + Tip via snapSettleMath preserving WLD token and blocks Score-0 veto seats", async () => {
+    window.history.replaceState({}, "", "/create");
+    vi.spyOn(router2a, "tokensForChain").mockReturnValue([router2a.USDC_480, router2a.WLD_480]);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify({
+            address: QUARANTINED_ADDR,
+            quarantined: true,
+            registryVeto: true,
+            trustScore100: 0,
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        ),
+      ),
+    );
+    render(<V3SplitComposer />);
+    fireEvent.click(screen.getByTestId("create-token-wld"));
+    fireEvent.click(screen.getByTestId("create-style-itemized"));
+    expect(screen.getByTestId("create-itemized-seat-shares").textContent ?? "").toContain("WLD");
+    fireEvent.click(screen.getByTestId("create-itemized-apply-btn"));
+    expect((screen.getByTestId("create-amount") as HTMLInputElement).value).not.toBe("");
+    expect(screen.getByTestId("create-token-toggle")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByTestId("create-payee"), { target: { value: QUARANTINED_ADDR } });
+    fireEvent.click(screen.getByTestId("create-add-seat-btn"));
+    await waitFor(() => {
+      expect(screen.getByTestId("create-veto-warning")).toBeInTheDocument();
+    });
+    expect(screen.getByTestId("create-submit")).toBeDisabled();
+  });
+
+  it("routes MiniKit userOpHash to lifecycle.track and EIP-1193 txHash to receipt decoder", async () => {
+    window.history.replaceState({}, "", "/create?openTable=1&seats=2&amount=10.00");
+    mockSendOps.mockReset();
+    mockTrack.mockReset();
+    mockFetchReceipt.mockReset();
+    mockBillCreatedFromReceipt.mockReset();
+
+    mockSendOps.mockResolvedValueOnce({ ok: true, lane: "minikit", hash: "0xuserop123" });
+    render(<V3SplitComposer />);
+    await waitFor(() => expect(screen.getByTestId("create-submit")).not.toBeDisabled());
+    fireEvent.click(screen.getByTestId("create-submit"));
+    await waitFor(() => {
+      expect(mockTrack).toHaveBeenCalledWith("0xuserop123");
+    });
+
+    cleanup();
+    mockSendOps.mockResolvedValueOnce({ ok: true, lane: "eip1193", hash: "0xtxhash456" });
+    mockFetchReceipt.mockResolvedValueOnce({ status: "0x1", logs: [] });
+    mockBillCreatedFromReceipt.mockReturnValueOnce({
+      status: "success",
+      bill_address: "0x2222222222222222222222222222222222222222",
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify({ ok: true }), { status: 200 })),
+    );
+    render(<V3SplitComposer />);
+    await waitFor(() => expect(screen.getByTestId("create-submit")).not.toBeDisabled());
+    fireEvent.click(screen.getByTestId("create-submit"));
+    await waitFor(() => {
+      expect(mockFetchReceipt).toHaveBeenCalled();
+    });
+    window.history.replaceState({}, "", "/");
+  });
+
+  it("renders V3TrustShieldPass as 2-card human pass, agent embed boxes, and Score-0 veto lock", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (String(url).toLowerCase().includes("0x098b")) {
+          return new Response(
+            JSON.stringify({
+              address: QUARANTINED_ADDR,
+              quarantined: true,
+              registryVeto: true,
+              trustScore100: 0,
+              band: { id: "B1", label: "Blocked" },
+            }),
+            { status: 200, headers: { "content-type": "application/json" } },
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            address: "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+            trustScore100: 64,
+            verified: false,
+            trustScore: { score100: 64, ci90Halfwidth: 4.3 },
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }),
+    );
+
+    const human = render(<V3TrustShieldPass wallet="vitalik.eth" isAgentPersona={false} />);
+    await waitFor(() => expect(screen.getByTestId("trust-pass-standing-row")).toHaveTextContent("Standing 64"));
+    expect(screen.getByTestId("trust-start-split-cta")).toBeInTheDocument();
+    expect(screen.queryByTestId("trust-agent-embed-box")).not.toBeInTheDocument();
+    expect(human.container.textContent ?? "").not.toContain("Band B1");
+    cleanup();
+
+    render(<V3TrustShieldPass wallet="vitalik.eth" isAgentPersona={true} />);
+    await waitFor(() => expect(screen.getByTestId("trust-agent-embed-box")).toBeInTheDocument());
+    expect(screen.getByTestId("trust-copy-md-btn")).toBeInTheDocument();
+    expect(screen.getByTestId("trust-copy-html-btn")).toBeInTheDocument();
+    cleanup();
+
+    const veto = render(<V3TrustShieldPass wallet={QUARANTINED_ADDR} isAgentPersona={false} />);
+    await waitFor(() => expect(screen.getByTestId("trust-pass-standing-row")).toHaveTextContent("Restricted 0/100"));
+    expect(screen.queryByTestId("trust-start-split-cta")).not.toBeInTheDocument();
+    expect(veto.container.textContent ?? "").not.toContain("Band B1");
+    fireEvent.click(screen.getByTestId("trust-inspect-signals-btn"));
+    expect(screen.getByTestId("sheet-radar-polygon").getAttribute("points")).toBe(
+      "58,52 58,52 58,52 58,52 58,52 58,52 58,52 58,52",
+    );
   });
 });

@@ -44,7 +44,7 @@ app_proc = subprocess.Popen(
     cwd=MINIAPP,
     stdout=subprocess.DEVNULL,
     stderr=subprocess.DEVNULL,
-    env={**os.environ, "PORT": str(APP_PORT)},
+    env={**os.environ, "PORT": str(APP_PORT), "AUTH_TRUST_HOST": "true"},
     start_new_session=True,
 )
 
@@ -143,6 +143,20 @@ try:
                     const metric = document.querySelector('[data-testid="v3-metric-value"], .v3-metric-value');
                     const metricSize = metric ? parseFloat(getComputedStyle(metric).fontSize) : null;
                     const textWhiteCount = [...document.querySelectorAll('.text-white')].length;
+                    const innerTxt = (document.body.innerText || '');
+                    const jargonList = ['Pure-BigInt', 'Conformal LCB', 'Glass-Box', 'Basis-Point Parity', 'Band B1'];
+                    const jargonHits = jargonList.filter(j => innerTxt.toLowerCase().includes(j.toLowerCase()));
+                    const dotsPerCard = cards.map(card => {
+                        return [...card.querySelectorAll('*')].filter(el => {
+                            const r = el.getBoundingClientRect();
+                            if (r.width === 0 || r.height === 0 || r.width > 12 || r.height > 12) return false;
+                            const st = getComputedStyle(el);
+                            const br = st.borderRadius || '';
+                            const bg = st.backgroundColor || '';
+                            return (br === '50%' || parseFloat(br) >= 99) && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent';
+                        }).length;
+                    });
+                    const maxDots = dotsPerCard.length ? Math.max(...dotsPerCard) : 0;
                     return {
                         hdrHeight: hdrRect ? Math.round(hdrRect.height) : null,
                         h1Left: h1Rect ? Math.round(h1Rect.left) : null,
@@ -168,6 +182,8 @@ try:
                         sliderApp,
                         metricSize,
                         textWhiteCount,
+                        jargonHits,
+                        maxDots,
                         foldBottom: (launchSave || launchNew || twinCard) ? Math.round((twinCard || launchSave || launchNew).getBoundingClientRect().bottom) : null,
                     };
                 }""")
@@ -181,6 +197,8 @@ try:
                     "cards": m["cardsCount"], "nested": m["nested"],
                     "overflow": max(0, m["scrollW"] - m["innerW"]),
                     "pinkBtns": m["pinkBtns"],
+                    "maxDots": m["maxDots"],
+                    "jargonHits": m["jargonHits"],
                     "foldBottom": m["foldBottom"],
                 }
 
@@ -220,6 +238,10 @@ try:
                     fail("G6", f"{vp_key} {tab}: mainScrollH={m['mainScrollH']} > {int(1.5*vh)} (1.5x)")
                 if m["pinkBtns"] > 1:
                     fail("G7", f"{vp_key} {tab}: pinkBtns={m['pinkBtns']} > 1")
+                if m["jargonHits"]:
+                    fail("G6", f"{vp_key} {tab}: jargon hits={m['jargonHits']}")
+                if m["maxDots"] > 1:
+                    fail("G6", f"{vp_key} {tab}: maxDots={m['maxDots']} > 1")
 
             # Cross-tab drift check for G1
             coords = list(report["coordinates"][vp_key].values())
@@ -291,26 +313,104 @@ try:
             "/create?view=live-receipts",
             "/bills/0x7bA9a0e4D5F3BeF62B656904DF7d51fa1e21dd49",
             "/trust/vitalik.eth",
+            "/trust/vitalik.eth?persona=agent",
             "/trust/0x098B716B8Aaf21512996dC57EB0615e2383E2f96",
             "/?minikit_sim=1",
             "/profile?persona=agent",
         ]
         for dl in deep_links:
             resp = page.goto(APP_URL + dl, wait_until="domcontentloaded", timeout=20000)
-            page.wait_for_timeout(400)
+            page.wait_for_timeout(900)
             st = resp.status if resp else 0
             final_url = page.url.replace(APP_URL, "")
-            overflow = page.evaluate("() => Math.max(0, document.documentElement.scrollWidth - window.innerWidth)")
-            txt = page.evaluate("() => document.body.innerText || ''")
-            report["deep_links"][dl] = {"status": st, "final": final_url, "overflow": overflow}
+            dm = page.evaluate("""() => {
+                const main = document.querySelector('main.v3-app-main') || document.querySelector('main');
+                const cards = main ? [...main.querySelectorAll('.tanda-card, .tb-v3-card')].filter(el => el.offsetParent !== null) : [];
+                const nested = [...document.querySelectorAll('.tanda-card .tanda-card, .tb-v3-card .tb-v3-card')].length;
+                const txt = (document.body.innerText || '');
+                const jargonList = ['Pure-BigInt', 'Conformal LCB', 'Glass-Box', 'Basis-Point Parity', 'Band B1'];
+                const jargonHits = jargonList.filter(j => txt.toLowerCase().includes(j.toLowerCase()));
+                const dotsPerCard = cards.map(card => {
+                    return [...card.querySelectorAll('*')].filter(el => {
+                        const r = el.getBoundingClientRect();
+                        if (r.width === 0 || r.height === 0 || r.width > 12 || r.height > 12) return false;
+                        const s = getComputedStyle(el);
+                        const br = s.borderRadius || '';
+                        const bg = s.backgroundColor || '';
+                        return (br === '50%' || parseFloat(br) >= 99) && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent';
+                    }).length;
+                });
+                const pinkBtns = [...document.querySelectorAll('a, button')].filter(el => {
+                    const r = el.getBoundingClientRect();
+                    if (r.width === 0 || r.height === 0) return false;
+                    return getComputedStyle(el).backgroundColor === 'rgb(236, 72, 153)';
+                }).length;
+                const shareDialogOpen = !!document.querySelector('dialog[data-testid="create-share-sheet"][open]');
+                const guestInviteCard = !!document.querySelector('[data-testid="guest-table-invite-card"]');
+                const agentEmbedBox = !!document.querySelector('[data-testid="trust-agent-embed-box"]');
+                const trustStartCta = !!document.querySelector('[data-testid="trust-start-split-cta"]');
+                const preCount = main ? main.querySelectorAll('pre').length : 0;
+                return {
+                    overflow: Math.max(0, document.documentElement.scrollWidth - window.innerWidth),
+                    mainScrollH: main ? Math.round(main.scrollHeight) : document.documentElement.scrollHeight,
+                    cards: cards.length,
+                    nested,
+                    jargonHits,
+                    maxDots: dotsPerCard.length ? Math.max(...dotsPerCard) : 0,
+                    pinkBtns,
+                    shareDialogOpen,
+                    guestInviteCard,
+                    agentEmbedBox,
+                    trustStartCta,
+                    preCount,
+                    txt,
+                };
+            }""")
+            overflow = dm["overflow"]
+            report["deep_links"][dl] = {
+                "status": st,
+                "final": final_url,
+                "overflow": overflow,
+                "mainScrollH": dm["mainScrollH"],
+                "cards": dm["cards"],
+                "nested": dm["nested"],
+                "maxDots": dm["maxDots"],
+                "jargonHits": dm["jargonHits"],
+            }
             if st >= 400:
                 fail("G9", f"{dl}: HTTP {st}")
             if overflow > 0:
                 fail("G9", f"{dl}: overflow={overflow}px")
             if dl == "/create?view=live-receipts" and not final_url.startswith("/proofs"):
                 fail("G9", f"{dl}: did not redirect to /proofs (got {final_url})")
-            if "0x098B" in dl and "Band B1" in txt:
-                fail("G9", f"{dl}: Score-0 veto leaked Band B1")
+            if dl == "/create?openTable=1&seats=3" and (not dm["shareDialogOpen"] or not dm["guestInviteCard"]):
+                fail("G9", f"{dl}: shareDialogOpen={dm['shareDialogOpen']} guestInviteCard={dm['guestInviteCard']}")
+            if dl == "/proofs":
+                if dm["jargonHits"]:
+                    fail("G9", f"{dl}: jargon hits={dm['jargonHits']}")
+                if dm["maxDots"] > 1:
+                    fail("G9", f"{dl}: maxDots={dm['maxDots']} > 1")
+            if dl == "/trust/vitalik.eth":
+                if dm["cards"] != 2:
+                    fail("G9", f"{dl}: cards={dm['cards']} != 2")
+                if dm["nested"] > 0:
+                    fail("G9", f"{dl}: nested={dm['nested']} > 0")
+                if dm["mainScrollH"] > 1150:
+                    fail("G9", f"{dl}: mainScrollH={dm['mainScrollH']} > 1150")
+                if dm["preCount"] > 0 or dm["agentEmbedBox"]:
+                    fail("G9", f"{dl}: human view rendered embed boxes (pre={dm['preCount']}, box={dm['agentEmbedBox']})")
+                if dm["jargonHits"]:
+                    fail("G9", f"{dl}: jargon hits={dm['jargonHits']}")
+                if dm["maxDots"] > 1:
+                    fail("G9", f"{dl}: maxDots={dm['maxDots']} > 1")
+            if dl == "/trust/vitalik.eth?persona=agent":
+                if not dm["agentEmbedBox"] or dm["preCount"] < 2:
+                    fail("G9", f"{dl}: agentEmbedBox={dm['agentEmbedBox']} preCount={dm['preCount']}")
+            if "0x098B" in dl:
+                if "Band B1" in dm["txt"]:
+                    fail("G9", f"{dl}: Score-0 veto leaked Band B1")
+                if dm["trustStartCta"] or dm["pinkBtns"] > 0:
+                    fail("G9", f"{dl}: Score-0 veto kept CTA (trustStartCta={dm['trustStartCta']}, pinkBtns={dm['pinkBtns']})")
         ctx.close()
         browser.close()
 

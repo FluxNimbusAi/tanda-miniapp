@@ -1,8 +1,6 @@
-import Link from "next/link";
 import type { Metadata } from "next";
-import { LiveStanding } from "./LiveStanding";
-import { AddressVerifiedBadge } from "@/components/AddressVerifiedBadge";
-import { AppTabShell, InstrumentCard, V3CompanionPill } from "@/components/v3/V3Primitives";
+import { V3TrustShieldPass } from "./V3TrustShieldPass";
+import { AppTabShell } from "@/components/v3/V3Primitives";
 import { ROUTE_TITLES } from "@/lib/routeTitleMatrix";
 
 export async function generateMetadata({
@@ -56,41 +54,38 @@ export async function generateMetadata({
 
 export default async function TrustBureauPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ wallet: string }>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { wallet } = await params;
+  const sp = (searchParams ? await searchParams : {}) ?? {};
+  const rawPersona = (Array.isArray(sp.persona) ? undefined : sp.persona)
+    ?.trim()
+    .toLowerCase();
+  const isAgentPersona = rawPersona === "agent";
   const decoded = decodeURIComponent(wallet);
+
   return (
     <AppTabShell
       title="Standing"
       subtitle="Verified wallet trust pass"
+      mainTestId="tab-trust-pass"
       withBottomNav
     >
-      <InstrumentCard testId="trust-bureau-card" ariaLabel="Wallet standing summary">
-        <p
-          className="v3-well shrink-0 max-w-full break-all px-3 py-2 text-[12px] leading-relaxed text-[#F5F7FA]"
-          data-testid="trust-bureau-subject"
-        >
-          Subject: <span className="font-mono break-all text-[#38BDF8]">{decoded}</span>
-        </p>
-        <div className="mt-3 w-full shrink-0">
-          <LiveStanding wallet={decoded} />
-        </div>
-        <div className="mt-3 w-full shrink-0">
-          <AddressVerifiedBadge wallet={decoded} />
-        </div>
-        <div className="v3-divider mt-4 flex flex-wrap items-center justify-between gap-2 pt-2">
-          <Link href="/" className="text-[12px] font-semibold text-[#38BDF8]">
-            ← Back to Tanda Home
-          </Link>
-          <V3CompanionPill
-            href={`https://tandabill.world/trust/?q=${encodeURIComponent(decoded)}`}
-            label="Details on tandabill.world ↗"
-            testId="trust-companion-pill"
-          />
-        </div>
-      </InstrumentCard>
+      <V3TrustShieldPass
+        wallet={decoded}
+        isAgentPersona={isAgentPersona}
+        subjectSlot={
+          <p
+            className="mt-0.5 shrink-0 max-w-full break-all text-[12px] leading-relaxed text-[#94A0B8]"
+            data-testid="trust-bureau-subject"
+          >
+            Subject: <span className="font-mono break-all text-[#38BDF8]">{decoded}</span>
+          </p>
+        }
+      />
     </AppTabShell>
   );
 }

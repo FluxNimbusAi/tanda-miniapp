@@ -5,21 +5,26 @@ import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { getAddress, isAddress, type Address } from "viem";
 import { CHAIN } from "@/config/chainProfile";
+import { DEPLOY_STATE } from "@/config/deployState";
 import { tokensForChain } from "@/config/router2a";
 import { laneCreateBill } from "@/lib/routerWrite";
 import { sendOps } from "@/components/TxLane";
 import { probeCapability } from "@/lib/capability";
 import { useUserOpStatus } from "@/lib/useUserOpStatus";
+import { billCreatedFromReceipt, fetchTransactionReceipt } from "@/lib/chainBillCreated";
+import { deadEndLine } from "@/lib/deadEnds";
+import { saveBillContext } from "@/lib/billContextMemory";
 import { normalizeHandle, resolveHandle } from "@/lib/worldUsernames";
 import { resolveBenchmarkHandle } from "@/lib/benchmarkHandles";
 import { parseWeb3AddressInput } from "@/lib/web3Address";
 import { parseCreateUrlPrefill } from "@/lib/createUrlPrefill";
 import { amountPattern } from "@/lib/tokenFormat";
+import { parseNonNegativeUnits } from "@/lib/scientificSplitEngine";
 import {
-  computeProportionalItemizedSplit,
-  formatAtomicUnits,
-  parseNonNegativeUnits,
-} from "@/lib/scientificSplitEngine";
+  computeSnapSettleQuote,
+  formatAtomicToken,
+  type SnapLineItem,
+} from "@/lib/split/snapSettleMath";
 import {
   OPEN_TABLE_SEAT_CHOICES,
   buildOpenTableClaimUrl,
@@ -40,6 +45,7 @@ import {
 } from "@/components/v3/V3Primitives";
 
 const VETO_LOWER = "0x098b716b8aaf21512996dc57eb0615e2383e2f96";
+const ZERO = BigInt(0);
 
 type SeatEntry = {
   address: Address;
@@ -71,7 +77,7 @@ function safeParseUnits(raw: string, decimals: number): bigint {
   try {
     return parseNonNegativeUnits(raw, decimals);
   } catch {
-    return BigInt(0);
+    return ZERO;
   }
 }
 
@@ -100,36 +106,36 @@ export function V3SplitComposer() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [clientOrigin, setClientOrigin] = useState("https://app.tandabill.world");
   const [txError, setTxError] = useState<string | null>(null);
+  const [browserCreated, setBrowserCreated] = useState<Address | null>(null);
+  const [browserPolling, setBrowserPolling] = useState(false);
 
   const [itemLines, setItemLines] = useState<string[]>(["24.00", "36.00"]);
   const [taxStr, setTaxStr] = useState("5.40");
   const [tipPct, setTipPct] = useState<"15" | "18" | "20">("20");
 
   const lifecycle = useUserOpStatus();
-  const { snapshot, retry } = lifecycle;
-  const inflight = !snapshot.terminal && (snapshot.stage === "pending" || snapshot.stage === "mined");
-  const created =
-    snapshot.stage === "indexed" && snapshot.billAddress && isAddress(snapshot.billAddress)
+  const { snapshot, retry, reset } = lifecycle;
+  const inflight =
+    browserPolling ||
+    (!snapshot.terminal && (snapshot.stage === "pending" || snapshot.stage === "mined"));
+  const created: Address | null =
+    browserCreated ??
+    (snapshot.stage === "indexed" && snapshot.billAddress && isAddress(snapshot.billAddress)
       ? (snapshot.billAddress as Address)
-      : null;
+      : null);
 
-  const prefillDone = useRef(false);
-  useEffect(() => {
-    if (prefillDone.current) return;
-    prefillDone.current = true;
-    try {
-      setClientOrigin(window.location.origin);
-      const prefill = parseCreateUrlPrefill(window.location.search);
-      if (prefill.amount) setAmount(prefill.amount);
-      if (prefill.openTable) {
-        setTableMode("opentable");
-        if (prefill.openTableSeats) setOpenTableSeats(prefill.openTableSeats);
-      }
-      if (prefill.to) setPayeeInput(prefill.to);
-    } catch {
-      // Ignore unavailable window
+  const savedBillRef = useRef<string | null>(null);
+  const configuredOpenTableRef = useRef<string | null>(null);
+
+  const activeRoster = useMemo<Address[]>(() => {
+    if (tableMode === "opentable") {
+      return myWallet && isAddress(myWallet) ? [getAddress(myWallet)] : [];
     }
-  }, []);
+    if (seats.length > 1 && myWallet && isAddress(myWallet)) {
+      return [getAddress(myWallet), ...seats.map((s) => s.address)];
+    }
+    return seats.length > 0 ? [seats[0].address] : [];
+  }, [tableMode, myWallet, seats]);
 
   const tokenOptions = useMemo(
     () => [
@@ -167,21 +173,55 @@ export function V3SplitComposer() {
           token: tokenSym,
         });
 
-  const itemizedCalc = useMemo(() => {
-    const subtotal = itemLines.reduce(
-      (acc, v) => acc + safeParseUnits(v, 6),
-      BigInt(0),
-    );
+  const itemizedQuote = useMemo(() => {
+    const subtotal = itemLines.reduce((acc, v) => acc + safeParseUnits(v, tDec), ZERO);
     const tipUnits = (subtotal * BigInt(Number(tipPct))) / BigInt(100);
-    return computeProportionalItemizedSplit({
-      items: itemLines.map((v, i) => ({
-        participantId: i === 0 ? "You" : `Guest ${i}`,
-        amountUnits: safeParseUnits(v, 6),
-      })),
-      taxUnits: safeParseUnits(taxStr, 6),
-      tipUnits,
-    });
-  }, [itemLines, taxStr, tipPct]);
+    const taxUnits = safeParseUnits(taxStr, tDec);
+    const seatIds = itemLines.map((_, i) => (i === 0 ? "You" : `Guest ${i}`));
+    const items: SnapLineItem[] = itemLines.map((v, i) => ({
+      id: `item-${i}`,
+      label: seatIds[i],
+      amountAtomic: safeParseUnits(v, tDec),
+      claimedBySeatIds: [seatIds[i]],
+    }));
+    return computeSnapSettleQuote(seatIds, items, taxUnits + tipUnits);
+  }, [itemLines, taxStr, tipPct, tDec]);
+
+  const equalQuote = useMemo(() => {
+    const numSeats = tableMode === "opentable" ? openTableSeats : Math.max(2, seats.length + 1);
+    const totalUnits = safeParseUnits(amount || "0", tDec);
+    if (totalUnits <= ZERO) return null;
+    const seatIds = Array.from({ length: numSeats }, (_, idx) => `Seat ${idx + 1}`);
+    return computeSnapSettleQuote(
+      seatIds,
+      [
+        {
+          id: "equal-total",
+          label: "Shared split total",
+          amountAtomic: totalUnits,
+          claimedBySeatIds: [],
+        },
+      ],
+      ZERO,
+    );
+  }, [amount, tableMode, openTableSeats, seats.length, tDec]);
+
+  const perSeatPreview = useMemo(() => {
+    if (!equalQuote) return null;
+    const shares = equalQuote.seats.map((s) => formatAtomicToken(s.permit2ExactAmountAtomic, tDec));
+    const uniform = new Set(shares).size === 1;
+    const n = equalQuote.seats.length;
+    if (uniform) {
+      return tokenSym === "USDC"
+        ? `$${shares[0]} each (${n} seats)`
+        : `${shares[0]} WLD each (${n} seats)`;
+    }
+    const first = shares[0];
+    const last = shares[shares.length - 1];
+    return tokenSym === "USDC"
+      ? `$${first} to $${last} (${n} seats, exact)`
+      : `${first} to ${last} WLD (${n} seats, exact)`;
+  }, [equalQuote, tDec, tokenSym]);
 
   async function probeStanding(addr: Address, label: string) {
     const knownVeto = addr.toLowerCase() === VETO_LOWER;
@@ -232,8 +272,8 @@ export function V3SplitComposer() {
     }
   }
 
-  async function addSeat() {
-    const raw = payeeInput.trim();
+  async function addSeat(rawOverride?: string) {
+    const raw = (rawOverride ?? payeeInput).trim();
     if (!raw || seats.length >= 5) return;
     setPayeeError(null);
     setResolving(true);
@@ -271,20 +311,142 @@ export function V3SplitComposer() {
         return;
       }
       if (seats.some((s) => s.address.toLowerCase() === addr!.toLowerCase())) {
-        setPayeeInput("");
+        if (!rawOverride) setPayeeInput("");
         return;
       }
 
+      const initialVeto = addr.toLowerCase() === VETO_LOWER;
       setSeats((prev) => [
         ...prev,
-        { address: addr!, label, standing: null, quarantined: false, checking: true },
+        {
+          address: addr!,
+          label,
+          standing: initialVeto ? 0 : null,
+          quarantined: initialVeto,
+          checking: !initialVeto,
+        },
       ]);
       setPayeeInput("");
-      void probeStanding(addr, label);
+      if (!initialVeto) {
+        void probeStanding(addr, label);
+      }
     } catch {
       setPayeeError("Could not resolve that handle right now.");
     } finally {
       setResolving(false);
+    }
+  }
+
+  const prefillDone = useRef(false);
+  useEffect(() => {
+    if (prefillDone.current) return;
+    prefillDone.current = true;
+    try {
+      setClientOrigin(window.location.origin);
+      const prefill = parseCreateUrlPrefill(window.location.search);
+      if (prefill.amount) setAmount(prefill.amount);
+      if (prefill.openTable) {
+        setTableMode("opentable");
+        if (prefill.openTableSeats) setOpenTableSeats(prefill.openTableSeats);
+        setShareOpen(true);
+      }
+      if (prefill.to) {
+        setPayeeInput(prefill.to);
+        void addSeat(prefill.to);
+      }
+    } catch {
+      // Ignore unavailable window
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Persist context, recent bills, and Open Table config once a bill clone address lands.
+  useEffect(() => {
+    if (!created) {
+      savedBillRef.current = null;
+      return;
+    }
+    if (savedBillRef.current === created.toLowerCase()) return;
+    savedBillRef.current = created.toLowerCase();
+
+    const handlesRecord: Record<string, string> = {};
+    for (const s of seats) {
+      if (s.label.startsWith("@")) {
+        handlesRecord[s.address.toLowerCase()] = s.label.slice(1);
+      }
+    }
+    if (amountOk) {
+      saveBillContext({
+        billId: created,
+        plannedAmount: amount,
+        tokenSym,
+        note: "",
+        seats: activeRoster,
+        handles: handlesRecord,
+      });
+    }
+    writeRecentBill({
+      bill_id: created,
+      creator: myWallet ?? "",
+      seats: [...activeRoster],
+      token: tokenInfo.symbol,
+      amount: amountOk ? amount : "0",
+      decimals: tDec,
+      created_at: new Date().toISOString(),
+    });
+  }, [created, amount, amountOk, tokenSym, activeRoster, seats, myWallet, tokenInfo.symbol, tDec]);
+
+  useEffect(() => {
+    if (!created || tableMode !== "opentable" || !isAddress(created) || typeof fetch !== "function") {
+      return;
+    }
+    if (configuredOpenTableRef.current === created.toLowerCase()) return;
+    configuredOpenTableRef.current = created.toLowerCase();
+    void fetch("/api/open-table", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        action: "configure",
+        bill: created,
+        targetSeats: openTableSeats,
+        amount: amountOk ? amount : undefined,
+        token: tokenSym,
+      }),
+    }).catch(() => {
+      // Fail-soft: URL query params keep Open Table active if API store misses.
+    });
+  }, [created, tableMode, openTableSeats, amountOk, amount, tokenSym]);
+
+  async function trackBrowserCreate(hash: string, roster: Address[], amt: string) {
+    setBrowserPolling(true);
+    try {
+      for (let i = 0; i < 30; i++) {
+        const receipt = await fetchTransactionReceipt(CHAIN.rpcUrl, hash, 6000).catch(() => null);
+        const decoded = billCreatedFromReceipt(receipt, DEPLOY_STATE.factory);
+        if (decoded.status === "success") {
+          setBrowserCreated(decoded.bill_address as Address);
+          void fetch("/api/index-bill", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              billAddress: decoded.bill_address,
+              creator: myWallet,
+              seats: roster,
+              token: tokenInfo.symbol,
+              totalAmount: amt,
+            }),
+          }).catch(() => {});
+          return;
+        }
+        if (decoded.status === "no_event") {
+          setTxError("Wallet confirmed, but no bill was minted on-chain. Nothing was charged.");
+          return;
+        }
+        await new Promise((res) => setTimeout(res, 2000));
+      }
+      setTxError("Still confirming on-chain. Your bill will appear in My Splits shortly.");
+    } finally {
+      setBrowserPolling(false);
     }
   }
 
@@ -299,48 +461,28 @@ export function V3SplitComposer() {
       return;
     }
     if (!myWallet || !canSubmitSignedIn) return;
+    reset();
     try {
-      const roster: Address[] =
-        tableMode === "opentable"
-          ? [getAddress(myWallet)]
-          : seats.length > 1
-            ? [getAddress(myWallet), ...seats.map((s) => s.address)]
-            : [seats[0].address];
-      const op = laneCreateBill(tokenInfo.address, roster);
+      const op = laneCreateBill(tokenInfo.address, activeRoster);
       if (!op.ops) {
         setTxError(op.error);
         return;
       }
       const res = await sendOps(op.ops);
-      if (!res.ok) {
-        setTxError("Transaction cancelled. Nothing was sent.");
+      if (res.ok && res.hash) {
+        if (res.lane === "eip1193") {
+          void trackBrowserCreate(res.hash, activeRoster, amount);
+          return;
+        }
+        lifecycle.track(res.hash);
         return;
       }
-      if ("hash" in res && typeof res.hash === "string") {
-        lifecycle.track(res.hash);
-      }
-      writeRecentBill({
-        bill_id: res.ok && "hash" in res ? String(res.hash) : "",
-        creator: myWallet,
-        seats: roster,
-        token: tokenInfo.address,
-        amount,
-        decimals: tDec,
-        created_at: new Date().toISOString(),
-      });
+      const reason = res.ok ? "not_ready" : res.reason;
+      setTxError(deadEndLine(reason));
     } catch {
       setTxError("Could not submit right now. Nothing was sent.");
     }
   }
-
-  const perSeatPreview = useMemo(() => {
-    const numSeats = tableMode === "opentable" ? openTableSeats : Math.max(2, seats.length + 1);
-    const totalUnits = safeParseUnits(amount || "0", tDec);
-    if (totalUnits <= BigInt(0)) return null;
-    const share = totalUnits / BigInt(numSeats);
-    const fmt = formatAtomicUnits(share, tDec, 2);
-    return tokenSym === "USDC" ? `$${fmt} each (${numSeats} seats)` : `${fmt} WLD each (${numSeats} seats)`;
-  }, [amount, tableMode, openTableSeats, seats.length, tDec, tokenSym]);
 
   return (
     <>
@@ -388,10 +530,7 @@ export function V3SplitComposer() {
         </div>
 
         <div className="mt-3 flex items-center justify-between gap-2 text-[12px] text-[#94A0B8]">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" aria-hidden="true" />
-            $0.00 fee · Auto-refunds after 72h if unfilled
-          </span>
+          <span>$0.00 fee · Auto-refunds after 72h if unfilled</span>
           <Link href="/create?view=my-splits" className="shrink-0 font-medium text-[#38BDF8] hover:underline">
             My Splits →
           </Link>
@@ -447,6 +586,7 @@ export function V3SplitComposer() {
               <button
                 type="button"
                 data-tap-tight="true"
+                data-testid="create-add-seat-btn"
                 disabled={resolving || !payeeInput.trim()}
                 onClick={() => void addSeat()}
                 className="inline-flex h-9 shrink-0 items-center justify-center rounded-lg bg-[#242E42] px-3 text-[12px] font-semibold text-[#F5F7FA] disabled:opacity-40"
@@ -461,6 +601,16 @@ export function V3SplitComposer() {
               </p>
             ) : null}
 
+            {anyQuarantined ? (
+              <p
+                role="alert"
+                data-testid="create-veto-warning"
+                className="text-[12px] font-medium text-[#EF4444]"
+              >
+                Restricted wallet (0/100): remove restricted seat before creating escrow.
+              </p>
+            ) : null}
+
             {seats.length > 0 ? (
               <ul className="divide-y divide-white/[0.06]" aria-label="Added participants">
                 {seats.map((seat) => (
@@ -469,21 +619,17 @@ export function V3SplitComposer() {
                     data-testid={`create-seat-row-${seat.address}`}
                     className="flex items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0 text-[14px]"
                   >
-                    <span className="inline-flex min-w-0 items-center gap-2">
-                      <span
-                        className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                          seat.quarantined
-                            ? "bg-[#EF4444]"
-                            : seat.checking
-                              ? "bg-[#F59E0B]"
-                              : "bg-[#38BDF8]"
-                        }`}
-                        aria-hidden="true"
-                      />
-                      <span className="truncate font-medium text-[#F5F7FA]">{seat.label}</span>
-                    </span>
+                    <span className="truncate font-medium text-[#F5F7FA]">{seat.label}</span>
                     <div className="flex shrink-0 items-center gap-3 text-[12px] tabular-nums">
-                      <span className={seat.quarantined ? "font-semibold text-[#EF4444]" : "text-[#38BDF8]"}>
+                      <span
+                        className={
+                          seat.quarantined
+                            ? "font-semibold text-[#EF4444]"
+                            : seat.checking
+                              ? "text-[#F59E0B]"
+                              : "text-[#38BDF8]"
+                        }
+                      >
                         {seat.checking
                           ? "Checking"
                           : seat.quarantined
@@ -527,7 +673,7 @@ export function V3SplitComposer() {
               testId="create-open-table-panel"
             />
             <div className="flex items-center justify-between gap-2 text-[12px] text-[#94A0B8]">
-              <span className="tabular-nums">
+              <span data-testid="create-per-seat-preview" className="tabular-nums">
                 {perSeatPreview ?? `Claim-by-link table for ${openTableSeats} seats`}
               </span>
               <button
@@ -565,13 +711,14 @@ export function V3SplitComposer() {
         </p>
       ) : null}
 
-      {inflight || snapshot.stage === "failed" ? (
+      {(!browserPolling && (inflight || snapshot.stage === "failed")) ? (
         <TxFlightStrip snapshot={snapshot} captionTestId="create-lifecycle" onRetry={() => retry()} />
       ) : null}
 
       {created ? (
         <Link
           href={`/bills/${encodeURIComponent(created)}`}
+          data-testid="create-open-ticket-link"
           className="text-center text-[14px] font-semibold text-[#38BDF8]"
         >
           Open Escrow Ticket →
@@ -602,6 +749,7 @@ export function V3SplitComposer() {
                 </label>
                 <input
                   id={`item-line-${idx}`}
+                  data-testid={`create-item-input-${idx}`}
                   inputMode="decimal"
                   value={val}
                   onChange={(e) => {
@@ -619,6 +767,7 @@ export function V3SplitComposer() {
               </label>
               <input
                 id="item-tax"
+                data-testid="create-item-tax"
                 inputMode="decimal"
                 value={taxStr}
                 onChange={(e) => setTaxStr(e.target.value)}
@@ -638,18 +787,37 @@ export function V3SplitComposer() {
             ariaLabel="Tip percentage"
           />
 
+          <ul
+            data-testid="create-itemized-seat-shares"
+            className="v3-divider divide-y divide-white/[0.06] pt-2 text-[13px] tabular-nums"
+          >
+            {itemizedQuote.seats.map((seat) => (
+              <li key={seat.seatId} className="flex items-center justify-between py-2">
+                <span className="text-[#94A0B8]">{seat.seatId}</span>
+                <span className="font-medium text-[#F5F7FA]">
+                  {tokenSym === "USDC" ? "$" : ""}
+                  {formatAtomicToken(seat.permit2ExactAmountAtomic, tDec)} {tokenSym}
+                </span>
+              </li>
+            ))}
+          </ul>
+
           <div className="v3-divider flex items-center justify-between pt-3 text-[14px]">
             <span className="text-[#94A0B8]">Total</span>
-            <span className="font-semibold tabular-nums text-[#38BDF8]">
-              ${formatAtomicUnits(itemizedCalc.grandTotalUnits, 6, 2)} USDC
+            <span
+              data-testid="create-itemized-total"
+              className="font-semibold tabular-nums text-[#38BDF8]"
+            >
+              {tokenSym === "USDC" ? "$" : ""}
+              {formatAtomicToken(itemizedQuote.grandTotalAtomic, tDec)} {tokenSym}
             </span>
           </div>
 
           <button
             type="button"
+            data-testid="create-itemized-apply-btn"
             onClick={() => {
-              setTokenSym("USDC");
-              setAmount(formatAtomicUnits(itemizedCalc.grandTotalUnits, 6, 2));
+              setAmount(formatAtomicToken(itemizedQuote.grandTotalAtomic, tDec));
               setItemizedOpen(false);
             }}
             className="v3-well-btn w-full"

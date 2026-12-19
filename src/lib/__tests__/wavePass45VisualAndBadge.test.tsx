@@ -181,11 +181,15 @@ describe("Gauntlet Pass #45 Visual, Graph & Portable Badge fixes", () => {
       path.join(process.cwd(), "src/app/trust/[wallet]/page.tsx"),
       "utf8",
     );
+    const passSrc = fs.readFileSync(
+      path.join(process.cwd(), "src/app/trust/[wallet]/V3TrustShieldPass.tsx"),
+      "utf8",
+    );
     expect(src).toContain('data-testid="trust-bureau-subject"');
     expect(src).toContain("shrink-0 max-w-full break-all");
     expect(src).not.toContain('className="max-w-full overflow-hidden rounded-lg');
     expect(src).toContain("<AppTabShell");
-    expect(src).toContain("<InstrumentCard");
+    expect(passSrc).toContain("<InstrumentCard");
   });
 
   it("renders 380x88 /api/badge/[wallet] img plus Markdown & HTML embed controls on /trust/:address", async () => {

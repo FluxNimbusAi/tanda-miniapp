@@ -85,8 +85,7 @@ export default async function ProofsSummaryPage() {
                         {shortAddr(billId)}
                       </Link>
                       {canary ? (
-                        <span className="inline-flex items-center gap-1.5 text-[12px] text-[#38BDF8]">
-                          <span className="h-1.5 w-1.5 rounded-full bg-[#38BDF8]" aria-hidden="true" />
+                        <span className="text-[12px] font-medium text-[#38BDF8]">
                           Protocol Canary
                         </span>
                       ) : null}

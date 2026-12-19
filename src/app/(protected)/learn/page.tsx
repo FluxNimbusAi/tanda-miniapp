@@ -75,19 +75,19 @@ export default async function LearnPage({
       <InstrumentCard testId="learn-core-guarantees" ariaLabel="Three core escrow rules">
         <ul className="divide-y divide-white/[0.06]">
           <li className="flex items-center gap-3 pb-3">
-            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#38BDF8]" aria-hidden="true" />
+            <span className="w-5 shrink-0 text-[12px] font-semibold tabular-nums text-[#38BDF8]">01</span>
             <span className="text-[14px] text-[#F5F7FA]">
               TandaHBS screens risky wallets first
             </span>
           </li>
           <li className="flex items-center gap-3 py-3">
-            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#10B981]" aria-hidden="true" />
+            <span className="w-5 shrink-0 text-[12px] font-semibold tabular-nums text-[#38BDF8]">02</span>
             <span className="text-[14px] text-[#F5F7FA]">
               Smart contract holds funds, never Tanda
             </span>
           </li>
           <li className="flex items-center gap-3 pt-3">
-            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#F59E0B]" aria-hidden="true" />
+            <span className="w-5 shrink-0 text-[12px] font-semibold tabular-nums text-[#38BDF8]">03</span>
             <span className="text-[14px] text-[#F5F7FA]">
               Unfilled bills allow self-refund at 72h
             </span>
