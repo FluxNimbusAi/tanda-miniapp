@@ -1,18 +1,13 @@
 import { auth } from "@/auth";
 import { loadSnapshot } from "@/lib/snapshot";
 import { billsForPayee } from "@/lib/snapshot-view";
-import { Page } from "@/components/PageLayout";
 import { HomeLive } from "@/components/HomeLive";
 import { HomeProofBar } from "@/components/HomeLive/proofBar";
 import { V3HomeView } from "@/components/Home/V3HomeView";
-import { V3TopBar } from "@/components/v3/V3Primitives";
-import { BottomStrip } from "@/components/BottomStrip";
-import { HeaderAccountPill } from "@/components/HeaderAccountPill";
-import { UnifiedAuthDock } from "@/components/UnifiedAuthDock";
+import { AppTabShell } from "@/components/v3/V3Primitives";
 
-// TandaBill v3.0 Obsidian Instrument Glass Home: ONE canonical Home led by
-// the TandaHBS Crown Card and Dual Instrument Launchpad (TandaBill New Tab +
-// TandaSave Save Tab), fitting cleanly above the first 390x844 fold.
+// TandaBill v3.0 Anti-Slop Home: ONE canonical Home mounted inside AppTabShell
+// with the TandaHBS Crown + TandaBill and TandaSave twin launchpad above the fold.
 export default async function Home({
   searchParams,
 }: {
@@ -32,47 +27,34 @@ export default async function Home({
 
   const activeTableSlot =
     session && openBills > 0 ? (
-      <div className="space-y-3">
-        <HomeLive />
-      </div>
+      <HomeLive />
     ) : (
-      <div className="space-y-3">
+      <div className="space-y-2.5">
         <HomeProofBar />
-        <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs font-semibold">
-          <a href="/learn" className="inline-flex min-h-[44px] items-center text-[#38BDF8]">
-            Try a 60-Second $0.01 Practice Split →
+        <div className="flex items-center justify-between gap-3 text-[13px]">
+          <a href="/learn" className="font-semibold text-[#38BDF8]">
+            Try a 30s demo →
           </a>
-          <a href="/proofs" className="inline-flex min-h-[44px] items-center text-[#8B95A8] hover:text-[#F8FAFC]">
-            View Recent Chain-480 Proofs →
+          <a href="/proofs" className="font-medium text-[#94A0B8] hover:text-[#F5F7FA]">
+            Latest receipts →
           </a>
         </div>
       </div>
     );
 
   return (
-    <Page>
-      <Page.Header className="p-0">
-        <V3TopBar
-          title="Home"
-          subtitle="TandaHBS Crown & Instruments"
-          endAdornment={
-            <>
-              <HeaderAccountPill hideUsername={Boolean(greeting)} />
-              <UnifiedAuthDock variant="topbar" redirectPath="/" compact />
-            </>
-          }
-        />
-      </Page.Header>
-      <Page.Main className="overscroll-none">
-        <V3HomeView
-          signedIn={!!session}
-          username={greeting}
-          walletAddress={user?.walletAddress ?? null}
-          initialScan={scanTarget}
-          activeTableSlot={activeTableSlot}
-        />
-      </Page.Main>
-      <BottomStrip />
-    </Page>
+    <AppTabShell
+      title="Tanda"
+      subtitle="Trust-checked splits & reserves"
+      withBottomNav
+    >
+      <V3HomeView
+        signedIn={!!session}
+        username={greeting}
+        walletAddress={user?.walletAddress ?? null}
+        initialScan={scanTarget}
+        activeTableSlot={activeTableSlot}
+      />
+    </AppTabShell>
   );
 }

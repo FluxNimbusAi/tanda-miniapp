@@ -12,16 +12,16 @@ const cssPath = resolve(process.cwd(), "src/app/globals.css");
 const css = readFileSync(cssPath, "utf8");
 
 describe("globals.css always-dark invariant [t_1bb63dcb + v3.0 obsidian]", () => {
-  it("pins the v3.0 Obsidian Instrument tokens with no light default and no OS gate", () => {
-    expect(css).toMatch(/--background:\s*#070B14;/);
+  it("pins the v3.0 Matte Obsidian tokens with no light default and no OS gate", () => {
+    expect(css).toMatch(/--background:\s*#070A10;/);
     expect(css).toMatch(/--foreground:\s*#F1F5F9;/);
     expect(css).not.toMatch(/--background:\s*#ffffff;/i);
     expect(css).not.toMatch(/prefers-color-scheme/);
   });
 
-  it("computes body background rgb(7, 11, 20) in jsdom", () => {
+  it("computes body background rgb(7, 10, 16) in jsdom", () => {
     const style = document.createElement("style");
-    style.textContent = css.replace(/@import[^;]+;/, "");
+    style.textContent = css.replace(/@import[^;]+;/g, "");
     document.head.appendChild(style);
     const bg = getComputedStyle(document.body).backgroundColor;
     if (bg === "" || !bg.startsWith("rgb")) {
@@ -33,12 +33,12 @@ describe("globals.css always-dark invariant [t_1bb63dcb + v3.0 obsidian]", () =>
       )?.style
         ?.getPropertyValue?.("--background")
         ?.trim();
-      expect(token).toBe("#070B14");
+      expect(token).toBe("#070A10");
       expect(
         `rgb(${parseInt(token.slice(1, 3), 16)}, ${parseInt(token.slice(3, 5), 16)}, ${parseInt(token.slice(5, 7), 16)})`,
-      ).toBe("rgb(7, 11, 20)");
+      ).toBe("rgb(7, 10, 16)");
     } else {
-      expect(bg).toBe("rgb(7, 11, 20)");
+      expect(bg).toBe("rgb(7, 10, 16)");
     }
   });
 });

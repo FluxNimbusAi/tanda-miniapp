@@ -277,7 +277,7 @@ describe("Personal TandaHBS Standing API & HbsTrustCard integration", () => {
     expect(userInfo).toContain("min-h-[44px]");
 
     const createPage = rd("src/app/(protected)/create/page.tsx");
-    expect(createPage).toMatch(/<V3TopBar[\s\S]{0,120}title="New"/);
+    expect(createPage).toMatch(/<(?:V3TopBar|AppTabShell)[\s\S]{0,120}title="(?:New|TandaBill)"/);
 
     const tryPage = rd("src/app/(protected)/learn/page.tsx");
     expect(tryPage).toContain("<TryDinnerTableHero");

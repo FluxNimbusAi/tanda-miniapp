@@ -57,10 +57,10 @@ describe("BATON-6 glass law [t_b6000001]", () => {
     expect(form).not.toContain("per seat");
   });
 
-  it("/profile: visible V3TopBar Profile title; owner-ordered WA deep link mounted (Rubric v3.0)", () => {
+  it("/profile: visible AppTabShell Profile title; owner-ordered WA deep link mounted (Rubric v3.0)", () => {
     const page = src("app/(protected)/profile/page.tsx");
-    expect(page).toMatch(/<V3TopBar[\s\S]{0,120}title="Profile"/);
-    expect(page).toContain('data-testid="profile-passport-card"');
+    expect(page).toMatch(/<(?:V3TopBar|AppTabShell)[\s\S]{0,120}title="Profile"/);
+    expect(page).toMatch(/(?:data-testid|testId)="profile-passport-card"/);
     expect(page).toContain("<AuthButton />");
     expect(page).toMatch(/<OpenInWorldApp\b[^>]*path=["']\/profile["']/);
     expect(page).not.toMatch(/worldapp-cta/);

@@ -1,16 +1,8 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { Page } from "@/components/PageLayout";
 import { LiveStanding } from "./LiveStanding";
 import { AddressVerifiedBadge } from "@/components/AddressVerifiedBadge";
-import { BottomStrip } from "@/components/BottomStrip";
-import { HeaderAccountPill } from "@/components/HeaderAccountPill";
-import { UnifiedAuthDock } from "@/components/UnifiedAuthDock";
-import { V3CompanionPill, V3Overline, V3TopBar } from "@/components/v3/V3Primitives";
-
-// SHIP #402 (owner directive): public, shareable /trust/[wallet] Bureau Card,
-// the viral deep-link twin of the protected Trust Scanner. Indexable OG metadata
-// + native CTA; no off-domain bounce, no invented scores (live scan lives on /).
+import { AppTabShell, InstrumentCard, V3CompanionPill } from "@/components/v3/V3Primitives";
 import { ROUTE_TITLES } from "@/lib/routeTitleMatrix";
 
 export async function generateMetadata({
@@ -20,15 +12,15 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { wallet } = await params;
   const decoded = decodeURIComponent(wallet);
-  const label = decoded.length > 42 ? decoded.slice(0, 42) + "…" : decoded;
+  const label = decoded.length > 42 ? `${decoded.slice(0, 42)}...` : decoded;
   return {
     title: ROUTE_TITLES.trust,
     description:
-      "Shareable trust Bureau Card: 6-chain TandaHBS Wallet Trust Score mechanics, escrow protection, and the TandaBill pillar story. Run the live scan on app.tandabill.world.",
+      "Shareable trust pass with 6-chain verification and non-custodial escrow standing on World Chain.",
     openGraph: {
       title: `TandaBureau · ${label}`,
       description:
-        "6-chain trust mechanics + non-custodial USDC/WLD escrow. Start a protected split.",
+        "6-chain trust standing and non-custodial USDC/WLD escrow.",
       url: `https://app.tandabill.world/trust/${encodeURIComponent(decoded)}`,
       images: [
         {
@@ -43,7 +35,6 @@ export async function generateMetadata({
       card: "summary_large_image",
       title: `TandaBureau · ${label}`,
     },
-    // G1-F (decree t_9d121222): Farcaster / Base Mini App embed metadata.
     other: {
       "fc:miniapp": JSON.stringify({
         version: "1",
@@ -55,7 +46,7 @@ export async function generateMetadata({
             name: "TandaBill",
             url: "https://app.tandabill.world",
             splashImageUrl: "https://app.tandabill.world/brand/splash-512.png",
-            splashBackgroundColor: "#0B0D12",
+            splashBackgroundColor: "#070A10",
           },
         },
       }),
@@ -71,53 +62,35 @@ export default async function TrustBureauPage({
   const { wallet } = await params;
   const decoded = decodeURIComponent(wallet);
   return (
-    <Page>
-      <Page.Header className="p-0">
-        <V3TopBar
-          title="Standing"
-          subtitle="TandaShield Bureau Card"
-          endAdornment={
-            <>
-              <HeaderAccountPill hideUsername={false} />
-              <UnifiedAuthDock
-                variant="topbar"
-                redirectPath={`/trust/${encodeURIComponent(decoded)}`}
-                compact
-              />
-            </>
-          }
-        />
-      </Page.Header>
-      <Page.Main className="flex w-full flex-col items-start gap-4 mb-24 overscroll-none">
-        <V3Overline first>TandaShield Passport · Live Standing</V3Overline>
+    <AppTabShell
+      title="Standing"
+      subtitle="Verified wallet trust pass"
+      withBottomNav
+    >
+      <InstrumentCard testId="trust-bureau-card" ariaLabel="Wallet standing summary">
         <p
-          className="shrink-0 max-w-full break-all rounded-xl border border-white/[0.07] bg-[#0D1526] px-3 py-2 text-xs leading-relaxed text-[#F8FAFC]"
+          className="v3-well shrink-0 max-w-full break-all px-3 py-2 text-[12px] leading-relaxed text-[#F5F7FA]"
           data-testid="trust-bureau-subject"
         >
           Subject: <span className="font-mono break-all text-[#38BDF8]">{decoded}</span>
         </p>
-        <div className="w-full shrink-0 pt-1">
+        <div className="mt-3 w-full shrink-0">
           <LiveStanding wallet={decoded} />
         </div>
-        {/* WAVE V1-B (slice 3-2): passive AddressBook human-standing badge (fail-open). */}
-        <div className="w-full shrink-0">
+        <div className="mt-3 w-full shrink-0">
           <AddressVerifiedBadge wallet={decoded} />
         </div>
-        <Link
-          href="/"
-          className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] px-4 text-xs font-semibold text-[#F8FAFC] hover:border-[#38BDF8]"
-        >
-          Open TandaHBS Crown Home →
-        </Link>
-        <div className="w-full">
+        <div className="v3-divider mt-4 flex flex-wrap items-center justify-between gap-2 pt-2">
+          <Link href="/" className="text-[12px] font-semibold text-[#38BDF8]">
+            ← Back to Tanda Home
+          </Link>
           <V3CompanionPill
             href={`https://tandabill.world/trust/?q=${encodeURIComponent(decoded)}`}
-            label="Full 8-Axis Radar & Embeds on tandabill.world/trust ↗"
+            label="Details on tandabill.world ↗"
             testId="trust-companion-pill"
           />
         </div>
-      </Page.Main>
-      <BottomStrip />
-    </Page>
+      </InstrumentCard>
+    </AppTabShell>
   );
 }

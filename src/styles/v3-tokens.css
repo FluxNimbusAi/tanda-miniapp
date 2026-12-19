@@ -1,0 +1,429 @@
+/* ============================================================================
+   TandaBill v3.0 Anti-Slop Design System Tokens & Immutable Shell Rules
+   Palette: 90% Matte Obsidian (#070A10 / #0F141F / #171E2C)
+            5% Zima Blue (#38BDF8) for telemetry & trust standing
+            5% Barbie Pink (#EC4899) for single primary human action
+   Zero neon box-shadows, zero gradients, zero colored card borders.
+   ========================================================================== */
+
+:root {
+  --v3-bg-canvas: #070A10;
+  --v3-bg-card: #0F141F;
+  --v3-bg-well: #171E2C;
+  --v3-bg-thumb: #242E42;
+  --v3-bg-sheet: #131A28;
+  --v3-border-subtle: rgba(255, 255, 255, 0.08);
+  --v3-divider: rgba(255, 255, 255, 0.06);
+  --v3-text-primary: #F5F7FA;
+  --v3-text-secondary: #94A0B8;
+  --v3-text-muted: #647087;
+  --v3-accent-pink: #EC4899;
+  --v3-accent-zima: #38BDF8;
+  --v3-dot-ok: #10B981;
+  --v3-dot-pending: #F59E0B;
+  --v3-dot-veto: #EF4444;
+}
+
+html,
+body {
+  background-color: var(--v3-bg-canvas);
+  color: var(--v3-text-primary);
+  overscroll-behavior: none;
+}
+
+/* Immutable AppTabShell: identical coordinates across 360x800, 390x844, 1280x900. */
+.v3-app-shell {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 480px;
+  min-height: 100dvh;
+  height: 100dvh;
+  margin-inline: auto;
+  background-color: var(--v3-bg-canvas);
+  color: var(--v3-text-primary);
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+header.v3-app-header {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 64px;
+  min-height: 64px;
+  max-height: 64px;
+  padding-top: 0;
+  padding-bottom: 0;
+  padding-left: 20px;
+  padding-right: 96px;
+  flex-shrink: 0;
+  background-color: var(--v3-bg-canvas);
+  border-bottom: 1px solid var(--v3-divider);
+  z-index: 10;
+}
+
+header.v3-app-header h1[data-testid="v3-header-title"] {
+  margin: 0;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--v3-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+header.v3-app-header p[data-testid="v3-header-subtitle"] {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--v3-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+main.v3-app-main {
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: 480px !important;
+  margin: 0 !important;
+  padding-top: 24px !important;
+  padding-inline: 20px !important;
+  padding-bottom: calc(88px + env(safe-area-inset-bottom)) !important;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  overflow-y: auto;
+  overflow-x: clip;
+  overscroll-behavior: none;
+  scrollbar-width: none;
+  background-color: var(--v3-bg-canvas);
+}
+
+main.v3-app-main::-webkit-scrollbar {
+  display: none;
+}
+
+/* Keep the 5-tab bar visible and centered on 480px desktop column. */
+nav[data-bottom-strip].tb-bottom-strip {
+  display: block !important;
+  background-color: var(--v3-bg-canvas) !important;
+  border-top: 1px solid var(--v3-divider) !important;
+}
+
+nav[data-bottom-strip] .tb-bottom-strip-inner {
+  max-width: 480px !important;
+  width: 100%;
+  margin-inline: auto;
+}
+
+nav[data-bottom-strip] button[aria-selected="true"],
+nav[data-bottom-strip] a[aria-current="page"] {
+  color: var(--v3-accent-pink) !important;
+}
+
+nav[data-bottom-strip] button[aria-selected="true"] svg,
+nav[data-bottom-strip] a[aria-current="page"] svg {
+  color: var(--v3-accent-pink) !important;
+  stroke: var(--v3-accent-pink) !important;
+}
+
+/* Level-1 Flat Matte Obsidian Card (zero neon glow, zero nested card borders). */
+.tanda-card,
+.tb-v3-card {
+  box-sizing: border-box;
+  width: 100%;
+  background-color: var(--v3-bg-card);
+  border-radius: 18px;
+  padding: 20px;
+  border: 1px solid var(--v3-border-subtle);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.tanda-card-flush {
+  padding: 0;
+  overflow: hidden;
+}
+
+/* Flatten legacy bordered cards mounted inside a v3.0 InstrumentCard. */
+.tanda-card [data-testid="userinfo-card"],
+.tb-v3-card [data-testid="userinfo-card"] {
+  border: 0 !important;
+  background-color: var(--v3-bg-well) !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+  padding: 12px !important;
+}
+
+.tanda-card [data-testid="trust-bureau-subject"],
+.tb-v3-card [data-testid="trust-bureau-subject"] {
+  border: 0 !important;
+  background-color: var(--v3-bg-well) !important;
+  border-radius: 12px !important;
+}
+
+/* Flatten BillScreen legacy borders inside /bills/[id] boarding-pass shell. */
+[data-testid="tab-bill-detail"] .rounded-2xl.border {
+  background-color: var(--v3-bg-card);
+  border-color: var(--v3-border-subtle);
+  border-radius: 18px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.v3-divider,
+.tb-v3-divider {
+  border-top: 1px solid var(--v3-divider);
+}
+
+.v3-well {
+  background-color: var(--v3-bg-well);
+  border-radius: 12px;
+  border: 0;
+}
+
+.v3-overline,
+.tb-v3-overline {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--v3-text-secondary);
+}
+
+/* Shared 40px SegmentedControl. */
+.v3-segmented {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 40px;
+  min-height: 40px;
+  width: 100%;
+  padding: 4px;
+  border-radius: 12px;
+  background-color: var(--v3-bg-well);
+  border: 0;
+}
+
+.v3-segmented-btn {
+  flex: 1 1 0%;
+  height: 32px;
+  min-height: 32px !important;
+  border-radius: 8px;
+  border: 0;
+  background-color: transparent;
+  color: var(--v3-text-secondary);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  padding-inline: 8px;
+  transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1), color 150ms ease;
+}
+
+.v3-segmented-btn[aria-pressed="true"] {
+  background-color: var(--v3-bg-thumb);
+  color: var(--v3-text-primary);
+  font-weight: 600;
+}
+
+.v3-segmented-btn:focus-visible {
+  outline: 2px solid var(--v3-accent-zima);
+  outline-offset: 1px;
+}
+
+/* Shared 52px solid Barbie Pink PrimaryButton (single focal point per screen). */
+.v3-primary-btn {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 52px;
+  min-height: 52px;
+  border-radius: 14px;
+  border: 0;
+  background-color: var(--v3-accent-pink);
+  color: #FFFFFF;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 150ms cubic-bezier(0.2, 0, 0, 1), opacity 150ms ease;
+}
+
+.v3-primary-btn:active:not(:disabled) {
+  transform: scale(0.99);
+}
+
+.v3-primary-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.v3-primary-btn:focus-visible {
+  outline: 2px solid var(--v3-accent-zima);
+  outline-offset: 2px;
+}
+
+/* Understated secondary action well button (#171E2C, zero neon borders). */
+.v3-well-btn {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border-radius: 12px;
+  border: 0;
+  background-color: var(--v3-bg-well);
+  color: var(--v3-text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  padding-inline: 14px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.v3-well-btn:hover:not(:disabled) {
+  background-color: var(--v3-bg-thumb);
+}
+
+.v3-well-btn:focus-visible {
+  outline: 2px solid var(--v3-accent-zima);
+  outline-offset: 2px;
+}
+
+/* Custom optical range slider per Modern Web Guidance (separate vendor rules). */
+input[type="range"].v3-range-slider {
+  --slider-track-size: 6px;
+  --slider-thumb-size: 20px;
+  --slider-progress: 10%;
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  height: 40px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="range"].v3-range-slider::-webkit-slider-runnable-track {
+  height: 6px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    #38BDF8 var(--slider-progress, 10%),
+    #171E2C var(--slider-progress, 10%)
+  );
+}
+
+input[type="range"].v3-range-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: -7px;
+  border: 2px solid #0F141F;
+  border-radius: 50%;
+  background: #F5F7FA;
+}
+
+input[type="range"].v3-range-slider::-moz-range-track {
+  height: 6px;
+  border: 0;
+  border-radius: 999px;
+  background: #171E2C;
+}
+
+input[type="range"].v3-range-slider::-moz-range-progress {
+  height: 6px;
+  border-radius: 999px;
+  background: #38BDF8;
+}
+
+input[type="range"].v3-range-slider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 2px solid #0F141F;
+  border-radius: 50%;
+  background: #F5F7FA;
+}
+
+input[type="range"].v3-range-slider:focus-visible {
+  outline: 2px solid #38BDF8;
+  outline-offset: 4px;
+}
+
+/* Understated companion deep-dive text link (hidden during active Permit2 signing). */
+.v3-companion-link,
+.tb-v3-companion-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--v3-text-secondary);
+  text-decoration: none;
+  border: 0;
+  background: transparent;
+  padding-inline: 2px;
+}
+
+.v3-companion-link:hover,
+.tb-v3-companion-pill:hover {
+  color: var(--v3-accent-zima);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+body[data-permit2-signing="true"] .v3-companion-link,
+body[data-permit2-signing="true"] .tb-v3-companion-pill {
+  display: none;
+}
+
+/* Native <dialog> Level-2 DetailSheet. */
+dialog.v3-detail-sheet,
+dialog.tb-v3-sheet {
+  position: fixed;
+  inset: auto 0 0 0;
+  margin: 0 auto;
+  width: 100%;
+  max-width: 480px;
+  background-color: var(--v3-bg-sheet);
+  color: var(--v3-text-primary);
+  border: 0;
+  border-top: 1px solid var(--v3-border-subtle);
+  border-radius: 24px 24px 0 0;
+  padding: 12px 20px calc(20px + env(safe-area-inset-bottom));
+  box-shadow: 0 -16px 48px rgba(0, 0, 0, 0.72);
+  overscroll-behavior: contain;
+}
+
+dialog.v3-detail-sheet:modal,
+dialog.tb-v3-sheet:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.v3-detail-sheet::backdrop,
+dialog.tb-v3-sheet::backdrop {
+  background: rgba(7, 10, 16, 0.76);
+  backdrop-filter: blur(4px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}

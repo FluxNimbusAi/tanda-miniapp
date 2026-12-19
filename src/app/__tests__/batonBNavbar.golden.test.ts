@@ -20,7 +20,7 @@ describe('batonB navbar brand mark', () => {
   it('Home TopBar renders the brand mark; bottom Navigation carries none', () => {
     const home = readFileSync(path.join(process.cwd(), 'src/app/page.tsx'), 'utf8');
     const prim = readFileSync(path.join(process.cwd(), 'src/components/v3/V3Primitives.tsx'), 'utf8');
-    expect(home).toContain('<V3TopBar');
+    expect(home).toMatch(/<(?:V3TopBar|AppTabShell)/);
     expect(prim).toContain('/brand/navbar-mark.png');
     expect(prim).toContain('data-testid="navbar-brand-mark"');
     const legacyHome = readFileSync(path.join(process.cwd(), 'src/app/(protected)/home/page.tsx'), 'utf8');

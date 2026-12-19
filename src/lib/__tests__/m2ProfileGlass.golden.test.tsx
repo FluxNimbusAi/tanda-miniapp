@@ -27,7 +27,7 @@ describe("M-2 /profile glass & copy polish", () => {
     expect(userInfo).toContain("priority");
     expect(userInfo).toContain('data-testid="profile-brand-shield"');
     expect(userInfo).not.toContain("h-12 w-12 rounded-full object-contain");
-    expect(profilePage).toContain("tb-v3-card");
+    expect(profilePage).toMatch(/tb-v3-card|<InstrumentCard/);
     expect(globals).toContain('img[data-testid="profile-brand-shield"]');
     expect(globals).toContain('img[data-testid="navbar-brand-mark"]');
     const prim = rd("src/components/v3/V3Primitives.tsx");

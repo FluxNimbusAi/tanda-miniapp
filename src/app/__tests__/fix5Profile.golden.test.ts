@@ -9,8 +9,8 @@ import { describe, expect, it } from "vitest";
 const src = readFileSync(resolve(process.cwd(), "src/app/(protected)/profile/page.tsx"), "utf8");
 
 describe("FIX-5 /profile contract flip [t_f5c0d5e9]", () => {
-  it("renders a V3TopBar with the brand mark", () => {
-    expect(src).toContain("V3TopBar");
+  it("renders an AppTabShell/V3TopBar with the brand mark", () => {
+    expect(src).toMatch(/V3TopBar|AppTabShell/);
     const prim = readFileSync(resolve(process.cwd(), "src/components/v3/V3Primitives.tsx"), "utf8");
     expect(prim).toContain("data-testid=\"navbar-brand-mark\"");
   });

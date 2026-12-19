@@ -72,7 +72,7 @@ describe("BATON-C-8 dark TopBar band [t_860e8e63]", () => {
     const style = document.createElement("style");
     // @import 'tailwindcss' is unresolvable in jsdom; inject the token+belt
     // layer exactly as globals-dark.test.tsx does.
-    style.textContent = css.replace(/@import[^;]+;/, "");
+    style.textContent = css.replace(/@import[^;]+;/g, "");
     document.head.appendChild(style);
 
     const { container } = render(
@@ -106,11 +106,11 @@ describe("BATON-C-8 dark TopBar band [t_860e8e63]", () => {
       "src/app/bill/[address]/page.tsx",
     ]) {
       const src = readFileSync(resolve(repo, f), "utf8");
-      expect(src).toContain("Page.Header");
+      expect(src.includes("Page.Header") || src.includes("<AppTabShell")).toBe(true);
       // The band fix is literal-level: consumers must NOT re-add light bg.
       const headerLines = src
         .split("\n")
-        .filter((l) => l.includes("Page.Header"))
+        .filter((l) => l.includes("Page.Header") || l.includes("AppTabShell"))
         .join("\n");
       expect(headerLines).not.toMatch(/bg-white|text-black/);
     }

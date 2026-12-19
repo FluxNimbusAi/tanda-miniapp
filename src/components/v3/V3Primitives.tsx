@@ -3,95 +3,252 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { RouteTitleSync } from "@/components/RouteTitleSync";
+import { BottomStrip } from "@/components/BottomStrip";
+import { useMiniKitWebView } from "@/lib/minikitWebView";
 
-export function V3TopBar({
-  title,
-  subtitle,
-  endAdornment,
-}: {
+export interface AppTabShellProps {
   title: string;
   subtitle: string;
-  endAdornment?: ReactNode;
-}) {
+  children: ReactNode;
+  testId?: string;
+  mainTestId?: string;
+  withBottomNav?: boolean;
+}
+
+/**
+ * Shared v3.0 Anti-Slop shell: identical 64px header (20px left keyline,
+ * 96px empty top-right World App safe zone), 20px gutters, 24px card breaks,
+ * centered 480px column on desktop, zero website footers.
+ */
+export function AppTabShell({
+  title,
+  subtitle,
+  children,
+  testId = "app-tab-shell",
+  mainTestId,
+  withBottomNav = false,
+}: AppTabShellProps) {
+  const inMiniKitWebView = useMiniKitWebView();
   return (
-    <div
-      data-testid="v3-topbar"
-      className="flex h-16 min-h-[64px] w-full items-center justify-between gap-2 px-4 pr-[96px] min-[960px]:px-0 min-[960px]:pr-0"
-    >
-      <div className="flex min-w-0 items-center gap-2.5">
-        <Link href="/" className="shrink-0" aria-label="TandaBill Home">
+    <div className="v3-app-shell tb-page-shell" data-testid={testId}>
+      <RouteTitleSync />
+      <header
+        data-testid="v3-topbar"
+        className="v3-app-header"
+        data-minikit-clearance={inMiniKitWebView ? "true" : undefined}
+      >
+        <Link href="/" className="shrink-0" aria-label="Tanda home">
           <Image
             src="/brand/navbar-mark.png"
-            alt="TandaBill brand mark"
-            width={36}
-            height={36}
+            alt="Tanda brand mark"
+            width={28}
+            height={28}
             unoptimized
             priority
-            className="h-9 w-9 shrink-0 object-contain"
+            className="h-7 w-7 shrink-0 object-contain"
             data-testid="navbar-brand-mark"
           />
         </Link>
-        <div className="min-w-0">
-          <div className="truncate text-[20px] font-semibold leading-tight tracking-tight text-[#F8FAFC]">
-            {title}
-          </div>
-          <p className="truncate text-[13px] leading-tight text-[#8B95A8]">
-            {subtitle}
-          </p>
+        <div className="min-w-0 flex-1">
+          <h1 data-testid="v3-header-title">{title}</h1>
+          <p data-testid="v3-header-subtitle">{subtitle}</p>
         </div>
-      </div>
-      {endAdornment ? (
-        <div className="hidden min-w-0 shrink-0 items-center gap-2 min-[960px]:flex">
-          {endAdornment}
-        </div>
-      ) : null}
+        {inMiniKitWebView ? (
+          <div
+            data-testid="minikit-host-pill-clearance"
+            aria-hidden="true"
+            className="sr-only"
+          />
+        ) : null}
+      </header>
+      <main
+        id="main-content"
+        tabIndex={-1}
+        data-testid={mainTestId}
+        data-b6-scroller=""
+        className="v3-app-main"
+      >
+        {children}
+      </main>
+      {withBottomNav ? <BottomStrip /> : null}
     </div>
   );
 }
 
-export function V3Overline({
+export function InstrumentCard({
   children,
   className = "",
-  first = false,
+  testId,
+  ariaLabel,
+  id,
+  flush = false,
 }: {
   children: ReactNode;
   className?: string;
-  first?: boolean;
+  testId?: string;
+  ariaLabel?: string;
+  id?: string;
+  flush?: boolean;
 }) {
   return (
-    <p
-      className={`tb-v3-overline ${first ? "mt-2" : "mt-8"} mb-2.5 text-[11px] font-medium uppercase tracking-[0.08em] text-[#8B95A8] ${className}`}
+    <section
+      id={id}
+      data-testid={testId}
+      aria-label={ariaLabel}
+      className={`tanda-card tb-v3-card ${flush ? "tanda-card-flush" : ""} ${className}`}
     >
       {children}
-    </p>
+    </section>
   );
 }
 
-export function V3CompanionPill({
-  href,
-  label,
-  testId,
-}: {
-  href: string;
+export interface SegmentedOption<T extends string> {
+  value: T;
   label: string;
   testId?: string;
+}
+
+export function SegmentedControl<T extends string>({
+  options,
+  value,
+  onChange,
+  ariaLabel,
+  testId,
+  className = "",
+}: {
+  options: ReadonlyArray<SegmentedOption<T>>;
+  value: T;
+  onChange: (next: T) => void;
+  ariaLabel: string;
+  testId?: string;
+  className?: string;
 }) {
   return (
-    <div className="mt-8 flex justify-center">
-      <a
-        href={href}
-        target="_blank"
-        rel="noopener noreferrer"
-        data-testid={testId}
-        className="tb-v3-companion-pill inline-flex min-h-[44px] items-center justify-center rounded-full px-4 text-xs font-semibold transition hover:brightness-110"
-      >
-        {label}
-      </a>
+    <div
+      role="group"
+      aria-label={ariaLabel}
+      data-testid={testId}
+      className={`v3-segmented ${className}`}
+    >
+      {options.map((opt) => {
+        const active = opt.value === value;
+        return (
+          <button
+            key={opt.value}
+            type="button"
+            data-tap-tight="true"
+            data-testid={opt.testId}
+            aria-pressed={active}
+            onClick={() => onChange(opt.value)}
+            className="v3-segmented-btn"
+          >
+            {opt.label}
+          </button>
+        );
+      })}
     </div>
   );
 }
 
-export function V3BottomSheet({
+export function MetricDisplay({
+  value,
+  prefix,
+  suffix,
+  tone = "zima",
+  testId,
+  className = "",
+}: {
+  value: string;
+  prefix?: string;
+  suffix?: string;
+  tone?: "zima" | "primary" | "veto";
+  testId?: string;
+  className?: string;
+}) {
+  const toneClass =
+    tone === "veto"
+      ? "text-[#EF4444]"
+      : tone === "primary"
+        ? "text-[#F5F7FA]"
+        : "text-[#38BDF8]";
+  return (
+    <span
+      data-testid={testId}
+      className={`inline-flex items-baseline gap-1.5 ${className}`}
+    >
+      {prefix ? (
+        <span
+          data-v3-affix="prefix"
+          className="text-[16px] font-medium leading-[22px] text-[#94A0B8]"
+        >
+          {prefix}
+        </span>
+      ) : null}
+      <span
+        data-v3-metric=""
+        className={`text-[34px] font-semibold leading-[40px] tracking-[-0.03em] tabular-nums ${toneClass}`}
+      >
+        {value}
+      </span>
+      {suffix ? (
+        <span
+          data-v3-affix="suffix"
+          className="text-[16px] font-medium leading-[22px] text-[#94A0B8]"
+        >
+          {suffix}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
+export function PrimaryButton({
+  children,
+  href,
+  onClick,
+  disabled = false,
+  type = "button",
+  testId,
+  cta = true,
+  className = "",
+}: {
+  children: ReactNode;
+  href?: string;
+  onClick?: () => void;
+  disabled?: boolean;
+  type?: "button" | "submit";
+  testId?: string;
+  cta?: boolean;
+  className?: string;
+}) {
+  if (href && !disabled) {
+    return (
+      <Link
+        href={href}
+        data-testid={testId}
+        data-cta={cta ? "" : undefined}
+        className={`v3-primary-btn ${className}`}
+      >
+        {children}
+      </Link>
+    );
+  }
+  return (
+    <button
+      type={type}
+      disabled={disabled}
+      onClick={onClick}
+      data-testid={testId}
+      data-cta={cta && !disabled ? "" : undefined}
+      className={`v3-primary-btn ${className}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+export function DetailSheet({
   open,
   onClose,
   title,
@@ -170,16 +327,17 @@ export function V3BottomSheet({
       {...attrs}
       data-testid={testId}
       aria-labelledby={titleId}
-      className="tb-v3-sheet"
+      className="v3-detail-sheet tb-v3-sheet"
     >
-      <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/20" aria-hidden="true" />
+      <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/15" aria-hidden="true" />
       <div className="flex items-center justify-between gap-3 pb-3">
-        <h2 id={titleId} className="text-[17px] font-semibold text-[#F8FAFC]">
+        <h2 id={titleId} className="text-[16px] font-semibold leading-[22px] tracking-[-0.01em] text-[#F5F7FA]">
           {title}
         </h2>
         <button
           type="button"
           data-tap-tight="true"
+          aria-label="Close"
           onClick={() => {
             const dlg = ref.current;
             if (dlg && typeof dlg.close === "function" && dlg.open) {
@@ -188,21 +346,90 @@ export function V3BottomSheet({
               onClose();
             }
           }}
-          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-white/10 bg-white/5 px-3 text-xs font-semibold text-[#F8FAFC]"
+          className="inline-flex h-10 w-10 min-h-[40px] min-w-[40px] items-center justify-center rounded-xl bg-[#171E2C] text-[#F5F7FA]"
         >
-          Close
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
         </button>
       </div>
-      <div className="max-h-[70dvh] overflow-y-auto pb-4">{children}</div>
+      <div className="max-h-[70dvh] overflow-y-auto pb-2">{children}</div>
     </dialog>
+  );
+}
+
+/* Backwards-compatible aliases used by existing v3.0 imports and tests. */
+export const V3BottomSheet = DetailSheet;
+
+export function V3TopBar({
+  title,
+  subtitle,
+}: {
+  title: string;
+  subtitle: string;
+  endAdornment?: ReactNode;
+}) {
+  return (
+    <div data-testid="v3-topbar" className="v3-app-header">
+      <Link href="/" className="shrink-0" aria-label="Tanda home">
+        <Image
+          src="/brand/navbar-mark.png"
+          alt="Tanda brand mark"
+          width={28}
+          height={28}
+          unoptimized
+          priority
+          className="h-7 w-7 shrink-0 object-contain"
+          data-testid="navbar-brand-mark"
+        />
+      </Link>
+      <div className="min-w-0 flex-1">
+        <h1 data-testid="v3-header-title">{title}</h1>
+        <p data-testid="v3-header-subtitle">{subtitle}</p>
+      </div>
+    </div>
+  );
+}
+
+export function V3Overline({
+  children,
+  className = "",
+}: {
+  children: ReactNode;
+  className?: string;
+  first?: boolean;
+}) {
+  return <p className={`v3-overline ${className}`}>{children}</p>;
+}
+
+export function V3CompanionPill({
+  href,
+  label = "Details on tandabill.world ↗",
+  testId,
+}: {
+  href: string;
+  label?: string;
+  testId?: string;
+}) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      data-testid={testId}
+      className="v3-companion-link tb-v3-companion-pill"
+    >
+      {label}
+    </a>
   );
 }
 
 const AXES_LABELS = ["AGE", "CAD", "DIV", "HYG", "ESC", "PEER", "RESC", "SAVE"] as const;
 
 const CHAIN_LIST = [
-  { id: 480, name: "World Chain", note: "PoH Root" },
-  { id: 1, name: "Ethereum", note: "L1 Base" },
+  { id: 480, name: "World Chain", note: "Root" },
+  { id: 1, name: "Ethereum", note: "L1" },
   { id: 8453, name: "Base", note: "L2" },
   { id: 42161, name: "Arbitrum", note: "L2" },
   { id: 10, name: "Optimism", note: "L2" },
@@ -236,88 +463,83 @@ export function V3SignalsSheetContent({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/[0.06]">
-        <div>
-          <p className="text-[11px] uppercase tracking-[0.08em] text-[#8B95A8]">Subject</p>
-          <p className="text-[14px] font-semibold text-[#F8FAFC] break-all">{subjectLabel}</p>
+      <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/[0.06]">
+        <div className="min-w-0">
+          <p className="text-[12px] font-medium text-[#94A0B8]">Subject</p>
+          <p className="truncate text-[14px] font-semibold text-[#F5F7FA]">{subjectLabel}</p>
         </div>
         <span
-          className={`text-[17px] font-bold tabular-nums ${quarantined ? "text-[#EF4444]" : "text-[#38BDF8]"}`}
+          className={`shrink-0 text-[16px] font-semibold tabular-nums ${quarantined ? "text-[#EF4444]" : "text-[#38BDF8]"}`}
         >
           {quarantined ? "0 / 100" : `${score100} / 100`}
         </span>
       </div>
 
-      <div className="flex justify-center py-2">
-        <svg
-          viewBox="0 0 116 104"
-          width="210"
-          height="188"
-          role="img"
-          aria-label="8-axis behavioral radar"
-        >
-          <polygon points="58,12 86,24 98,52 86,80 58,92 30,80 18,52 30,24" fill="none" stroke="rgba(255,255,255,0.10)" strokeWidth="1" />
-          <polygon points="58,28 75,35 82,52 75,69 58,76 41,69 34,52 41,35" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="1" />
-          <line x1="58" y1="12" x2="58" y2="92" stroke="rgba(255,255,255,0.06)" />
-          <line x1="18" y1="52" x2="98" y2="52" stroke="rgba(255,255,255,0.06)" />
+      <div className="flex items-center gap-4">
+        <svg viewBox="0 0 116 104" width="116" height="104" role="img" aria-label="8-axis standing radar" className="shrink-0">
+          {[40, 26, 13].map((rad) => (
+            <polygon
+              key={rad}
+              points={AXES_LABELS.map((_, i) => {
+                const a = ((-90 + i * 45) * Math.PI) / 180;
+                return `${(58 + Math.cos(a) * rad).toFixed(1)},${(52 + Math.sin(a) * rad).toFixed(1)}`;
+              }).join(" ")}
+              fill="none"
+              stroke="rgba(255,255,255,0.08)"
+              strokeWidth="1"
+            />
+          ))}
           <polygon
-            data-testid="v3-radar-polygon"
+            data-testid="sheet-radar-polygon"
             points={points}
-            fill={quarantined ? "rgba(239,68,68,0.20)" : "rgba(56,189,248,0.22)"}
+            fill={quarantined ? "rgba(239,68,68,0.18)" : "rgba(56,189,248,0.18)"}
             stroke={quarantined ? "#EF4444" : "#38BDF8"}
-            strokeWidth="1.8"
+            strokeWidth="1.75"
           />
-          <circle cx="58" cy="52" r="2" fill="#8B95A8" />
-          <text x="58" y="8" textAnchor="middle" fill="#8B95A8" fontSize="6">AGE</text>
-          <text x="90" y="21" textAnchor="start" fill="#8B95A8" fontSize="6">CAD</text>
-          <text x="100" y="54" textAnchor="start" fill="#8B95A8" fontSize="6">DIV</text>
-          <text x="90" y="86" textAnchor="start" fill="#8B95A8" fontSize="6">HYG</text>
-          <text x="58" y="102" textAnchor="middle" fill="#8B95A8" fontSize="6">ESC</text>
-          <text x="26" y="86" textAnchor="end" fill="#8B95A8" fontSize="6">PEER</text>
-          <text x="15" y="54" textAnchor="end" fill="#8B95A8" fontSize="6">RESC</text>
-          <text x="26" y="21" textAnchor="end" fill="#8B95A8" fontSize="6">SAVE</text>
         </svg>
+        <div className="grid flex-1 grid-cols-2 gap-x-3 gap-y-1.5 text-[12px] tabular-nums">
+          {AXES_LABELS.map((lbl, i) => (
+            <div key={lbl} className="flex items-center justify-between text-[#94A0B8]">
+              <span>{lbl}</span>
+              <span className="font-semibold text-[#F5F7FA]">
+                {quarantined ? 0 : Math.round(axisScores[i] ?? score100)}
+              </span>
+            </div>
+          ))}
+        </div>
       </div>
 
-      {quarantined && (
-        <p className="text-xs font-semibold text-[#EF4444]">
-          Blocked ($0 Cap) · Quarantined. Explicit registry veto collapses all axes to origin.
-        </p>
-      )}
-
-      <div className="tb-v3-divider pt-3">
-        <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.08em] text-[#8B95A8]">
-          6-Chain Private Scan
-        </p>
-        <div className="grid grid-cols-2 gap-2.5 text-xs">
+      <div className="v3-divider pt-3">
+        <p className="mb-2 text-[12px] font-medium text-[#94A0B8]">6 chains · Balances private</p>
+        <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-[12px]">
           {CHAIN_LIST.map((ch) => {
             const active = !quarantined && activeChainIds.includes(ch.id);
             return (
-              <div key={ch.id} className="flex items-center gap-2 text-[#F8FAFC]">
-                <span
-                  className={`h-2 w-2 shrink-0 rounded-full ${
-                    quarantined ? "bg-[#EF4444]" : active ? "bg-[#10B981]" : "bg-[#F59E0B]"
-                  }`}
-                  aria-hidden="true"
-                />
-                <span className="truncate">{ch.name}</span>
-                <span className="ml-auto font-mono text-[11px] text-[#8B95A8] tabular-nums">
-                  {ch.id}
+              <div key={ch.id} className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-2 text-[#F5F7FA]">
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      active ? "bg-[#10B981]" : quarantined ? "bg-[#EF4444]" : "bg-[#647087]"
+                    }`}
+                    aria-hidden="true"
+                  />
+                  {ch.name}
                 </span>
+                <span className="text-[#94A0B8]">{ch.note}</span>
               </div>
             );
           })}
         </div>
       </div>
 
-      <div className="pt-2">
+      <div className="v3-divider pt-1">
         <a
           href={companionHref}
           target="_blank"
           rel="noopener noreferrer"
-          className="tb-v3-companion-pill inline-flex min-h-[44px] w-full items-center justify-center rounded-full px-4 text-xs font-semibold"
+          className="v3-companion-link"
         >
-          Full 8-Axis Methodology on tandabill.world/trust ↗
+          Details on tandabill.world ↗
         </a>
       </div>
     </div>

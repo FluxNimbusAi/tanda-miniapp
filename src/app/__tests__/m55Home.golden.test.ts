@@ -35,14 +35,14 @@ test("M55-3 Home state-aware: status bar for open bills, live proof bar otherwis
   assert.ok(hl.includes("newestFirst"), "proof bar = newest REAL settlement");
 });
 
-test("M55-4 [UX-TRUST fold] safe zone on the ONE Home; v3.0 Trophy Case mounts V3TopBar and V3HomeView", () => {
+test("M55-4 [UX-TRUST fold] safe zone on the ONE Home; v3.0 Trophy Case mounts AppTabShell and V3HomeView", () => {
   const home = src("app/page.tsx");
   const v3Home = src("components/Home/V3HomeView.tsx");
-  assert.match(home, /<V3TopBar/, "root mounts unified 64px V3TopBar");
+  assert.match(home, /<AppTabShell/, "root mounts unified 64px AppTabShell");
   assert.match(home, /<V3HomeView/, "root mounts V3HomeView Trophy Case");
   assert.ok(!home.includes("Marble") && !v3Home.includes("Marble"), "Marble avatar button out of the corner");
   assert.ok(!home.includes("home-connect-pill") && !v3Home.includes("home-connect-pill"), "the sign-in pill/capsule stack is dead");
-  assert.ok(v3Home.includes('data-testid="home-tandahbs-crown"'), "Card 1 TandaHBS Crown present");
+  assert.ok(v3Home.includes('testId="home-tandahbs-crown"') || v3Home.includes('data-testid="home-tandahbs-crown"'), "Card 1 TandaHBS Crown present");
   assert.ok(v3Home.includes('data-testid="home-launch-tandabill-new"'), "Card 2 TandaBill doorway present");
   assert.ok(v3Home.includes('data-testid="home-launch-tandasave-save"'), "Card 2 TandaSave doorway present");
 });
@@ -58,9 +58,9 @@ test("M55-6 owner phone catch (12-03): no giant user card on Home; Sign out live
 
 test("M55-7 [UX-TRUST fold] v3.0 Home orders Crown -> Dual Launchpad -> Active Table; signature footer + FAQ SSOT stay intact", () => {
   const v3Home = src("components/Home/V3HomeView.tsx");
-  const c1 = v3Home.indexOf('data-testid="home-tandahbs-crown"');
-  const c2 = v3Home.indexOf('data-testid="home-instruments-card"');
-  const c3 = v3Home.indexOf('data-testid="home-active-table"');
+  const c1 = Math.max(v3Home.indexOf('testId="home-tandahbs-crown"'), v3Home.indexOf('data-testid="home-tandahbs-crown"'));
+  const c2 = Math.max(v3Home.indexOf('testId="home-instruments-card"'), v3Home.indexOf('data-testid="home-instruments-card"'));
+  const c3 = Math.max(v3Home.indexOf('testId="home-active-table"'), v3Home.indexOf('data-testid="home-active-table"'));
   assert.ok(c1 > -1 && c2 > c1 && c3 > c2, "Home orders Card 1 Crown -> Card 2 Instruments -> Card 3 Active Table");
   assert.match(v3Home, /id="how-it-works"/, "how-it-works anchor preserved on Card 3");
   assert.ok(!v3Home.includes("hiw-actions"), "oversized hiw-actions directory stays removed from Home");

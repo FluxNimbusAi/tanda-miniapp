@@ -10,8 +10,8 @@ const reserveDesk = readFileSync(resolve(root, "src/components/ReserveDesk/index
 describe("UI Perfection /save lockstep (t_9d121211)", () => {
   it("v3.0 /save renders live-rate card above projection card with zero dead deposit buttons", () => {
     const v3Save = readFileSync(resolve(root, "src/components/ReserveDesk/V3SaveInstrument.tsx"), "utf8");
-    const rateIdx = v3Save.indexOf('data-testid="save-live-rate-card"');
-    const projIdx = v3Save.indexOf('data-testid="save-projection-card"');
+    const rateIdx = Math.max(v3Save.indexOf('data-testid="save-live-rate-card"'), v3Save.indexOf('testId="save-live-rate-card"'));
+    const projIdx = Math.max(v3Save.indexOf('data-testid="save-projection-card"'), v3Save.indexOf('testId="save-projection-card"'));
     expect(rateIdx).toBeGreaterThan(-1);
     expect(projIdx).toBeGreaterThan(rateIdx);
     expect(v3Save).not.toMatch(/\bAPY\b/i);

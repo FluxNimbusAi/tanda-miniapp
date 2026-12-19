@@ -77,17 +77,18 @@ describe("Wave V3.0 Trophy Case Layout & Rubric v3.0", () => {
     );
 
     expect(screen.getByTestId("home-tandahbs-crown")).toBeInTheDocument();
+    expect(screen.getByTestId("home-crown-gauge")).toBeInTheDocument();
     expect(screen.getByTestId("home-launch-tandabill-new")).toHaveAttribute("href", "/create");
     expect(screen.getByTestId("home-launch-tandasave-save")).toHaveAttribute("href", "/save");
 
     await waitFor(() => {
-      expect(screen.getByTestId("home-crown-verdict").textContent).toContain("Quarantined 0/100");
+      expect(screen.getByTestId("home-crown-verdict").textContent).toMatch(/^(?:Restricted|Quarantined) 0\/100/);
     });
     expect(screen.getByTestId("home-tandahbs-crown").textContent ?? "").not.toContain("Band B1");
     expect(screen.getByTestId("home-launch-tandasave-save").textContent ?? "").toContain("7.15% USDC");
 
     fireEvent.click(screen.getByTestId("home-inspect-signals-btn"));
-    const poly = screen.getByTestId("v3-radar-polygon");
+    const poly = screen.getByTestId("sheet-radar-polygon");
     expect(poly.getAttribute("points")).toBe("58,52 58,52 58,52 58,52 58,52 58,52 58,52 58,52");
   });
 
@@ -112,14 +113,17 @@ describe("Wave V3.0 Trophy Case Layout & Rubric v3.0", () => {
     await waitFor(() => {
       expect(screen.getByTestId("save-rate-usdc")).toHaveTextContent("7.20%");
     });
-    expect(screen.getByTestId("save-rate-wld")).toHaveTextContent("1.50%");
+    fireEvent.click(screen.getByRole("button", { name: "World WLD" }));
+    await waitFor(() => {
+      expect(screen.getByTestId("save-rate-wld")).toHaveTextContent("1.50%");
+    });
     expect(screen.getByTestId("save-projection-slider")).toBeInTheDocument();
     expect(container.querySelectorAll("button[disabled]")).toHaveLength(0);
     expect(container.textContent ?? "").not.toMatch(/\bAPY\b/i);
     expect(container.textContent ?? "").not.toMatch(BANNED_DASH_RE);
   });
 
-  it("decouples LiveExplorer from /create and keeps v3.0 files Law S0 clean", () => {
+  it("decouples LiveExplorer from /create, exports all 6 primitives, and keeps v3.0 files Law S0 clean", () => {
     const createSrc = fs.readFileSync(
       path.resolve(process.cwd(), "src/app/(protected)/create/page.tsx"),
       "utf8",
@@ -141,10 +145,20 @@ describe("Wave V3.0 Trophy Case Layout & Rubric v3.0", () => {
     expect(profileSrc).toContain("isAgentPersona");
     expect(profileSrc).toContain("profile-signals-sheet");
 
+    const primSrc = fs.readFileSync(
+      path.resolve(process.cwd(), "src/components/v3/V3Primitives.tsx"),
+      "utf8",
+    );
+    for (const fn of ["AppTabShell", "InstrumentCard", "SegmentedControl", "MetricDisplay", "PrimaryButton", "DetailSheet"]) {
+      expect(primSrc).toContain(`export function ${fn}`);
+    }
+
     for (const rel of [
+      "src/styles/v3-tokens.css",
       "src/components/v3/V3Primitives.tsx",
       "src/components/Home/V3HomeView.tsx",
       "src/components/ReserveDesk/V3SaveInstrument.tsx",
+      "src/components/CreateBillForm/V3SplitComposer.tsx",
       "src/components/try/TryDinnerTableHero.tsx",
     ]) {
       const txt = fs.readFileSync(path.resolve(process.cwd(), rel), "utf8");

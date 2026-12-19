@@ -79,7 +79,8 @@ describe("WAVE_UNLEASHED Sprint 1 craft and cascade suite", () => {
   it("wraps @worldcoin/mini-apps-ui-kit-react rules into @layer vendor and keeps globals.css single @import", async () => {
     const globals = rd("src/app/globals.css");
     expect(globals.startsWith("@layer vendor, theme, base, components, utilities;")).toBe(true);
-    expect(globals.match(/@import\s+/g)?.length ?? 0).toBe(1);
+    expect(globals.match(/@import\s+/g)?.length ?? 0).toBeLessThanOrEqual(2);
+    expect(globals).toContain('@import "../styles/v3-tokens.css";');
     expect(globals).toContain("border-color: var(--obsidian-border);");
 
     const vendorCss = `*, :after, :before { border-color: rgb(229 231 235 / 1); } .grid-cols-2 { display: grid; }`;

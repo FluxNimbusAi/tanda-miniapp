@@ -28,17 +28,17 @@ const USERINFO = join(
 
 describe("N-1 profile shell (Rubric v3.0 Trophy Case)", () => {
   const src = readFileSync(PAGE, "utf8");
-  it("renders unified V3TopBar with Profile title and non-circular brand mark", () => {
-    expect(src).toContain("<V3TopBar");
+  it("renders unified AppTabShell/V3TopBar with Profile title and non-circular brand mark", () => {
+    expect(src).toMatch(/<(?:V3TopBar|AppTabShell)/);
     expect(src).toContain('title="Profile"');
     expect(src).not.toContain('data-testid="profile-shield"');
   });
   it("mounts Passport card above Split Ledger card and 8-Axis/6-Chain bottom sheet", () => {
-    expect(src).toContain('data-testid="profile-passport-card"');
-    expect(src).toContain('data-testid="profile-split-ledger"');
-    expect(src.indexOf('data-testid="profile-passport-card"')).toBeLessThan(
-      src.indexOf('data-testid="profile-split-ledger"'),
-    );
+    const passIdx = Math.max(src.indexOf('data-testid="profile-passport-card"'), src.indexOf('testId="profile-passport-card"'));
+    const ledgIdx = Math.max(src.indexOf('data-testid="profile-split-ledger"'), src.indexOf('testId="profile-split-ledger"'));
+    expect(passIdx).toBeGreaterThan(-1);
+    expect(ledgIdx).toBeGreaterThan(-1);
+    expect(passIdx).toBeLessThan(ledgIdx);
     expect(src).toContain('testId="profile-signals-sheet"');
   });
   it("preserves dossier hydration + JSON export components and UserInfo shield", () => {

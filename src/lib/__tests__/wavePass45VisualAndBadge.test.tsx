@@ -184,8 +184,8 @@ describe("Gauntlet Pass #45 Visual, Graph & Portable Badge fixes", () => {
     expect(src).toContain('data-testid="trust-bureau-subject"');
     expect(src).toContain("shrink-0 max-w-full break-all");
     expect(src).not.toContain('className="max-w-full overflow-hidden rounded-lg');
-    expect(src).toContain('<div className="w-full shrink-0 pt-1">');
-    expect(src).toContain('<div className="w-full shrink-0">');
+    expect(src).toContain("<AppTabShell");
+    expect(src).toContain("<InstrumentCard");
   });
 
   it("renders 380x88 /api/badge/[wallet] img plus Markdown & HTML embed controls on /trust/:address", async () => {

@@ -31,7 +31,7 @@ test("M5-2 shield logo: circular crop dead at every mount; regen pipeline = real
     "(protected)/profile","(protected)/save", "bill/[address]"];
   for (const pg of pages) {
     const t = src(`app/${pg}/page.tsx`);
-    if (t.includes("<V3TopBar")) {
+    if (t.includes("<V3TopBar") || t.includes("<AppTabShell")) {
       continue;
     }
     const i = t.indexOf("navbar-brand-mark");
@@ -61,6 +61,6 @@ test("M5-3 tagline/credit law: FooterTagline copy pins, credit OFF fixed nav, Cr
   const bill = src("app/bill/[address]/page.tsx");
   assert.match(bill, /<FooterTagline \/>/);
   const home = src("app/page.tsx");
-  assert.ok(home.includes("<BottomStrip />"), "root / carries the shell directly (UX-TRUST fold: ModeGate is dead)");
+  assert.ok(home.includes("<BottomStrip />") || (home.includes("<AppTabShell") && home.includes("withBottomNav")), "root / carries the shell directly (UX-TRUST fold: ModeGate is dead)");
   assert.ok(!home.includes("FooterTagline"), "root never stacks a second credit line (WA/browser hygiene, §1.4)");
 });

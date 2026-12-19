@@ -1,11 +1,12 @@
 @layer vendor, theme, base, components, utilities;
 @import "tailwindcss";
+@import "../styles/v3-tokens.css";
 
 :root {
   /* Night Ledger always-dark invariant [t_1bb63dcb]: tokens pinned
      from design/design.css --bg/--text. Dark is a product conviction,
      not an OS preference. */
-  --background: #070B14;
+  --background: #070A10;
   --foreground: #F1F5F9;
   /* dp2 (#89): card surface + hairline lifted verbatim from design/design.css
      (--surface #12141d, border rgba(255,255,255,.07)). BillsDashboard rows off
@@ -225,7 +226,7 @@ body {
 :root {
   /* Baton C-Polish (t_ba7c0390): canvas moves to the pinned #090B10 family;
      golden amended in-same-commit. */
-  --background: #070B14;
+  --background: #070A10;
   --foreground: #F1F5F9;
 
   /* BATON-C-16 (t_c30bea3f): brand font fix. The vendored ui-kit stylesheet
@@ -1428,13 +1429,13 @@ html.tb-cold-timeout [data-testid="route-loading"] {
   }
 }
 
-/* TandaBill v3.0 Obsidian Instrument Glass (3-tier surface hierarchy, zero nested card borders) */
+/* TandaBill v3.0 Matte Obsidian Anti-Slop (matches v3-tokens.css) */
 .tb-v3-card {
-  background-color: #0D1526;
-  border-radius: 20px;
+  background-color: #0F141F;
+  border-radius: 18px;
   padding: 20px;
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
 }
 
 .tb-v3-divider {
