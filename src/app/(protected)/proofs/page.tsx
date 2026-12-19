@@ -80,7 +80,7 @@ export default async function ProofsSummaryPage() {
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <Link
-                        href={`/bills/${billId}`}
+                        href={`/bills/${billId}?from=proofs`}
                         className="font-mono text-[14px] font-semibold text-[#F5F7FA] hover:text-[#38BDF8]"
                       >
                         {shortAddr(billId)}

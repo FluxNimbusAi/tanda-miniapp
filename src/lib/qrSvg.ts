@@ -1,11 +1,21 @@
 // Pure-TypeScript ISO/IEC 18004 matrix encoder (byte mode, ECC level L,
-// versions 1-5 single RS block, mask pattern 0). Used both server-side in
-// Night Ledger /api/og cards and client-side in closed receipt cards.
-// Byte budget: covers 73-byte Worldscan address links cleanly inside v5 (106B).
+// versions 1-5 single RS block and version 6 two interleaved RS blocks,
+// mask pattern 0). Used both server-side in Night Ledger /api/og cards and
+// client-side in closed receipt cards and Open Table invite QR cards.
+// Byte budget: covers 120-byte Open Table claim URLs cleanly inside v6 (134B).
 
-const EC_BYTES: Record<number, number> = { 1: 7, 2: 10, 3: 15, 4: 20, 5: 26 };
-const DATA_CW: Record<number, number> = { 1: 19, 2: 34, 3: 55, 4: 80, 5: 108 };
-const BYTE_CAP: Record<number, number> = { 1: 17, 2: 32, 3: 53, 4: 78, 5: 106 };
+const EC_BYTES: Record<number, number> = { 1: 7, 2: 10, 3: 15, 4: 20, 5: 26, 6: 18 };
+const BLOCKS: Record<number, number> = { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 2 };
+const DATA_CW: Record<number, number> = { 1: 19, 2: 34, 3: 55, 4: 80, 5: 108, 6: 136 };
+const BYTE_CAP: Record<number, number> = { 1: 17, 2: 32, 3: 53, 4: 78, 5: 106, 6: 134 };
+const ALIGN_CENTERS: Record<number, number[]> = {
+  1: [],
+  2: [6, 18],
+  3: [6, 22],
+  4: [6, 26],
+  5: [6, 30],
+  6: [6, 34],
+};
 const FMT_L0 = '111011111000100';
 
 const EXP = new Uint8Array(512);
@@ -59,7 +69,7 @@ function encodeBytes(text: string): { v: number; cw: number[] } {
   const v = Object.keys(BYTE_CAP)
     .map(Number)
     .find((k) => bytes.length <= BYTE_CAP[k]);
-  if (!v) throw new Error('qr payload too long for v1-5 L');
+  if (!v) throw new Error('qr payload too long for v1-6 L');
 
   const bits: number[] = [];
   const push = (val: number, n: number) => {
@@ -83,12 +93,36 @@ function encodeBytes(text: string): { v: number; cw: number[] } {
   return { v, cw: cw.slice(0, DATA_CW[v]) };
 }
 
+function buildCodewords(v: number, cw: number[]): number[] {
+  const numBlocks = BLOCKS[v] ?? 1;
+  const ecLen = EC_BYTES[v];
+  if (numBlocks === 1) {
+    return cw.concat(rsEncode(cw, ecLen));
+  }
+  const perBlock = cw.length / numBlocks;
+  const dataBlocks: number[][] = [];
+  const ecBlocks: number[][] = [];
+  for (let b = 0; b < numBlocks; b++) {
+    const slice = cw.slice(b * perBlock, (b + 1) * perBlock);
+    dataBlocks.push(slice);
+    ecBlocks.push(rsEncode(slice, ecLen));
+  }
+  const out: number[] = [];
+  for (let i = 0; i < perBlock; i++) {
+    for (let b = 0; b < numBlocks; b++) out.push(dataBlocks[b][i]);
+  }
+  for (let i = 0; i < ecLen; i++) {
+    for (let b = 0; b < numBlocks; b++) out.push(ecBlocks[b][i]);
+  }
+  return out;
+}
+
 export function qrSvg(
   text: string,
   { modulePx = 3 }: { modulePx?: number } = {},
 ): { d: string; size: number; modules: number; version: number } {
   const { v, cw } = encodeBytes(text);
-  const all = cw.concat(rsEncode(cw, EC_BYTES[v]));
+  const all = buildCodewords(v, cw);
   const n = 4 * v + 17;
   const m = Array.from({ length: n }, () => new Int8Array(n).fill(-1));
 
@@ -114,11 +148,14 @@ export function qrSvg(
     m[6][i] = i % 2 === 0 ? 1 : 0;
     m[i][6] = i % 2 === 0 ? 1 : 0;
   }
-  if (v >= 2) {
-    const a = n - 7;
-    for (let r = -2; r <= 2; r++) {
-      for (let c = -2; c <= 2; c++) {
-        m[a + r][a + c] = Math.max(Math.abs(r), Math.abs(c)) !== 1 ? 1 : 0;
+  const centers = ALIGN_CENTERS[v] ?? [];
+  for (const ar of centers) {
+    for (const ac of centers) {
+      if (m[ar][ac] !== -1) continue;
+      for (let r = -2; r <= 2; r++) {
+        for (let c = -2; c <= 2; c++) {
+          m[ar + r][ac + c] = Math.max(Math.abs(r), Math.abs(c)) !== 1 ? 1 : 0;
+        }
       }
     }
   }

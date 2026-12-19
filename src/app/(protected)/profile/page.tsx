@@ -4,7 +4,7 @@ import { Suspense, useContext, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { formatUnits, getAddress, isAddress } from "viem";
+import { formatUnits, getAddress } from "viem";
 import { AuthButton } from "@/components/AuthButton";
 import { UserInfo } from "@/components/UserInfo";
 import { OpenInWorldApp } from "@/components/OpenInWorldApp";
@@ -28,25 +28,17 @@ import {
   V3CompanionPill,
   V3SignalsSheetContent,
 } from "@/components/v3/V3Primitives";
+import {
+  extractSelfScore100,
+  readSelfPillScore,
+  readSelfStandingSwr,
+  writeSelfPillScore,
+  writeSelfStandingSwr,
+  type SelfStandingSwrPayload,
+} from "@/lib/selfStandingSwr";
 import { ProfileSessionContext } from "./ProfileSessionContext";
 
-type StandingSummary = {
-  address?: string;
-  worldHandle?: string | null;
-  verified?: boolean;
-  quarantined?: boolean;
-  registryVeto?: boolean;
-  trustScore100?: number;
-  band?: { id?: string; label?: string };
-  trustScore?: { score100?: number; ci90Halfwidth?: number };
-  twoPartScore?: {
-    part1WalletUsage?: { subcategories?: Array<{ score100?: number }> };
-    part2TandaBillUsage?: { subcategories?: Array<{ score100?: number }> };
-  };
-  multichainScan?: {
-    networks?: Array<{ chainId?: number; active?: boolean }>;
-  };
-};
+type StandingSummary = SelfStandingSwrPayload;
 
 type LedgerBill = {
   bill_id?: string;
@@ -70,36 +62,6 @@ function fmtBal(raw: bigint, decimals: number, symbol: "USDC" | "WLD"): string {
   return symbol === "USDC" ? `$${num.toFixed(2)}` : `${num.toFixed(2)} WLD`;
 }
 
-function readPillScore(wallet: string): number | null {
-  try {
-    const raw = window.sessionStorage.getItem(`tandahbs:pill:${wallet.toLowerCase()}`);
-    if (!raw) return null;
-    const cached = JSON.parse(raw) as { score?: unknown; ts?: unknown };
-    if (
-      typeof cached?.score !== "number" ||
-      !Number.isFinite(cached.score) ||
-      typeof cached?.ts !== "number" ||
-      Date.now() - cached.ts > 10 * 60 * 1000
-    ) {
-      return null;
-    }
-    return cached.score;
-  } catch {
-    return null;
-  }
-}
-
-function writePillScore(wallet: string, score100: number, bandId: string | null) {
-  try {
-    window.sessionStorage.setItem(
-      `tandahbs:pill:${wallet.toLowerCase()}`,
-      JSON.stringify({ score: score100, band: bandId, ts: Date.now() }),
-    );
-  } catch {
-    /* storage unavailable */
-  }
-}
-
 function ProfilePageInner() {
   const session = useSession();
   const serverSession = useContext(ProfileSessionContext);
@@ -110,11 +72,17 @@ function ProfilePageInner() {
     | undefined;
   const rawWallet = (user?.walletAddress ?? serverSession.walletAddress ?? "").trim();
   const effUsername = (user?.username ?? serverSession.username ?? "").trim() || null;
-  const validWallet = rawWallet && isAddress(rawWallet) ? getAddress(rawWallet) : null;
+  const validWallet = /^0x[0-9a-fA-F]{40}$/.test(rawWallet)
+    ? getAddress(rawWallet.toLowerCase())
+    : null;
   const badgeTarget = validWallet ?? FALLBACK_SHIELD_TARGET;
 
-  const [standing, setStanding] = useState<StandingSummary | null>(null);
-  const [cachedSelfScore, setCachedSelfScore] = useState<number | null>(null);
+  const [standing, setStanding] = useState<StandingSummary | null>(() =>
+    validWallet ? readSelfStandingSwr(validWallet) : null,
+  );
+  const [cachedSelfScore, setCachedSelfScore] = useState<number | null>(() =>
+    validWallet ? readSelfPillScore(validWallet) : null,
+  );
   const [bills, setBills] = useState<LedgerBill[]>([]);
   const [morpho, setMorpho] = useState<MorphoRatePayload>(SEEDED_MORPHO_SNAPSHOT);
   const [positions, setPositions] = useState<{
@@ -134,15 +102,20 @@ function ProfilePageInner() {
       setCachedSelfScore(null);
       return;
     }
-    setCachedSelfScore(readPillScore(validWallet));
+    const swr = readSelfStandingSwr(validWallet);
+    if (swr) setStanding(swr);
+    setCachedSelfScore(readSelfPillScore(validWallet) ?? extractSelfScore100(swr));
     const onSelfStanding = (ev: Event) => {
       const detail = (ev as CustomEvent).detail as
-        | { address?: string; score100?: number; bandId?: string | null }
+        | { address?: string; score100?: number; bandId?: string | null; standing?: StandingSummary }
         | undefined;
       if (!detail?.address || detail.address.toLowerCase() !== validWallet.toLowerCase()) return;
+      if (detail.standing) {
+        setStanding(detail.standing);
+      }
       if (typeof detail.score100 === "number" && Number.isFinite(detail.score100)) {
         setCachedSelfScore(detail.score100);
-        writePillScore(
+        writeSelfPillScore(
           validWallet,
           detail.score100,
           typeof detail.bandId === "string" && detail.bandId.trim() ? detail.bandId.trim() : null,
@@ -164,21 +137,10 @@ function ProfilePageInner() {
         if (!alive || !d) return;
         setStanding(d);
         if (validWallet && d.address && d.address.toLowerCase() === validWallet.toLowerCase()) {
-          const nextScore =
-            typeof d.trustScore100 === "number"
-              ? d.trustScore100
-              : typeof d.trustScore?.score100 === "number"
-                ? d.trustScore.score100
-                : null;
-          if (nextScore !== null && Number.isFinite(nextScore)) {
-            const nextBand = typeof d.band?.id === "string" && d.band.id.trim() ? d.band.id.trim() : null;
+          const nextScore = extractSelfScore100(d);
+          if (nextScore !== null) {
             setCachedSelfScore(nextScore);
-            writePillScore(validWallet, nextScore, nextBand);
-            window.dispatchEvent(
-              new CustomEvent("tandahbs:self-standing", {
-                detail: { address: validWallet, score100: nextScore, bandId: nextBand },
-              }),
-            );
+            writeSelfStandingSwr(validWallet, d);
           }
         }
       })
@@ -543,8 +505,8 @@ function ProfilePageInner() {
           </span>
         </div>
 
-        <dl className="mt-3 divide-y divide-white/[0.06] text-[13px]">
-          <div className="flex items-center justify-between gap-2 py-2">
+        <dl className="mt-2 divide-y divide-white/[0.06] text-[13px]">
+          <div className="flex items-center justify-between gap-2 py-1.5">
             <dt className="text-[#94A3B8]">USDC Re7 Vault</dt>
             <dd className="font-semibold tabular-nums text-[#FFFFFF]">
               {positions
@@ -554,7 +516,7 @@ function ProfilePageInner() {
                   : "Sign in to load"}
             </dd>
           </div>
-          <div className="flex items-center justify-between gap-2 py-2">
+          <div className="flex items-center justify-between gap-2 py-1.5">
             <dt className="text-[#94A3B8]">WLD Re7 Vault</dt>
             <dd className="font-semibold tabular-nums text-[#FFFFFF]">
               {positions
@@ -564,7 +526,7 @@ function ProfilePageInner() {
                   : "Sign in to load"}
             </dd>
           </div>
-          <div className="flex items-center justify-between gap-2 py-2">
+          <div className="flex items-center justify-between gap-2 py-1.5">
             <dt className="text-[#94A3B8]">$TANDA Community River</dt>
             <dd className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#EAB308]">
               <span className="h-1.5 w-1.5 rounded-full bg-[#EAB308]" aria-hidden="true" />
@@ -573,11 +535,11 @@ function ProfilePageInner() {
           </div>
         </dl>
 
-        <p className="mt-2 text-[12px] text-[#94A3B8]">
-          Phase 2 token contracts remain PAUSED_NO_GO. Zero purchase or checkout fee.
+        <p className="mt-1.5 text-[12px] text-[#94A3B8]">
+          Phase 2 $TANDA unlaunched under human review. $0 checkout fee.
         </p>
 
-        <div className="mt-3">
+        <div className="mt-2">
           <Link
             href="/save"
             data-pillar="tandasave"
@@ -587,7 +549,7 @@ function ProfilePageInner() {
           </Link>
         </div>
 
-        <div className="v3-divider mt-3 flex flex-wrap items-center justify-between gap-2 pt-2">
+        <div className="v3-divider mt-2 flex flex-wrap items-center justify-between gap-2 pt-1.5">
           <V3CompanionPill
             href="https://tandabill.world/trust/"
             label="Details on tandabill.world ↗"
@@ -596,6 +558,29 @@ function ProfilePageInner() {
           <CreditLine />
         </div>
       </InstrumentCard>
+
+      <nav
+        aria-label="Legal and support"
+        data-testid="profile-legal-row"
+        className="-mt-2 flex items-center justify-center gap-2 text-[12px] leading-[16px] text-[#94A3B8]"
+      >
+        <Link href="/privacy" className="hover:text-[#F1F5F9] hover:underline">
+          Privacy
+        </Link>
+        <span aria-hidden="true">·</span>
+        <Link href="/terms" className="hover:text-[#F1F5F9] hover:underline">
+          Terms
+        </Link>
+        <span aria-hidden="true">·</span>
+        <a
+          href="https://tandabill.world/support"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="hover:text-[#F1F5F9] hover:underline"
+        >
+          Support
+        </a>
+      </nav>
 
       <DetailSheet
         open={sheetOpen}

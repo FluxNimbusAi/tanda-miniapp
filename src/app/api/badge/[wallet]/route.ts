@@ -261,7 +261,7 @@ function buildSvgBadge({
 
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="380" height="88" viewBox="0 0 380 88" role="img" aria-label="${aria}" data-freshness-status="${safeCacheStatus}">`,
-    `<defs><clipPath id="tb-badge-clip"><rect x="60" y="12" width="222" height="66"/></clipPath></defs>`,
+    `<defs><clipPath id="tb-badge-clip"><rect x="60" y="12" width="248" height="66"/></clipPath></defs>`,
     `<rect width="380" height="88" rx="14" fill="#070B14"/>`,
     `<rect x="1.5" y="1.5" width="377" height="85" rx="12.5" fill="#0D1526" stroke="${outerStroke}" stroke-opacity="0.38" stroke-width="1"/>`,
     `<line x1="18" y1="2" x2="362" y2="2" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1"/>`,
@@ -269,7 +269,7 @@ function buildSvgBadge({
     `<g clip-path="url(#tb-badge-clip)">`,
     `<text x="62" y="27" fill="#F7931A" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="10" font-weight="700" letter-spacing="1">TANDAHBS STANDING</text>`,
     `<text x="62" y="47" fill="#F8FAFC" font-family="system-ui,-apple-system,sans-serif" font-size="14" font-weight="700">${safeSubject}</text>`,
-    `<text x="62" y="67" fill="${statusColor}" font-family="system-ui,-apple-system,sans-serif" font-size="11" font-weight="600">${safeStatus}</text>`,
+    `<text x="62" y="67" fill="${statusColor}" font-family="system-ui,-apple-system,sans-serif" font-size="9.5" font-weight="600">${safeStatus}</text>`,
     `</g>`,
     `<rect x="290" y="16" width="76" height="56" rx="10" fill="${calloutFill}" fill-opacity="${calloutOpacity}"/>`,
     `<text x="328" y="44" text-anchor="middle" fill="${scoreColor}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="22" font-weight="700">${score100}</text>`,

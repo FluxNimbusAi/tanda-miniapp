@@ -23,6 +23,7 @@ import { parseNonNegativeUnits } from "@/lib/scientificSplitEngine";
 import {
   computeSnapSettleQuote,
   formatAtomicToken,
+  formatEqualSplitSummary,
   type SnapLineItem,
 } from "@/lib/split/snapSettleMath";
 import {
@@ -110,6 +111,7 @@ export function V3SplitComposer() {
   const [browserPolling, setBrowserPolling] = useState(false);
 
   const [itemLines, setItemLines] = useState<string[]>(["24.00", "36.00"]);
+  const [tableSharedStr, setTableSharedStr] = useState("0.00");
   const [taxStr, setTaxStr] = useState("5.40");
   const [tipPct, setTipPct] = useState<"15" | "18" | "20">("20");
 
@@ -174,7 +176,9 @@ export function V3SplitComposer() {
         });
 
   const itemizedQuote = useMemo(() => {
-    const subtotal = itemLines.reduce((acc, v) => acc + safeParseUnits(v, tDec), ZERO);
+    const personalSubtotal = itemLines.reduce((acc, v) => acc + safeParseUnits(v, tDec), ZERO);
+    const sharedUnits = safeParseUnits(tableSharedStr, tDec);
+    const subtotal = personalSubtotal + sharedUnits;
     const tipUnits = (subtotal * BigInt(Number(tipPct))) / BigInt(100);
     const taxUnits = safeParseUnits(taxStr, tDec);
     const seatIds = itemLines.map((_, i) => (i === 0 ? "You" : `Guest ${i}`));
@@ -184,8 +188,16 @@ export function V3SplitComposer() {
       amountAtomic: safeParseUnits(v, tDec),
       claimedBySeatIds: [seatIds[i]],
     }));
+    if (sharedUnits > ZERO) {
+      items.push({
+        id: "for-the-table",
+        label: "For the Table",
+        amountAtomic: sharedUnits,
+        claimedBySeatIds: [],
+      });
+    }
     return computeSnapSettleQuote(seatIds, items, taxUnits + tipUnits);
-  }, [itemLines, taxStr, tipPct, tDec]);
+  }, [itemLines, tableSharedStr, taxStr, tipPct, tDec]);
 
   const equalQuote = useMemo(() => {
     const numSeats = tableMode === "opentable" ? openTableSeats : Math.max(2, seats.length + 1);
@@ -206,22 +218,13 @@ export function V3SplitComposer() {
     );
   }, [amount, tableMode, openTableSeats, seats.length, tDec]);
 
-  const perSeatPreview = useMemo(() => {
+  const equalSummary = useMemo(() => {
     if (!equalQuote) return null;
-    const shares = equalQuote.seats.map((s) => formatAtomicToken(s.permit2ExactAmountAtomic, tDec));
-    const uniform = new Set(shares).size === 1;
-    const n = equalQuote.seats.length;
-    if (uniform) {
-      return tokenSym === "USDC"
-        ? `$${shares[0]} each (${n} seats)`
-        : `${shares[0]} WLD each (${n} seats)`;
-    }
-    const first = shares[0];
-    const last = shares[shares.length - 1];
-    return tokenSym === "USDC"
-      ? `$${first} to $${last} (${n} seats, exact)`
-      : `${first} to ${last} WLD (${n} seats, exact)`;
+    return formatEqualSplitSummary(equalQuote, tDec, tokenSym);
   }, [equalQuote, tDec, tokenSym]);
+
+  const perSeatPreview = equalSummary?.primary ?? null;
+  const permit2Subline = equalSummary?.permit2Subline ?? null;
 
   async function probeStanding(addr: Address, label: string) {
     const knownVeto = addr.toLowerCase() === VETO_LOWER;
@@ -670,9 +673,19 @@ export function V3SplitComposer() {
                 ))}
               </ul>
             ) : (
-              <p className="text-[12px] text-[#94A3B8]">
-                {perSeatPreview ?? "Each seat is checked silently with TandaHBS before escrow locks."}
-              </p>
+              <div className="space-y-1">
+                <p className="text-[12px] tabular-nums text-[#94A3B8]">
+                  {perSeatPreview ?? "Each seat is checked silently with TandaHBS before escrow locks."}
+                </p>
+                {permit2Subline ? (
+                  <p
+                    data-testid="create-permit2-subline"
+                    className="break-words text-[12px] leading-[17px] tabular-nums text-[#94A3B8]"
+                  >
+                    {permit2Subline}
+                  </p>
+                ) : null}
+              </div>
             )}
           </div>
         ) : (
@@ -688,19 +701,29 @@ export function V3SplitComposer() {
               ariaLabel="Open Table seat count"
               testId="create-open-table-panel"
             />
-            <div className="flex items-center justify-between gap-2 text-[12px] text-[#94A3B8]">
-              <span data-testid="create-per-seat-preview" className="tabular-nums">
-                {perSeatPreview ?? `Claim-by-link table for ${openTableSeats} seats`}
-              </span>
-              <button
-                type="button"
-                data-tap-tight="true"
-                data-testid="create-open-table-share-btn"
-                onClick={() => setShareOpen(true)}
-                className="shrink-0 font-semibold text-[#EC4899] hover:underline"
-              >
-                Share TandaBill QR →
-              </button>
+            <div className="space-y-1">
+              <div className="flex items-center justify-between gap-2 text-[12px] text-[#94A3B8]">
+                <span data-testid="create-per-seat-preview" className="tabular-nums text-[#F1F5F9]">
+                  {perSeatPreview ?? `Claim-by-link table for ${openTableSeats} seats`}
+                </span>
+                <button
+                  type="button"
+                  data-tap-tight="true"
+                  data-testid="create-open-table-share-btn"
+                  onClick={() => setShareOpen(true)}
+                  className="shrink-0 font-semibold text-[#EC4899] hover:underline"
+                >
+                  Share TandaBill QR →
+                </button>
+              </div>
+              {permit2Subline ? (
+                <p
+                  data-testid="create-permit2-subline"
+                  className="break-words text-[12px] leading-[17px] tabular-nums text-[#94A3B8]"
+                >
+                  {permit2Subline}
+                </p>
+              ) : null}
             </div>
           </div>
         )}
@@ -721,6 +744,18 @@ export function V3SplitComposer() {
               ? "Create TandaBill Split"
               : "Sign In for TandaBill Split"}
       </PrimaryButton>
+
+      <div className="-mt-2 flex items-center justify-center text-[12px] text-[#94A3B8]">
+        <a
+          href="https://worldscan.org/address/0x720febe8D0856AC74f2c191e4a3Ee6130fAea0b6#code"
+          target="_blank"
+          rel="noopener noreferrer"
+          data-testid="create-router-worldscan-link"
+          className="font-mono text-[12px] text-[#94A3B8] hover:text-[#F1F5F9] hover:underline"
+        >
+          Verified TandaRouter 0x720f...a0b6 on Worldscan ↗
+        </a>
+      </div>
 
       {txError ? (
         <p role="status" className="text-center text-[12px] text-[#EAB308]">
@@ -770,6 +805,19 @@ export function V3SplitComposer() {
                 />
               </div>
             ))}
+            <div className="flex items-center justify-between gap-3">
+              <label htmlFor="item-for-table" className="text-[14px] text-[#94A0B8]">
+                For the Table (split evenly)
+              </label>
+              <input
+                id="item-for-table"
+                data-testid="create-item-for-table"
+                inputMode="decimal"
+                value={tableSharedStr}
+                onChange={(e) => setTableSharedStr(e.target.value)}
+                className="v3-well w-28 border-0 bg-[#171E2C] px-3 py-2 text-right text-[14px] font-semibold tabular-nums text-[#F5F7FA]"
+              />
+            </div>
             <div className="flex items-center justify-between gap-3">
               <label htmlFor="item-tax" className="text-[14px] text-[#94A0B8]">
                 Tax

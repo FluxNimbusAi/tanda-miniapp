@@ -21,7 +21,7 @@ type BeatKey = "escrow" | "confirm" | "settle";
 const BEATS: Record<BeatKey, { title: string; detail: string; amount: string }> = {
   escrow: {
     title: "1. Escrow $30",
-    detail: "Each person locks their exact $10 share for 5 minutes at $0.00 fee.",
+    detail: "Each person signs a 5-minute (300s) exact-share Permit2 authorization for their $10 share at $0.00 fee.",
     amount: "30.00",
   },
   confirm: {
@@ -131,10 +131,10 @@ export function TryDinnerTableHero({
           >
             <p>
               TandaNomics v3.1: 40% Kaizen, 35% Diverse Escrow, and 25% TandaSave off-chain recognition.
-              Phase 2 token contracts remain PAUSED_NO_GO.
+              Phase 2 $TANDA remains unlaunched and held under human review, $0 transferable token today.
             </p>
             <p>
-              300s Permit2 bounds, 1h settlement hold, and auto-refunds after 72h if unfilled.
+              5-minute (300s) exact-share Permit2 authorization, 1h settlement hold, and auto-refunds after 72h if unfilled.
             </p>
           </div>
         )}

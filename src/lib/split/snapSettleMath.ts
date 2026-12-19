@@ -127,3 +127,68 @@ export function formatAtomicToken(atomic: bigint, decimals = 6): string {
   const sign = negative ? "-" : "";
   return safeDecimals === 0 ? `${sign}${whole.toString()}` : `${sign}${whole.toString()}.${frac}`;
 }
+
+export function formatExactAtomicUnits(atomic: bigint, decimals = 6): string {
+  const safeDecimals = Math.max(0, Math.min(18, Math.floor(decimals)));
+  const negative = atomic < ZERO;
+  const abs = negative ? -atomic : atomic;
+  const scale = BigInt(10) ** BigInt(safeDecimals);
+  const whole = abs / scale;
+  const fracFull = (abs % scale).toString().padStart(safeDecimals, "0");
+  const minFrac = Math.min(6, safeDecimals);
+  const fracTrimmed =
+    safeDecimals > 6 ? fracFull.replace(/0+$/, "").padEnd(minFrac, "0") : fracFull;
+  const sign = negative ? "-" : "";
+  return safeDecimals === 0
+    ? `${sign}${whole.toString()}`
+    : `${sign}${whole.toString()}.${fracTrimmed}`;
+}
+
+export function formatCents2Dec(cents: bigint): string {
+  const negative = cents < ZERO;
+  const abs = negative ? -cents : cents;
+  const whole = abs / BigInt(100);
+  const rem = (abs % BigInt(100)).toString().padStart(2, "0");
+  return `${negative ? "-" : ""}${whole.toString()}.${rem}`;
+}
+
+export function allocateDisplayCents(
+  totalAtomic: bigint,
+  decimals: number,
+  seatCount: number,
+): string[] {
+  const n = Math.max(1, Math.floor(seatCount));
+  const safeDec = Math.max(0, Math.min(18, Math.floor(decimals)));
+  const totalCents =
+    safeDec >= 2
+      ? totalAtomic / BigInt(10) ** BigInt(safeDec - 2)
+      : totalAtomic * BigInt(10) ** BigInt(2 - safeDec);
+  const base = totalCents / BigInt(n);
+  const rem = totalCents % BigInt(n);
+  return Array.from({ length: n }, (_, i) =>
+    formatCents2Dec(base + (BigInt(i) < rem ? ONE : ZERO)),
+  );
+}
+
+export function formatEqualSplitSummary(
+  quote: SnapSettleQuote,
+  decimals: number,
+  symbol: "USDC" | "WLD",
+): { primary: string; permit2Subline: string; displayShares: string[] } {
+  const n = quote.seats.length;
+  const displayShares = allocateDisplayCents(quote.grandTotalAtomic, decimals, n);
+  const uniqueShares = Array.from(new Set(displayShares));
+  const prefix = symbol === "USDC" ? "$" : "";
+  const suffix = symbol === "USDC" ? "" : " WLD";
+
+  const primary =
+    uniqueShares.length === 1
+      ? `${prefix}${uniqueShares[0]}${suffix} each · ${n} seats`
+      : `${prefix}${uniqueShares[0]} / ${prefix}${uniqueShares[uniqueShares.length - 1]}${suffix} each · ${n} seats`;
+
+  const exactTerms = quote.seats.map((s) => formatExactAtomicUnits(s.permit2ExactAmountAtomic, decimals));
+  const exactTotal = formatExactAtomicUnits(quote.grandTotalAtomic, decimals);
+  const permit2Subline = `Exact Permit2 caps: ${exactTerms.join(" + ")} = ${exactTotal} ${symbol} · 0-unit drift`;
+
+  return { primary, permit2Subline, displayShares };
+}

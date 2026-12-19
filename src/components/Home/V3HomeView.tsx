@@ -1,13 +1,21 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useSession } from "next-auth/react";
 import { getAddress } from "viem";
 import {
   SEEDED_MORPHO_SNAPSHOT,
   extractMorphoRates,
   type MorphoRatePayload,
 } from "@/lib/morphoRateSsot";
+import { normalizeHandle } from "@/lib/worldUsernames";
+import { resolveBenchmarkHandle } from "@/lib/benchmarkHandles";
+import {
+  readSelfStandingSwr,
+  writeSelfStandingSwr,
+  type SelfStandingSwrPayload,
+} from "@/lib/selfStandingSwr";
 import {
   DetailSheet,
   InstrumentCard,
@@ -20,32 +28,20 @@ const DEFAULT_SUBJECT = "vitalik.eth";
 const VITALIK_LOWER = "0xd8da6bf26964af9d7eed9e03e53415d37aa96045";
 const SAM_HANDLE = "@samaltman";
 
-type StandingData = {
-  address?: string;
-  worldHandle?: string | null;
-  verified?: boolean;
-  quarantined?: boolean;
-  registryVeto?: boolean;
-  band?: { id?: string; label?: string; humanCapUsdc?: number; guestCapUsdc?: number };
-  trustScore100?: number;
-  trustScore?: {
-    score100?: number;
-    assurance01?: number;
-    ci90Halfwidth?: number;
-    classificationLabel?: string;
-  };
-  freshnessWatermark?: {
-    asOfIso?: string;
-    worldChainHeadBlock?: number | null;
-  };
-  twoPartScore?: {
-    part1WalletUsage?: { subcategories?: Array<{ score100?: number }> };
-    part2TandaBillUsage?: { subcategories?: Array<{ score100?: number }> };
-  };
-  multichainScan?: {
-    networks?: Array<{ chainId?: number; active?: boolean }>;
-  };
-};
+type StandingData = SelfStandingSwrPayload;
+
+const ADDR_42_RE = /^0x[0-9a-fA-F]{40}$/;
+const ENS_NAME_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.eth$/i;
+
+function isValidHomeScanInput(raw: string): boolean {
+  const clean = raw.trim();
+  if (!clean) return false;
+  if (ADDR_42_RE.test(clean)) return true;
+  if (resolveBenchmarkHandle(clean)) return true;
+  if (ENS_NAME_RE.test(clean.replace(/^@+/, ""))) return true;
+  if (/^0x/i.test(clean)) return false;
+  return Boolean(normalizeHandle(clean));
+}
 
 function shortAddr(raw: string): string {
   try {
@@ -68,15 +64,64 @@ export function V3HomeView({
   initialScan: string | null;
   activeTableSlot?: React.ReactNode;
 }) {
+  const session = useSession();
+  const sessionUser = session?.data?.user as
+    | { walletAddress?: string; username?: string }
+    | undefined;
+  const rawEffectiveWallet = (sessionUser?.walletAddress ?? walletAddress ?? "").trim();
+  const effectiveWallet = ADDR_42_RE.test(rawEffectiveWallet)
+    ? getAddress(rawEffectiveWallet.toLowerCase())
+    : null;
+  const effectiveSignedIn =
+    signedIn || session?.status === "authenticated" || Boolean(effectiveWallet);
+  const effectiveUsername = (sessionUser?.username ?? username ?? "").trim() || null;
+
   const startTarget =
-    initialScan || (signedIn && walletAddress ? walletAddress : DEFAULT_SUBJECT);
+    initialScan || (effectiveSignedIn && effectiveWallet ? effectiveWallet : DEFAULT_SUBJECT);
+  const userPickedRef = useRef(Boolean(initialScan));
   const [query, setQuery] = useState("");
   const [subject, setSubject] = useState(startTarget);
-  const [standing, setStanding] = useState<StandingData | null>(null);
+  const [standing, setStanding] = useState<StandingData | null>(() =>
+    effectiveWallet && startTarget.toLowerCase() === effectiveWallet.toLowerCase()
+      ? readSelfStandingSwr(effectiveWallet)
+      : null,
+  );
   const [loading, setLoading] = useState(false);
   const [guestHint, setGuestHint] = useState<string | null>(null);
+  const [scanError, setScanError] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [morpho, setMorpho] = useState<MorphoRatePayload>(SEEDED_MORPHO_SNAPSHOT);
+
+  useEffect(() => {
+    if (!effectiveWallet || userPickedRef.current) return;
+    if (subject.toLowerCase() !== effectiveWallet.toLowerCase()) {
+      const cached = readSelfStandingSwr(effectiveWallet);
+      if (cached) setStanding(cached);
+      setScanError(null);
+      setSubject(effectiveWallet);
+    } else if (!standing) {
+      const cached = readSelfStandingSwr(effectiveWallet);
+      if (cached) setStanding(cached);
+    }
+  }, [effectiveWallet, subject, standing]);
+
+  useEffect(() => {
+    if (!effectiveWallet) return;
+    const onSelfStanding = (ev: Event) => {
+      const detail = (ev as CustomEvent).detail as
+        | { address?: string; standing?: StandingData }
+        | undefined;
+      if (!detail?.address || detail.address.toLowerCase() !== effectiveWallet.toLowerCase()) return;
+      if (
+        detail.standing &&
+        subject.toLowerCase() === effectiveWallet.toLowerCase()
+      ) {
+        setStanding(detail.standing);
+      }
+    };
+    window.addEventListener("tandahbs:self-standing", onSelfStanding);
+    return () => window.removeEventListener("tandahbs:self-standing", onSelfStanding);
+  }, [effectiveWallet, subject]);
 
   const loadStanding = useCallback(async (target: string) => {
     const clean = target.trim();
@@ -84,58 +129,53 @@ export function V3HomeView({
     setLoading(true);
     try {
       const isSelf =
-        Boolean(walletAddress) &&
-        clean.toLowerCase() === (walletAddress ?? "").toLowerCase();
-      const url = isSelf && walletAddress
-        ? `/api/hbs-standing?address=${encodeURIComponent(walletAddress)}&requester=${encodeURIComponent(walletAddress)}`
-        : `/api/hbs-standing?q=${encodeURIComponent(clean)}`;
+        Boolean(effectiveWallet) &&
+        clean.toLowerCase() === (effectiveWallet ?? "").toLowerCase();
+      const url = isSelf && effectiveWallet
+        ? `/api/hbs-standing?address=${encodeURIComponent(effectiveWallet)}&requester=${encodeURIComponent(effectiveWallet)}`
+        : `/api/hbs-standing?q=${encodeURIComponent(clean)}${effectiveWallet ? `&requester=${encodeURIComponent(effectiveWallet)}` : ""}`;
       const res = await fetch(url, { cache: "no-store" });
       if (res.ok) {
-        const body = (await res.json()) as StandingData & {
-          band?: { id?: string | null };
-        };
+        const body = (await res.json()) as StandingData;
+        setScanError(null);
         setStanding(body);
         if (
           isSelf &&
-          walletAddress &&
+          effectiveWallet &&
           typeof body.address === "string" &&
-          body.address.toLowerCase() === walletAddress.toLowerCase()
+          body.address.toLowerCase() === effectiveWallet.toLowerCase()
         ) {
-          const nextScore =
-            typeof body.trustScore100 === "number"
-              ? body.trustScore100
-              : typeof body.trustScore?.score100 === "number"
-                ? body.trustScore.score100
-                : null;
-          if (nextScore !== null && Number.isFinite(nextScore)) {
-            const nextBand =
-              typeof body.band?.id === "string" && body.band.id.trim()
-                ? body.band.id.trim()
-                : null;
-            try {
-              window.sessionStorage.setItem(
-                `tandahbs:pill:${walletAddress.toLowerCase()}`,
-                JSON.stringify({ score: nextScore, band: nextBand, ts: Date.now() }),
-              );
-            } catch {
-              /* storage unavailable */
-            }
-            window.dispatchEvent(
-              new CustomEvent("tandahbs:self-standing", {
-                detail: { address: walletAddress, score100: nextScore, bandId: nextBand },
-              }),
-            );
-          }
+          writeSelfStandingSwr(effectiveWallet, body);
         }
+      } else if (res.status === 404) {
+        const handleLabel = clean.replace(/^@+/, "");
+        setStanding(null);
+        setScanError(`@${handleLabel} not found`);
+      } else if (res.status === 400) {
+        setStanding(null);
+        setScanError("Enter a valid World @username, .eth name, or 42-character 0x address.");
+      } else {
+        let msg = "Lookup temporarily unavailable. Try a 42-character 0x address.";
+        try {
+          const errBody = (await res.json()) as { error?: string };
+          if (typeof errBody?.error === "string" && errBody.error.trim()) {
+            msg = errBody.error.trim();
+          }
+        } catch {
+          /* keep default message */
+        }
+        setStanding(null);
+        setScanError(msg);
       }
     } catch {
-      // Retain calm baseline standing when offline
+      // Retain cached standing when network is temporarily offline
     } finally {
       setLoading(false);
     }
-  }, [walletAddress]);
+  }, [effectiveWallet]);
 
   useEffect(() => {
+    if (!subject.trim()) return;
     void loadStanding(subject);
   }, [subject, loadStanding]);
 
@@ -152,65 +192,77 @@ export function V3HomeView({
     };
   }, []);
 
+  const hasScanError = Boolean(scanError) && standing === null;
   const subjLower = (standing?.address ?? subject).toLowerCase();
   const isQuarantined =
-    standing?.quarantined === true ||
-    standing?.registryVeto === true ||
-    subjLower === VETO_LOWER;
+    !hasScanError &&
+    (standing?.quarantined === true ||
+      standing?.registryVeto === true ||
+      subjLower === VETO_LOWER);
 
   const isVitalik = subjLower === VITALIK_LOWER || subject.toLowerCase() === "vitalik.eth";
   const isSam = subject.toLowerCase().includes("samaltman");
 
-  const score = isQuarantined
+  const score = hasScanError
     ? 0
-    : typeof standing?.trustScore100 === "number"
-      ? standing.trustScore100
-      : typeof standing?.trustScore?.score100 === "number"
-        ? standing.trustScore.score100
-        : isVitalik
-          ? 64
-          : isSam
-            ? 62
-            : 50;
+    : isQuarantined
+      ? 0
+      : typeof standing?.trustScore100 === "number"
+        ? standing.trustScore100
+        : typeof standing?.trustScore?.score100 === "number"
+          ? standing.trustScore.score100
+          : isVitalik
+            ? 64
+            : isSam
+              ? 62
+              : 50;
 
   const ciHalf =
     typeof standing?.trustScore?.ci90Halfwidth === "number"
       ? standing.trustScore.ci90Halfwidth
       : 4.3;
-  const verifiedFloor = isQuarantined ? "0.0" : Math.max(0, score - ciHalf).toFixed(1);
+  const verifiedFloor = hasScanError
+    ? "0.0"
+    : isQuarantined
+      ? "0.0"
+      : Math.max(0, score - ciHalf).toFixed(1);
 
-  const displayLabel =
-    standing?.worldHandle ??
-    (signedIn && username && subjLower === (walletAddress ?? "").toLowerCase()
-      ? `@${username}`
-      : subject.startsWith("@") || subject.endsWith(".eth")
-        ? subject
-        : shortAddr(standing?.address ?? subject));
+  const displayLabel = hasScanError
+    ? "No standing loaded"
+    : standing?.worldHandle ??
+      (effectiveSignedIn && effectiveUsername && subjLower === (effectiveWallet ?? "").toLowerCase()
+        ? `@${effectiveUsername}`
+        : subject.startsWith("@") || subject.endsWith(".eth")
+          ? subject
+          : shortAddr(standing?.address ?? subject));
 
   const asOfRaw = standing?.freshnessWatermark?.asOfIso ?? null;
   const asOfShort = asOfRaw ? `${asOfRaw.slice(11, 16)} UTC` : "Live · 6 chains";
 
   const p1 = standing?.twoPartScore?.part1WalletUsage?.subcategories ?? [];
   const p2 = standing?.twoPartScore?.part2TandaBillUsage?.subcategories ?? [];
-  const axisScores = isQuarantined
-    ? [0, 0, 0, 0, 0, 0, 0, 0]
-    : [
-        p1[0]?.score100 ?? score,
-        p1[1]?.score100 ?? score,
-        p1[2]?.score100 ?? score,
-        p1[3]?.score100 ?? score,
-        p2[0]?.score100 ?? 50,
-        p2[1]?.score100 ?? 50,
-        p2[2]?.score100 ?? 50,
-        p2[3]?.score100 ?? 50,
-      ];
+  const axisScores =
+    hasScanError || isQuarantined
+      ? [0, 0, 0, 0, 0, 0, 0, 0]
+      : [
+          p1[0]?.score100 ?? score,
+          p1[1]?.score100 ?? score,
+          p1[2]?.score100 ?? score,
+          p1[3]?.score100 ?? score,
+          p2[0]?.score100 ?? 50,
+          p2[1]?.score100 ?? 50,
+          p2[2]?.score100 ?? 50,
+          p2[3]?.score100 ?? 50,
+        ];
 
-  const part1Avg = isQuarantined
-    ? 0
-    : Math.round((axisScores[0] + axisScores[1] + axisScores[2] + axisScores[3]) / 4);
-  const part2Avg = isQuarantined
-    ? 0
-    : Math.round((axisScores[4] + axisScores[5] + axisScores[6] + axisScores[7]) / 4);
+  const part1Avg =
+    hasScanError || isQuarantined
+      ? 0
+      : Math.round((axisScores[0] + axisScores[1] + axisScores[2] + axisScores[3]) / 4);
+  const part2Avg =
+    hasScanError || isQuarantined
+      ? 0
+      : Math.round((axisScores[4] + axisScores[5] + axisScores[6] + axisScores[7]) / 4);
 
   const activeChainIds = (standing?.multichainScan?.networks ?? [])
     .filter((n) => n?.active && typeof n.chainId === "number")
@@ -220,23 +272,43 @@ export function V3HomeView({
   const gaugeR = 25;
   const gaugeCirc = 2 * Math.PI * gaugeR;
   const arcLen = gaugeCirc * (240 / 360);
-  const activeLen = arcLen * (Math.max(0, Math.min(100, score)) / 100);
+  const activeLen = hasScanError ? 0 : arcLen * (Math.max(0, Math.min(100, score)) / 100);
   const { headlineMetric } = extractMorphoRates(morpho);
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     const trimmed = query.trim();
-    if (!trimmed) return;
+    userPickedRef.current = true;
     setGuestHint(null);
-    setSubject(trimmed);
+    if (!trimmed || !isValidHomeScanInput(trimmed)) {
+      setStanding(null);
+      setSubject("");
+      setScanError("Enter a valid World @username, .eth name, or 42-character 0x address.");
+      return;
+    }
+    setScanError(null);
+    setStanding(null);
+    if (trimmed.toLowerCase() === subject.toLowerCase()) {
+      void loadStanding(trimmed);
+    } else {
+      setSubject(trimmed);
+    }
   };
 
   const applyPreset = (preset: "mine" | "sam" | "vitalik") => {
+    userPickedRef.current = true;
+    setScanError(null);
     if (preset === "mine") {
-      if (walletAddress) {
+      if (effectiveWallet) {
         setGuestHint(null);
         setQuery("");
-        setSubject(walletAddress);
+        const cached = readSelfStandingSwr(effectiveWallet);
+        setStanding(cached);
+        if (subject.toLowerCase() === effectiveWallet.toLowerCase()) {
+          void loadStanding(effectiveWallet);
+        } else {
+          setSubject(effectiveWallet);
+        }
       } else {
         setGuestHint("Connect wallet in Profile to scan yours. Showing sample standing.");
         setQuery("");
@@ -245,19 +317,18 @@ export function V3HomeView({
       return;
     }
     setGuestHint(null);
+    setQuery("");
     if (preset === "sam") {
-      setQuery("");
       setSubject(SAM_HANDLE);
     } else {
-      setQuery("");
       setSubject(DEFAULT_SUBJECT);
     }
   };
 
   const myWalletActive =
-    Boolean(walletAddress) && subjLower === (walletAddress ?? "").toLowerCase();
-  const samActive = subject.toLowerCase() === SAM_HANDLE;
-  const vitalikActive = subject.toLowerCase() === DEFAULT_SUBJECT && !myWalletActive;
+    Boolean(effectiveWallet) && subjLower === (effectiveWallet ?? "").toLowerCase() && !hasScanError;
+  const samActive = subject.toLowerCase() === SAM_HANDLE && !hasScanError;
+  const vitalikActive = subject.toLowerCase() === DEFAULT_SUBJECT && !myWalletActive && !hasScanError;
 
   return (
     <>
@@ -421,6 +492,16 @@ export function V3HomeView({
           </button>
         </form>
 
+        {scanError ? (
+          <p
+            role="alert"
+            data-testid="home-scan-feedback"
+            className="mt-2 text-[12px] leading-[16px] text-[#EAB308]"
+          >
+            {scanError}
+          </p>
+        ) : null}
+
         {/* 240-deg Bitcoin Orange Arc + Bold White Score + Verdict Dot */}
         <div className="mt-4 flex items-center gap-4">
           <div className="relative flex h-[60px] w-[60px] shrink-0 items-center justify-center">
@@ -429,7 +510,7 @@ export function V3HomeView({
               width="60"
               height="60"
               role="img"
-              aria-label={`TandaHBS gauge ${score} of 100`}
+              aria-label={hasScanError ? "No TandaHBS standing loaded" : `TandaHBS gauge ${score} of 100`}
               data-testid="home-crown-gauge"
             >
               <circle
@@ -448,7 +529,7 @@ export function V3HomeView({
                 cy="30"
                 r={gaugeR}
                 fill="none"
-                stroke={isQuarantined ? "#EF4444" : "#F7931A"}
+                stroke={hasScanError ? "#647087" : isQuarantined ? "#EF4444" : "#F7931A"}
                 strokeWidth="3"
                 strokeLinecap="round"
                 strokeDasharray={`${activeLen.toFixed(2)} ${gaugeCirc.toFixed(2)}`}
@@ -457,42 +538,50 @@ export function V3HomeView({
             </svg>
             <span
               className={`absolute text-[14px] font-bold tabular-nums ${
-                isQuarantined ? "text-[#EF4444]" : "text-[#FFFFFF]"
+                hasScanError ? "text-[#94A3B8]" : isQuarantined ? "text-[#EF4444]" : "text-[#FFFFFF]"
               }`}
             >
-              {score}
+              {hasScanError ? "--" : score}
             </span>
           </div>
 
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-2">
               <span
-                data-testid={signedIn && username ? "home-greeting" : "home-subject-handle"}
+                data-testid={effectiveSignedIn && effectiveUsername ? "home-greeting" : "home-subject-handle"}
                 className="truncate text-[12px] font-medium text-[#94A3B8]"
               >
                 {displayLabel}
               </span>
             </div>
             <MetricDisplay
-              value={String(score)}
+              value={hasScanError ? "--" : String(score)}
               suffix="/ 100"
-              tone={isQuarantined ? "veto" : "primary"}
+              tone={hasScanError ? "primary" : isQuarantined ? "veto" : "primary"}
               testId="home-crown-score"
             />
             <p className="mt-0.5 flex items-center gap-2 text-[12px] leading-[16px] text-[#94A3B8]">
               <span
                 className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                  isQuarantined ? "bg-[#EF4444]" : "bg-[#10B981]"
+                  hasScanError ? "bg-[#EAB308]" : isQuarantined ? "bg-[#EF4444]" : "bg-[#10B981]"
                 }`}
                 aria-hidden="true"
               />
               <span
                 data-testid="home-crown-verdict"
-                className={`truncate ${isQuarantined ? "font-semibold text-[#EF4444]" : "text-[#94A3B8]"}`}
+                className={`truncate ${
+                  hasScanError
+                    ? "text-[#94A3B8]"
+                    : isQuarantined
+                      ? "font-semibold text-[#EF4444]"
+                      : "text-[#94A3B8]"
+                }`}
               >
-                {isQuarantined
-                  ? "Restricted 0/100 · Escrow blocked"
-                  : `Floor ${verifiedFloor} · 6 chains private`}
+                {hasScanError
+                  ? "Awaiting valid wallet or @username"
+                  : isQuarantined
+                    ? "Restricted 0/100 · Escrow blocked"
+                    : `Floor ${verifiedFloor} · 6 chains private`}
               </span>
             </p>
           </div>
