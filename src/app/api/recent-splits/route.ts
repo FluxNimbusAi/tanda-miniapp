@@ -269,8 +269,16 @@ export async function GET() {
       protocol_canary,
     }));
 
-  return NextResponse.json({
-    splits,
-    via: bridgedCount > 0 ? "chain+bridge" : "chain",
-  });
+  return NextResponse.json(
+    {
+      splits,
+      via: bridgedCount > 0 ? "chain+bridge" : "chain",
+    },
+    {
+      headers: {
+        "Access-Control-Allow-Origin": "*",
+        "Cache-Control": "public, max-age=15",
+      },
+    },
+  );
 }

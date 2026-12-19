@@ -19,8 +19,10 @@ describe('batonB navbar brand mark', () => {
 
   it('Home TopBar renders the brand mark; bottom Navigation carries none', () => {
     const home = readFileSync(path.join(process.cwd(), 'src/app/page.tsx'), 'utf8');
-    expect(home).toContain('/brand/navbar-mark.png');
-    expect(home).toContain('data-testid="navbar-brand-mark"');
+    const prim = readFileSync(path.join(process.cwd(), 'src/components/v3/V3Primitives.tsx'), 'utf8');
+    expect(home).toContain('<V3TopBar');
+    expect(prim).toContain('/brand/navbar-mark.png');
+    expect(prim).toContain('data-testid="navbar-brand-mark"');
     const legacyHome = readFileSync(path.join(process.cwd(), 'src/app/(protected)/home/page.tsx'), 'utf8');
     expect(legacyHome).toContain('redirect("/")');
     // FIX-1 (t_f1x000a1): shield mark lives in TopBars only — never in the bottom tab bar.

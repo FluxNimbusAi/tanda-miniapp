@@ -100,8 +100,8 @@ describe('OPP-001 template-residue purge', () => {
     expect(tx).not.toMatch(/['"`]alex['"`]/);
   });
 
-  it('landing route is the dual-mode gate (product first, no bare wall)', () => {
+  it('landing route is the canonical product-first v3.0 Home (no bare wall)', () => {
     const page = readFileSync(path.join(SRC, 'app', 'page.tsx'), 'utf8');
-    expect(page).toContain('ModeGate');
+    expect(page).toContain('<V3HomeView');
   });
 });

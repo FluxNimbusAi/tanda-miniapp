@@ -35,7 +35,9 @@ describe("/guide fold into the Home scroll [UX-TRUST B]", () => {
     for (const step of ["Set the split", "Lock funds in escrow", "Confirm & release"]) {
       expect(hiw).toContain(step);
     }
-    expect(home).toMatch(/<HowItWorks \/>/);
+    const v3Home = rd("src/components/Home/V3HomeView.tsx");
+    expect(home).toMatch(/<V3HomeView/);
+    expect(v3Home).toMatch(/id="how-it-works"/);
     // U6-A (owner 2026-12-14): STEP-pill guided doors removed from Home —
     // #how-it-works still receives the /guide 308; no scroll-cue element ships.
   });

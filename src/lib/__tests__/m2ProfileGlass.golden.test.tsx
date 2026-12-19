@@ -27,12 +27,12 @@ describe("M-2 /profile glass & copy polish", () => {
     expect(userInfo).toContain("priority");
     expect(userInfo).toContain('data-testid="profile-brand-shield"');
     expect(userInfo).not.toContain("h-12 w-12 rounded-full object-contain");
-    expect(profilePage).toContain("max-phone:gap-4!");
+    expect(profilePage).toContain("tb-v3-card");
     expect(globals).toContain('img[data-testid="profile-brand-shield"]');
     expect(globals).toContain('img[data-testid="navbar-brand-mark"]');
-    // m5ThreeDirectives.golden:38 — no rounded-full near navbar-brand-mark.
-    const idx = profilePage.indexOf("navbar-brand-mark");
-    const window = profilePage.slice(Math.max(0, idx - 260), idx + 260);
+    const prim = rd("src/components/v3/V3Primitives.tsx");
+    const idx = prim.indexOf("navbar-brand-mark");
+    const window = prim.slice(Math.max(0, idx - 260), idx + 260);
     expect(window).not.toContain("rounded-full");
   });
 
@@ -42,9 +42,9 @@ describe("M-2 /profile glass & copy polish", () => {
     expect(globals).toContain('button[data-testid="header-sign-out"]');
   });
 
-  it("BUG4: pink verify CTA, 34px chips, dark-blue community links", () => {
-    expect(profilePage).toContain("data-cta");
-    expect(profilePage).toContain("bg-rose-500");
+  it("BUG4: pink primary CTA token, 34px chips, dark-blue community links", () => {
+    expect(globals).toContain("--color-rose-500: #EC4899;");
+    expect(rd("src/components/Home/V3HomeView.tsx")).toContain("data-cta");
     expect(globals).toContain("#worldid-verify button:not([data-tap-tight])");
     expect(hbs).toContain("h-[34px] min-h-[34px]");
     expect(hbs).toContain('aria-pressed={activeLookup === "@samaltman"}');

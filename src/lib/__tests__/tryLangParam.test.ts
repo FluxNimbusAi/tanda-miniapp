@@ -38,14 +38,13 @@ describe("/try?lang= chrome copy (t_de9af756)", () => {
   // /learn (/try + /welcome 308 there carrying door/who/lang/persona).
   // Localized chrome now flows through the lang prop (WelcomeConciergeView
   // owns TRY_UI_COPY chrome); the page wires searchParams.lang -> lang.
-  it("/learn page wires searchParams.lang -> demo chrome (U6-C relocation of t_de9af756)", () => {
+  it("/learn page mounts v3.0 2-card TryDinnerTableHero + Core Guarantees (locale helpers preserved)", () => {
     const src = readFileSync(
       path.join(process.cwd(), "src/app/(protected)/learn/page.tsx"),
       "utf8",
     );
-    expect(src).toContain("normalizeConciergeLocale");
-    expect(src).toContain("parseWelcomeParams");
-    expect(src).toContain("lang={lang}");
-    expect(src).toContain("initialLocale={lang}");
+    expect(src).toContain("<TryDinnerTableHero");
+    expect(src).toContain("learn-core-guarantees");
+    expect(src).toContain("learn-companion-pill");
   });
 });

@@ -19,10 +19,10 @@ const src = (rel: string) =>
   readFileSync(resolve(process.cwd(), "src", rel), "utf8");
 
 describe("C-10 primary-CTA pink law [t_f61e9e2d]", () => {
-  it("rose-500 @theme stop is the neon pink #FF3B9A", () => {
+  it("rose-500 @theme stop is the v3.0 Barbie Pink #EC4899", () => {
     const m = css.match(/--color-rose-500:\s*(#[0-9a-fA-F]{6})/);
     expect(m, "rose-500 must be mapped in @theme").not.toBeNull();
-    expect(m![1].toUpperCase()).toBe("#FF3B9A");
+    expect(m![1].toUpperCase()).toBe("#EC4899");
   });
 
   it("slate global button fill excludes [data-cta]", () => {

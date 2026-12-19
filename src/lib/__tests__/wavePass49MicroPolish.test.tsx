@@ -43,7 +43,7 @@ describe("Wave Pass 49 Micro-Polish", () => {
 
   it("renders Variable Reserve Rate subtitle on /save with zero APY copy and zero Unicode dashes", () => {
     const src = fs.readFileSync(
-      path.resolve(process.cwd(), "src/app/(protected)/save/page.tsx"),
+      path.resolve(process.cwd(), "src/components/ReserveDesk/V3SaveInstrument.tsx"),
       "utf8",
     );
     expect(src).toContain('data-testid="save-variable-rate-subtitle"');

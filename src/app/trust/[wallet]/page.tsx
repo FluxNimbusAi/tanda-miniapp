@@ -1,13 +1,12 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import Image from "next/image";
 import { Page } from "@/components/PageLayout";
 import { LiveStanding } from "./LiveStanding";
 import { AddressVerifiedBadge } from "@/components/AddressVerifiedBadge";
-import { TopBar } from "@worldcoin/mini-apps-ui-kit-react";
 import { BottomStrip } from "@/components/BottomStrip";
 import { HeaderAccountPill } from "@/components/HeaderAccountPill";
 import { UnifiedAuthDock } from "@/components/UnifiedAuthDock";
+import { V3CompanionPill, V3Overline, V3TopBar } from "@/components/v3/V3Primitives";
 
 // SHIP #402 (owner directive): public, shareable /trust/[wallet] Bureau Card,
 // the viral deep-link twin of the protected Trust Scanner. Indexable OG metadata
@@ -74,43 +73,28 @@ export default async function TrustBureauPage({
   return (
     <Page>
       <Page.Header className="p-0">
-        <TopBar
-          title="TandaBureau"
-          className="max-phone:gap-4!"
-          startAdornment={
-            <Image
-              src="/brand/navbar-mark.png"
-              alt="TandaBill brand mark"
-              width={40}
-              height={40}
-              unoptimized
-              className="object-contain"
-              data-testid="navbar-brand-mark"
-            />
-          }
+        <V3TopBar
+          title="Standing"
+          subtitle="TandaShield Bureau Card"
           endAdornment={
-            <div className="flex min-w-0 max-w-full items-center gap-1 sm:gap-1.5">
+            <>
               <HeaderAccountPill hideUsername={false} />
               <UnifiedAuthDock
                 variant="topbar"
                 redirectPath={`/trust/${encodeURIComponent(decoded)}`}
                 compact
               />
-            </div>
+            </>
           }
         />
       </Page.Header>
       <Page.Main className="flex w-full flex-col items-start gap-4 mb-24 overscroll-none">
-        <h1 className="shrink-0 text-xl font-bold text-foreground">TandaBureau Card</h1>
+        <V3Overline first>TandaShield Passport · Live Standing</V3Overline>
         <p
-          className="shrink-0 max-w-full break-all rounded-lg border border-slate-800/80 bg-slate-900/75 px-3 py-2 text-xs leading-relaxed text-slate-300"
+          className="shrink-0 max-w-full break-all rounded-xl border border-white/[0.07] bg-[#0D1526] px-3 py-2 text-xs leading-relaxed text-[#F8FAFC]"
           data-testid="trust-bureau-subject"
         >
-          Subject: <span className="font-mono break-all">{decoded}</span>
-        </p>
-        <p className="shrink-0 text-xs leading-relaxed opacity-70">
-          Bureau Cards carry mechanics and share metadata: the standing below
-          is fetched live per visit; it is never cached or invented.
+          Subject: <span className="font-mono break-all text-[#38BDF8]">{decoded}</span>
         </p>
         <div className="w-full shrink-0 pt-1">
           <LiveStanding wallet={decoded} />
@@ -121,10 +105,17 @@ export default async function TrustBureauPage({
         </div>
         <Link
           href="/"
-          className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-xl border border-line bg-surface-2 px-4 text-xs font-semibold text-foreground hover:border-sky-500"
+          className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] px-4 text-xs font-semibold text-[#F8FAFC] hover:border-[#38BDF8]"
         >
-          Run the live 6-chain scan →
+          Open TandaHBS Crown Home →
         </Link>
+        <div className="w-full">
+          <V3CompanionPill
+            href={`https://tandabill.world/trust/?q=${encodeURIComponent(decoded)}`}
+            label="Full 8-Axis Radar & Embeds on tandabill.world/trust ↗"
+            testId="trust-companion-pill"
+          />
+        </div>
       </Page.Main>
       <BottomStrip />
     </Page>

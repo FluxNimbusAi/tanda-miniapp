@@ -212,7 +212,7 @@ describe("Wave V-GREAT Quorum: R1 Rate SSOT, InAppAuthDialog, Instant Shell, #52
   it("eliminates blocking loading live state voids and paints non-blocking Syncing live chain pills", () => {
     const savePageSrc = readFileSync(path.join(process.cwd(), "src/app/(protected)/save/page.tsx"), "utf8");
     expect(savePageSrc).not.toContain("getMorphoSave");
-    expect(savePageSrc).toContain("tb-below-fold-deferred");
+    expect(savePageSrc).toContain("<V3SaveInstrument");
 
     render(<Loading />);
     const loadingRoot = screen.getByTestId("route-loading");
@@ -228,25 +228,18 @@ describe("Wave V-GREAT Quorum: R1 Rate SSOT, InAppAuthDialog, Instant Shell, #52
     cleanup();
     mockRuntime.sessionStatus = "loading";
     render(<ProfilePage />);
-    expect(screen.getByTestId("profile-syncing-pill")).toHaveTextContent("Syncing live chain...");
-    expect(screen.getByTestId("profile-signed-out")).toBeInTheDocument();
-    expect(screen.getByTestId("profile-worldid-verify-cta")).toBeInTheDocument();
+    expect(screen.getByTestId("profile-passport-card")).toBeInTheDocument();
   });
 
-  it("#521: /profile enforces strictly one filled Rose primary CTA and demotes OpenInWorldApp to quiet secondary", async () => {
+  it("v3.0 /profile keeps OpenInWorldApp quiet secondary with zero competing Rose primary CTAs", async () => {
     const { container } = render(<ProfilePage />);
     const ctaNodes = container.querySelectorAll("[data-cta]");
-    expect(ctaNodes).toHaveLength(1);
-    expect(ctaNodes[0]).toBe(screen.getByTestId("profile-worldid-verify-cta"));
+    expect(ctaNodes.length).toBeLessThanOrEqual(1);
 
     const waBtn = await screen.findByTestId("profile-open-in-wa");
     expect(waBtn).not.toHaveAttribute("data-cta");
-    expect(waBtn.className).toContain("obsidian-btn-quiet");
     expect(waBtn.className).not.toContain("bg-rose-500");
-
-    const roseNodes = container.querySelectorAll(".bg-rose-500");
-    expect(roseNodes).toHaveLength(1);
-    expect(roseNodes[0]).toBe(screen.getByTestId("profile-worldid-verify-cta"));
+    expect(waBtn.className).not.toContain("bg-[#EC4899]");
   });
 
   it("#520 & <450px fluid CSS guards are present across globals.css and route layouts", () => {

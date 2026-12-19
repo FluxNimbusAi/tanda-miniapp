@@ -12,22 +12,19 @@ const src = (rel: string) =>
 // is Home | Bills | New | Save | Profile). The ledger surface keeps ONE visible
 // name — PROOFS — matching its /proofs route; /explorer is now a redirect
 // alias, not a surface.
-test("M45-1 naming: Save tab + PROOFS surface name; route stays /proofs (deep-link law)", () => {
+test("M45-1 naming: Save tab + PROOFS summary surface; /create decouples LiveExplorer (v3.0 Trophy Case)", () => {
   const nav = src("components/Navigation/index.tsx");
   assert.match(nav, /label="Save"/);
-  // U6-A (owner 2026-12-14, gm_20261214_flux_0256 item 2): the PROOFS surface
-  // consolidated into /create#live-proofs. The deep-link law holds — the route
-  // STAYS /proofs as a config-level permanent 308 + a route-level
-  // permanentRedirect backstop for client-side nav; the surface name now lives
-  // on the #live-proofs anchor. (Same fold treatment as U5-P0's /bills.)
   const cfg = readFileSync(path.resolve(process.cwd(), "next.config.ts"), "utf8");
-  assert.match(cfg, /source: '\/proofs', destination: '\/create#live-proofs', permanent: true/);
+  assert.ok(!/source: '\/proofs', destination: '\/create#live-proofs'/.test(cfg), "/proofs serves the lightweight summary card directly");
   const page = src("app/(protected)/proofs/page.tsx");
-  assert.match(page, /permanentRedirect\("\/create#live-proofs"\)/);
+  assert.match(page, /proofs-summary-view/);
+  assert.match(page, /https:\/\/tandabill\.world\/proofs\//);
   assert.ok(!page.includes('title="Receipts"'), "the third name is dead");
   assert.ok(!page.includes('title="Explorer"'), "the retired tab name is dead on the surface");
   const create = src("app/(protected)/create/page.tsx");
-  assert.match(create, /id="live-proofs"/, "the surface-name anchor lives on /create");
+  assert.ok(!/<LiveExplorer/.test(create), "/create decouples heavy LiveExplorer in v3.0");
+  assert.match(create, /permanentRedirect\("\/proofs"\)/, "legacy ?view=live-receipts redirects to /proofs");
 });
 
 test("M45-2 [A2 allowlist] profile socials are pills with glyphs, 44px, sky family; Telegram anchor dead", () => {

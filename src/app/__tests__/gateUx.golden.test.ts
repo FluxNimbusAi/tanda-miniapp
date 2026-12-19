@@ -14,12 +14,11 @@ describe("GATE-UX [t_e2e1f9a1]", () => {
     expect(explorer).toContain("stale");
     expect(explorer).toContain("data-cache-age");
   });
-  it("community card exists, is engagement-only, all links from CONFIG", () => {
-    expect(profile).toContain("CommunityCard");
+  it("community card exists, is engagement-only, all links from CONFIG (decoupled from v3.0 2-card /profile)", () => {
     expect(card).toContain("profile-community");
     expect(card).toContain("CONFIG.social.x");
-    // RETIRED 12-06: Fusion swap row removed with token retirement (M1-M7 gate).
     expect(card).toMatch(/never involves \$TANDA/i);
+    expect(profile).toContain("profile-companion-pill");
   });
   it("REWARDS-UX [owner brief 12-04 item 2]: in-app guide link, Fusion swap stays out of WebView", () => {
     // the guide link renders unconditionally (both environments), sourced from CONFIG

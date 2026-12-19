@@ -96,9 +96,7 @@ const nextConfig: NextConfig = {
     return [
       { source: '/home', destination: '/', permanent: true },
       { source: '/guide', destination: '/#how-it-works', permanent: true },
-      // U6-A (owner 2026-12-14): receipts surface moved into /create#live-proofs.
-      { source: '/proofs', destination: '/create#live-proofs', permanent: true },
-      // U6-C (owner 12-14, card t_9d121030): Trust Studio eliminated — the
+      // U6-C (owner 12-14, card t_9d121030): Trust Studio eliminated, redirect to Home crown.
       // Trust Scan lives on Home at #wallet-trust-showcase. Config-level 308
       // fires at the edge before middleware/render; the trust page backstop
       // stays query-aware for client nav. /try has NO config entry on

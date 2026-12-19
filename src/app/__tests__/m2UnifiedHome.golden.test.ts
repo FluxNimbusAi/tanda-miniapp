@@ -12,7 +12,7 @@ const read = (p: string) => readFileSync(path.join(SRC, p), "utf8").replace(/\r\
 test("M2-1 [UX-TRUST P0 fold] root renders the ONE canonical Home, never Explorer content (ModeGate's dual surface is dead)", () => {
   const home = read("app/page.tsx");
   assert.ok(!/<LiveExplorer\s*\/>/.test(home), "root must not render Explorer content");
-  assert.match(home, /<HomeHero signedIn=\{!!session\} liveBillHref=\{liveBillHref\} \/>/, "root mounts THE hero");
+  assert.match(home, /<V3HomeView/, "root mounts THE v3.0 Trophy Case Home");
   assert.match(home, /ONE canonical Home/);
   const exists = (p: string) => { try { readFileSync(p); return true; } catch { return false; } };
   assert.ok(!exists(path.join(SRC, "components", "ModeGate", "index.tsx")), "the dual-gate component is gone by construction");
@@ -42,9 +42,10 @@ test("M2-4 honest copy: pooled-escrow phrase stays dead, per-seat truth lives", 
   assert.ok(!/fund it together/i.test(lib), "specialist finding: pooled-promise copy banned");
 });
 
-test("M2-5 [UX-TRUST fold] profile carries the Home-scroll exit (not a second guide page)", () => {
+test("M2-5 [UX-TRUST fold] profile carries the proof + companion hub exits (v3.0 Trophy Case)", () => {
   const pf = read("app/(protected)/profile/page.tsx");
-  assert.match(pf, /href="\/#how-it-works"[\s\S]{0,160}profile-guide-exit/);
+  assert.match(pf, /href="\/proofs"[\s\S]{0,160}profile-proof-exit/);
+  assert.match(pf, /profile-companion-pill/);
 });
 
 test("M2-6 wallet dead-end is stranger-plain; EIP-6963 jargon never renders", () => {

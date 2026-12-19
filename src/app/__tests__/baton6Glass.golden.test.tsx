@@ -57,15 +57,11 @@ describe("BATON-6 glass law [t_b6000001]", () => {
     expect(form).not.toContain("per seat");
   });
 
-  it("/profile: visible Save-standard h1; owner-ordered WA deep link mounted (Wave V-CONTINUITY)", () => {
+  it("/profile: visible V3TopBar Profile title; owner-ordered WA deep link mounted (Rubric v3.0)", () => {
     const page = src("app/(protected)/profile/page.tsx");
-    expect(page).toMatch(/<h1[^>]*data-testid="profile-heading"/);
-    expect(page).toMatch(/Passport &(?:amp;)? Standing/);
+    expect(page).toMatch(/<V3TopBar[\s\S]{0,120}title="Profile"/);
+    expect(page).toContain('data-testid="profile-passport-card"');
     expect(page).toContain("<AuthButton />");
-    // U6-A (owner directive 2026-12-14, gm_20261214_flux_0256 item 3)
-    // SUPERSEDES the OG-POLISH 12-04 absence pin: the owner now orders the
-    // "Open TandaBill in World App →" deep link on /profile (fix4Cta carries
-    // the full mount law; the retired bare worldapp-cta literal stays dead).
     expect(page).toMatch(/<OpenInWorldApp\b[^>]*path=["']\/profile["']/);
     expect(page).not.toMatch(/worldapp-cta/);
   });

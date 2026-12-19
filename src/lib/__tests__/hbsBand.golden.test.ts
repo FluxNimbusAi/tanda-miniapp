@@ -164,15 +164,14 @@ test("HBS-G6: HbsTrustCard mounts on /profile and /create with semantic <article
   );
 
   const prof = src("app/(protected)/profile/page.tsx");
-  assert.match(prof, /<HbsTrustCard\s+variant="profile"/);
-  // U6-A (owner 2026-12-14, item 3): fix4Cta absence law SUPERSEDED by the
-  // owner-ordered profile WA deep link — inverted to a mount law (mirrors the
-  // M45-6 + vitest fix4Cta inversions in the same wave).
+  assert.match(prof, /data-testid="profile-passport-card"/, "v3.0 Passport Trophy Card mounted on /profile");
+  assert.match(prof, /testId="profile-signals-sheet"/, "v3.0 8-Axis/6-Chain bottom sheet mounted on /profile");
   assert.match(prof, /<OpenInWorldApp[\s\S]{0,300}?testId="profile-open-in-wa"/, "owner-ordered WA deep link mounted on /profile");
   assert.ok(!prof.includes("worldapp-cta"), "the bare retired literal stays forbidden");
 
   const create = src("app/(protected)/create/page.tsx");
-  assert.match(create, /<CreateBillForm \/>[\s\S]{0,120}<HbsTrustCard\s+variant="create"/);
+  assert.match(create, /<CreateBillForm \/>/, "/create mounts the focused CreateBillForm Trophy Card");
+  assert.match(create, /testId="create-companion-pill"/, "/create points companion deep-dives to tandabill.world");
 });
 
 test("HBS-G7: cross-repo hbs_band_vectors.json matches deriveHbsProfile across all boundaries and PSTI clamps", () => {

@@ -137,19 +137,50 @@ export function runScientificHciGate(repoRoot = ROOT) {
     }
   }
 
+  // Visual Rubric v3.0 (Trophy Case Obsidian Instrument Glass)
+  const v3HomePath = path.join(repoRoot, "src/components/Home/V3HomeView.tsx");
+  if (fs.existsSync(v3HomePath)) {
+    const homeSrc = fs.readFileSync(v3HomePath, "utf8");
+    for (const tid of [
+      'data-testid="home-tandahbs-crown"',
+      'data-testid="home-launch-tandabill-new"',
+      'data-testid="home-launch-tandasave-save"',
+    ]) {
+      if (!homeSrc.includes(tid)) {
+        failures.push(`V3HomeView.tsx: missing Rubric v3.0 testid ${tid}`);
+      }
+    }
+  }
+  const createPagePath = path.join(repoRoot, "src/app/(protected)/create/page.tsx");
+  if (fs.existsSync(createPagePath)) {
+    const createSrc = fs.readFileSync(createPagePath, "utf8");
+    if (createSrc.includes("<LiveExplorer")) {
+      failures.push("create/page.tsx: LiveExplorer must stay decoupled from /create (Rubric v3.0)");
+    }
+  }
+  const globalsPath = path.join(repoRoot, "src/app/globals.css");
+  if (fs.existsSync(globalsPath)) {
+    const cssSrc = fs.readFileSync(globalsPath, "utf8");
+    for (const tok of [".tb-v3-card", "dialog.tb-v3-sheet", ".tb-v3-companion-pill", "#070B14", "#0D1526", "#131D33"]) {
+      if (!cssSrc.includes(tok)) {
+        failures.push(`globals.css: missing v3.0 design token ${tok}`);
+      }
+    }
+  }
+
   return { ok: failures.length === 0, auditedModules: activeModules, failures };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const result = runScientificHciGate(ROOT);
   if (!result.ok) {
-    console.error("SCIENTIFIC HCI 4-STEP PRE-COMMIT GATE FAILED:");
+    console.error("SCIENTIFIC HCI & RUBRIC v3.0 GATE FAILED:");
     for (const err of result.failures) {
       console.error(`  - ${err}`);
     }
     process.exit(1);
   }
   console.log(
-    `SCIENTIFIC HCI 4-STEP GATE PASS — ${result.auditedModules.length} module(s) verified for Invisible-Chain sanitization, SSOT & trademark hygiene, $0.00 checkout purity, and mainnet invariants.`,
+    `SCIENTIFIC HCI & RUBRIC v3.0 GATE PASS: ${result.auditedModules.length} module(s) verified for Invisible-Chain sanitization, SSOT & trademark hygiene, $0.00 checkout purity, v3.0 Trophy Case layout, and mainnet invariants.`,
   );
 }

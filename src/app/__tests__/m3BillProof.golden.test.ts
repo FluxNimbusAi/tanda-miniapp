@@ -68,16 +68,16 @@ test("M3-7 brand mark: TopBar startAdornment wired + PNG is a real tight-crop ra
   if (viaNext) assert.ok(viaNext.length > 1500, "served derivative must stay crisp");
 });
 
-test("M3-8 brand consistency: every TopBar mount carries the shield", () => {
-  // UX-TRUST fold: Home moved from (protected)/home to the ROOT page.
-  // U5-P0: /bills is a redirect into /create?view=my-splits — drops out of the
-  // brand-mark census (it no longer mounts a TopBar shell).
-  // U6-A (owner 2026-12-14): /proofs folded into /create#live-proofs — same
-  // census drop (308 backstop, no TopBar shell).
+test("M3-8 brand consistency: every TopBar/V3TopBar mount carries the shield", () => {
+  const prim = R("src/components/v3/V3Primitives.tsx");
+  assert.ok(prim.includes("/brand/navbar-mark.png"), "V3TopBar renders the brand shield");
   const pages = ["", "(protected)/create", "(protected)/bills/[id]", "(protected)/profile", "bill/[address]"];
   for (const pg of pages) {
     const src = readFileSync(path.resolve(process.cwd(), "src/app", pg, "page.tsx"), "utf8");
-    assert.ok(src.includes("/brand/navbar-mark.png"), pg || "(root)");
+    assert.ok(
+      src.includes("/brand/navbar-mark.png") || src.includes("<V3TopBar"),
+      pg || "(root)",
+    );
   }
 });
 

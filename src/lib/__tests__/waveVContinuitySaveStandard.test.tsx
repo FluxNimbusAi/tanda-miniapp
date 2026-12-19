@@ -302,23 +302,22 @@ describe("Wave V-CONTINUITY: 5-Tab Save Standard, Shell Tiers & 1:1 Score Parity
     expect(walletBadgeSvg).toContain("Band B1 · $50 Human / $25 Guest");
   });
 
-  it("harmonizes Create, Learn, and Profile headers to World Chain · 480 with uniform tb-instrument-card framing and zero Law S0 dashes", () => {
+  it("harmonizes Create, Learn, and Profile headers under V3TopBar with uniform tb-v3-card framing and zero Law S0 dashes", () => {
     const createPage = rd("src/app/(protected)/create/page.tsx");
-    expect(createPage).toContain("create-chain-badge");
+    expect(createPage).toContain("<V3TopBar");
+    expect(createPage).toContain('title="New"');
     expect(createPage).not.toContain('rounded-full border border-[#F7931A]/60');
-    expect(createPage).toContain("Multi-Sig Split");
 
     const createForm = rd("src/components/CreateBillForm/index.tsx");
-    expect(createForm).toContain("tb-instrument-card");
+    expect(createForm).toContain("tb-v3-card");
 
     const learnPage = rd("src/app/(protected)/learn/page.tsx");
-    expect(learnPage).toContain("learn-chain-badge");
-    expect(learnPage).toContain("Learn &amp; Simulate");
+    expect(learnPage).toContain("<V3TopBar");
+    expect(learnPage).toContain("learn-core-guarantees");
 
     const profilePage = rd("src/app/(protected)/profile/page.tsx");
-    expect(profilePage).toContain("profile-chain-badge");
-    expect(profilePage).toContain("Passport &amp; Standing");
-    expect(profilePage).toContain("tb-instrument-card");
+    expect(profilePage).toContain("<V3TopBar");
+    expect(profilePage).toContain("tb-v3-card");
     expect(profilePage).not.toContain("obsidian-passport-card");
 
     const worldIdCard = rd("src/components/WorldIdVerifyCard/index.tsx");

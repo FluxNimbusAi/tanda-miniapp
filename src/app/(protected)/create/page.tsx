@@ -1,22 +1,16 @@
-import Image from "next/image";
+import { permanentRedirect } from "next/navigation";
 import { auth } from "@/auth";
-import { Page } from '@/components/PageLayout';
-import { TopBar } from '@worldcoin/mini-apps-ui-kit-react';
+import { Page } from "@/components/PageLayout";
 import { HeaderAccountPill } from "@/components/HeaderAccountPill";
 import { UnifiedAuthDock } from "@/components/UnifiedAuthDock";
-import { CreateBillForm } from '@/components/CreateBillForm';
-import { HbsTrustCard } from '@/components/HbsTrustCard';
-import { LiveExplorer } from '@/components/Explorer';
-import { RecentVerifiedSplits } from '@/components/RecentVerifiedSplits';
-import { BillsDashboard } from '@/components/BillsDashboard';
-import { StewardshipCloseoutCard } from '@/components/StewardshipCloseoutCard';
-import { CreateSegmentedTabs } from '@/components/CreateSegmentedTabs';
-import { loadSnapshot } from '@/lib/snapshot';
+import { CreateBillForm } from "@/components/CreateBillForm";
+import { BillsDashboard } from "@/components/BillsDashboard";
+import { StewardshipCloseoutCard } from "@/components/StewardshipCloseoutCard";
+import { CreateSegmentedTabs } from "@/components/CreateSegmentedTabs";
+import { V3CompanionPill, V3Overline, V3TopBar } from "@/components/v3/V3Primitives";
 import type { Metadata } from "next";
 import { buildCreateRouteMetadata } from "@/lib/routeTitleMatrix";
 
-// KZ-002 (per-route metadata, Flux LOOK verdict) + Wave V-POLISH: serve
-// per-view metadata for both /create and /create?view=live-receipts.
 export async function generateMetadata({
   searchParams,
 }: {
@@ -27,13 +21,8 @@ export async function generateMetadata({
   return buildCreateRouteMetadata(rawView);
 }
 
-// Tab 3 (U5-P0, U5-P0e #426), New: three views behind one segmented control:
-//   ?view=create        (default) -> Create Split form + recent verified splits
-//                                   + inline live proofs (U6-A owner directive)
-//   ?view=my-splits     -> the old /bills dashboard (BillsDashboard)
-//   ?view=live-receipts -> verified-receipt explorer (LiveExplorer, ex-/proofs)
-// The on-chain leg routes through the factory's callBill singleton (Flux's
-// hooks); this lane owns the form + invite + view surface.
+// v3.0 Tab 3 (New): Pure 3-step Split Composer. LiveExplorer is decoupled
+// from /create and served cleanly on /proofs (summary) and tandabill.world/proofs/.
 export default async function CreatePage({
   searchParams,
 }: {
@@ -41,102 +30,62 @@ export default async function CreatePage({
 }) {
   const sp = (searchParams ? await searchParams : {}) ?? {};
   const rawView = typeof sp.view === "string" ? sp.view : "";
-  const view =
-    rawView === "my-splits" || rawView === "live-receipts" ? rawView : "create";
+  if (rawView === "live-receipts") {
+    permanentRedirect("/proofs");
+  }
+  const view = rawView === "my-splits" ? "my-splits" : "create";
 
-  // Session wallet address resolves server-side (no raw hex round-trip in
-  // the browser), matching the contract the old /bills page had.
   const session = await auth().catch(() => null);
   const address = session?.user?.walletAddress ?? null;
-  const username = (session?.user as { username?: string } | undefined)?.username ?? null;
-  // Bound SSR snapshot read to 200ms so /create always paints the interactive shell immediately;
-  // LiveExplorer hydrates /api/live-status client-side when snapshot seed is null.
-  const fastSnapshot = () =>
-    Promise.race([
-      loadSnapshot().catch(() => null),
-      new Promise<null>((resolve) => setTimeout(() => resolve(null), 200)),
-    ]);
-  const initialSnapshot = view === "create" ? await fastSnapshot() : null;
-  const receiptsSnapshot = view === "live-receipts" ? await fastSnapshot() : null;
 
   return (
     <Page>
       <Page.Header className="p-0">
-        <TopBar title="New" className="max-phone:gap-3!"
-          startAdornment={
-            <Image src="/brand/navbar-mark.png" alt="TandaBill brand mark" width={36} height={36} unoptimized className="object-contain" data-testid="navbar-brand-mark" />
-          }
+        <V3TopBar
+          title="New"
+          subtitle="Pure 3-Step Split Composer"
           endAdornment={
-            <div className="flex min-w-0 max-w-full items-center gap-1 sm:gap-1.5">
+            <>
               <HeaderAccountPill hideUsername={false} />
               <UnifiedAuthDock variant="topbar" redirectPath="/create" compact />
-            </div>
+            </>
           }
         />
       </Page.Header>
-      <Page.Main className="flex flex-col gap-3 mb-20 px-4 pt-2 min-[640px]:gap-4 min-[640px]:px-6 min-[640px]:pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-        <div>
-          <span
-            data-testid="create-chain-badge"
-            className="shrink-0 text-[11px] font-medium text-[#F7931A]"
-          >
-            World Chain · 480
-          </span>
-          {view === "create" && (
-            <h1 className="mt-0.5 text-lg font-bold tracking-tight text-foreground">
-              Multi-Sig Split
-            </h1>
-          )}
-        </div>
-
+      <Page.Main className="flex flex-col pb-4 overscroll-none">
         <CreateSegmentedTabs active={view} />
 
         {view === "create" && (
           <>
+            <V3Overline className="mt-5 mb-2">
+              TandaBill · Non-Custodial Escrow Split
+            </V3Overline>
             <CreateBillForm />
-            <RecentVerifiedSplits />
-            <HbsTrustCard variant="create" />
-            <p
-              data-testid="create-live-proofs-divider"
-              className="text-[10px] uppercase tracking-wider text-[#8a8a93]"
-            >
-              PUBLIC NETWORK RECEIPT EXPLORER
+            <p className="mt-3 flex items-center justify-center gap-1.5 text-[12px] text-[#8B95A8]">
+              <span className="h-2 w-2 rounded-full bg-[#10B981]" aria-hidden="true" />
+              TandaHBS Counterparty Guard active · $0.00 protocol fee
             </p>
-            <div
-              id="live-proofs"
-              data-testid="live-proofs"
-              className="tb-instrument-card tb-below-fold-deferred rounded-2xl border border-line bg-[#0B0B0F] p-3"
-            >
-              <LiveExplorer
-                viewerAddress={address}
-                viewerUsername={username}
-                initialSnapshot={initialSnapshot}
-              />
-            </div>
           </>
         )}
 
         {view === "my-splits" && (
           <>
-            <h1 className="sr-only">My Splits</h1>
-            <p className="text-sm text-slate-400">
-              Bills you created or were invited to, held safely per bill until settled or auto-refunded after 72h.
-            </p>
-            <BillsDashboard address={address} />
-            <StewardshipCloseoutCard />
+            <V3Overline className="mt-5 mb-2">Your Escrow Splits</V3Overline>
+            <section className="tb-v3-card space-y-4">
+              <p className="text-[13px] text-[#8B95A8]">
+                Bills you created or were invited to, held per bill until settled or auto-refunded after 72h.
+              </p>
+              <BillsDashboard address={address} />
+              <StewardshipCloseoutCard />
+            </section>
           </>
         )}
 
-        {view === "live-receipts" && (
-          <>
-            <h1 className="sr-only">Live Receipts</h1>
-            <LiveExplorer
-              viewerAddress={address}
-              viewerUsername={username}
-              initialSnapshot={receiptsSnapshot}
-            />
-          </>
-        )}
+        <V3CompanionPill
+          href="https://tandabill.world/proofs/"
+          label="Explore All Chain-480 Proofs on tandabill.world/proofs ↗"
+          testId="create-companion-pill"
+        />
       </Page.Main>
     </Page>
   );

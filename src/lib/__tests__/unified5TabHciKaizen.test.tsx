@@ -395,12 +395,10 @@ describe("Deliverables A, B, C, D unified 5-tab UX contracts", () => {
     expect(buttons[0].textContent).toBe("My Wallet");
 
     const profilePage = readSrc("src/app/(protected)/profile/page.tsx");
-    expect(profilePage).toContain('id="worldid-verify"');
-    expect(profilePage).toContain('data-testid="profile-worldid-verify-cta"');
-    expect(profilePage).toContain('id="standing-statement"');
-    const authBranchEnd = profilePage.indexOf(") : (");
-    const authBranch = profilePage.slice(profilePage.indexOf('session.status === "authenticated"'), authBranchEnd);
-    expect(authBranch).not.toContain("OpenInWorldApp");
+    expect(profilePage).toContain('data-testid="profile-passport-card"');
+    expect(profilePage).toContain('data-testid="profile-split-ledger"');
+    expect(profilePage).toContain('testId="profile-signals-sheet"');
+    expect(profilePage).toContain('testId="profile-open-in-wa"');
   });
 
   it("Deliverable D & zero #445 collisions: Home Hero/HowItWorks untouched, CreateBillForm shared history + BillScreen consensus dots present", () => {

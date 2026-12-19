@@ -281,6 +281,17 @@ export function BillScreen({ billId }: { billId: string }) {
   >([]);
   const [intent, setIntent] = useState<{ spec: ActionSpec; ops: WriteOp[]; amount?: string } | null>(null);
   const [intentOrigin, setIntentOrigin] = useState<'primary' | 'advanced'>('primary');
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    if (intent) {
+      document.body.dataset.permit2Signing = 'true';
+    } else {
+      delete document.body.dataset.permit2Signing;
+    }
+    return () => {
+      delete document.body.dataset.permit2Signing;
+    };
+  }, [intent]);
   const [hitInvalidContract, setHitInvalidContract] = useState(false);
   const [recreateErr, setRecreateErr] = useState<string | null>(null);
   const [recreatedBill, setRecreatedBill] = useState<Address | null>(null);

@@ -1026,7 +1026,7 @@ const WLD_USD_REFERENCE = 0.4;
 
   return (
     <div
-      className="tb-instrument-card flex flex-col gap-4 rounded-2xl border border-line bg-[#0B0B0F] p-4 sm:p-5"
+      className="tb-v3-card flex flex-col gap-4"
       data-testid="create-form"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1528,13 +1528,15 @@ const WLD_USD_REFERENCE = 0.4;
               </span>
             </div>
           </section>
-          <GuestTableInviteCard
-            seatCount={openTableSeats}
-            amountStr={amountOk ? amount : "30"}
-            tokenSymbol={tokenInfo.symbol as "USDC" | "WLD"}
-            tokenDecimals={tDec}
-            inviteUrl={openTableUrl}
-          />
+          {amountOk && (
+            <GuestTableInviteCard
+              seatCount={openTableSeats}
+              amountStr={amount}
+              tokenSymbol={tokenInfo.symbol as "USDC" | "WLD"}
+              tokenDecimals={tDec}
+              inviteUrl={openTableUrl}
+            />
+          )}
           </>
         );
       })()}
@@ -1688,7 +1690,7 @@ const WLD_USD_REFERENCE = 0.4;
             activeContact?.lastAmount ??
             'e.g. 50'
           }
-          className="tb-input resize-none px-3 py-3 text-sm"
+          className="tb-input resize-none px-4 py-3 text-[36px] font-bold leading-none tabular-nums"
         />
         {prefillSource && (
           <p data-testid="create-contact-prefill-note" className="text-xs text-sky-300/90">
