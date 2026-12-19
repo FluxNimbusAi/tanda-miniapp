@@ -139,7 +139,10 @@ describe("Wave Pass 46 Polish & Sprint 2B", () => {
   });
 
   it("renders GuestTableInviteCard inside CreateBillForm Open Table mode with exact snapSettleMath seat bounds", async () => {
-    const writeText = vi.fn(async (_text: string) => undefined);
+    const recorded: string[] = [];
+    const writeText = vi.fn(async (text: string) => {
+      recorded.push(text);
+    });
     Object.assign(navigator, { clipboard: { writeText } });
     vi.stubGlobal(
       "fetch",
@@ -171,7 +174,7 @@ describe("Wave Pass 46 Polish & Sprint 2B", () => {
 
     fireEvent.click(screen.getByTestId("guest-table-invite-copy"));
     expect(writeText).toHaveBeenCalledTimes(1);
-    const copied = writeText.mock.calls[0]?.[0] ?? "";
+    const copied = recorded[0] ?? "";
     expect(copied).toContain("https://app.tandabill.world/create?openTable=1");
     expect(copied).not.toMatch(/wa\.me|whatsapp|cash\s*app|\$cashtag/i);
     expect(card.textContent ?? "").not.toMatch(BANNED_DASH_RE);
