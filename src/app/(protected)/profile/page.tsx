@@ -77,12 +77,8 @@ function ProfilePageInner() {
     : null;
   const badgeTarget = validWallet ?? FALLBACK_SHIELD_TARGET;
 
-  const [standing, setStanding] = useState<StandingSummary | null>(() =>
-    validWallet ? readSelfStandingSwr(validWallet) : null,
-  );
-  const [cachedSelfScore, setCachedSelfScore] = useState<number | null>(() =>
-    validWallet ? readSelfPillScore(validWallet) : null,
-  );
+  const [standing, setStanding] = useState<StandingSummary | null>(null);
+  const [cachedSelfScore, setCachedSelfScore] = useState<number | null>(null);
   const [bills, setBills] = useState<LedgerBill[]>([]);
   const [morpho, setMorpho] = useState<MorphoRatePayload>(SEEDED_MORPHO_SNAPSHOT);
   const [positions, setPositions] = useState<{
@@ -283,7 +279,7 @@ function ProfilePageInner() {
           </div>
           <span className="inline-flex shrink-0 items-center gap-1.5 text-[12px] font-medium text-[#94A3B8]">
             <span
-              className={`h-1.5 w-1.5 rounded-full ${quarantined ? "bg-[#EF4444]" : "bg-[#10B981]"}`}
+              className={`h-1.5 w-1.5 rounded-full ${quarantined ? "bg-[#F7931A]" : "bg-[#F7931A]"}`}
               aria-hidden="true"
             />
             {quarantined ? "Restricted" : "Ready"}
@@ -328,7 +324,7 @@ function ProfilePageInner() {
             <dt className="text-[#94A3B8]">1. Wallet Session</dt>
             <dd className="inline-flex items-center gap-1.5 font-medium text-[#FFFFFF]">
               <span
-                className={`h-1.5 w-1.5 rounded-full ${walletAuthed ? "bg-[#10B981]" : "bg-[#EAB308]"}`}
+                className={`h-1.5 w-1.5 rounded-full ${walletAuthed ? "bg-[#F7931A]" : "bg-[#F7931A]"}`}
                 aria-hidden="true"
               />
               {walletAuthed ? `EVM SIWE · ${shortAddr(validWallet)}` : "EVM SIWE or World App"}
@@ -338,7 +334,7 @@ function ProfilePageInner() {
             <dt className="text-[#94A3B8]">2. World ID Link</dt>
             <dd className="inline-flex items-center gap-1.5 font-medium text-[#FFFFFF]">
               <span
-                className={`h-1.5 w-1.5 rounded-full ${worldIdVerified ? "bg-[#10B981]" : "bg-[#EAB308]"}`}
+                className={`h-1.5 w-1.5 rounded-full ${worldIdVerified ? "bg-[#F7931A]" : "bg-[#F7931A]"}`}
                 aria-hidden="true"
               />
               {worldIdVerified ? "Linked" : "Link in World App"}
@@ -348,7 +344,7 @@ function ProfilePageInner() {
             <dt className="text-[#94A3B8]">3. Proof of Humanity</dt>
             <dd className="inline-flex items-center gap-1.5 font-medium tabular-nums text-[#FFFFFF]">
               <span
-                className={`h-1.5 w-1.5 rounded-full ${pohVerified ? "bg-[#10B981]" : "bg-[#EAB308]"}`}
+                className={`h-1.5 w-1.5 rounded-full ${pohVerified ? "bg-[#F7931A]" : "bg-[#F7931A]"}`}
                 aria-hidden="true"
               />
               {pohVerified ? "Verified $50 to $15,000" : "Guest $25 to $500"}
@@ -397,7 +393,7 @@ function ProfilePageInner() {
               data-tap-tight="true"
               data-testid="profile-exit-session-btn"
               onClick={() => setExitSheetOpen(true)}
-              className="v3-well-btn min-h-[40px] w-full text-[12px] font-medium text-[#94A3B8] hover:text-[#EF4444]"
+              className="v3-well-btn min-h-[40px] w-full text-[12px] font-medium text-[#94A3B8] hover:text-[#EC4899]"
             >
               Exit and Clear Session
             </button>
@@ -465,10 +461,10 @@ function ProfilePageInner() {
                     <span
                       className={`h-1.5 w-1.5 rounded-full ${
                         status === "executed"
-                          ? "bg-[#10B981]"
+                          ? "bg-[#F7931A]"
                           : status === "refunded"
                             ? "bg-[#38BDF8]"
-                            : "bg-[#EAB308]"
+                            : "bg-[#F7931A]"
                       }`}
                       aria-hidden="true"
                     />
@@ -556,7 +552,7 @@ function ProfilePageInner() {
           <div className="flex items-center justify-between gap-2 py-1.5">
             <dt className="text-[#94A3B8]">$TANDA Community River</dt>
             <dd className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#EAB308]">
+              <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#F7931A]">
                 Phase 1 Active
               </span>
               <button
@@ -676,7 +672,7 @@ function ProfilePageInner() {
                 setExitSheetOpen(false);
                 void signOut({ callbackUrl: "/" });
               }}
-              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[#EF4444]/15 px-3 text-[13px] font-semibold text-[#EF4444]"
+              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[#EC4899]/15 px-3 text-[13px] font-semibold text-[#EC4899]"
             >
               Confirm Exit
             </button>
@@ -808,9 +804,9 @@ function ProfilePageInner() {
               <span className="font-semibold text-[#FFFFFF]">Phase 1 Off-Chain Active</span>
               <span
                 data-testid="profile-poc-phase2-badge"
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#EAB308]/15 px-2.5 py-0.5 text-[11px] font-semibold text-[#EAB308]"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#F7931A]/15 px-2.5 py-0.5 text-[11px] font-semibold text-[#F7931A]"
               >
-                <span className="h-1.5 w-1.5 rounded-full bg-[#EAB308]" aria-hidden="true" />
+                <span className="h-1.5 w-1.5 rounded-full bg-[#F7931A]" aria-hidden="true" />
                 On-Chain Pull-Claim Locked (Phase 2 Gate)
               </span>
             </div>
@@ -826,7 +822,7 @@ function ProfilePageInner() {
             </div>
             <div className="flex items-center justify-between py-2.5">
               <dt className="text-[#94A3B8]">Resolved On-Chain Receipts</dt>
-              <dd className="font-semibold tabular-nums text-[#10B981]">{SNAPSHOT_RESOLVED}</dd>
+              <dd className="font-semibold tabular-nums text-[#EC4899]">{SNAPSHOT_RESOLVED}</dd>
             </div>
             <div className="flex items-center justify-between py-2.5">
               <dt className="text-[#94A3B8]">Checkout Fee</dt>

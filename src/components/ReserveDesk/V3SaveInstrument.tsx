@@ -143,7 +143,7 @@ export function V3SaveInstrument({
           >
             <span
               data-testid="save-mode-dot"
-              className={`h-1.5 w-1.5 rounded-full ${writesLive ? "bg-[#10B981]" : "bg-[#EAB308]"}`}
+              className={`h-1.5 w-1.5 rounded-full ${writesLive ? "bg-[#38BDF8]" : "bg-[#EAB308]"}`}
               aria-hidden="true"
             />
             {writesLive ? "Live · 0% fee" : "Preview mode"}
@@ -313,7 +313,7 @@ export function V3SaveInstrument({
             </div>
             <div className="flex items-center justify-between">
               <span className="text-[#94A3B8]">Sovereign Exit</span>
-              <span className="font-semibold text-[#10B981]">0% lockup · Withdraw anytime</span>
+              <span className="font-semibold text-[#38BDF8]">0% lockup · Withdraw anytime</span>
             </div>
             {activePos ? (
               <>

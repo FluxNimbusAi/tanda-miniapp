@@ -31,6 +31,13 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   let body: {
     attestation?: unknown;
+    signature?: string;
+    domain?: {
+      name?: string;
+      version?: string;
+      chainId?: number;
+      verifyingContract?: `0x${string}`;
+    };
     requestedAmountMicros?: string | number;
     targetChainId?: number;
     caller?: string;
@@ -40,7 +47,7 @@ export async function POST(req: NextRequest) {
     mandateActive?: boolean;
   } = {};
 
-  const rawText = await req.text().catch(() => "");
+  const rawText = await req.text().catch(function emptyRaw() { return ""; });
   if (rawText.trim()) {
     try {
       body = JSON.parse(rawText) as typeof body;
@@ -52,7 +59,14 @@ export async function POST(req: NextRequest) {
           approved: false,
           reasonCode: "ERR_INVALID_JSON",
         },
-        { status: 400, headers: NO_STORE_HEADERS },
+        {
+          status: 400,
+          headers: {
+            ...NO_STORE_HEADERS,
+            "X-TandaHBS-Degraded": "false",
+            "X-TandaHBS-Quarantined": "false",
+          },
+        },
       );
     }
   }
@@ -67,9 +81,23 @@ export async function POST(req: NextRequest) {
         schema: "tandahbs-verify-receipt/v1",
         valid: false,
         approved: false,
+        decision: "AUTH_REQUIRED",
+        task_state: "auth-required",
+        recoverable: true,
+        degraded: false,
+        quarantined: false,
         reasonCode: "ERR_MISSING_ATTESTATION",
+        reason: "signed EIP-712 TrustAttestationV2 required",
       },
-      { status: 400, headers: NO_STORE_HEADERS },
+      {
+        status: 401,
+        headers: {
+          ...NO_STORE_HEADERS,
+          "WWW-Authenticate": 'TandaHBS realm="tandahbs-poc/v1", error="auth-required"',
+          "X-TandaHBS-Degraded": "false",
+          "X-TandaHBS-Quarantined": "false",
+        },
+      },
     );
   }
 
@@ -81,8 +109,17 @@ export async function POST(req: NextRequest) {
     minRequiredAssuranceBp: body.minRequiredAssuranceBp,
     consumeActuation: body.consumeActuation,
     mandateActive: body.mandateActive,
+    signature: body.signature,
+    domain: body.domain,
   });
 
   const { httpStatus, ...payload } = result;
-  return NextResponse.json(payload, { status: httpStatus, headers: NO_STORE_HEADERS });
+  return NextResponse.json(payload, {
+    status: httpStatus,
+    headers: {
+      ...NO_STORE_HEADERS,
+      "X-TandaHBS-Degraded": String(Boolean(result.degraded)),
+      "X-TandaHBS-Quarantined": String(Boolean(result.quarantined)),
+    },
+  });
 }

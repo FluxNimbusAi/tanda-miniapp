@@ -15,6 +15,20 @@ export const FLOOR_BASIS_HEADER = "X-TandaHBS-Floor-Basis";
 export const FLOOR_DIGEST_HEADER = "X-TandaHBS-Floor-Digest";
 export const BAND_HEADER = "X-TandaHBS-Band";
 export const ROLE_HEADER = "X-TandaHBS-Role";
+export const DEGRADED_HEADER = "X-TandaHBS-Degraded";
+export const QUARANTINED_HEADER = "X-TandaHBS-Quarantined";
+export const EXPOSED_HEADERS = [
+  FLOOR_HEADER,
+  FLOOR_BASIS_HEADER,
+  FLOOR_DIGEST_HEADER,
+  BAND_HEADER,
+  ROLE_HEADER,
+  DEGRADED_HEADER,
+  QUARANTINED_HEADER,
+  "RateLimit-Policy",
+  "RateLimit-Limit",
+  "RateLimit-Remaining",
+].join(", ");
 
 const ADDR_RE = /^0x[a-fA-F0-9]{40}$/;
 
@@ -57,6 +71,7 @@ export function applyFloorContract(res: Response, ctx: FloorHeaderContext = {}):
     h.set(FLOOR_HEADER, FOUNDER_FLOOR);
     h.set(ROLE_HEADER, FOUNDER_ROLE);
     h.set(BAND_HEADER, "B1");
+    h.set(QUARANTINED_HEADER, "false");
     if (!h.has(FLOOR_BASIS_HEADER)) h.set(FLOOR_BASIS_HEADER, "founder_neutral");
   } else if (!h.has(FLOOR_HEADER)) {
     h.set(FLOOR_HEADER, "0.0");
@@ -65,6 +80,9 @@ export function applyFloorContract(res: Response, ctx: FloorHeaderContext = {}):
   if (!h.has(FLOOR_BASIS_HEADER)) h.set(FLOOR_BASIS_HEADER, "verified");
   if (!h.has(BAND_HEADER)) h.set(BAND_HEADER, res.status >= 400 ? "unavailable" : "B1");
   if (!h.has(ROLE_HEADER)) h.set(ROLE_HEADER, "none");
+  if (!h.has(DEGRADED_HEADER)) h.set(DEGRADED_HEADER, res.status >= 500 ? "true" : "false");
+  if (!h.has(QUARANTINED_HEADER)) h.set(QUARANTINED_HEADER, "false");
+  h.set("Access-Control-Expose-Headers", EXPOSED_HEADERS);
   if (addr) {
     const d = floorDigest(addr, h.get(FLOOR_HEADER) ?? "0.0", h.get(BAND_HEADER) ?? "", h.get(ROLE_HEADER) ?? "");
     h.set(FLOOR_DIGEST_HEADER, `${d.alg}=${d.digest}`);

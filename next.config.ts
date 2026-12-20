@@ -77,13 +77,30 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      {
+        source: '/.well-known/:path*',
+        headers: [
+          {
+            key: 'Access-Control-Allow-Origin',
+            value: '*',
+          },
+          {
+            key: 'Content-Type',
+            value: 'application/json; charset=utf-8',
+          },
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=300',
+          },
+        ],
+      },
     ];
   },
   webpack(config) {
     if (config.cache && typeof config.cache === 'object') {
       config.cache = {
         ...config.cache,
-        version: `${config.cache.version ?? 'next'}-nl-v2-postcss-strip-2-vendor-layer-tbv3-2-pass3-12`,
+        version: `${config.cache.version ?? 'next'}-nl-v2-postcss-strip-2-vendor-layer-hbs-pass3-12b`,
       };
     }
     return config;

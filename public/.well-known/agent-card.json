@@ -1,0 +1,142 @@
+{
+  "schema_version": "a2a-card/v1",
+  "protocolVersion": "1.0.1",
+  "legacy_card": {
+    "url": "https://app.tandabill.world/.well-known/agent.json",
+    "protocolVersion": "0.2.1"
+  },
+  "name": "TandaBill Escrow & TandaHBS Mini-App",
+  "description": "Non-custodial World Chain Mainnet (chainId 480) bill splitting and escrow settlement with unbiased TandaHBS pre-split counterparty checks.",
+  "url": "https://app.tandabill.world",
+  "provider": {
+    "organization": "FluxNimbusAi",
+    "url": "https://fluxnimbusai.com",
+    "support_email": "tandabill-support@agentmail.to"
+  },
+  "version": "1.1.0",
+  "authentication": {
+    "schemes": ["none"]
+  },
+  "defaultInputModes": ["text/plain", "application/json"],
+  "defaultOutputModes": ["text/html", "text/markdown", "application/json", "image/svg+xml"],
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false,
+    "stateTransitionHistory": false,
+    "extensions": [
+      {
+        "uri": "https://fluxnimbusai.com/extensions/tandahbs-poc/v1",
+        "description": "TandaHBS Proof of Contribution standing: bureau verified floor, EIP-712 TrustAttestationV2 leases, and recoverable auth-required handling.",
+        "required": false,
+        "params": {
+          "bureau_url": "https://tandabill.world/trust/",
+          "standing_endpoint": "https://app.tandabill.world/api/hbs-standing",
+          "verification_header": "X-TandaHBS-Verified-Floor",
+          "attestation_scheme": "EIP-712 TrustAttestationV2",
+          "attestation_chain_id": 480,
+          "lease_max_seconds": 300,
+          "on_missing_attestation": {
+            "task_state": "auth-required",
+            "recoverable": true
+          }
+        }
+      }
+    ]
+  },
+  "endpoints": {
+    "welcome_studio": "https://app.tandabill.world/learn",
+    "welcome_og_card": "https://app.tandabill.world/api/og/welcome",
+    "standing_api": "https://app.tandabill.world/api/hbs-standing",
+    "badge_api": "https://app.tandabill.world/api/badge",
+    "verify_receipt_api": "https://app.tandabill.world/api/verify-receipt",
+    "live_status": "https://app.tandabill.world/api/live-status",
+    "demo_quest": "https://app.tandabill.world/learn?invited=1",
+    "ce_kaizen_feedback": "https://app.tandabill.world/api/ce-kaizen",
+    "create_split": "https://app.tandabill.world/create",
+    "new_split": "https://app.tandabill.world/new",
+    "tandasave_reserves_ui": "https://app.tandabill.world/save",
+    "tanda_poc_credit_ledger": "https://app.tandabill.world/profile",
+    "trust_studio": "https://app.tandabill.world/trust",
+    "circles_studio": "https://app.tandabill.world/create",
+    "mcp_streamable_http": "https://fluxnimbusai.com/mcp",
+    "openapi": "https://app.tandabill.world/openapi.json",
+    "trust_openapi": "https://fluxnimbusai.com/openapi.json",
+    "trust_bureau": "https://tandabill.world/trust/",
+    "qr_invite_kit": "https://tandabill.world/invite/",
+    "agent_skills_index": "https://app.tandabill.world/.well-known/agent-skills/index.json",
+    "skill_md": "https://app.tandabill.world/skills/tandabill-miniapp/SKILL.md"
+  },
+  "contribution_ethos": {
+    "mvp_protocol_fee_usd": "0.00",
+    "supported_settlement_tokens": ["USDC", "WLD"],
+    "immediate_click_points": 0,
+    "shipped_feedback_pr_attribution": true,
+    "welcome_issue": "https://github.com/FluxNimbusAi/tanda/issues/385",
+    "support_email": "tandabill-support@agentmail.to"
+  },
+  "governance": {
+    "code_is_code": true,
+    "human_score_override_possible": false,
+    "paid_boosts_possible": false,
+    "ideator": "human_founder_excluded",
+    "founder_excluded": "0xb3d6c7745d84bcd845dbbc996994fe698dd171f8",
+    "chain_id": 480,
+    "world_miniapp_id": "app_d3f03e8bce15b7c4580069bf4ea882c2",
+    "contracts": {
+      "router": "0x720febe8D0856AC74f2c191e4a3Ee6130fAea0b6",
+      "factory": "0x0eb13774aFc2583bb75126a8F7EdbD53B9EB3691",
+      "implementation": "0x783661CB862b5044Ad9F0BE8a4AFb4E91041d95a",
+      "permit2": "0x000000000022D473030F116dDEE9F6B43aC78BA3"
+    }
+  },
+  "skills": [
+    {
+      "id": "tandahbs_check_wallet",
+      "name": "Check 6-Chain Wallet Trust Score and Fair Escrow Guideline",
+      "description": "Evaluate any World @username or 0x wallet across 6 EVM chains using zero indexing APIs.",
+      "tags": ["worldchain", "chain-480", "trust-score"]
+    },
+    {
+      "id": "tandahbs_compare_wallets",
+      "name": "Compare Two Wallets Side by Side",
+      "description": "Compare two counterparties before splitting bills or delegating an escrow.",
+      "tags": ["comparison", "counterparty", "usdc", "wld"]
+    },
+    {
+      "id": "tandabill_prepare_escrow_split",
+      "name": "Prepare Fair TandaBill Escrow Split",
+      "description": "Recommend single non-custodial escrow or comfort-capped tranches at $0.00 fee.",
+      "tags": ["escrow", "usdc", "wld", "splits"]
+    },
+    {
+      "id": "tandabill_code_is_code_facts",
+      "name": "Inspect Chain-480 Contracts and Founder Neutrality Facts",
+      "description": "Return immutable Chain-480 contract addresses, FounderExcluded pin facts, and quota limits.",
+      "tags": ["contracts", "worldchain", "chain-480", "founder-excluded"]
+    },
+    {
+      "id": "tandabill_cyoa_quest_invite",
+      "name": "Share Learn Hub Walkthrough and Feedback Schema",
+      "description": "Return the no-wallet walkthrough URL and /api/ce-kaizen UX feedback contract.",
+      "tags": ["onboarding", "kaizen", "no-wallet"]
+    },
+    {
+      "id": "tandahbs_plan_standing_and_river_utility",
+      "name": "Plan TandaHBS Standing and Community River Utility",
+      "description": "Map 33M fixed-cap $TANDA TandaNomics v3.1 rules and $0.00 checkout separation.",
+      "tags": ["poc", "tanda-river", "anti-wash", "zero-fee"]
+    },
+    {
+      "id": "tandahbs_evaluate_circle_readiness",
+      "name": "Evaluate 2 to 8 Seat Circle Readiness",
+      "description": "Pre-check any 2 to 8 wallet TandaBill circle for weakest-link single-bill comfort.",
+      "tags": ["circle-oracle", "multi-seat", "psti", "escrow"]
+    },
+    {
+      "id": "tandahbs_verify_trust_attestation",
+      "name": "Verify Cryptographic EIP-712 TrustAttestation Receipt",
+      "description": "Stateless pre-payment verification for signed TrustAttestationV2 (v4) receipts via POST /api/verify-receipt.",
+      "tags": ["eip-712", "x402", "attestation", "verification"]
+    }
+  ]
+}

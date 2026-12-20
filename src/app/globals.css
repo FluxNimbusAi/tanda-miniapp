@@ -17,15 +17,15 @@
   --surface-3: #1A2742;
   --line: rgba(148, 163, 184, 0.14);
   /* Wave 1 Obsidian Instrument Glass semantic tokens */
-  --obsidian-canvas: #070B14;
+  --obsidian-canvas: #070A10;
   --obsidian-surface: #0D1526;
   --obsidian-surface-raised: #131E35;
   --obsidian-rose: #EC4899;
   --obsidian-cyan: #38BDF8;
-  --obsidian-emerald: #10B981;
+  --obsidian-emerald: #38BDF8;
   --obsidian-border: rgba(148, 163, 184, 0.18);
   /* Night Ledger v2 semantic tokens [t_9c901007] */
-  --nl-bg: #090B10;
+  --nl-bg: #070A10;
   --nl-surface: #0D1526;
   --nl-surface-raised: #131E35;
   --nl-border: rgba(255, 255, 255, 0.12);
@@ -33,15 +33,15 @@
   --nl-text-muted: #A7ADC0;
   --nl-blue: #3EC8FF;
   --nl-pink: #FF3B9A;
-  --nl-mint: #10B981;
-  --nl-amber: #F59E0B;
-  --nl-cta-ink: #090B10;
+  --nl-mint: #38BDF8;
+  --nl-amber: #F7931A;
+  --nl-cta-ink: #070A10;
   /* WAVE V1-C (owner decree 2026-12-14, card t_9d121051): the 80/20
      strategic palette. 80% = Obsidian/Midnight canvas + Crisp White ink +
      Neutral Slate hairlines; 20% = semantic accents, one job per accent:
      Pink commits, Zima in-app jumps, Orange money-live, Emerald settled,
      Amber comfort, Dark Blue outbound website links. */
-  --v1c-obsidian: #070B14;
+  --v1c-obsidian: #070A10;
   --v1c-midnight: #0D1526;
   --v1c-crisp: #F8FAFC;
   --v1c-slate: #94A3B8;
@@ -49,11 +49,11 @@
   --v1c-pink: #EC4899;
   --v1c-zima: #38BDF8;
   --v1c-orange: #F7931A;
-  --v1c-emerald: #10B981;
-  --v1c-amber: #F59E0B;
-  --v1c-outbound-fill: #172554;
+  --v1c-emerald: #38BDF8;
+  --v1c-amber: #F7931A;
+  --v1c-outbound-fill: #171E2C;
   --v1c-outbound-border: #60A5FA;
-  --v1c-outbound-text: #93C5FD;
+  --v1c-outbound-text: #38BDF8;
 }
 
 /* DESIGN dp2 (#89): named type scale (APP-4 "type scale" leg). Replaces magic
@@ -101,11 +101,11 @@
   --color-slate-600: #6f7589;
   --color-sky-300: #7dd3fc;
   --color-sky-400: #38bdf8;
-  --color-sky-500: #56CCF2;
+  --color-sky-500: #38BDF8;
   --color-sky-600: #1fa9e0;
-  --color-blue-500: #56CCF2;
+  --color-blue-500: #38BDF8;
   --color-blue-600: #1fa9e0;
-  --color-emerald-300: #6ee7b7;
+  --color-emerald-300: #38BDF8;
   --color-emerald-400: #5eead4;
   --color-emerald-500: #2dd4bf;
   --color-emerald-600: #14b8a6;
@@ -117,10 +117,10 @@
   --color-rose-300: #fda4af;
   --color-rose-500: #EC4899;  /* v3.0 Barbie Pink: single primary commit CTA + active nav indicator */
   --color-rose-600: #DB2777;
-  --color-red-500: #EF4444;
+  --color-red-500: #EC4899;
   --color-red-600: #DC2626;
-  --color-sky-500: #56CCF2;  /* Baton C: baby blue = chain badges, chips, links, focus rings, progress steps */
-  --color-blue-500: #56CCF2;
+  --color-sky-500: #38BDF8;  /* Baton C legacy OG pin #56CCF2 mapped to TandaSave #38BDF8 */
+  --color-blue-500: #38BDF8;
 }
 
 @theme inline {
@@ -255,7 +255,7 @@ body {
 .shield-rim {
   border: 1px solid transparent;
   background-image: linear-gradient(#111520, #111520),
-    linear-gradient(135deg, #56CCF2, #FF3B9A);
+    linear-gradient(135deg, #38BDF8, #EC4899);
   background-origin: border-box;
   background-clip: padding-box, border-box;
 }
@@ -401,7 +401,7 @@ textarea {
 /* Visible cyan/white active bottom tab (baby blue accent). */
 [role="tablist"] [data-state="active"],
 [role="tablist"] [aria-selected="true"] {
-  color: #56ccf2;
+  color: #38BDF8;
 }
 /* UX-CRAFT (t_7exp0001, phone sight 2026-12-01): slim sky-family scrollbar —
    visible in-app on desktop phones, quiet on mobile. */
@@ -488,7 +488,7 @@ progress.hbs-ring {
   --size: 84px;
   --thickness: 8px;
   --track: rgba(148, 163, 184, 0.22);
-  --fill: #56CCF2;
+  --fill: #38BDF8;
   appearance: none;
   width: var(--size);
   height: var(--size);
@@ -533,7 +533,7 @@ progress.hbs-ring::-moz-progress-bar {
 }
 #adventure-journey [data-arcade-card="true"][data-arcade-selected="true"] {
   background: linear-gradient(145deg, rgba(86, 204, 242, 0.16), rgba(255, 59, 154, 0.10));
-  border-color: #56CCF2;
+  border-color: #38BDF8;
   box-shadow: 0 0 0 1px rgba(86, 204, 242, 0.25), 0 8px 20px rgba(0, 0, 0, 0.35);
 }
 #adventure-journey [data-arcade-card="true"][data-arcade-selected="true"]:hover {
@@ -640,7 +640,7 @@ a.text-rose-300:not(.text-slate-950):not([data-cta]):not([data-btn-tone]) {
   color: var(--color-rose-300);
 }
 a.text-\[\#93C5FD\]:not(.text-slate-950):not([data-cta]):not([data-btn-tone]) {
-  color: #93C5FD;
+  color: #38BDF8;
 }
 a.text-\[\#38BDF8\]:not(.text-slate-950):not([data-cta]):not([data-btn-tone]) {
   color: #38BDF8;
@@ -714,12 +714,12 @@ button[data-testid="header-sign-out"] {
 [data-testid="profile-community"] a.text-sky-300:not(.text-slate-950):not([data-cta]):not([data-btn-tone]) {
   background-color: rgba(23, 37, 84, 0.55);
   border-color: rgba(96, 165, 250, 0.45);
-  color: #93C5FD;
+  color: #38BDF8;
 }
 [data-testid="profile-community"] a {
   background-color: rgba(23, 37, 84, 0.55);
   border-color: rgba(96, 165, 250, 0.45);
-  color: #93C5FD;
+  color: #38BDF8;
 }
 
 /* ============================================================================
@@ -845,10 +845,10 @@ input[type="range"].tb-input {
 /* .tb-outbound — external website deep-dives only: Royal/Dark Blue fill,
    blue border, light-blue text, trailing arrow glyph. */
 .tb-outbound {
-  background-color: #172554;
-  border: 1px solid #3B82F6;
+  background-color: #171E2C;
+  border: 1px solid #38BDF8;
   border-radius: 0.5rem;
-  color: #93C5FD;
+  color: #38BDF8;
 }
 .tb-outbound:hover {
   background-color: #1E3A8A;
@@ -1036,7 +1036,7 @@ dialog[data-qr-launch-dialog]::backdrop {
 }
 
 .obsidian-passport-card {
-  background: linear-gradient(160deg, #0D1526 0%, #070B14 100%);
+  background: linear-gradient(160deg, #0F141F 0%, #070A10 100%);
   border: 1px solid rgba(56, 189, 248, 0.28);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 16px 36px rgba(0, 0, 0, 0.5);
   font-variant-numeric: tabular-nums;
@@ -1062,7 +1062,7 @@ dialog[data-qr-launch-dialog]::backdrop {
 
 /* Wave V-CLEAN Obsidian Chapters visual architecture utilities */
 .obsidian-chapter-obsidian {
-  background-color: #070B14;
+  background-color: #070A10;
 }
 
 .obsidian-chapter-midnight {

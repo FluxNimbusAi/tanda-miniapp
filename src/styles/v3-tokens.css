@@ -23,10 +23,10 @@
   --v3-accent-pink: #EC4899;
   --v3-accent-zima: #38BDF8;
   --v3-accent-hbs: #F7931A;
-  --v3-dot-ok: #10B981;
-  --v3-dot-warn: #EAB308;
-  --v3-dot-pending: #EAB308;
-  --v3-dot-veto: #EF4444;
+  --v3-dot-ok: #F7931A;
+  --v3-dot-warn: #F7931A;
+  --v3-dot-pending: #F7931A;
+  --v3-dot-veto: #EC4899;
 }
 
 html,
@@ -392,7 +392,7 @@ button[data-cta].v3-primary-btn.v3-primary-btn--pink-recessed,
   opacity: 1;
   background-color: rgba(236, 72, 153, 0.14);
   border: 1px solid rgba(236, 72, 153, 0.42);
-  color: #F472B6;
+  color: #EC4899;
 }
 
 .v3-primary-btn:disabled {

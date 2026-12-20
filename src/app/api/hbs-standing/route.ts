@@ -1242,6 +1242,8 @@ async function handleStandingGet(req: NextRequest, ctx: FloorHeaderContext): Pro
       "X-TandaHBS-Verified-Floor": finalVerifiedFloorStr,
       "X-TandaHBS-Band": finalBandId,
       "X-TandaHBS-Role": finalRole,
+      "X-TandaHBS-Degraded": String(Boolean((!sourceOk && !rpc.ok) || degradedResponse)),
+      "X-TandaHBS-Quarantined": String(Boolean(quarantinedTarget)),
       "X-TandaHBS-Floor-Basis": quarantinedTarget
         ? "quarantined"
         : founderExcluded

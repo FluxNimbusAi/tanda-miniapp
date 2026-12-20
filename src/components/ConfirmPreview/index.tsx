@@ -77,10 +77,10 @@ export const ConfirmPreview = ({
     <section
       aria-labelledby="confirm-preview-heading"
       data-testid="confirm-preview"
-      className="grid gap-3 rounded-[14px] border-l-[3px] border-l-[#56CCF2] bg-[#171a25] p-4 text-[#e8eaf2]"
+      className="grid gap-3 rounded-[14px] border-l-[3px] border-l-[#EC4899] bg-[#171a25] p-4 text-[#e8eaf2]"
       style={{
         border: "1px solid rgba(255,255,255,.06)",
-        borderLeft: "3px solid #56CCF2",
+        borderLeft: "3px solid #EC4899",
       }}
     >
       <p

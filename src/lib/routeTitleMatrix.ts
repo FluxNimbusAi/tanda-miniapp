@@ -34,7 +34,7 @@ export function resolveClientDocumentTitle(
   if (normalized === "/explorer") {
     return ROUTE_TITLES.explorer;
   }
-  if (normalized === "/create") {
+  if (normalized === "/create" || normalized === "/new") {
     const view = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search).get("view");
     if (view === "live-receipts") {
       return ROUTE_TITLES.explorer;

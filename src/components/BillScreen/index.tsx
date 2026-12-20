@@ -1152,7 +1152,7 @@ export function BillScreen({
         {degraded && <StaleBanner kind="degraded" />}
         {status?.missing ? (
           <div data-testid="bill-missing-note" className="v3-well mt-3 border-0 bg-[#171E2C] p-3">
-            <p className="text-[13px] leading-[19px] text-[#F59E0B]">
+            <p className="text-[13px] leading-[19px] text-[#F7931A]">
               We could not find this bill on World Chain. Check the link or browse live receipts.
             </p>
           </div>
@@ -1250,7 +1250,7 @@ export function BillScreen({
             data-testid="hold-countdown"
             className="v3-well mt-2 flex flex-wrap items-center justify-between gap-3 border-0 bg-[#171E2C] px-3 py-2"
           >
-            <p role="status" className={`text-xs font-medium tabular-nums ${hold.kind === 'open' ? 'text-[#EF4444]' : 'text-[#F59E0B]'}`}>
+            <p role="status" className={`text-xs font-medium tabular-nums ${hold.kind === 'open' ? 'text-[#EC4899]' : 'text-[#F7931A]'}`}>
               {hold.kind === 'countdown'
                 ? !hasEscrowedFunds
                   ? plannedAmount
@@ -1313,11 +1313,11 @@ export function BillScreen({
                         : 'pending';
                 const dotClass =
                   dotState === 'claimed' || dotState === 'confirmed'
-                    ? 'bg-[#10B981]'
+                    ? 'bg-[#EC4899]'
                     : dotState === 'funded'
                       ? 'bg-[#EC4899]'
                       : dotState === 'refunded'
-                        ? 'bg-[#EAB308]'
+                        ? 'bg-[#F7931A]'
                         : 'bg-neutral-600 animate-pulse';
                 return (
                   <span
@@ -1369,19 +1369,19 @@ export function BillScreen({
                 hold?.kind === 'open' &&
                 !hasEscrowedFunds;
               const pill = isClaimed
-                ? { text: 'Claimed ✓', cls: 'bg-[#10B981]/12 text-[#10B981]' }
+                ? { text: 'Claimed ✓', cls: 'bg-[#EC4899]/12 text-[#EC4899]' }
                 : status.refunded
                   ? isFunded || (!hasFundedList && isCreator)
-                    ? { text: 'Returned ✓', cls: 'bg-[#10B981]/12 text-[#10B981]' }
+                    ? { text: 'Returned ✓', cls: 'bg-[#EC4899]/12 text-[#EC4899]' }
                     : { text: 'Closed', cls: 'bg-[#242E42] text-[#94A3B8]' }
                   : status.settled || settledReleased
                     ? isFunded || isConfirmed
-                      ? { text: 'Settled ✓', cls: 'bg-[#10B981]/12 text-[#10B981]' }
+                      ? { text: 'Settled ✓', cls: 'bg-[#EC4899]/12 text-[#EC4899]' }
                       : { text: 'Closed', cls: 'bg-[#242E42] text-[#94A3B8]' }
                     : windowClosedUnfunded
                       ? { text: 'Closed', cls: 'bg-[#242E42] text-[#94A3B8]' }
                       : isConfirmed
-                        ? { text: 'Confirmed ✓', cls: 'bg-[#10B981]/12 text-[#10B981]' }
+                        ? { text: 'Confirmed ✓', cls: 'bg-[#EC4899]/12 text-[#EC4899]' }
                         : isFunded || committedUnits > 0
                           ? { text: 'Funded', cls: 'bg-[#EC4899]/12 text-[#EC4899]' }
                           : { text: 'Pending', cls: 'bg-[#242E42] text-[#94A3B8]' };
@@ -1403,11 +1403,11 @@ export function BillScreen({
                               : 'pending';
                       const rowDotClass =
                         rowState === 'claimed' || rowState === 'confirmed'
-                          ? 'bg-[#10B981]'
+                          ? 'bg-[#EC4899]'
                           : rowState === 'funded'
                             ? 'bg-[#EC4899]'
                             : rowState === 'refunded'
-                              ? 'bg-[#EAB308]'
+                              ? 'bg-[#F7931A]'
                               : 'bg-neutral-600 animate-pulse';
                       return (
                         <span
@@ -2302,7 +2302,7 @@ export function BillScreen({
                   rel="noopener noreferrer"
                   data-tap-tight
                   data-testid="closed-receipt-telegram"
-                  className="inline-flex h-8 items-center rounded-lg bg-[#3B82F6] px-2.5 text-[11px] font-semibold text-white"
+                  className="inline-flex h-8 items-center rounded-lg bg-[#EC4899] px-2.5 text-[11px] font-semibold text-white"
                 >
                   Telegram
                 </a>
@@ -2312,7 +2312,7 @@ export function BillScreen({
                   rel="noopener noreferrer"
                   data-tap-tight
                   data-testid="closed-receipt-x"
-                  className="inline-flex h-8 items-center rounded-lg bg-[#93C5FD] px-2.5 text-[11px] font-semibold text-[#0B0D12]"
+                  className="inline-flex h-8 items-center rounded-lg bg-[#EC4899] px-2.5 text-[11px] font-semibold text-[#070A10]"
                 >
                   X
                 </a>

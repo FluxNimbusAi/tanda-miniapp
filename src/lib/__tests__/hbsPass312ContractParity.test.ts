@@ -81,7 +81,12 @@ async function both(wallet: string) {
   return { s, b };
 }
 
-const CONTRACT_HEADERS = ["X-TandaHBS-Verified-Floor", "X-TandaHBS-Band", "X-TandaHBS-Role"] as const;
+const CONTRACT_HEADERS = [
+  "X-TandaHBS-Verified-Floor",
+  "X-TandaHBS-Band",
+  "X-TandaHBS-Role",
+  "X-TandaHBS-Quarantined",
+] as const;
 
 describe("HBS_Pass3.12 /api/hbs-standing vs /api/badge contract parity", () => {
   beforeEach(() => {
@@ -103,6 +108,9 @@ describe("HBS_Pass3.12 /api/hbs-standing vs /api/badge contract parity", () => {
     expect(s.headers.get("X-TandaHBS-Verified-Floor")).toBe("50.0");
     expect(s.headers.get("X-TandaHBS-Role")).toBe("GENESIS_IDEATOR_OG");
     expect(s.headers.get("X-TandaHBS-Band")).toBe("B1");
+    expect(s.headers.get("X-TandaHBS-Quarantined")).toBe("false");
+    expect(s.headers.get("X-TandaHBS-Degraded")).toMatch(/^(true|false)$/);
+    expect(b.headers.get("X-TandaHBS-Degraded")).toMatch(/^(true|false)$/);
     const json = (await s.json()) as { role: string | null; floorDigest: { digest: string; fields: string } };
     expect(json.role).toBe("GENESIS_IDEATOR_OG");
     expect(json.floorDigest.fields).toBe("address|floor|band|role");
@@ -115,6 +123,7 @@ describe("HBS_Pass3.12 /api/hbs-standing vs /api/badge contract parity", () => {
       expect(s.headers.get(h)).toBe(b.headers.get(h));
     }
     expect(s.headers.get("X-TandaHBS-Verified-Floor")).toBe("0.0");
+    expect(s.headers.get("X-TandaHBS-Quarantined")).toBe("true");
     expect(b.headers.get("X-TandaHBS-Quarantined")).toBe("true");
   });
 
@@ -124,6 +133,7 @@ describe("HBS_Pass3.12 /api/hbs-standing vs /api/badge contract parity", () => {
     expect(s.headers.get("X-TandaHBS-Band")).toBe(b.headers.get("X-TandaHBS-Band"));
     expect(s.headers.get("X-TandaHBS-Role")).toBe(b.headers.get("X-TandaHBS-Role"));
     expect(s.headers.get("X-TandaHBS-Verified-Floor")).toBe(b.headers.get("X-TandaHBS-Verified-Floor"));
+    expect(s.headers.get("X-TandaHBS-Quarantined")).toBe(b.headers.get("X-TandaHBS-Quarantined"));
     // Unverified counterparties are guests capped at $250 total: no B3 farming.
     expect(["B1", "B2"]).toContain(s.headers.get("X-TandaHBS-Band"));
   });
@@ -133,8 +143,12 @@ describe("HBS_Pass3.12 /api/hbs-standing vs /api/badge contract parity", () => {
     for (const res of [s, b]) {
       expect(res.headers.get("X-TandaHBS-Verified-Floor")).toMatch(/^\d+\.\d$/);
       expect(res.headers.get("X-TandaHBS-Floor-Digest")).toMatch(/^(sha256|hmac-sha256)=[0-9a-f]{64}$/);
+      expect(res.headers.get("X-TandaHBS-Degraded")).toMatch(/^(true|false)$/);
+      expect(res.headers.get("X-TandaHBS-Quarantined")).toMatch(/^(true|false)$/);
       expect(res.headers.get("X-Content-Type-Options")).toBe("nosniff");
       expect(res.headers.get("Cache-Control")).toBeTruthy();
+      expect(res.headers.get("Access-Control-Expose-Headers")).toContain("X-TandaHBS-Degraded");
+      expect(res.headers.get("Access-Control-Expose-Headers")).toContain("X-TandaHBS-Quarantined");
     }
     expect(s.headers.get("Cache-Control")).toBe("no-store");
     expect(s.headers.get("RateLimit-Limit")).toMatch(/^\d+$/);
@@ -147,6 +161,8 @@ describe("HBS_Pass3.12 /api/hbs-standing vs /api/badge contract parity", () => {
     expect(res.status).toBe(400);
     expect(res.headers.get("X-TandaHBS-Verified-Floor")).toBe("0.0");
     expect(res.headers.get("X-TandaHBS-Floor-Basis")).toBe("unavailable");
+    expect(res.headers.get("X-TandaHBS-Degraded")).toBe("false");
+    expect(res.headers.get("X-TandaHBS-Quarantined")).toBe("false");
     expect(res.headers.get("Cache-Control")).toBe("no-store");
   });
 
@@ -156,5 +172,7 @@ describe("HBS_Pass3.12 /api/hbs-standing vs /api/badge contract parity", () => {
     });
     expect(res.headers.get("X-TandaHBS-Verified-Floor")).toBe("45.7");
     expect(res.headers.get("X-TandaHBS-Band")).toBe("B1");
+    expect(res.headers.get("X-TandaHBS-Degraded")).toMatch(/^(true|false)$/);
+    expect(res.headers.get("X-TandaHBS-Quarantined")).toBe("false");
   });
 });
