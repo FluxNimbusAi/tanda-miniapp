@@ -47,7 +47,7 @@ describe("KAIZEN-1 invite context — write side", () => {
         redirect: `/bill/${VITALIK_EIP55}`,
       }),
     ).toBe(
-      "https://world.org/mini-app?app_id=app_d3f03e8bce15b7c4580069bf4ea882c2" +
+      "https://world.org/mini-app?app_id=app_e691f66620f3537878f639160a0e31f7" +
         "&path=%2Fbill%2F" +
         VITALIK_EIP55 +
         "%3Famount%3D12.5%26who%3D%2540walters%26redirect%3D%252Fbill%252F" +

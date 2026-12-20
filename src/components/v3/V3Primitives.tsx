@@ -168,7 +168,7 @@ export function MetricDisplay({
 }) {
   const toneClass =
     tone === "veto"
-      ? "text-[#EF4444]"
+      ? "text-[#F7931A]"
       : tone === "zima"
         ? "text-[#38BDF8]"
         : tone === "hbs"
@@ -486,7 +486,7 @@ export function V3SignalsSheetContent({
           <p className="truncate text-[14px] font-semibold text-[#F5F7FA]">{subjectLabel}</p>
         </div>
         <span
-          className={`shrink-0 text-[16px] font-semibold tabular-nums ${quarantined ? "text-[#EF4444]" : "text-[#FFFFFF]"}`}
+          className={`shrink-0 text-[16px] font-semibold tabular-nums ${quarantined ? "text-[#F7931A]" : "text-[#FFFFFF]"}`}
         >
           {quarantined ? "0 / 100" : `${score100} / 100`}
         </span>
@@ -510,7 +510,7 @@ export function V3SignalsSheetContent({
             data-testid="sheet-radar-polygon"
             points={points}
             fill={quarantined ? "rgba(239,68,68,0.18)" : "rgba(247,147,26,0.18)"}
-            stroke={quarantined ? "#EF4444" : "#F7931A"}
+            stroke={quarantined ? "#F7931A" : "#F7931A"}
             strokeWidth="1.75"
           />
         </svg>
@@ -539,7 +539,7 @@ export function V3SignalsSheetContent({
                 <span className="inline-flex items-center gap-2 text-[#F1F5F9]">
                   <span
                     className={`h-1.5 w-1.5 rounded-full ${
-                      active ? "bg-[#10B981]" : quarantined ? "bg-[#EF4444]" : "bg-[#647087]"
+                      active ? "bg-[#F7931A]" : quarantined ? "bg-[#F7931A]" : "bg-[#647087]"
                     }`}
                     aria-hidden="true"
                   />

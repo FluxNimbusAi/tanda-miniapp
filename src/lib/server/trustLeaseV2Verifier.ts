@@ -121,6 +121,13 @@ export interface VerifyReceiptOptions {
   consumeActuation?: boolean;
   mandateActive?: boolean;
   nowSec?: number;
+  signature?: string;
+  domain?: {
+    name?: string;
+    version?: string;
+    chainId?: number;
+    verifyingContract?: Hex;
+  };
   allowedAttesters?: string[];
   revokedAttesters?: string[];
   revokedEpochs?: number[];
@@ -130,12 +137,19 @@ export interface VerifyReceiptResult {
   schema: "tandahbs-verify-receipt/v1";
   valid: boolean;
   approved: boolean;
-  httpStatus: 200 | 400 | 403 | 409 | 422;
-  envelopeSchema: "tandahbs-eip712-attestation/v4" | "tandahbs-eip712-attestation/v3" | "unknown";
+  httpStatus: 200 | 400 | 401 | 403 | 409 | 422;
+  envelopeSchema:
+    | "tandahbs-eip712-attestation/v4"
+    | "tandahbs-eip712-attestation/v3"
+    | "tandahbs-trust-guard/v1"
+    | "unknown";
   subject: string | null;
   bandId: HbsBandId | "QUARANTINED";
   degraded: boolean;
   quarantined: boolean;
+  decision?: "ALLOW" | "AUTH_REQUIRED" | "DEGRADED" | "QUARANTINED";
+  task_state?: "auth-required";
+  recoverable?: boolean;
   effectiveCapMicros: string;
   approvedMicros: string;
   reasonCode: string;
@@ -417,6 +431,284 @@ async function verifyV3EnvelopeCompat(
   };
 }
 
+const TRUST_GUARD_TYPES = {
+  TrustAttestationV2: [
+    { name: "subject", type: "address" },
+    { name: "issuer", type: "address" },
+    { name: "capacity", type: "uint256" },
+    { name: "leaseStart", type: "uint40" },
+    { name: "leaseExpiry", type: "uint40" },
+    { name: "chainId", type: "uint256" },
+    { name: "nonce", type: "bytes32" },
+    { name: "status", type: "uint8" },
+  ],
+} as const;
+
+const TRUST_GUARD_EXT_TYPES = {
+  TrustAttestationV2: [
+    { name: "wallet", type: "address" },
+    { name: "issuer", type: "address" },
+    { name: "agentCardHash", type: "bytes32" },
+    { name: "taskNonce", type: "bytes32" },
+    { name: "verifiedFloor", type: "uint16" },
+    { name: "comfortCapUsd", type: "uint32" },
+    { name: "iat", type: "uint64" },
+    { name: "exp", type: "uint64" },
+    { name: "chainId", type: "uint256" },
+    { name: "status", type: "uint8" },
+  ],
+} as const;
+
+const TRUST_GUARD_MAX_TTL_SEC = 300;
+const TRUST_GUARD_DEFAULT_CONTRACT = "0x0000000000000000000000000000000000000480" as const;
+
+function isTrustGuardCandidate(rec: Record<string, unknown>, opts: VerifyReceiptOptions): boolean {
+  if (rec.schema === "tandahbs-trust-guard/v1") return true;
+  const dom = (rec.domain ?? opts.domain) as Record<string, unknown> | undefined;
+  if (dom && dom.name === "TrustAttestationV2" && String(dom.version ?? "") === "4") return true;
+  const msg = (rec.message && typeof rec.message === "object" ? rec.message : rec) as Record<string, unknown>;
+  return typeof opts.signature === "string" && ("leaseExpiry" in msg || "taskNonce" in msg);
+}
+
+async function verifyTrustGuardEnvelope(
+  rec: Record<string, unknown>,
+  opts: VerifyReceiptOptions,
+): Promise<VerifyReceiptResult> {
+  const msg = (rec.message && typeof rec.message === "object" ? rec.message : rec) as Record<string, unknown>;
+  const sig = typeof rec.signature === "string" ? rec.signature : opts.signature;
+  const rawDom = (rec.domain ?? opts.domain ?? {}) as Record<string, unknown>;
+  const isExt =
+    msg.wallet !== undefined ||
+    msg.taskNonce !== undefined ||
+    msg.iat !== undefined ||
+    msg.exp !== undefined;
+  const subjectRaw = isExt ? msg.wallet : msg.subject;
+  const issuerRaw = msg.issuer;
+  const nonceRaw = isExt ? msg.taskNonce : msg.nonce;
+  const capacityRaw = isExt ? msg.comfortCapUsd : msg.capacity;
+  const startRaw = isExt ? msg.iat : msg.leaseStart;
+  const expiryRaw = isExt ? msg.exp : msg.leaseExpiry;
+  const chainIdRaw = msg.chainId;
+  const statusRaw = msg.status;
+
+  function qReject(reasonCode: string, httpStatus: 403 | 409, isQuarantinedFlag = false): VerifyReceiptResult {
+    return {
+      schema: "tandahbs-verify-receipt/v1",
+      valid: false,
+      approved: false,
+      httpStatus,
+      envelopeSchema: "tandahbs-trust-guard/v1",
+      subject: typeof subjectRaw === "string" && isAddress(subjectRaw) ? getAddress(subjectRaw) : null,
+      bandId: isQuarantinedFlag ? "QUARANTINED" : "B1",
+      degraded: false,
+      quarantined: isQuarantinedFlag,
+      decision: "QUARANTINED",
+      recoverable: false,
+      effectiveCapMicros: "0",
+      approvedMicros: "0",
+      reasonCode,
+      recoveredAttester: null,
+      nonceConsumed: false,
+      lineageCommitment: null,
+      reservationId: null,
+    };
+  }
+
+  // Step 1: Parse and validate shape and chainId binding (never read status first).
+  if (typeof subjectRaw !== "string" || !isAddress(subjectRaw) || typeof issuerRaw !== "string" || !isAddress(issuerRaw)) {
+    return qReject("ERR_INVALID_ADDRESS", 403);
+  }
+  if (typeof nonceRaw !== "string" || !BYTES32_RE.test(nonceRaw)) {
+    return qReject("ERR_INVALID_NONCE", 403);
+  }
+  const capacity = parseMicroBigInt(capacityRaw as string | number | bigint | undefined, BigInt(-1));
+  const leaseStart = parseMicroBigInt(startRaw as string | number | bigint | undefined, BigInt(-1));
+  const leaseExpiry = parseMicroBigInt(expiryRaw as string | number | bigint | undefined, BigInt(-1));
+  const chainIdVal = parseMicroBigInt(chainIdRaw as string | number | bigint | undefined, BigInt(-1));
+  const statusVal = parseMicroBigInt(statusRaw as string | number | bigint | undefined, BigInt(-1));
+  if (
+    capacity === null || capacity <= BigInt(0) ||
+    leaseStart === null || leaseExpiry === null || leaseStart >= leaseExpiry ||
+    chainIdVal === null ||
+    statusVal === null || (statusVal !== BigInt(0) && statusVal !== BigInt(1) && statusVal !== BigInt(2))
+  ) {
+    return qReject("ERR_MALFORMED_ATTESTATION", 403);
+  }
+  if (isExt) {
+    if (typeof msg.agentCardHash !== "string" || !BYTES32_RE.test(msg.agentCardHash)) {
+      return qReject("ERR_INVALID_AGENT_CARD_HASH", 403);
+    }
+    const floorVal = parseMicroBigInt(msg.verifiedFloor as string | number | bigint | undefined, BigInt(-1));
+    if (floorVal === null || floorVal > BigInt(100)) {
+      return qReject("ERR_INVALID_FLOOR", 403);
+    }
+  }
+  if (chainIdVal !== BigInt(480)) {
+    return qReject("ERR_CHAIN_SCOPE_MISMATCH", 403);
+  }
+
+  // Step 2: Recover EIP-712 signer over full struct before trusting status.
+  if (typeof sig !== "string" || !/^0x[0-9a-fA-F]+$/.test(sig)) {
+    return qReject("ERR_INVALID_SIGNATURE", 403);
+  }
+  const verifyingContract =
+    typeof rawDom.verifyingContract === "string" && isAddress(rawDom.verifyingContract)
+      ? getAddress(rawDom.verifyingContract)
+      : TRUST_GUARD_DEFAULT_CONTRACT;
+  const domain = {
+    name: "TrustAttestationV2",
+    version: "4",
+    chainId: 480,
+    verifyingContract: verifyingContract as Hex,
+  };
+  let recovered = "";
+  try {
+    const recAddr = isExt
+      ? await recoverTypedDataAddress({
+          domain,
+          types: TRUST_GUARD_EXT_TYPES,
+          primaryType: "TrustAttestationV2",
+          message: {
+            wallet: getAddress(subjectRaw) as Hex,
+            issuer: getAddress(issuerRaw) as Hex,
+            agentCardHash: msg.agentCardHash as Hex,
+            taskNonce: nonceRaw as Hex,
+            verifiedFloor: Number(msg.verifiedFloor),
+            comfortCapUsd: Number(capacity),
+            iat: leaseStart,
+            exp: leaseExpiry,
+            chainId: chainIdVal,
+            status: Number(statusVal),
+          },
+          signature: sig as Hex,
+        })
+      : await recoverTypedDataAddress({
+          domain,
+          types: TRUST_GUARD_TYPES,
+          primaryType: "TrustAttestationV2",
+          message: {
+            subject: getAddress(subjectRaw) as Hex,
+            issuer: getAddress(issuerRaw) as Hex,
+            capacity,
+            leaseStart: Number(leaseStart),
+            leaseExpiry: Number(leaseExpiry),
+            chainId: chainIdVal,
+            nonce: nonceRaw as Hex,
+            status: Number(statusVal),
+          },
+          signature: sig as Hex,
+        });
+    recovered = recAddr.toLowerCase();
+  } catch {
+    return qReject("ERR_INVALID_SIGNATURE", 403);
+  }
+  if (!recovered || recovered === zeroAddress) {
+    return qReject("ERR_INVALID_SIGNATURE", 403);
+  }
+
+  // Step 3: Signer must match issuer allowlist and attestation.issuer.
+  const allowedSet =
+    opts.allowedAttesters && opts.allowedAttesters.length > 0
+      ? new Set(opts.allowedAttesters.map(function lo(a) { return a.toLowerCase(); }))
+      : (function defaultAllowed() {
+          const s = parseEnvSet(process.env.TANDAHBS_ALLOWED_ATTESTERS);
+          s.add(getActiveServerAttesterAddress());
+          return s;
+        })();
+  if (!allowedSet.has(recovered)) {
+    return qReject("ERR_ATTESTER_NOT_ALLOWED", 403);
+  }
+  if (recovered !== issuerRaw.toLowerCase()) {
+    return qReject("ERR_ATTESTER_MISMATCH", 403);
+  }
+
+  // Step 4: Bind authenticated caller when provided.
+  if (opts.caller !== undefined && opts.caller !== null && String(opts.caller).trim() !== "") {
+    const callerStr = String(opts.caller).trim();
+    if (!isAddress(callerStr) || callerStr.toLowerCase() !== subjectRaw.toLowerCase()) {
+      return qReject("ERR_CALLER_MISMATCH", 403);
+    }
+  }
+
+  // Step 5: Enforce 300s max Sponsor Lease Delegation TTL and active window.
+  const ttlSec = leaseExpiry-leaseStart;
+  if (ttlSec > BigInt(TRUST_GUARD_MAX_TTL_SEC)) {
+    return qReject("ERR_LEASE_TTL_EXCEEDED", 403);
+  }
+  const nowSec = opts.nowSec ?? Math.floor(Date.now() / 1000);
+  const nowBig = BigInt(nowSec);
+  if (nowBig < leaseStart) {
+    return qReject("ERR_LEASE_NOT_YET_ACTIVE", 403);
+  }
+  if (nowBig >= leaseExpiry) {
+    return qReject("ERR_LEASE_EXPIRED", 403);
+  }
+
+  // Step 6: Single-use scoped nonce replay guard.
+  const nonceKey = scopedNonceKey({
+    actuationNonce: nonceRaw,
+    targetChainId: 480,
+    caller: subjectRaw,
+    callContextHash: "0x" + "0".repeat(64),
+  });
+  pruneExpiredNonces(nowSec);
+  if (scopedNonceStore.has(nonceKey)) {
+    return qReject("ERR_NONCE_ALREADY_SPENT", 409);
+  }
+
+  // Step 7: Read issuer-signed status LAST.
+  if (statusVal === BigInt(2)) {
+    return qReject("ERR_QUARANTINED_VETO", 403, true);
+  }
+  if (statusVal === BigInt(1)) {
+    return {
+      schema: "tandahbs-verify-receipt/v1",
+      valid: false,
+      approved: false,
+      httpStatus: 409,
+      envelopeSchema: "tandahbs-trust-guard/v1",
+      subject: getAddress(subjectRaw),
+      bandId: "B1",
+      degraded: true,
+      quarantined: false,
+      decision: "DEGRADED",
+      recoverable: true,
+      effectiveCapMicros: "0",
+      approvedMicros: "0",
+      reasonCode: "HOLD_DEGRADED_REVIEW",
+      recoveredAttester: recovered,
+      nonceConsumed: false,
+      lineageCommitment: null,
+      reservationId: null,
+    };
+  }
+
+  const consume = opts.consumeActuation !== false;
+  if (consume) {
+    scopedNonceStore.set(nonceKey, Number(leaseExpiry));
+  }
+  return {
+    schema: "tandahbs-verify-receipt/v1",
+    valid: true,
+    approved: true,
+    httpStatus: 200,
+    envelopeSchema: "tandahbs-trust-guard/v1",
+    subject: getAddress(subjectRaw),
+    bandId: "B1",
+    degraded: false,
+    quarantined: false,
+    decision: "ALLOW",
+    recoverable: false,
+    effectiveCapMicros: capacity.toString(),
+    approvedMicros: capacity.toString(),
+    reasonCode: "OK_STANDING_VERIFIED",
+    recoveredAttester: recovered,
+    nonceConsumed: consume,
+    lineageCommitment: null,
+    reservationId: null,
+  };
+}
+
 export async function verifyTandaStandingReceipt(
   rawEnvelope: unknown,
   opts: VerifyReceiptOptions = {},
@@ -425,6 +717,9 @@ export async function verifyTandaStandingReceipt(
     return rejectResult({ reasonCode: "ERR_MALFORMED_ATTESTATION", httpStatus: 400 });
   }
   const rec = rawEnvelope as Record<string, unknown>;
+  if (isTrustGuardCandidate(rec, opts)) {
+    return verifyTrustGuardEnvelope(rec, opts);
+  }
   if (rec.schema === "tandahbs-eip712-attestation/v3") {
     return verifyV3EnvelopeCompat(rawEnvelope as TrustAttestationEnvelope, opts);
   }

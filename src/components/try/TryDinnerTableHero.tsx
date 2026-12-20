@@ -59,7 +59,7 @@ export function TryDinnerTableHero({
       {topSlot ? <div className="mb-4">{topSlot}</div> : null}
       <div className="flex items-center justify-between gap-2">
         <p className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#94A0B8]">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" aria-hidden="true" />
+          <span className="h-1.5 w-1.5 rounded-full bg-[#EC4899]" aria-hidden="true" />
           Practice table · No real funds required
         </p>
       </div>

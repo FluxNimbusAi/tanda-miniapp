@@ -24,7 +24,7 @@ describe("GET /api/world-id-config", () => {
 
   it("pins the live team app + RP ids exactly (no retired anchors)", async () => {
     const body = await (await GET()).json();
-    expect(body.appId).toBe("app_d3f03e8bce15b7c4580069bf4ea882c2");
+    expect(body.appId).toBe("app_e691f66620f3537878f639160a0e31f7");
     expect(body.rpId).toBe("rp_4fbd445435612f67");
     expect(body.action).toBe("tanda_bill_settlement");
     expect(body.verifierUrl).toBe(

@@ -23,14 +23,15 @@ export function KeyboardInsetWatcher() {
       root.style.setProperty("--kb-inset", `${gap > CHROME_THRESHOLD ? gap : 0}px`);
       root.style.setProperty("--vv-bottom-offset", `${gap > 0 && gap <= CHROME_THRESHOLD ? gap : 0}px`);
     };
-    apply();
+    const rafId = window.requestAnimationFrame(apply);
     vv.addEventListener("resize", apply);
     vv.addEventListener("scroll", apply);
-    return () => {
+    return function cleanupKeyboardInset() {
+      window.cancelAnimationFrame(rafId);
       vv.removeEventListener("resize", apply);
       vv.removeEventListener("scroll", apply);
       root.style.setProperty("--kb-inset", "0px");
-    root.style.setProperty("--vv-bottom-offset", "0px");
+      root.style.setProperty("--vv-bottom-offset", "0px");
     };
   }, []);
   return null;

@@ -45,7 +45,7 @@ describe("TBv3.2_Pass3.12 polish, sovereign exits & verified floor parity", () =
     expect(css).toContain("rgba(236, 72, 153, 0.14)");
     expect(css).toContain("rgba(56, 189, 248, 0.14)");
     expect(css).toContain(".v3-primary-btn--pink-recessed");
-    expect(css).toContain("#F472B6");
+    expect(css).toContain("#EC4899");
 
     const homeSrc = fs.readFileSync(
       path.join(ROOT, "src/components/Home/V3HomeView.tsx"),

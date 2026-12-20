@@ -138,7 +138,7 @@ export default async function RootLayout({
 }>) {
   const session = await sessionWithBudget();
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
+    <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`} suppressHydrationWarning>
       <head>
         <link rel="preload" href={MANIFEST_URL} as="fetch" crossOrigin="anonymous" />
         <link rel="alternate" type="text/markdown" href="/llms.txt" title="TandaBill Mini-App Agent Reference" />
@@ -149,7 +149,7 @@ export default async function RootLayout({
         />
       </head>
 
-      <body>
+      <body suppressHydrationWarning>
         <TrackOpen />
         <RouteTitleSync />
         {/* M-1 fix-forward (Gate-B 54/60): inset publisher mounts at the ROOT

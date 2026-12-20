@@ -7,7 +7,41 @@
     "organization": "FluxNimbusAi",
     "url": "https://fluxnimbusai.com"
   },
-  "version": "1.0.0",
+  "version": "1.1.0",
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false,
+    "extensions": [
+      {
+        "uri": "https://app.tandabill.world/.well-known/tandahbs-poc-v1.json",
+        "description": "TandaHBS v3.5 behavioral standing floor and 7-step fail-closed EIP-712 TrustAttestationV2 verification.",
+        "required": false,
+        "params": {
+          "spec_url": "https://app.tandabill.world/.well-known/tandahbs-poc-v1.json",
+          "bureau_url": "https://tandabill.world/trust/",
+          "standing_endpoint": "https://app.tandabill.world/api/hbs-standing",
+          "verification_header": "X-TandaHBS-Verified-Floor",
+          "attestation_scheme": "EIP-712 TrustAttestationV2",
+          "attestation_chain_id": 480,
+          "lease_max_seconds": 300,
+          "on_missing_attestation": {
+            "task_state": "auth-required",
+            "recoverable": true
+          }
+        }
+      }
+    ]
+  },
+  "skills": [
+    { "id": "tandahbs_check_wallet", "name": "tandahbs_check_wallet", "description": "Inspect wallet standing and verified ACI floor." },
+    { "id": "tandahbs_plan_standing_and_river_utility", "name": "tandahbs_plan_standing_and_river_utility", "description": "Plan standing progression under TandaNomics v3.1 (40/35/25)." },
+    { "id": "tandahbs_get_trust_bureau_summary", "name": "tandahbs_get_trust_bureau_summary", "description": "Read public 6-chain Trust Bureau summary." },
+    { "id": "tandabill_get_live_status", "name": "tandabill_get_live_status", "description": "Read World Chain 480 bill counts and block height." },
+    { "id": "tandabill_get_morpho_rates", "name": "tandabill_get_morpho_rates", "description": "Read TandaSave Morpho Re7 vault reported rates." },
+    { "id": "tandabill_list_live_proofs", "name": "tandabill_list_live_proofs", "description": "List verified World Chain 480 escrow receipts." },
+    { "id": "tandabill_simulate_split", "name": "tandabill_simulate_split", "description": "Simulate exact Permit2 split allocations." },
+    { "id": "tandabill_code_is_code_facts", "name": "tandabill_code_is_code_facts", "description": "Read immutable Chain-480 contract invariants and founder neutrality facts." }
+  ],
   "authentication": {
     "schemes": ["none"]
   },
@@ -15,6 +49,8 @@
     "welcome_studio": "https://app.tandabill.world/learn",
     "welcome_og_card": "https://app.tandabill.world/api/og/welcome",
     "standing_api": "https://app.tandabill.world/api/hbs-standing",
+    "badge_api": "https://app.tandabill.world/api/badge",
+    "verify_receipt_api": "https://app.tandabill.world/api/verify-receipt",
     "live_status": "https://app.tandabill.world/api/live-status",
     "demo_quest": "https://app.tandabill.world/learn?invited=1",
     "ce_kaizen_feedback": "https://app.tandabill.world/api/ce-kaizen",
@@ -45,7 +81,7 @@
     "paid_boosts_possible": false,
     "ideator": "human_founder_excluded",
     "chain_id": 480,
-    "world_miniapp_id": "app_d3f03e8bce15b7c4580069bf4ea882c2",
+    "world_miniapp_id": "app_e691f66620f3537878f639160a0e31f7",
     "contracts": {
       "router": "0x720febe8D0856AC74f2c191e4a3Ee6130fAea0b6",
       "factory": "0x0eb13774aFc2583bb75126a8F7EdbD53B9EB3691",

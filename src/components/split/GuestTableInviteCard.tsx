@@ -217,9 +217,9 @@ export function GuestTableInviteCard({
           {isDraftPreview ? (
             <span
               data-testid="guest-table-connect-badge"
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#EAB308]/15 px-2.5 py-1 text-[11px] font-semibold text-[#EAB308]"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#F7931A]/15 px-2.5 py-1 text-[11px] font-semibold text-[#F7931A]"
             >
-              <span className="h-1.5 w-1.5 rounded-full bg-[#EAB308]" aria-hidden="true" />
+              <span className="h-1.5 w-1.5 rounded-full bg-[#F7931A]" aria-hidden="true" />
               Connect to Publish
             </span>
           ) : null}

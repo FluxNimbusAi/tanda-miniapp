@@ -33,6 +33,8 @@ export function tabFor(rawPathname: string): string {
   if (
     pathname === "/create" ||
     pathname.startsWith("/create/") ||
+    pathname === "/new" ||
+    pathname.startsWith("/new/") ||
     pathname === "/bills" ||
     pathname.startsWith("/bills/") ||
     pathname.startsWith("/bill/")
@@ -45,7 +47,7 @@ export function tabFor(rawPathname: string): string {
 }
 
 export const Navigation = () => {
-  const pathname = usePathname() || (typeof window !== "undefined" ? window.location.pathname : "/");
+  const pathname = usePathname() || "/";
   const router = useRouter();
   const value = tabFor(pathname);
 

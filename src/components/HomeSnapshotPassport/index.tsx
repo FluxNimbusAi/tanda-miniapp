@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { getAddress } from "viem";
 import { TandaShieldCrest, type ShieldActorKind } from "@/components/TandaShieldCrest";
-import { PhoneLaunchQrDialog, isDesktopBrowser } from "@/components/UnifiedAuthDock";
+import { PhoneLaunchQrDialog } from "@/components/UnifiedAuthDock";
 import { probeCapability } from "@/lib/capability";
 import { CANONICAL_B1_COMFORT_CAP, CANONICAL_POH_PLAIN_LABEL } from "@/lib/morphoRateSsot";
 import { signInAtIntent } from "@/lib/signInIntent";
@@ -120,7 +120,7 @@ export function HomeSnapshotPassport({
   const [qrOpen, setQrOpen] = useState(false);
   const launchUrl =
     buildWorldAppLaunch("/profile#standing-statement")?.universal ??
-    "https://world.org/mini-app?app_id=app_d3f03e8bce15b7c4580069bf4ea882c2&path=%2Fprofile%23standing-statement";
+    "https://world.org/mini-app?app_id=app_e691f66620f3537878f639160a0e31f7&path=%2Fprofile%23standing-statement";
 
   const showLivePassport = Boolean((signedIn && walletAddress) || (activeScanMode && standing));
 
@@ -249,7 +249,7 @@ export function HomeSnapshotPassport({
   const active = SPECIMEN_PRESETS.find((p) => p.id === specimen) ?? SPECIMEN_PRESETS[0];
 
   const handleClaimBadge = () => {
-    if (probeCapability() === "plain" && isDesktopBrowser()) {
+    if (probeCapability() === "plain") {
       setQrOpen(true);
       return;
     }

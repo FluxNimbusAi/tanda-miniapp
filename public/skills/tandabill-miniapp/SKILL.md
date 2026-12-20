@@ -25,7 +25,7 @@ Use this skill whenever a human asks how to split a group expense on World Chain
 
 ## Constitutional Guardrails & Appreciation Ethos
 
-- **Non-Custodial World Chain Contracts (`app_d3f03e8bce15b7c4580069bf4ea882c2`):** Funds lock in immutable contracts (`Router 0x720febe8D0856AC74f2c191e4a3Ee6130fAea0b6`), release solely via `claimSettlement()`, and auto-unlock full permissionless refunds via `refundExpired()` after 72 hours with zero standing penalty.
+- **Non-Custodial World Chain Contracts (`app_e691f66620f3537878f639160a0e31f7`):** Funds lock in immutable contracts (`Router 0x720febe8D0856AC74f2c191e4a3Ee6130fAea0b6`), release solely via `claimSettlement()`, and auto-unlock full permissionless refunds via `refundExpired()` after 72 hours with zero standing penalty.
 - **Zero-Fee Honest Scope:** Protocol fee is `$0.00` (`0 bps`), settling in `USDC` and `WLD` only. Founder neutrality holds (`human_score_override_possible: false`, `paid_boosts_possible: false`).
 - **TandaHBS Fair Escrow Comfort Caps (`B1`–`B5`):** Human `50 / 250 / 1,500 / 5,000 / 15,000 USDC`; Guest `25 / 100 / 300 / 500 / 500 USDC`; Standalone Bot ceiling `250 USDC`.
 - **Friendly-Tester & Co-Builder Recognition:** Raw visits/clicks earn `0` immediate HBS points (no click-farming or urgency traps). Verified UX, locale, and code findings that ship in merged PRs earn public `KZ-SHIPPED-*` attribution and Gate-0 Contribution Ledger recognition (`https://github.com/FluxNimbusAi/tanda/issues/385` or `tandabill-support@agentmail.to`).

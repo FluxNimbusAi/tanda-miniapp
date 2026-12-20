@@ -25,7 +25,7 @@
 import { useEffect, useState } from "react";
 import { MiniKit } from "@worldcoin/minikit-js";
 import { buildWorldAppLaunch } from "@/lib/worldAppLaunch";
-import { isDesktopBrowser, PhoneLaunchQrDialog } from "@/components/UnifiedAuthDock";
+import { PhoneLaunchQrDialog } from "@/components/UnifiedAuthDock";
 
 export function OpenInWorldApp({
   path,
@@ -63,15 +63,15 @@ export function OpenInWorldApp({
         data-cta={isQuiet ? undefined : ""}
         data-testid={testId}
         onClick={(e) => {
-          if (isDesktopBrowser()) {
+          if (!MiniKit.isInWorldApp()) {
             e.preventDefault();
             setQrOpen(true);
           }
         }}
         className={`flex min-h-[44px] items-center justify-center ${
           isQuiet
-            ? "obsidian-btn-quiet text-slate-200"
-            : "bg-rose-500 text-background hover:bg-rose-600"
+            ? "v3-well-btn text-[#F1F5F9]"
+            : "bg-[#EC4899] text-[#070A10] hover:bg-[#DB2777]"
         } ${className}`}
       >
         {label}

@@ -22,6 +22,7 @@ import {
   MetricDisplay,
   V3SignalsSheetContent,
 } from "@/components/v3/V3Primitives";
+import { UnifiedAuthDock } from "@/components/UnifiedAuthDock";
 
 const VETO_LOWER = "0x098b716b8aaf21512996dc57eb0615e2383e2f96";
 const DEFAULT_SUBJECT = "vitalik.eth";
@@ -81,11 +82,7 @@ export function V3HomeView({
   const userPickedRef = useRef(Boolean(initialScan));
   const [query, setQuery] = useState("");
   const [subject, setSubject] = useState(startTarget);
-  const [standing, setStanding] = useState<StandingData | null>(() =>
-    effectiveWallet && startTarget.toLowerCase() === effectiveWallet.toLowerCase()
-      ? readSelfStandingSwr(effectiveWallet)
-      : null,
-  );
+  const [standing, setStanding] = useState<StandingData | null>(null);
   const [loading, setLoading] = useState(false);
   const [guestHint, setGuestHint] = useState<string | null>(null);
   const [scanError, setScanError] = useState<string | null>(null);
@@ -461,7 +458,7 @@ export function V3HomeView({
         </div>
 
         {guestHint ? (
-          <p className="mt-2 text-[12px] text-[#EAB308]" role="status">
+          <p className="mt-2 text-[12px] text-[#F7931A]" role="status">
             {guestHint}
           </p>
         ) : null}
@@ -496,7 +493,7 @@ export function V3HomeView({
           <p
             role="alert"
             data-testid="home-scan-feedback"
-            className="mt-2 text-[12px] leading-[16px] text-[#EAB308]"
+            className="mt-2 text-[12px] leading-[16px] text-[#F7931A]"
           >
             {scanError}
           </p>
@@ -529,7 +526,7 @@ export function V3HomeView({
                 cy="30"
                 r={gaugeR}
                 fill="none"
-                stroke={hasScanError ? "#647087" : isQuarantined ? "#EF4444" : "#F7931A"}
+                stroke={hasScanError ? "#647087" : isQuarantined ? "#F7931A" : "#F7931A"}
                 strokeWidth="3"
                 strokeLinecap="round"
                 strokeDasharray={`${activeLen.toFixed(2)} ${gaugeCirc.toFixed(2)}`}
@@ -538,7 +535,7 @@ export function V3HomeView({
             </svg>
             <span
               className={`absolute text-[14px] font-bold tabular-nums ${
-                hasScanError ? "text-[#94A3B8]" : isQuarantined ? "text-[#EF4444]" : "text-[#FFFFFF]"
+                hasScanError ? "text-[#94A3B8]" : isQuarantined ? "text-[#F7931A]" : "text-[#FFFFFF]"
               }`}
             >
               {hasScanError ? "--" : score}
@@ -563,7 +560,7 @@ export function V3HomeView({
             <p className="mt-0.5 flex items-center gap-2 text-[12px] leading-[16px] text-[#94A3B8]">
               <span
                 className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                  hasScanError ? "bg-[#EAB308]" : isQuarantined ? "bg-[#EF4444]" : "bg-[#10B981]"
+                  hasScanError ? "bg-[#F7931A]" : isQuarantined ? "bg-[#F7931A]" : "bg-[#F7931A]"
                 }`}
                 aria-hidden="true"
               />
@@ -573,7 +570,7 @@ export function V3HomeView({
                   hasScanError
                     ? "text-[#94A3B8]"
                     : isQuarantined
-                      ? "font-semibold text-[#EF4444]"
+                      ? "font-semibold text-[#F7931A]"
                       : "text-[#94A3B8]"
                 }`}
               >
@@ -599,7 +596,7 @@ export function V3HomeView({
                 className="h-full rounded-full"
                 style={{
                   width: `${Math.max(4, Math.min(100, part1Avg))}%`,
-                  backgroundColor: isQuarantined ? "#EF4444" : "#F7931A",
+                  backgroundColor: isQuarantined ? "#F7931A" : "#F7931A",
                 }}
               />
             </div>
@@ -615,7 +612,7 @@ export function V3HomeView({
                 className="h-full rounded-full"
                 style={{
                   width: `${Math.max(4, Math.min(100, part2Avg))}%`,
-                  backgroundColor: isQuarantined ? "#EF4444" : "#F7931A",
+                  backgroundColor: isQuarantined ? "#F7931A" : "#F7931A",
                 }}
               />
             </div>
@@ -640,8 +637,11 @@ export function V3HomeView({
             data-testid="home-companion-pill"
             className="inline-flex min-h-[44px] items-center text-[12px] font-semibold text-[#F7931A] hover:underline"
           >
-            Explore TandaHBS ↗
+            Explore TandaHBS
           </a>
+        </div>
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+          <UnifiedAuthDock variant="inline" redirectPath="/" compact />
         </div>
       </InstrumentCard>
 

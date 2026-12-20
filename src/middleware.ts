@@ -132,7 +132,8 @@ function normPath(pathname: string): string {
 
 function resolveMarkdownForPath(pathname: string): string | null {
   const key = normPath(pathname);
-  if (key === '/try') return MARKDOWN_ROUTES['/learn']; // U1 cutover: /try markdown continuity -> /learn doc
+  if (key === '/try') return MARKDOWN_ROUTES['/learn']; // U1 cutover: /try markdown continuity to /learn doc
+  if (key === '/new') return MARKDOWN_ROUTES['/create'];
   if (MARKDOWN_ROUTES[key]) return MARKDOWN_ROUTES[key];
   if (/^\/bill\/0x[a-fA-F0-9]{40}$/.test(key)) {
     const billAddr = key.slice('/bill/'.length);

@@ -33,6 +33,7 @@ import {
   type OpenTableSeatCount,
 } from "@/lib/openTableLink";
 import { GuestTableInviteCard } from "@/components/split/GuestTableInviteCard";
+import { qrSvg } from "@/lib/qrSvg";
 import { InAppAuthDialog } from "@/components/UnifiedAuthDock";
 import { signInAtIntent } from "@/lib/signInIntent";
 import { TxFlightStrip } from "@/components/TxFlightStrip";
@@ -81,8 +82,8 @@ function safeParseUnits(raw: string, decimals: number): bigint {
   }
 }
 
-function createModeHref(mode: TableMode, seats: OpenTableSeatCount): string {
-  return mode === "opentable" ? `/create?openTable=1&seats=${seats}` : "/create";
+function createModeHref(mode: TableMode, seats: OpenTableSeatCount, basePath: "/create" | "/new" = "/create"): string {
+  return mode === "opentable" ? `${basePath}?openTable=1&seats=${seats}` : basePath;
 }
 
 /**
@@ -128,9 +129,11 @@ function PreHydrationModeLinks({
 export function V3SplitComposer({
   initialTableMode = "usernames",
   initialOpenTableSeats = 3,
+  basePath = "/create",
 }: {
   initialTableMode?: TableMode;
   initialOpenTableSeats?: OpenTableSeatCount;
+  basePath?: "/create" | "/new";
 } = {}) {
   const session = useSession();
   const myWallet = (session.data?.user as { walletAddress?: string } | undefined)?.walletAddress;
@@ -227,6 +230,28 @@ export function V3SplitComposer({
           amount: amountOk ? amount : undefined,
           token: tokenSym,
         });
+
+  const openTableQr = useMemo(function buildInlineQr() {
+    let payload = openTableUrl;
+    if (new TextEncoder().encode(payload).length > 134) {
+      try {
+        const parsed = new URL(payload);
+        parsed.searchParams.delete("amount");
+        const shorter = parsed.toString();
+        payload =
+          new TextEncoder().encode(shorter).length <= 134
+            ? shorter
+            : `${parsed.origin}${parsed.pathname}?openTable=1`;
+      } catch {
+        payload = payload.slice(0, 134);
+      }
+    }
+    try {
+      return qrSvg(payload, { modulePx: 2 });
+    } catch {
+      return null;
+    }
+  }, [openTableUrl]);
 
   const itemizedQuote = useMemo(() => {
     const personalSubtotal = itemLines.reduce((acc, v) => acc + safeParseUnits(v, tDec), ZERO);
@@ -516,7 +541,7 @@ export function V3SplitComposer({
     setTxError(null);
     if (!signedIn) {
       if (probeCapability() === "worldapp") {
-        void signInAtIntent("/create");
+        void signInAtIntent(basePath);
       } else {
         setAuthModalOpen(true);
       }
@@ -629,7 +654,7 @@ export function V3SplitComposer({
             <PreHydrationModeLinks
               options={TABLE_MODE_OPTIONS}
               value={tableMode}
-              hrefFor={(v) => createModeHref(v as TableMode, openTableSeats)}
+              hrefFor={(v) => createModeHref(v as TableMode, openTableSeats, basePath)}
               ariaLabel="Table seating mode"
               testId="create-mode-toggle"
             />
@@ -672,7 +697,7 @@ export function V3SplitComposer({
             </div>
 
             {payeeError ? (
-              <p role="alert" className="text-[12px] text-[#EF4444]">
+              <p role="alert" className="text-[12px] text-[#EC4899]">
                 {payeeError}
               </p>
             ) : null}
@@ -681,7 +706,7 @@ export function V3SplitComposer({
               <p
                 role="alert"
                 data-testid="create-veto-warning"
-                className="text-[12px] font-medium text-[#EF4444]"
+                className="text-[12px] font-medium text-[#F7931A]"
               >
                 Restricted wallet (0/100): remove restricted seat before creating escrow.
               </p>
@@ -698,22 +723,10 @@ export function V3SplitComposer({
                     <span className="truncate font-medium text-[#F1F5F9]">{seat.label}</span>
                     <div className="flex shrink-0 items-center gap-3 text-[12px] tabular-nums">
                       <span
-                        className={`inline-flex items-center gap-1.5 font-semibold ${
-                          seat.quarantined
-                            ? "text-[#EF4444]"
-                            : seat.checking
-                              ? "text-[#EAB308]"
-                              : "text-[#F7931A]"
-                        }`}
+                        className="inline-flex items-center gap-1.5 font-semibold text-[#F7931A]"
                       >
                         <span
-                          className={`h-1.5 w-1.5 rounded-full ${
-                            seat.quarantined
-                              ? "bg-[#EF4444]"
-                              : seat.checking
-                                ? "bg-[#EAB308]"
-                                : "bg-[#F7931A]"
-                          }`}
+                          className="h-1.5 w-1.5 rounded-full bg-[#F7931A]"
                           aria-hidden="true"
                         />
                         {seat.checking
@@ -777,12 +790,12 @@ export function V3SplitComposer({
                   testId: `create-open-table-seats-${n}`,
                 }))}
                 value={String(openTableSeats)}
-                hrefFor={(v) => createModeHref("opentable", Number(v) as OpenTableSeatCount)}
+                hrefFor={(v) => createModeHref("opentable", Number(v) as OpenTableSeatCount, basePath)}
                 ariaLabel="Open Table seat count"
                 testId="create-open-table-panel"
               />
             )}
-            <div className="space-y-1">
+            <div className="space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#94A3B8]">
                 <span data-testid="create-per-seat-preview" className="tabular-nums text-[#F1F5F9]">
                   {perSeatPreview ?? `Claim-by-link table for ${openTableSeats} seats`}
@@ -791,9 +804,9 @@ export function V3SplitComposer({
                   {!signedIn ? (
                     <span
                       data-testid="create-open-table-connect-badge"
-                      className="inline-flex items-center gap-1 rounded-full bg-[#EAB308]/15 px-2 py-0.5 text-[11px] font-semibold text-[#EAB308]"
+                      className="inline-flex items-center gap-1 rounded-full bg-[#F7931A]/15 px-2 py-0.5 text-[11px] font-semibold text-[#F7931A]"
                     >
-                      <span className="h-1.5 w-1.5 rounded-full bg-[#EAB308]" aria-hidden="true" />
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#F7931A]" aria-hidden="true" />
                       Connect to Publish
                     </span>
                   ) : null}
@@ -805,10 +818,37 @@ export function V3SplitComposer({
                     onClick={() => setShareOpen(true)}
                     className="shrink-0 font-semibold text-[#EC4899] hover:underline"
                   >
-                    {!signedIn ? "Preview Share QR →" : "Share TandaBill QR →"}
+                    {!signedIn ? "Preview Share QR" : "Share TandaBill QR"}
                   </button>
                 </div>
               </div>
+              {openTableQr ? (
+                <div
+                  data-testid="create-open-table-qr"
+                  className="flex items-center gap-3 rounded-xl bg-[#171E2C] p-3"
+                >
+                  <div className="shrink-0 overflow-hidden rounded-lg bg-[#FFFFFF] p-1">
+                    <svg
+                      width={76}
+                      height={76}
+                      viewBox={`0 0 ${openTableQr.size} ${openTableQr.size}`}
+                      role="img"
+                      aria-label="Open Table invite QR code"
+                    >
+                      <rect width={openTableQr.size} height={openTableQr.size} fill="#FFFFFF" />
+                      <path d={openTableQr.d} fill="#070A10" />
+                    </svg>
+                  </div>
+                  <div className="min-w-0 space-y-1">
+                    <p className="text-[12px] font-semibold text-[#F1F5F9]">
+                      Open Table QR Ready ({openTableSeats} seats)
+                    </p>
+                    <p className="break-all font-mono text-[11px] leading-[15px] text-[#94A3B8]">
+                      {openTableUrl}
+                    </p>
+                  </div>
+                </div>
+              ) : null}
               {permit2Subline ? (
                 <p
                   data-testid="create-permit2-subline"
@@ -856,7 +896,7 @@ export function V3SplitComposer({
       </div>
 
       {txError ? (
-        <p role="status" className="text-center text-[12px] text-[#EAB308]">
+        <p role="status" className="text-center text-[12px] text-[#F7931A]">
           {txError}
         </p>
       ) : null}
@@ -871,7 +911,7 @@ export function V3SplitComposer({
           data-testid="create-open-ticket-link"
           className="text-center text-[14px] font-semibold text-[#EC4899] hover:underline"
         >
-          Open TandaBill Ticket →
+          Open TandaBill Ticket
         </Link>
       ) : null}
 
@@ -1010,7 +1050,7 @@ export function V3SplitComposer({
       {authModalOpen ? (
         <InAppAuthDialog
           open={authModalOpen}
-          redirectPath="/create"
+          redirectPath={basePath}
           onClose={() => setAuthModalOpen(false)}
           title="Sign in to create your split"
         />

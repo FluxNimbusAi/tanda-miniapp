@@ -510,8 +510,8 @@ export function LiveStanding({ wallet }: { wallet: string }) {
             href={`/create?to=${encodeURIComponent(wallet)}`}
             data-testid="trust-bureau-cta"
             data-tap-tight="true"
-            className="inline-flex h-9 min-h-[36px] items-center justify-center gap-1.5 rounded-lg border border-[#38BDF8] bg-[#38BDF8] px-3 text-xs font-bold text-[#06090F]"
-            style={{ backgroundColor: "#38BDF8", borderColor: "#38BDF8", color: "#06090F" }}
+            className="inline-flex h-9 min-h-[36px] items-center justify-center gap-1.5 rounded-lg border border-[#F7931A] bg-[#F7931A] px-3 text-xs font-bold text-[#070A10]"
+            style={{ backgroundColor: "#F7931A", borderColor: "#F7931A", color: "#070A10" }}
           >
             <WIIFMIconSvg kind="split" />
             <span>Split in Escrow →</span>
@@ -520,7 +520,7 @@ export function LiveStanding({ wallet }: { wallet: string }) {
             href="/save"
             data-testid="standing-cta-tandasave"
             data-tap-tight="true"
-            className="inline-flex h-9 min-h-[36px] items-center justify-center gap-1.5 rounded-lg border border-[#38BDF8]/50 bg-[#38BDF8]/12 px-3 text-xs font-bold text-[#38BDF8]"
+            className="inline-flex h-9 min-h-[36px] items-center justify-center gap-1.5 rounded-lg border border-[#F7931A]/50 bg-[#F7931A]/12 px-3 text-xs font-bold text-[#F7931A]"
           >
             <WIIFMIconSvg kind="save" />
             <span>Earn on TandaSave →</span>
@@ -529,7 +529,7 @@ export function LiveStanding({ wallet }: { wallet: string }) {
             href="/profile#worldid-verify"
             data-testid="standing-cta-tanda-verify"
             data-tap-tight="true"
-            className="inline-flex h-9 min-h-[36px] items-center justify-center gap-1.5 rounded-lg border border-[#38BDF8]/50 bg-[#38BDF8]/12 px-3 text-xs font-bold text-[#38BDF8]"
+            className="inline-flex h-9 min-h-[36px] items-center justify-center gap-1.5 rounded-lg border border-[#F7931A]/50 bg-[#F7931A]/12 px-3 text-xs font-bold text-[#F7931A]"
           >
             <WIIFMIconSvg kind="tanda" />
             <span>Verify &amp; Earn $TANDA →</span>
@@ -615,10 +615,10 @@ export function LiveStanding({ wallet }: { wallet: string }) {
         return (
           <div
             data-testid="standing-portable-badge-panel"
-            className="mt-4 flex flex-col gap-3 rounded-xl border border-slate-800/70 bg-[#070B14]/75 p-3.5"
+            className="mt-4 flex flex-col gap-3 rounded-xl border border-slate-800/70 bg-[#070A10]/75 p-3.5"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#38BDF8]">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#F7931A]">
                 Portable TandaHBS SVG Shield
               </span>
               <span className="font-mono text-[10px] text-slate-400">
@@ -640,7 +640,7 @@ export function LiveStanding({ wallet }: { wallet: string }) {
                   <rect x="60" y="12" width="222" height="66" />
                 </clipPath>
               </defs>
-              <rect width="380" height="88" rx="14" fill="#070B14" />
+              <rect width="380" height="88" rx="14" fill="#070A10" />
               <rect
                 x="1.5"
                 y="1.5"
@@ -672,7 +672,7 @@ export function LiveStanding({ wallet }: { wallet: string }) {
                 <text
                   x="62"
                   y="27"
-                  fill="#38BDF8"
+                  fill="#F7931A"
                   fontFamily="ui-monospace,SFMono-Regular,Menlo,monospace"
                   fontSize="10"
                   fontWeight="700"
@@ -693,7 +693,7 @@ export function LiveStanding({ wallet }: { wallet: string }) {
                 <text
                   x="62"
                   y="67"
-                  fill={quarantined ? "#FDA4AF" : "#10B981"}
+                  fill={quarantined ? "#F7931A" : "#F7931A"}
                   fontFamily="system-ui,-apple-system,sans-serif"
                   fontSize="11"
                   fontWeight="600"
@@ -707,7 +707,7 @@ export function LiveStanding({ wallet }: { wallet: string }) {
                 width="76"
                 height="56"
                 rx="10"
-                fill="#070B14"
+                fill="#070A10"
                 stroke={rim}
                 strokeOpacity="0.5"
               />
@@ -715,7 +715,7 @@ export function LiveStanding({ wallet }: { wallet: string }) {
                 x="328"
                 y="44"
                 textAnchor="middle"
-                fill={quarantined ? "#FB7185" : "#38BDF8"}
+                fill={quarantined ? "#F7931A" : "#F7931A"}
                 fontFamily="ui-monospace,SFMono-Regular,Menlo,monospace"
                 fontSize="22"
                 fontWeight="700"
@@ -748,7 +748,7 @@ export function LiveStanding({ wallet }: { wallet: string }) {
                 fetchPriority="low"
                 decoding="async"
                 data-testid="standing-portable-badge-img"
-                className="block h-auto w-full max-w-[380px] rounded-xl border border-slate-800/70 bg-[#070B14]"
+                className="block h-auto w-full max-w-[380px] rounded-xl border border-slate-800/70 bg-[#070A10]"
               />
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -839,7 +839,7 @@ export function LiveStanding({ wallet }: { wallet: string }) {
               rel="noopener noreferrer"
               data-tap-tight
               data-testid="standing-badge-telegram"
-              className="inline-flex h-8 items-center rounded-lg bg-[#3B82F6] px-2.5 text-[11px] font-semibold text-[#06090F]"
+              className="inline-flex h-8 items-center rounded-lg bg-[#F7931A] px-2.5 text-[11px] font-semibold text-[#070A10]"
             >
               Telegram
             </a>
@@ -849,7 +849,7 @@ export function LiveStanding({ wallet }: { wallet: string }) {
               rel="noopener noreferrer"
               data-tap-tight
               data-testid="standing-badge-x"
-              className="inline-flex h-8 items-center rounded-lg bg-[#93C5FD] px-2.5 text-[11px] font-semibold text-[#0B0D12]"
+              className="inline-flex h-8 items-center rounded-lg bg-[#F7931A] px-2.5 text-[11px] font-semibold text-[#070A10]"
             >
               X
             </a>

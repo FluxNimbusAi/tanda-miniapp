@@ -81,12 +81,12 @@ export default async function ProofsSummaryPage() {
                     <div className="flex items-center gap-2">
                       <Link
                         href={`/bills/${billId}?from=proofs`}
-                        className="font-mono text-[14px] font-semibold text-[#F5F7FA] hover:text-[#38BDF8]"
+                        className="font-mono text-[14px] font-semibold text-[#F5F7FA] hover:text-[#EC4899]"
                       >
                         {shortAddr(billId)}
                       </Link>
                       {canary ? (
-                        <span className="text-[12px] font-medium text-[#38BDF8]">
+                        <span className="text-[12px] font-medium text-[#EC4899]">
                           Protocol Canary
                         </span>
                       ) : null}
@@ -100,7 +100,7 @@ export default async function ProofsSummaryPage() {
                       href={tx}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="shrink-0 text-[12px] font-semibold text-[#38BDF8]"
+                      className="shrink-0 text-[12px] font-semibold text-[#EC4899]"
                     >
                       Worldscan ↗
                     </a>

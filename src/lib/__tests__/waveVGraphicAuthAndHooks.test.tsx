@@ -349,11 +349,12 @@ describe("Wave V-GRAPHIC: HbsDossierGraphics, Law S0, UnifiedAuthDock & World Ho
     expect(screen.getByTestId("phone-launch-qr-dialog")).toHaveAttribute("open");
     fireEvent.click(screen.getByTestId("phone-qr-close"));
 
-    // Mobile browser preserves direct World App link behavior without opening desktop QR modal
+    // Mobile browser outside World App also opens local QR modal with zero external world.org redirect on open
     setUserAgent("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile");
     rerender(<UnifiedAuthDock variant="topbar" redirectPath="/create" compact />);
     fireEvent.click(screen.getByTestId("auth-dock-phone"));
-    expect(screen.queryByTestId("phone-launch-qr-dialog")).not.toBeInTheDocument();
+    expect(screen.getByTestId("phone-launch-qr-dialog")).toHaveAttribute("open");
+    fireEvent.click(screen.getByTestId("phone-qr-close"));
   });
 
   it("pins R_FUND_FROM 0x35308cc2, enforces Permit2 expiration bounds, and tests pollWriteConfirmation", async () => {

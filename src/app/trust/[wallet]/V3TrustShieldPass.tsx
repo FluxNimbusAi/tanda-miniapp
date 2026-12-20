@@ -161,10 +161,10 @@ export function V3TrustShieldPass({
           : "Ready";
 
   const statusDotColor = quarantined
-    ? "bg-[#EF4444]"
+    ? "bg-[#F7931A]"
     : state === "loading" || isDegraded
-      ? "bg-[#EAB308]"
-      : "bg-[#10B981]";
+      ? "bg-[#F7931A]"
+      : "bg-[#F7931A]";
 
   return (
     <>
@@ -180,7 +180,7 @@ export function V3TrustShieldPass({
           <span
             data-testid="trust-pass-status"
             className={`inline-flex shrink-0 items-center gap-1.5 text-[12px] font-medium ${
-              quarantined ? "text-[#EF4444]" : "text-[#94A3B8]"
+              quarantined ? "text-[#F7931A]" : "text-[#94A3B8]"
             }`}
           >
             <span className={`h-1.5 w-1.5 rounded-full ${statusDotColor}`} aria-hidden="true" />
@@ -217,7 +217,7 @@ export function V3TrustShieldPass({
             <dt className="text-[#94A3B8]">TandaHBS Standing</dt>
             <dd
               data-testid="trust-pass-standing-row"
-              className={`font-medium tabular-nums ${quarantined ? "text-[#EF4444]" : "text-[#F1F5F9]"}`}
+              className={`font-medium tabular-nums ${quarantined ? "text-[#F7931A]" : "text-[#F1F5F9]"}`}
             >
               {quarantined ? "Restricted 0/100 · $0 Cap" : `Standing ${score} · Floor ${verifiedFloor}`}
             </dd>
@@ -240,7 +240,7 @@ export function V3TrustShieldPass({
         </dl>
 
         {state === "error" ? (
-          <p role="alert" className="mt-2 text-[12px] text-[#EAB308]">
+          <p role="alert" className="mt-2 text-[12px] text-[#F7931A]">
             Live telemetry unavailable right now. Showing safe baseline view.
           </p>
         ) : null}
@@ -324,7 +324,7 @@ export function V3TrustShieldPass({
         <p
           data-testid="trust-transact-verdict"
           className={`mt-1.5 text-[14px] leading-[20px] ${
-            quarantined ? "text-[#EF4444]" : "text-[#94A3B8]"
+            quarantined ? "text-[#F7931A]" : "text-[#94A3B8]"
           }`}
         >
           {quarantined
