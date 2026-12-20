@@ -159,7 +159,14 @@ export default async function RootLayout({
         {/* P0-A COLD-LOAD GATE FIX: root-layout watchdog arms the 10s named exit
             because the route fallback effect never arms on streaming initial load. */}
         <ColdLoadGateWatchdog />
-        <ClientProviders session={session}>{children}</ClientProviders>
+        <ClientProviders session={session}>
+          <div
+            data-testid="persistent-obsidian-shell"
+            className="min-h-[100dvh] w-full bg-[#070A10] text-[#F1F5F9]"
+          >
+            {children}
+          </div>
+        </ClientProviders>
       </body>
     </html>
   );

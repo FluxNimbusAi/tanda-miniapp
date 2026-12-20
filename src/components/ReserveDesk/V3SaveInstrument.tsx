@@ -21,6 +21,7 @@ import {
   MetricDisplay,
   SegmentedControl,
 } from "@/components/v3/V3Primitives";
+import { ReserveContractProofDrawer } from "./ReserveContractProofDrawer";
 
 type Horizon = "1M" | "6M" | "1Y";
 const HORIZON_DAYS: Record<Horizon, bigint> = {
@@ -67,6 +68,7 @@ export function V3SaveInstrument({
     wld: SaveVaultPosition;
   } | null>(null);
   const [sheetMode, setSheetMode] = useState<"deposit" | "withdraw" | null>(null);
+  const [proofOpen, setProofOpen] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -265,17 +267,24 @@ export function V3SaveInstrument({
           >
             View TandaSave in Profile →
           </Link>
-          <a
-            href="https://tandabill.world/trust/#reserves"
-            target="_blank"
-            rel="noopener noreferrer"
+          <button
+            type="button"
             data-testid="save-companion-pill"
-            className="inline-flex min-h-[44px] items-center text-[12px] font-medium text-[#94A3B8] hover:text-[#38BDF8] hover:underline"
+            onClick={() => setProofOpen(true)}
+            className="inline-flex min-h-[44px] items-center text-[12px] font-semibold text-[#38BDF8] hover:underline"
           >
-            How Morpho reserves work ↗
-          </a>
+            Reserve &amp; Contract Proof →
+          </button>
         </div>
       </InstrumentCard>
+
+      <ReserveContractProofDrawer
+        open={proofOpen}
+        onClose={() => setProofOpen(false)}
+        testId="save-contract-proof-sheet"
+        usdcRate={usdcApy !== null ? `${usdcApy.toFixed(2)}%` : "7.36%"}
+        wldRate={wldApy !== null ? `${wldApy.toFixed(2)}%` : "1.42%"}
+      />
 
       {/* Actionable Vault Execution DetailSheet */}
       <DetailSheet

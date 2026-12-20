@@ -1001,6 +1001,20 @@ export async function GET(req: NextRequest) {
     staleWhileRevalidateSec: STANDING_STALE_MAX_TTL_SEC,
   });
 
+  const rawCi90Half =
+    founderExcluded
+      ? 0
+      : typeof effTwoPartBundle.trustScore.ci90Halfwidth === "number" &&
+          Number.isFinite(effTwoPartBundle.trustScore.ci90Halfwidth)
+        ? effTwoPartBundle.trustScore.ci90Halfwidth
+        : 4.3;
+  const rawVerifiedFloorStr = quarantinedTarget
+    ? "0.0"
+    : founderExcluded
+      ? "50.0"
+      : Math.max(0, effTwoPartBundle.trustScore.score100 - rawCi90Half).toFixed(1);
+  const rawVerifiedFloor = Number(rawVerifiedFloorStr);
+
   const rawPayload = {
     schema: "tanda-hbs-standing/v1",
     address: lower,
@@ -1013,6 +1027,7 @@ export async function GET(req: NextRequest) {
     founderExcluded,
     quarantined: quarantinedTarget,
     degraded: !sourceOk && !rpc.ok || degradedResponse,
+    verifiedFloor: rawVerifiedFloor,
     freshnessWatermark,
     metrics: {
       settledBills: effSettledBills,
@@ -1033,12 +1048,18 @@ export async function GET(req: NextRequest) {
       nextBandLabel: effNextBand.label,
       progressPct: effProgressPct,
     },
-    trustScore: effTwoPartBundle.trustScore,
+    trustScore: {
+      ...effTwoPartBundle.trustScore,
+      verifiedFloor: rawVerifiedFloor,
+    },
     twoPartScore: effTwoPartBundle.twoPartScore,
     internalRewards: effTwoPartBundle.internalRewards,
     multichainScan: effTwoPartBundle.multichainScan,
     historicInsights: effTwoPartBundle.historicInsights,
-    fairnessAudit: effTwoPartBundle.fairnessAudit,
+    fairnessAudit: {
+      ...effTwoPartBundle.fairnessAudit,
+      verifiedFloor: rawVerifiedFloor,
+    },
     trustAttestation: effTwoPartBundle.trustAttestation,
     cautionIndicators: effTwoPartBundle.cautionIndicators,
     fairEscrowGuideline: {
@@ -1118,6 +1139,20 @@ export async function GET(req: NextRequest) {
     ? rawPayload
     : applyStandingGradientMasking(rawPayload, activeShield);
 
+  const finalCi90Half =
+    founderExcluded
+      ? 0
+      : typeof maskedPayload.trustScore.ci90Halfwidth === "number" &&
+          Number.isFinite(maskedPayload.trustScore.ci90Halfwidth)
+        ? maskedPayload.trustScore.ci90Halfwidth
+        : 4.3;
+  const finalVerifiedFloorStr = quarantinedTarget
+    ? "0.0"
+    : founderExcluded
+      ? "50.0"
+      : Math.max(0, maskedPayload.trustScore.score100 - finalCi90Half).toFixed(1);
+  const finalVerifiedFloor = Number(finalVerifiedFloorStr);
+
   // Align attestation score100 with any gradient-masked wire score so fine-grained
   // unmasked scores never leak through trustAttestation, then sign EIP-712 v1-HARD on server.
   const attestationToSign =
@@ -1140,6 +1175,15 @@ export async function GET(req: NextRequest) {
 
   const finalPayload = {
     ...maskedPayload,
+    verifiedFloor: finalVerifiedFloor,
+    trustScore: {
+      ...maskedPayload.trustScore,
+      verifiedFloor: finalVerifiedFloor,
+    },
+    fairnessAudit: {
+      ...maskedPayload.fairnessAudit,
+      verifiedFloor: finalVerifiedFloor,
+    },
     trustAttestation: signedTrustAttestation,
   };
 
@@ -1147,6 +1191,7 @@ export async function GET(req: NextRequest) {
     headers: {
       ...NO_STORE_HEADERS,
       "Access-Control-Allow-Origin": "*",
+      "X-TandaHBS-Verified-Floor": finalVerifiedFloorStr,
     },
   });
 }

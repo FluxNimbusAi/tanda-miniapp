@@ -33,6 +33,7 @@ export function OpenInWorldApp({
   className,
   label = "Open in World App ↗",
   variant = "primary",
+  appId,
 }: {
   path: string;
   testId: string;
@@ -40,14 +41,18 @@ export function OpenInWorldApp({
   /** U6-A (owner 12-14): copy override; default keeps the ↗ label for pinned goldens. */
   label?: string;
   variant?: "primary" | "quiet";
+  appId?: `app_${string}`;
 }) {
   const [href, setHref] = useState<string | null>(null);
   const [qrOpen, setQrOpen] = useState(false);
 
   useEffect(() => {
     if (MiniKit.isInWorldApp()) return; // already inside — no fallback needed
-    setHref(buildWorldAppLaunch(path)?.universal ?? null);
-  }, [path]);
+    setHref(
+      buildWorldAppLaunch(path, appId ? { NEXT_PUBLIC_APP_ID: appId } : undefined)
+        ?.universal ?? null,
+    );
+  }, [path, appId]);
 
   if (!href) return null;
   const isQuiet = variant === "quiet";

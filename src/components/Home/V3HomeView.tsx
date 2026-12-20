@@ -355,7 +355,7 @@ export function V3HomeView({
           <span
             data-cta=""
             data-pillar="tandabill"
-            className="v3-btn-pink inline-flex h-10 min-h-[40px] shrink-0 items-center justify-center rounded-xl bg-[#EC4899] px-3.5 text-[13px] font-bold text-[#FFFFFF] whitespace-nowrap"
+            className="v3-home-pill-pink inline-flex h-10 min-h-[40px] shrink-0 items-center justify-center rounded-xl px-3.5 text-[13px] font-bold whitespace-nowrap"
           >
             TandaBill →
           </span>
@@ -376,7 +376,7 @@ export function V3HomeView({
           </div>
           <span
             data-pillar="tandasave"
-            className="v3-btn-zima-tint inline-flex h-10 min-h-[40px] shrink-0 items-center justify-center rounded-xl px-3.5 text-[13px] font-bold whitespace-nowrap"
+            className="v3-home-pill-zima inline-flex h-10 min-h-[40px] shrink-0 items-center justify-center rounded-xl px-3.5 text-[13px] font-bold whitespace-nowrap"
           >
             TandaSave →
           </span>

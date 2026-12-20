@@ -42,7 +42,6 @@ import {
   InstrumentCard,
   PrimaryButton,
   SegmentedControl,
-  V3CompanionPill,
 } from "@/components/v3/V3Primitives";
 
 const VETO_LOWER = "0x098b716b8aaf21512996dc57eb0615e2383e2f96";
@@ -540,7 +539,11 @@ export function V3SplitComposer() {
 
         <div className="mt-3 flex items-center justify-between gap-2 text-[12px] text-[#94A0B8]">
           <span>$0.00 fee · Auto-refunds after 72h if unfilled</span>
-          <Link href="/profile#splits" className="shrink-0 font-semibold text-[#EC4899] hover:underline">
+          <Link
+            href="/profile#splits"
+            data-pillar="tandabill"
+            className="shrink-0 font-semibold text-[#EC4899] hover:underline"
+          >
             My TandaBill Splits →
           </Link>
         </div>
@@ -702,19 +705,31 @@ export function V3SplitComposer() {
               testId="create-open-table-panel"
             />
             <div className="space-y-1">
-              <div className="flex items-center justify-between gap-2 text-[12px] text-[#94A3B8]">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#94A3B8]">
                 <span data-testid="create-per-seat-preview" className="tabular-nums text-[#F1F5F9]">
                   {perSeatPreview ?? `Claim-by-link table for ${openTableSeats} seats`}
                 </span>
-                <button
-                  type="button"
-                  data-tap-tight="true"
-                  data-testid="create-open-table-share-btn"
-                  onClick={() => setShareOpen(true)}
-                  className="shrink-0 font-semibold text-[#EC4899] hover:underline"
-                >
-                  Share TandaBill QR →
-                </button>
+                <div className="flex items-center gap-2">
+                  {!signedIn ? (
+                    <span
+                      data-testid="create-open-table-connect-badge"
+                      className="inline-flex items-center gap-1 rounded-full bg-[#EAB308]/15 px-2 py-0.5 text-[11px] font-semibold text-[#EAB308]"
+                    >
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#EAB308]" aria-hidden="true" />
+                      Connect to Publish
+                    </span>
+                  ) : null}
+                  <button
+                    type="button"
+                    data-tap-tight="true"
+                    data-testid="create-open-table-share-btn"
+                    data-pillar="tandabill"
+                    onClick={() => setShareOpen(true)}
+                    className="shrink-0 font-semibold text-[#EC4899] hover:underline"
+                  >
+                    {!signedIn ? "Preview Share QR →" : "Share TandaBill QR →"}
+                  </button>
+                </div>
               </div>
               {permit2Subline ? (
                 <p
@@ -734,6 +749,11 @@ export function V3SplitComposer() {
         testId="create-submit"
         dataPillar="tandabill"
         disabled={signedIn ? !canSubmitSignedIn : inflight}
+        className={
+          !(signedIn ? canSubmitSignedIn : amountOk)
+            ? "v3-primary-btn--pink-recessed"
+            : ""
+        }
         onClick={() => void submitBill()}
       >
         {inflight
@@ -897,14 +917,16 @@ export function V3SplitComposer() {
           tokenSymbol={tokenInfo.symbol as "USDC" | "WLD"}
           tokenDecimals={tDec}
           inviteUrl={openTableUrl}
+          isDraftPreview={!signedIn || !created}
+          onConnectToPublish={
+            !signedIn
+              ? () => {
+                  setShareOpen(false);
+                  setAuthModalOpen(true);
+                }
+              : undefined
+          }
         />
-        <div className="v3-divider mt-3 pt-2">
-          <V3CompanionPill
-            href="https://tandabill.world/proofs/"
-            label="Details on tandabill.world ↗"
-            testId="create-companion-pill"
-          />
-        </div>
       </DetailSheet>
 
       {authModalOpen ? (

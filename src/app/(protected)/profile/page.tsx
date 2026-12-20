@@ -3,7 +3,7 @@
 import { Suspense, useContext, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useSession } from "next-auth/react";
+import { signOut, useSession } from "next-auth/react";
 import { formatUnits, getAddress } from "viem";
 import { AuthButton } from "@/components/AuthButton";
 import { UserInfo } from "@/components/UserInfo";
@@ -25,9 +25,9 @@ import {
   DetailSheet,
   InstrumentCard,
   MetricDisplay,
-  V3CompanionPill,
   V3SignalsSheetContent,
 } from "@/components/v3/V3Primitives";
+import { ReserveContractProofDrawer } from "@/components/ReserveDesk/ReserveContractProofDrawer";
 import {
   extractSelfScore100,
   readSelfPillScore,
@@ -91,6 +91,11 @@ function ProfilePageInner() {
   } | null>(null);
   const [badgeSrc, setBadgeSrc] = useState(`/api/badge/${encodeURIComponent(badgeTarget)}`);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [exitSheetOpen, setExitSheetOpen] = useState(false);
+  const [cashoutSheetOpen, setCashoutSheetOpen] = useState(false);
+  const [withdrawSheetOpen, setWithdrawSheetOpen] = useState(false);
+  const [pocLedgerOpen, setPocLedgerOpen] = useState(false);
+  const [contractProofOpen, setContractProofOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -381,10 +386,22 @@ function ProfilePageInner() {
           <OpenInWorldApp
             path="/profile"
             testId="profile-open-in-wa"
+            appId="app_e691f66620f3537878f639160a0e31f7"
             variant="quiet"
             label="Open TandaBill in World App →"
             className="v3-well-btn w-full"
           />
+          {walletAuthed ? (
+            <button
+              type="button"
+              data-tap-tight="true"
+              data-testid="profile-exit-session-btn"
+              onClick={() => setExitSheetOpen(true)}
+              className="v3-well-btn min-h-[40px] w-full text-[12px] font-medium text-[#94A3B8] hover:text-[#EF4444]"
+            >
+              Exit and Clear Session
+            </button>
+          ) : null}
         </div>
 
         {isAgentPersona ? (
@@ -474,14 +491,24 @@ function ProfilePageInner() {
           </div>
         )}
 
-        <div className="mt-3">
+        <div className="mt-3 grid grid-cols-2 gap-2">
           <Link
             href="/create"
             data-pillar="tandabill"
-            className="v3-btn-pink-tint inline-flex min-h-[44px] w-full items-center justify-center rounded-xl text-[13px]"
+            className="v3-btn-pink-tint inline-flex min-h-[44px] w-full items-center justify-center rounded-xl px-2 text-[12px] font-semibold"
           >
             New TandaBill Split →
           </Link>
+          <button
+            type="button"
+            data-tap-tight="true"
+            data-testid="profile-cashout-splits-btn"
+            data-pillar="tandabill"
+            onClick={() => setCashoutSheetOpen(true)}
+            className="v3-btn-pink-tint inline-flex min-h-[44px] w-full items-center justify-center rounded-xl px-2 text-[12px] font-semibold"
+          >
+            Cash Out All Splits
+          </button>
         </div>
       </InstrumentCard>
 
@@ -528,33 +555,52 @@ function ProfilePageInner() {
           </div>
           <div className="flex items-center justify-between gap-2 py-1.5">
             <dt className="text-[#94A3B8]">$TANDA Community River</dt>
-            <dd className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#EAB308]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#EAB308]" aria-hidden="true" />
-              Phase 1 Off-Chain Active
+            <dd className="flex items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#EAB308]">
+                Phase 1 Active
+              </span>
+              <button
+                type="button"
+                data-tap-tight="true"
+                data-testid="profile-poc-ledger-btn"
+                onClick={() => setPocLedgerOpen(true)}
+                className="text-[11px] font-semibold text-[#38BDF8] hover:underline"
+              >
+                View PoC Receipts
+              </button>
             </dd>
           </div>
         </dl>
 
-        <p className="mt-1.5 text-[12px] text-[#94A3B8]">
-          Phase 2 $TANDA unlaunched under human review. $0 checkout fee.
-        </p>
-
-        <div className="mt-2">
+        <div className="mt-2 grid grid-cols-2 gap-2">
           <Link
             href="/save"
             data-pillar="tandasave"
-            className="v3-btn-zima-tint inline-flex min-h-[44px] w-full items-center justify-center rounded-xl text-[13px]"
+            className="v3-btn-zima-tint inline-flex min-h-[44px] w-full items-center justify-center rounded-xl px-2 text-[12px] font-semibold"
           >
             Open TandaSave →
           </Link>
+          <button
+            type="button"
+            data-tap-tight="true"
+            data-testid="profile-withdraw-reserves-btn"
+            data-pillar="tandasave"
+            onClick={() => setWithdrawSheetOpen(true)}
+            className="v3-btn-zima-tint inline-flex min-h-[44px] w-full items-center justify-center rounded-xl px-2 text-[12px] font-semibold"
+          >
+            Withdraw All Reserves
+          </button>
         </div>
 
         <div className="v3-divider mt-2 flex flex-wrap items-center justify-between gap-2 pt-1.5">
-          <V3CompanionPill
-            href="https://tandabill.world/trust/"
-            label="Details on tandabill.world ↗"
-            testId="profile-companion-pill"
-          />
+          <button
+            type="button"
+            data-testid="profile-companion-pill"
+            onClick={() => setContractProofOpen(true)}
+            className="inline-flex min-h-[36px] items-center text-[12px] font-semibold text-[#38BDF8] hover:underline"
+          >
+            Reserve &amp; Contract Proof →
+          </button>
           <CreditLine />
         </div>
       </InstrumentCard>
@@ -597,6 +643,210 @@ function ProfilePageInner() {
           companionHref={`https://tandabill.world/trust/?q=${encodeURIComponent(badgeTarget)}`}
         />
       </DetailSheet>
+
+      <DetailSheet
+        open={exitSheetOpen}
+        onClose={() => setExitSheetOpen(false)}
+        title="Exit and Clear Session"
+        testId="profile-exit-session-sheet"
+      >
+        <div className="space-y-4 text-[13px] leading-[19px]">
+          <p className="text-[#94A3B8]">
+            This clears your cached TandaHBS standing from this browser session and signs you out. Your on-chain splits, proofs, and ERC-4626 vault shares remain untouched on World Chain 480.
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setExitSheetOpen(false)}
+              className="v3-well-btn min-h-[44px] w-full text-[13px] font-semibold"
+            >
+              Stay Signed In
+            </button>
+            <button
+              type="button"
+              data-testid="profile-exit-session-confirm"
+              onClick={() => {
+                try {
+                  sessionStorage.clear();
+                } catch {
+                  // Ignore storage errors
+                }
+                setStanding(null);
+                setCachedSelfScore(null);
+                setExitSheetOpen(false);
+                void signOut({ callbackUrl: "/" });
+              }}
+              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[#EF4444]/15 px-3 text-[13px] font-semibold text-[#EF4444]"
+            >
+              Confirm Exit
+            </button>
+          </div>
+        </div>
+      </DetailSheet>
+
+      <DetailSheet
+        open={cashoutSheetOpen}
+        onClose={() => setCashoutSheetOpen(false)}
+        title="Cash Out All Splits"
+        testId="profile-cashout-sheet"
+      >
+        {(() => {
+          const openRows = bills.filter((b) => {
+            const st = String(b.status ?? "").toLowerCase();
+            return st !== "executed" && st !== "refunded";
+          });
+          const hasOpen = openRows.length > 0;
+          return (
+            <div className="space-y-4 text-[13px] leading-[19px]">
+              <div className="v3-well space-y-2 p-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[#94A3B8]">Claimable &amp; 72h Lockboxes</span>
+                  <span className="font-semibold tabular-nums text-[#FFFFFF]">
+                    {hasOpen ? `${openRows.length} active` : "$0.00 locked"}
+                  </span>
+                </div>
+                <p className="text-[12px] leading-[17px] text-[#94A3B8]">
+                  {hasOpen
+                    ? "Open any active bill ticket to execute a one-tap settlement claim or self-rescue refund after the 72h timer expires."
+                    : "All splits on this session are settled or clear ($0.00 locked). Every Chain-480 escrow supports direct sovereign withdrawal."}
+                </p>
+              </div>
+              {hasOpen ? (
+                <ul className="divide-y divide-white/[0.06] rounded-xl bg-[#171E2C] px-3">
+                  {openRows.map((b) => {
+                    const id = String(b.bill_id ?? "");
+                    return (
+                      <li key={id} className="flex items-center justify-between py-2.5">
+                        <span className="font-mono text-[12px] text-[#F1F5F9]">
+                          {shortAddr(id)}
+                        </span>
+                        <Link
+                          href={`/bills/${encodeURIComponent(id)}`}
+                          onClick={() => setCashoutSheetOpen(false)}
+                          className="text-[12px] font-semibold text-[#EC4899] hover:underline"
+                        >
+                          Open Ticket →
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : null}
+              <Link
+                href={hasOpen ? `/bills/${encodeURIComponent(String(openRows[0].bill_id ?? ""))}` : "/proofs"}
+                data-testid="profile-cashout-confirm-btn"
+                data-pillar="tandabill"
+                onClick={() => setCashoutSheetOpen(false)}
+                className="v3-btn-pink-tint inline-flex min-h-[48px] w-full items-center justify-center rounded-xl text-[13px] font-semibold"
+              >
+                {hasOpen ? "Go to Active Split Ticket →" : "Verify Clear Ledger in Proofs →"}
+              </Link>
+            </div>
+          );
+        })()}
+      </DetailSheet>
+
+      <DetailSheet
+        open={withdrawSheetOpen}
+        onClose={() => setWithdrawSheetOpen(false)}
+        title="Withdraw All Reserves"
+        testId="profile-withdraw-sheet"
+      >
+        <div className="space-y-4 text-[13px] leading-[19px]">
+          <div className="v3-well space-y-2 p-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[#94A3B8]">USDC Re7 Principal + Yield</span>
+              <span className="font-semibold tabular-nums text-[#FFFFFF]">
+                {positions
+                  ? fmtBal(positions.usdc.totalPositionAssets, PINNED_SAVE_VAULTS_480.USDC.decimals, "USDC")
+                  : "$0.00"}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[#94A3B8]">WLD Re7 Principal + Yield</span>
+              <span className="font-semibold tabular-nums text-[#FFFFFF]">
+                {positions
+                  ? fmtBal(positions.wld.totalPositionAssets, PINNED_SAVE_VAULTS_480.WLD.decimals, "WLD")
+                  : "0.00 WLD"}
+              </span>
+            </div>
+          </div>
+          <p className="text-[12px] leading-[17px] text-[#94A3B8]">
+            Your deposits hold ERC-4626 shares directly in your wallet with auto-compounded yield and 0% lockup. Redeem principal plus yield anytime on TandaSave or directly on Morpho.
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            <a
+              href={`https://app.morpho.org/world-chain/vault/${PINNED_SAVE_VAULTS_480.USDC.id}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="profile-withdraw-confirm-btn"
+              className="v3-btn-zima-tint inline-flex min-h-[44px] w-full items-center justify-center rounded-xl text-[12px] font-semibold"
+            >
+              Redeem USDC ↗
+            </a>
+            <a
+              href={`https://app.morpho.org/world-chain/vault/${PINNED_SAVE_VAULTS_480.WLD.id}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="v3-btn-zima-tint inline-flex min-h-[44px] w-full items-center justify-center rounded-xl text-[12px] font-semibold"
+            >
+              Redeem WLD ↗
+            </a>
+          </div>
+        </div>
+      </DetailSheet>
+
+      <DetailSheet
+        open={pocLedgerOpen}
+        onClose={() => setPocLedgerOpen(false)}
+        title="PoC Receipts Ledger"
+        testId="profile-poc-ledger-sheet"
+      >
+        <div className="space-y-4 text-[13px] leading-[19px]">
+          <div className="v3-well space-y-2 p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-semibold text-[#FFFFFF]">Phase 1 Off-Chain Active</span>
+              <span
+                data-testid="profile-poc-phase2-badge"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#EAB308]/15 px-2.5 py-0.5 text-[11px] font-semibold text-[#EAB308]"
+              >
+                <span className="h-1.5 w-1.5 rounded-full bg-[#EAB308]" aria-hidden="true" />
+                On-Chain Pull-Claim Locked (Phase 2 Gate)
+              </span>
+            </div>
+            <p className="text-[12px] leading-[17px] text-[#94A3B8]">
+              Verified split settlements and accepted contributions accrue Phase-1 off-chain receipts today. $TANDA has a 33,000,000 fixed cap, FounderExcluded() enforces 0 $TANDA for founder wallets, and pools split 40% Kaizen / 35% Diverse Escrow / 25% TandaSave.
+            </p>
+          </div>
+
+          <dl className="divide-y divide-white/[0.06] rounded-xl bg-[#171E2C] px-3 text-[12px]">
+            <div className="flex items-center justify-between py-2.5">
+              <dt className="text-[#94A3B8]">Indexed Chain-480 Bills</dt>
+              <dd className="font-semibold tabular-nums text-[#FFFFFF]">{SNAPSHOT_TOTAL}</dd>
+            </div>
+            <div className="flex items-center justify-between py-2.5">
+              <dt className="text-[#94A3B8]">Resolved On-Chain Receipts</dt>
+              <dd className="font-semibold tabular-nums text-[#10B981]">{SNAPSHOT_RESOLVED}</dd>
+            </div>
+            <div className="flex items-center justify-between py-2.5">
+              <dt className="text-[#94A3B8]">Checkout Fee</dt>
+              <dd className="font-semibold tabular-nums text-[#FFFFFF]">$0.00 Sacred</dd>
+            </div>
+          </dl>
+
+          <p className="text-[12px] leading-[17px] text-[#94A3B8]">
+            Phase-2 on-chain pull-claims remain paused under human governance review. Zero tokens are claimable today.
+          </p>
+        </div>
+      </DetailSheet>
+
+      <ReserveContractProofDrawer
+        open={contractProofOpen}
+        onClose={() => setContractProofOpen(false)}
+        testId="profile-contract-proof-sheet"
+        usdcRate={usdcRate}
+        wldRate={wldRate}
+      />
     </AppTabShell>
   );
 }
