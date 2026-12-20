@@ -177,7 +177,7 @@ export function buildRiverUtilityPassport(
     springs: RIVER_SPRINGS,
     milestones,
     antiWashNote:
-      "Circular A<->B splits net to 0 standing and 0 River work under rolling 4-epoch cycle netting.",
+      "Circular A<->B splits net to 0 standing and 0 River work under rolling 4-epoch cycle netting. River credit settles on the lesser of the rolling 168h share TWAB and its lower tail CVaR, concave across linked clusters.",
   };
 }
 
@@ -268,4 +268,109 @@ export function simulateRiverWhatIf(
     quotaDelta,
     antiWashNettedZero: false,
   };
+}
+
+// ---------------------------------------------------------------------------
+// HBS_Pass3.12 (card t_9d121395, HBS_Pass3.01 Section 3.4): River credit is
+// measured in vault SHARE units (never USDC price, so a share price spike
+// cannot be farmed) over a rolling 168h window. Credit is the lesser of the
+// time weighted average balance (TWAB) and the lower tail CVaR at alpha 0.10,
+// so a flash deposit parked for one hour of the week earns almost nothing.
+// Linked wallets (same nullifier cluster) are then combined concavely:
+// sum over clusters of sqrt(sum of member credit), so splitting one balance
+// across many wallets of one nullifier cluster never beats holding it in one.
+// ---------------------------------------------------------------------------
+
+export const RIVER_TWAB_WINDOW_HOURS = 168;
+export const RIVER_CVAR_ALPHA = 0.1;
+
+export interface ShareBalanceSample {
+  /** Epoch seconds at which the balance became effective. */
+  t: number;
+  /** Vault share units held from t until the next sample. */
+  shares: number;
+}
+
+export interface ShareTwabCvarResult {
+  twabShares: number;
+  cvarShares: number;
+  creditShares: number;
+  windowHours: number;
+  alpha: number;
+}
+
+export function rollingShareTwabCvar(
+  samples: readonly ShareBalanceSample[],
+  nowSec: number,
+  windowH: number = RIVER_TWAB_WINDOW_HOURS,
+  alpha: number = RIVER_CVAR_ALPHA,
+): ShareTwabCvarResult {
+  const windowSec = Math.max(1, Math.floor(windowH * 3600));
+  const start = nowSec - windowSec;
+  const sorted = samples
+    .filter((s) => Number.isFinite(s.t) && Number.isFinite(s.shares))
+    .map((s) => ({ t: s.t, shares: Math.max(0, s.shares) }))
+    .sort((a, b) => a.t - b.t || a.shares - b.shares);
+  // Balance carried into the window from the latest sample at or before start.
+  let carried = 0;
+  const inside: ShareBalanceSample[] = [];
+  for (const s of sorted) {
+    if (s.t <= start) carried = s.shares;
+    else if (s.t <= nowSec) inside.push(s);
+  }
+  const segments: Array<{ shares: number; dur: number }> = [];
+  let cursor = start;
+  let level = carried;
+  for (const s of inside) {
+    if (s.t > cursor) segments.push({ shares: level, dur: s.t - cursor });
+    cursor = Math.max(cursor, s.t);
+    level = s.shares;
+  }
+  if (nowSec > cursor) segments.push({ shares: level, dur: nowSec - cursor });
+  const total = segments.reduce((a, g) => a + g.dur, 0) || windowSec;
+  const twab = segments.reduce((a, g) => a + g.shares * g.dur, 0) / total;
+  // Lower tail CVaR: time weighted mean of the lowest alpha share of time.
+  const a = Math.min(1, Math.max(1e-6, alpha));
+  const tailBudget = a * total;
+  let used = 0;
+  let mass = 0;
+  for (const g of [...segments].sort((x, y) => x.shares - y.shares)) {
+    if (used >= tailBudget) break;
+    const take = Math.min(g.dur, tailBudget - used);
+    mass += g.shares * take;
+    used += take;
+  }
+  const cvar = used > 0 ? mass / used : 0;
+  const round = (v: number) => Math.round(v * 1e6) / 1e6;
+  return {
+    twabShares: round(twab),
+    cvarShares: round(cvar),
+    creditShares: round(Math.min(twab, cvar)),
+    windowHours: windowH,
+    alpha: a,
+  };
+}
+
+export interface ClusterCreditEntry {
+  wallet: string;
+  /** Nullifier cluster id; wallets sharing one count as one person. */
+  cluster: string;
+  credit: number;
+}
+
+/** Concave cluster aggregation: sum over clusters of sqrt(sum member credit). */
+export function clusterConcaveCredit(entries: readonly ClusterCreditEntry[]): number {
+  const byCluster = new Map<string, number>();
+  const seen = new Set<string>();
+  for (const e of entries) {
+    const w = String(e.wallet ?? "").toLowerCase();
+    if (!w || seen.has(w)) continue;
+    seen.add(w);
+    const c = Number.isFinite(e.credit) && e.credit > 0 ? e.credit : 0;
+    const k = String(e.cluster ?? w);
+    byCluster.set(k, (byCluster.get(k) ?? 0) + c);
+  }
+  let sum = 0;
+  for (const v of byCluster.values()) sum += Math.sqrt(v);
+  return Math.round(sum * 1e6) / 1e6;
 }

@@ -41,6 +41,9 @@ export interface Snapshot {
   }>;
   settlements: Array<{ tx_hash: string; bill_id: string; payer: string; amount_units: number; settlement_id?: number; block?: number; settled_at?: number; confirmed_at?: string; total_amount?: number; claimed_amount?: number; claimed_count?: number; refunded?: boolean; initiated_block?: number; fully_confirmed_at?: number; user_op_hash?: string }>;
   seat_grants: Array<{ tx_hash: string; bill_id: string; grantee: string }>;
+  // HBS_Pass3.12: optional ERC20 transfer rows (both directions). Ledgered
+  // for Hodge flow accounting only; they never earn PNCC standing.
+  token_transfers?: Array<{ tx_hash: string; log_index?: number; from: string; to: string; amount_units: number; at?: number | string }>;
 }
 
 const SNAP_MEMO_TTL_MS = 20_000;

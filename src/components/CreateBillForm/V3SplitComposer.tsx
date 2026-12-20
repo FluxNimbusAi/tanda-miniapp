@@ -81,10 +81,64 @@ function safeParseUnits(raw: string, decimals: number): bigint {
   }
 }
 
-export function V3SplitComposer() {
+function createModeHref(mode: TableMode, seats: OpenTableSeatCount): string {
+  return mode === "opentable" ? `/create?openTable=1&seats=${seats}` : "/create";
+}
+
+/**
+ * HBS_Pass3.12 (0m3n cold catch): before React hydrates on a slow cold mobile
+ * load, server rendered buttons have no click handler, so taps were inert.
+ * This link group renders real hrefs until hydration, so a cold tap always
+ * navigates to the server rendered Open Table state instead of doing nothing.
+ */
+function PreHydrationModeLinks({
+  options,
+  value,
+  hrefFor,
+  ariaLabel,
+  testId,
+}: {
+  options: ReadonlyArray<{ value: string; label: string; testId?: string }>;
+  value: string;
+  hrefFor: (value: string) => string;
+  ariaLabel: string;
+  testId?: string;
+}) {
+  return (
+    <div role="group" aria-label={ariaLabel} data-testid={testId} data-prehydration="true" className="v3-segmented">
+      {options.map((opt) => {
+        const active = opt.value === value;
+        return (
+          <a
+            key={opt.value}
+            href={hrefFor(opt.value)}
+            data-tap-tight="true"
+            data-testid={opt.testId}
+            aria-current={active ? "true" : undefined}
+            className="v3-segmented-btn"
+          >
+            {opt.label}
+          </a>
+        );
+      })}
+    </div>
+  );
+}
+
+export function V3SplitComposer({
+  initialTableMode = "usernames",
+  initialOpenTableSeats = 3,
+}: {
+  initialTableMode?: TableMode;
+  initialOpenTableSeats?: OpenTableSeatCount;
+} = {}) {
   const session = useSession();
   const myWallet = (session.data?.user as { walletAddress?: string } | undefined)?.walletAddress;
   const signedIn = session.status === "authenticated" || Boolean(myWallet);
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => {
+    setHydrated(true);
+  }, []);
 
   const availableTokens = tokensForChain(CHAIN.chainId);
   const wldAvailable = availableTokens.some((t) => t.symbol === "WLD");
@@ -95,8 +149,8 @@ export function V3SplitComposer() {
 
   const [amount, setAmount] = useState("");
   const [splitStyle, setSplitStyle] = useState<SplitStyle>("equal");
-  const [tableMode, setTableMode] = useState<TableMode>("usernames");
-  const [openTableSeats, setOpenTableSeats] = useState<OpenTableSeatCount>(3);
+  const [tableMode, setTableMode] = useState<TableMode>(initialTableMode);
+  const [openTableSeats, setOpenTableSeats] = useState<OpenTableSeatCount>(initialOpenTableSeats);
   const [payeeInput, setPayeeInput] = useState("");
   const [payeeError, setPayeeError] = useState<string | null>(null);
   const [resolving, setResolving] = useState(false);
@@ -563,13 +617,23 @@ export function V3SplitComposer() {
             testId="create-style-toggle"
           />
 
-          <SegmentedControl
-            options={TABLE_MODE_OPTIONS}
-            value={tableMode}
-            onChange={setTableMode}
-            ariaLabel="Table seating mode"
-            testId="create-mode-toggle"
-          />
+          {hydrated ? (
+            <SegmentedControl
+              options={TABLE_MODE_OPTIONS}
+              value={tableMode}
+              onChange={setTableMode}
+              ariaLabel="Table seating mode"
+              testId="create-mode-toggle"
+            />
+          ) : (
+            <PreHydrationModeLinks
+              options={TABLE_MODE_OPTIONS}
+              value={tableMode}
+              hrefFor={(v) => createModeHref(v as TableMode, openTableSeats)}
+              ariaLabel="Table seating mode"
+              testId="create-mode-toggle"
+            />
+          )}
         </div>
 
         {tableMode === "usernames" ? (
@@ -693,17 +757,31 @@ export function V3SplitComposer() {
           </div>
         ) : (
           <div className="mt-4 space-y-3">
-            <SegmentedControl
-              options={OPEN_TABLE_SEAT_CHOICES.map((n) => ({
-                value: String(n),
-                label: `${n} seats`,
-                testId: `create-open-table-seats-${n}`,
-              }))}
-              value={String(openTableSeats)}
-              onChange={(v) => setOpenTableSeats(Number(v) as OpenTableSeatCount)}
-              ariaLabel="Open Table seat count"
-              testId="create-open-table-panel"
-            />
+            {hydrated ? (
+              <SegmentedControl
+                options={OPEN_TABLE_SEAT_CHOICES.map((n) => ({
+                  value: String(n),
+                  label: `${n} seats`,
+                  testId: `create-open-table-seats-${n}`,
+                }))}
+                value={String(openTableSeats)}
+                onChange={(v) => setOpenTableSeats(Number(v) as OpenTableSeatCount)}
+                ariaLabel="Open Table seat count"
+                testId="create-open-table-panel"
+              />
+            ) : (
+              <PreHydrationModeLinks
+                options={OPEN_TABLE_SEAT_CHOICES.map((n) => ({
+                  value: String(n),
+                  label: `${n} seats`,
+                  testId: `create-open-table-seats-${n}`,
+                }))}
+                value={String(openTableSeats)}
+                hrefFor={(v) => createModeHref("opentable", Number(v) as OpenTableSeatCount)}
+                ariaLabel="Open Table seat count"
+                testId="create-open-table-panel"
+              />
+            )}
             <div className="space-y-1">
               <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#94A3B8]">
                 <span data-testid="create-per-seat-preview" className="tabular-nums text-[#F1F5F9]">

@@ -399,7 +399,7 @@ export function WorldCircleStudio({
         <div data-testid="studio-panel-agent" className="space-y-3 text-xs">
           <div className="space-y-2.5 rounded-xl border border-line bg-surface-2 p-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-bold text-foreground">Agent Sponsor Mandate</span>
+              <span className="font-bold text-foreground">Sponsor Lease Delegation</span>
               <button
                 type="button"
                 data-testid="agent-revoke-toggle"

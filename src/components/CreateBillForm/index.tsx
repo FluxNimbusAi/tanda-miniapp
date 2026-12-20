@@ -1879,7 +1879,7 @@ const WLD_USD_REFERENCE = 0.4;
               Share link
             </button>
           </div>
-          {/* Wave U2 anti-scam share hygiene: Copy link + native Share sheet primary
+          {/* Wave U2 anti phishing share hygiene: Copy link + native Share sheet primary
               so split links never trigger third-party messaging anti-phishing locks. */}
           <div className="mt-2 flex flex-wrap gap-1.5" data-testid="create-share-chips">
             <a

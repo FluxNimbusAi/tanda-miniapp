@@ -25,7 +25,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { loadSnapshot } from "@/lib/snapshot";
 import { billRows, settlementRows, type SnapshotSettlementRow } from "@/lib/snapshot-view";
 import type { Snapshot as ChainSnapshot } from "@/lib/snapshot";
-import { isCanaryHba } from "@/lib/u6Prb";
+import { isCanaryHba } from "@/lib/canaryHba";
 import { normalizeHandle, resolveHandle } from "@/lib/worldUsernames";
 
 type LiveStatus = {

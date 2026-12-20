@@ -20,7 +20,7 @@ const PHASES = [
     label: "Phase 2 — MultiSig Yield Routing",
     status: "planned",
     detail:
-      "Idle reserves route through audited MultiSig yield strategies. Zero paid yield boosts per World App policy — yield comes from protocol mechanics only, never from purchased placement.",
+      "Idle reserves route through audited MultiSig vault strategies at the vault reported rate, non custodial. Zero paid boosts per World App policy: any rate comes from protocol mechanics only, never from purchased placement.",
   },
   {
     id: "p3",
@@ -98,15 +98,15 @@ export function TandaSaveReserves() {
                       : "border border-slate-600/60 bg-background text-slate-400"
                   }`}
                 >
-                  {p.status === "live" ? "Live mechanics view" : "Planned — not live"}
+                  {p.status === "live" ? "Live mechanics view" : "Planned · not live"}
                 </span>
               </div>
               <p className="mt-1 text-xs opacity-80">{p.detail}</p>
             </div>
           ))}
           <p className="text-[11px] opacity-70">
-            0% fee on principal while reserves accumulate; the 5% fee applies only to yield earned in Phase 2 (MultiSig routing), disclosed before you sign — never conflated with TandaBill&apos;s
-            zero-fee escrow. 0 paid yield boosts per World App policy.
+            0% fee on principal while reserves accumulate; the 5% fee applies only to vault reported rate gains in Phase 2 (MultiSig routing, non custodial), disclosed before you sign and never conflated with TandaBill&apos;s
+            zero-fee escrow. 0 paid boosts per World App policy.
           </p>
         </div>
       )}

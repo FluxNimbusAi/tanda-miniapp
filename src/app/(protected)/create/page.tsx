@@ -7,6 +7,7 @@ import { V3SplitComposer } from "@/components/CreateBillForm/V3SplitComposer";
 import { AppTabShell, InstrumentCard, V3CompanionPill } from "@/components/v3/V3Primitives";
 import type { Metadata } from "next";
 import { buildCreateRouteMetadata } from "@/lib/routeTitleMatrix";
+import { clampOpenTableSeats } from "@/lib/openTableLink";
 
 export async function generateMetadata({
   searchParams,
@@ -31,6 +32,12 @@ export default async function CreatePage({
     permanentRedirect("/proofs");
   }
   const view = rawView === "my-splits" ? "my-splits" : "create";
+  // HBS_Pass3.12: server render the Open Table state from ?openTable=1 so a
+  // cold pre-hydration tap on the mode link lands on a fully drawn panel.
+  const openTable = sp.openTable === "1";
+  const openTableSeats = openTable
+    ? (clampOpenTableSeats(typeof sp.seats === "string" ? sp.seats : null) ?? 3)
+    : 3;
   const session = await auth().catch(() => null);
   const address = session?.user?.walletAddress ?? null;
 
@@ -41,7 +48,10 @@ export default async function CreatePage({
       mainTestId="tab-create"
     >
       {view === "create" ? (
-        <V3SplitComposer />
+        <V3SplitComposer
+          initialTableMode={openTable ? "opentable" : "usernames"}
+          initialOpenTableSeats={openTableSeats}
+        />
       ) : (
         <>
           <InstrumentCard testId="create-my-splits-card" ariaLabel="Your escrow splits">

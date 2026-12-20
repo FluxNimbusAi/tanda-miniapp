@@ -922,7 +922,7 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
                 data-testid="save-apy-info"
                 data-tap-tight=""
                 aria-expanded={apyOpen}
-                aria-label="Explain variable Morpho APY"
+                aria-label="Explain the variable vault reported rate"
                 onClick={() => setApyOpen((v) => !v)}
                 className="-my-3 -mr-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-0 bg-transparent p-0"
                 style={{
@@ -1834,7 +1834,7 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
         Powered by autonomous, non-custodial Morpho vaults on World Chain.
       </p>
       <p data-testid="save-disclaimers" className="mt-2 text-[10px]" style={{ color: "#6a6a73" }}>
-        Morpho rates · non-custodial vaults · your funds stay under your control; nothing is a guaranteed yield.
+        Vault reported rate, non custodial · your funds stay under your control; no rate is guaranteed.
       </p>
 
       {/* V1-C (t_9d121052): save-escrow-footer REMOVED per owner directive —

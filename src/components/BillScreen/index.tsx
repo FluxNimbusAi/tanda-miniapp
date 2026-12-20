@@ -84,7 +84,7 @@ import {
   saveBillContext,
   type BillContextEntry,
 } from '@/lib/billContextMemory';
-import { isCanaryHba } from '@/lib/u6Prb';
+import { isCanaryHba } from '@/lib/canaryHba';
 
 
 function shortChecksumAddr(addr: string): string {
@@ -1101,7 +1101,7 @@ export function BillScreen({
           {isCanaryReceipt && (
             <span
               data-testid="bill-protocol-canary"
-              className="text-[12px] font-medium text-[#38BDF8]"
+              className="text-[12px] font-medium text-[#EC4899]"
             >
               Protocol Canary · Sponsored HBA
             </span>
@@ -1130,7 +1130,7 @@ export function BillScreen({
                 href={`${CHAIN.explorerBase}/address/${getAddress(billId)}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="v3-well-btn inline-flex min-h-[40px] items-center rounded-xl border-0 bg-[#171E2C] px-3 text-xs font-semibold text-[#38BDF8]"
+                className="v3-well-btn inline-flex min-h-[40px] items-center rounded-xl border-0 bg-[#171E2C] px-3 text-xs font-semibold text-[#EC4899]"
               >
                 Verify on Worldscan ↗
               </a>
@@ -1158,7 +1158,7 @@ export function BillScreen({
           </div>
         ) : null}
         {!status?.missing && status?.amount_units != null && (
-          <p data-testid="bill-money" className="mt-1 text-[13px] tabular-nums text-[#38BDF8]">
+          <p data-testid="bill-money" className="mt-1 text-[13px] tabular-nums text-[#EC4899]">
             {Number(status.amount_units) > 0
               ? `${fixedAmount(status.amount_units, dec, 2, "0.00")} ${sym} escrowed`
               : committedUnits > 0 && !settledReleased && !status.refunded
@@ -1173,7 +1173,7 @@ export function BillScreen({
         {!status?.missing && showPlannedDraft && plannedAmount && (
           <p
             data-testid="bill-planned-badge"
-            className="mt-1.5 inline-flex flex-wrap items-center gap-1.5 text-[12px] font-medium text-[#38BDF8] tabular-nums"
+            className="mt-1.5 inline-flex flex-wrap items-center gap-1.5 text-[12px] font-medium text-[#EC4899] tabular-nums"
           >
             <span>{`Planned split: ${plannedAmount} ${sym}`}</span>
             {savedCtx?.note && <span className="text-[#94A0B8]">{`· ${savedCtx.note}`}</span>}
@@ -1212,8 +1212,8 @@ export function BillScreen({
                 (s.key === "confirmed" && !!status?.fully_confirmed);
               return (
                 <div key={s.key} role="listitem" className="flex flex-1 flex-col items-center gap-1" data-testid={`stage-${s.key}`} data-done={s.done ? "yes" : "no"}>
-                  <div className={"h-1.5 w-full rounded-full " + (visualDone ? "bg-[#38BDF8]" : "bg-[#242E42]")} />
-                  <span className={"text-[0.6rem] font-semibold uppercase tracking-wide " + (visualDone ? "text-[#38BDF8]" : "text-[#647087]")}>{s.label}</span>
+                  <div className={"h-1.5 w-full rounded-full " + (visualDone ? "bg-[#EC4899]" : "bg-[#242E42]")} />
+                  <span className={"text-[0.6rem] font-semibold uppercase tracking-wide " + (visualDone ? "text-[#EC4899]" : "text-[#647087]")}>{s.label}</span>
                 </div>
               );
             })}
@@ -1237,7 +1237,7 @@ export function BillScreen({
             data-testid="bill-safety-window"
             className="v3-well mt-2 flex items-center justify-between gap-2 border-0 bg-[#171E2C] px-3 py-2"
           >
-            <p role="status" className="text-xs font-medium text-[#38BDF8] tabular-nums">
+            <p role="status" className="text-xs font-medium text-[#EC4899] tabular-nums">
               All seats confirmed ✓ · Payout release unlocks in {formatHoldClock(safetyRemainingSec)}.
             </p>
           </div>
@@ -1315,7 +1315,7 @@ export function BillScreen({
                   dotState === 'claimed' || dotState === 'confirmed'
                     ? 'bg-[#10B981]'
                     : dotState === 'funded'
-                      ? 'bg-[#38BDF8]'
+                      ? 'bg-[#EC4899]'
                       : dotState === 'refunded'
                         ? 'bg-[#EAB308]'
                         : 'bg-neutral-600 animate-pulse';
@@ -1405,7 +1405,7 @@ export function BillScreen({
                         rowState === 'claimed' || rowState === 'confirmed'
                           ? 'bg-[#10B981]'
                           : rowState === 'funded'
-                            ? 'bg-[#38BDF8]'
+                            ? 'bg-[#EC4899]'
                             : rowState === 'refunded'
                               ? 'bg-[#EAB308]'
                               : 'bg-neutral-600 animate-pulse';
@@ -1465,7 +1465,7 @@ export function BillScreen({
           <section
             data-testid="bill-open-table-card"
             aria-label="Open Table seat claim"
-            className="obsidian-tonal-well flex flex-col gap-3 rounded-2xl border border-sky-400/35 p-4"
+            className="obsidian-tonal-well flex flex-col gap-3 rounded-2xl border border-[#EC4899]/35 p-4"
           >
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0 flex-1 space-y-1">
@@ -1473,7 +1473,7 @@ export function BillScreen({
                   <h3 className="text-sm font-bold text-slate-50">Open Table Split</h3>
                   <span
                     data-testid="bill-open-table-counter"
-                    className="rounded-full border border-sky-400/40 bg-sky-500/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-sky-200"
+                    className="rounded-full border border-[#EC4899]/40 bg-[#EC4899]/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-[#EC4899]"
                   >
                     {otClaims.length} / {otOpenLimit} open seats claimed ({otSeats} total)
                   </span>
@@ -1505,7 +1505,7 @@ export function BillScreen({
                   setOpenTableCopied(true);
                   setTimeout(() => setOpenTableCopied(false), 1800);
                 }}
-                className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-sky-400/45 bg-sky-500/15 px-3.5 text-xs font-semibold text-sky-200 transition hover:border-sky-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
+                className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[#EC4899]/45 bg-[#EC4899]/15 px-3.5 text-xs font-semibold text-[#EC4899] transition hover:border-[#EC4899] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EC4899]"
               >
                 Copy Protected Link
               </button>
@@ -1530,7 +1530,7 @@ export function BillScreen({
                     setOpenTableAuthOpen(true);
                   }
                 }}
-                className="inline-flex min-h-[48px] items-center justify-center rounded-xl bg-rose-500 px-4 text-sm font-bold text-[#0a0b10] transition hover:bg-rose-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
+                className="inline-flex min-h-[48px] items-center justify-center rounded-xl bg-rose-500 px-4 text-sm font-bold text-[#0a0b10] transition hover:bg-rose-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EC4899]"
               >
                 Sign in to claim open seat
               </button>
@@ -1576,7 +1576,7 @@ export function BillScreen({
                     setOpenTableBusy(false);
                   }
                 }}
-                className="inline-flex min-h-[48px] items-center justify-center rounded-xl bg-rose-500 px-4 text-sm font-bold text-[#0a0b10] transition hover:bg-rose-600 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
+                className="inline-flex min-h-[48px] items-center justify-center rounded-xl bg-rose-500 px-4 text-sm font-bold text-[#0a0b10] transition hover:bg-rose-600 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EC4899]"
               >
                 {openTableBusy ? "Claiming seat…" : "Claim open seat"}
               </button>
@@ -1607,7 +1607,7 @@ export function BillScreen({
                     >
                       <div className="flex min-w-0 items-center gap-2">
                         {claim.handle && (
-                          <span className="truncate font-semibold text-sky-200">@{claim.handle}</span>
+                          <span className="truncate font-semibold text-[#EC4899]">@{claim.handle}</span>
                         )}
                         <span className={claim.handle ? "font-mono text-[10px] text-slate-400" : "font-mono text-slate-200"}>
                           {claim.handle ? `(${shortChecksumAddr(claim.wallet)})` : shortChecksumAddr(claim.wallet)}
@@ -1749,7 +1749,7 @@ export function BillScreen({
             )}
           </div>
           {pending === 'recreate' && lifecycle.isTracking && (
-            <p role="status" data-testid="bill-recreate-status" className="text-xs text-sky-300">
+            <p role="status" data-testid="bill-recreate-status" className="text-xs text-[#EC4899]">
               {stageCaption(lifecycle.snapshot)}
             </p>
           )}
@@ -1816,7 +1816,7 @@ export function BillScreen({
             return {
               step: 3,
               badge: 'Safety timer active',
-              badgeCls: 'border-sky-500/40 bg-sky-500/15 text-sky-300',
+              badgeCls: 'border-[#EC4899]/40 bg-[#EC4899]/15 text-[#EC4899]',
               title: 'Step 3 of 4: Everyone confirmed, waiting on timer',
               detail: 'When the countdown hits 0:00, anyone in the circle can tap Execute to unlock claims.',
             };
@@ -1867,7 +1867,7 @@ export function BillScreen({
           return {
             step: 1,
             badge: 'Your turn · Fund share',
-            badgeCls: 'border-sky-500/40 bg-sky-500/15 text-sky-300',
+            badgeCls: 'border-[#EC4899]/40 bg-[#EC4899]/15 text-[#EC4899]',
             title: 'Step 1 of 4: Deposit your share into escrow',
             detail: 'Review or adjust your amount below and tap Sign. Funds sit in neutral escrow until every seat confirms (or refund after the 72h hold).',
           };
@@ -1907,7 +1907,7 @@ export function BillScreen({
                       done
                         ? 'bg-emerald-500/15 text-emerald-300'
                         : current
-                          ? 'bg-sky-500/20 text-sky-200 ring-1 ring-sky-500/40'
+                          ? 'bg-[#EC4899]/20 text-[#EC4899] ring-1 ring-[#EC4899]/40'
                           : 'bg-neutral-950/70 text-neutral-500'
                     }`}
                   >
@@ -1973,7 +1973,7 @@ export function BillScreen({
                   type="button"
                   data-testid="bill-signin-intent"
                   onClick={() => void signInAtIntent(`/bills/${billId}`)}
-                  className="self-start min-h-[44px] rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 text-xs font-semibold text-sky-300 hover:border-sky-400"
+                  className="self-start min-h-[44px] rounded-xl border border-[#EC4899]/40 bg-[#EC4899]/10 px-3 text-xs font-semibold text-[#EC4899] hover:border-[#EC4899]"
                 >
                   Connect wallet to continue →
                 </button>
@@ -1990,7 +1990,7 @@ export function BillScreen({
                         userEditedFund.current = true;
                         setFundAmt(chip.amount);
                       }}
-                      className="min-h-[44px] rounded-full border border-sky-500/40 bg-sky-500/10 px-3 text-xs font-semibold text-sky-300 tabular-nums"
+                      className="min-h-[44px] rounded-full border border-[#EC4899]/40 bg-[#EC4899]/10 px-3 text-xs font-semibold text-[#EC4899] tabular-nums"
                     >
                       {chip.label}
                     </button>
@@ -2009,7 +2009,7 @@ export function BillScreen({
                         userEditedExpense.current = true;
                         setExpenseAmt(preset);
                       }}
-                      className="min-h-[44px] rounded-full border border-sky-500/40 bg-sky-500/10 px-3 text-xs font-semibold text-sky-300 tabular-nums"
+                      className="min-h-[44px] rounded-full border border-[#EC4899]/40 bg-[#EC4899]/10 px-3 text-xs font-semibold text-[#EC4899] tabular-nums"
                     >
                       {`Match escrowed (${preset} ${sym})`}
                     </button>
@@ -2041,7 +2041,7 @@ export function BillScreen({
                 />
               )}
               {a.amountField === 'fund' && fundSuggestions.autoFillSource && (
-                <p data-testid="amount-prefill-source" className="text-[0.7rem] text-sky-300/90">
+                <p data-testid="amount-prefill-source" className="text-[0.7rem] text-[#EC4899]/90">
                   {fundSuggestions.autoFillSource}
                 </p>
               )}
@@ -2177,7 +2177,7 @@ export function BillScreen({
                 `/create?draft=${encodeURIComponent(JSON.stringify(draft))}`,
               );
             }}
-            className="self-start rounded-xl border border-sky-500/60 px-4 py-2 text-xs font-bold text-sky-300"
+            className="self-start rounded-xl border border-[#EC4899]/60 px-4 py-2 text-xs font-bold text-[#EC4899]"
           >
             Split again
           </button>
@@ -2199,7 +2199,7 @@ export function BillScreen({
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex flex-col gap-1">
-                <p className="text-xs font-bold uppercase tracking-wider text-sky-400">
+                <p className="text-xs font-bold uppercase tracking-wider text-[#EC4899]">
                   Living receipt &amp; public proof
                 </p>
                 <p className="text-xs leading-relaxed text-neutral-300">
@@ -2233,7 +2233,7 @@ export function BillScreen({
                 target="_blank"
                 rel="noreferrer"
                 data-testid="closed-receipt-explorer"
-                className="inline-flex min-h-[44px] items-center rounded-xl border border-sky-500/40 px-3 text-xs font-semibold text-sky-300"
+                className="inline-flex min-h-[44px] items-center rounded-xl border border-[#EC4899]/40 px-3 text-xs font-semibold text-[#EC4899]"
               >
                 Verify on Worldscan ↗
               </a>
@@ -2242,7 +2242,7 @@ export function BillScreen({
                 target="_blank"
                 rel="noreferrer"
                 data-testid="closed-receipt-og"
-                className="inline-flex min-h-[44px] items-center rounded-xl border border-sky-500/35 bg-sky-500/5 px-3 text-xs font-semibold text-sky-300"
+                className="inline-flex min-h-[44px] items-center rounded-xl border border-[#EC4899]/35 bg-[#EC4899]/5 px-3 text-xs font-semibold text-[#EC4899]"
               >
                 Living Receipt PNG ↗
               </a>
@@ -2291,7 +2291,7 @@ export function BillScreen({
                     void navigator.clipboard?.writeText(shareUrl).catch(() => {});
                   })();
                 }}
-                className="inline-flex min-h-[44px] items-center rounded-xl border border-sky-500/40 px-3 text-xs font-semibold text-sky-300"
+                className="inline-flex min-h-[44px] items-center rounded-xl border border-[#EC4899]/40 px-3 text-xs font-semibold text-[#EC4899]"
               >
                 Share receipt
               </button>
@@ -2485,7 +2485,7 @@ export function BillScreen({
                   void navigator.clipboard?.writeText(JSON.stringify(payload, null, 2)).catch(() => {});
                   setCoordsCopied(true);
                 }}
-                className="min-h-[44px] rounded-lg border border-sky-500/40 bg-sky-500/10 px-3 text-xs font-semibold text-sky-300"
+                className="min-h-[44px] rounded-lg border border-[#EC4899]/40 bg-[#EC4899]/10 px-3 text-xs font-semibold text-[#EC4899]"
               >
                 {coordsCopied ? "Copied JSON ✓" : "Copy Agent JSON"}
               </button>

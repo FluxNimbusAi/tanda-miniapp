@@ -19,7 +19,7 @@ export default async function Home({
   return (
     <AppTabShell
       title="Tanda"
-      subtitle="Split bills, earn reserves, verify trust"
+      subtitle="Split a bill. Everyone pays back. $0 fee."
       withBottomNav
     >
       <V3HomeView

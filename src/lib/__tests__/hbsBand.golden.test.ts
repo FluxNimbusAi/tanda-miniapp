@@ -170,7 +170,7 @@ test("HBS-G6: HbsTrustCard mounts on /profile and /create with semantic <article
   assert.ok(!prof.includes("worldapp-cta"), "the bare retired literal stays forbidden");
 
   const create = src("app/(protected)/create/page.tsx");
-  assert.match(create, /<(?:CreateBillForm|V3SplitComposer) \/>/, "/create mounts the focused V3SplitComposer Trophy Card");
+  assert.match(create, /<(?:CreateBillForm|V3SplitComposer)(?:\s+\/>|\s[^>]*\/>)/, "/create mounts the focused V3SplitComposer Trophy Card");
   assert.match(create, /testId="create-companion-pill"/, "/create points companion deep-dives to tandabill.world");
 });
 

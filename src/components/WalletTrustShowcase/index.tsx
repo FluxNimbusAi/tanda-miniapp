@@ -1716,7 +1716,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                 }}
                 className="obsidian-btn-quiet inline-flex min-h-[44px] items-center justify-center rounded-xl px-4 text-xs font-semibold text-emerald-300 disabled:opacity-60"
               >
-                {x402Busy ? "Verifying Lease…" : "Verify Signed Lease (x402)"}
+                {x402Busy ? "Verifying Delegation…" : "Verify Sponsor Lease Delegation (x402)"}
               </button>
             </div>
             <div
