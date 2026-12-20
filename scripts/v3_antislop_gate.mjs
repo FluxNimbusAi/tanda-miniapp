@@ -269,6 +269,8 @@ try:
                         pillarCount: pillarEls.length,
                         badPillars,
                         dupAddrAboveBadge,
+                        twinCardH: twinCard ? Math.round(twinCard.getBoundingClientRect().height) : null,
+                        twinCardClipped: twinCard ? (twinCard.scrollHeight - twinCard.clientHeight > 1) : null,
                         foldBottom: (twinCard || launchSave || launchNew) ? Math.round((twinCard || launchSave || launchNew).getBoundingClientRect().bottom) : null,
                     };
                 }""")
@@ -347,6 +349,9 @@ try:
                     if m["saveDotBg"] != "rgb(234, 179, 8)":
                         fail("G4", f"{vp_key} /save: save-mode-dot bg={m['saveDotBg']} != rgb(234, 179, 8)")
                 if tab == "/" and vw in (360, 390):
+                    # t_9d121416: Card 1 (TandaBill + TandaSave twin links) must render unclipped.
+                    if m["twinCardH"] is None or m["twinCardH"] < 120 or m["twinCardClipped"]:
+                        fail("G5", f"{vp_key} /: Card 1 rect.height={m['twinCardH']} clipped={m['twinCardClipped']} (need >= 120, unclipped)")
                     if m["foldBottom"] is None or m["foldBottom"] > vh - 64:
                         fail("G5", f"{vp_key} /: foldBottom={m['foldBottom']} > {vh - 64}")
                     if m["truncatedCaptions"]:
