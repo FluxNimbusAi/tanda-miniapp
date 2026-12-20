@@ -39,6 +39,10 @@ export interface HbsHistoryInput {
   readonly victimSelfRescueRefunds?: number;
   readonly initiatedDefaults?: number;
   readonly mandate?: HbaMandateInput | null;
+  /** HBS_Pass3.12 PNCC endorser gate: false blocks B3 and above until an
+   *  endorser already at B2 or better has settled with the subject. Undefined
+   *  keeps the legacy (pre PNCC) behavior for counts only callers. */
+  readonly endorserGateOpen?: boolean;
 }
 
 export interface PstiCheckResult {
@@ -283,6 +287,9 @@ export function deriveHbsProfile(input: HbsHistoryInput): HbsDerivedProfile {
   for (let idx = HBS_BANDS.length - 1; idx >= 1; idx -= 1) {
     const candidate = HBS_BANDS[idx];
     if (input.actorClass === "standalone_bot" && candidate.order > 2) {
+      continue;
+    }
+    if (input.endorserGateOpen === false && candidate.order >= 3) {
       continue;
     }
     const meetsBehavior =

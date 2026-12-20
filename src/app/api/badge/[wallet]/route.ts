@@ -29,6 +29,13 @@ import {
   purgeStandingCacheSubject,
   setCachedBadgeSubject,
 } from "@/lib/server/standingResilienceCache";
+import { deriveSharedStandingInputs } from "@/lib/server/standingLedger";
+import {
+  FOUNDER_FLOOR,
+  FOUNDER_ROLE,
+  applyFloorContract,
+  type FloorHeaderContext,
+} from "@/lib/server/floorHeaders";
 import {
   renderTandaShieldInnerPaths,
   type ShieldActorKind,
@@ -278,12 +285,26 @@ function buildSvgBadge({
   ].join("");
 }
 
+// HBS_Pass3.12 (Harley OPS_Pass2.05): every badge branch leaves through
+// applyFloorContract, so the floor, band, role and digest headers match
+// /api/hbs-standing 1:1 (pinned by hbsPass312ContractParity.test.ts).
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   context: { params: Promise<{ wallet: string }> },
 ) {
+  const ctx: FloorHeaderContext = {};
+  const res = await handleBadgeGet(req, context, ctx);
+  return applyFloorContract(res, ctx);
+}
+
+async function handleBadgeGet(
+  _req: NextRequest,
+  context: { params: Promise<{ wallet: string }> },
+  ctx: FloorHeaderContext,
+): Promise<Response> {
   const { wallet } = await context.params;
   const resolved = await resolveSubjectWallet(wallet);
+  ctx.address = resolved.address;
 
   if (!resolved.address) {
     const watermark = buildFreshnessWatermark({
@@ -313,6 +334,8 @@ export async function GET(
         "X-TandaHBS-Degraded": "false",
         "X-TandaHBS-Quarantined": "false",
         "X-TandaHBS-Verified-Floor": "45.7",
+        "X-TandaHBS-Floor-Basis": "unresolved_subject",
+        "X-TandaHBS-Band": "B1",
         "X-TandaHBS-Freshness": JSON.stringify(watermark),
       },
     });
@@ -331,6 +354,8 @@ export async function GET(
     fetchChain480Metrics(lower),
     resolveVerifiedHuman(lower),
   ]);
+  // HBS_Pass3.12 PNCC: identical shared derivation to /api/hbs-standing.
+  const sharedStanding = await deriveSharedStandingInputs(snap, lower, resolveVerifiedHuman);
 
   const quarantined =
     !founderExcluded &&
@@ -367,6 +392,9 @@ export async function GET(
         "X-TandaHBS-Degraded": "false",
         "X-TandaHBS-Quarantined": "true",
         "X-TandaHBS-Verified-Floor": "0.0",
+        "X-TandaHBS-Floor-Basis": "quarantined",
+        "X-TandaHBS-Band": "B1",
+        "X-TandaHBS-Role": "none",
         "X-TandaHBS-Freshness": JSON.stringify(watermark),
       },
     });
@@ -418,18 +446,31 @@ export async function GET(
 
   const washGuard = evaluateWashGuard(lower, washSettlements);
   const hasWashLedger = washSettlements.length > 0;
-  const cleanEpochs = hasWashLedger
-    ? washGuard.cleanEpochs
-    : settledBills >= 3
-      ? Math.min(16, Math.max(2, settledBills))
+  const usePncc = sharedStanding.hasLedger;
+  const cleanEpochs = usePncc
+    ? sharedStanding.cleanEpochs
+    : hasWashLedger
+      ? washGuard.cleanEpochs
+      : settledBills >= 3
+        ? Math.min(16, Math.max(2, settledBills))
+        : settledBills;
+  const standingSettledBills = usePncc
+    ? sharedStanding.settledBills
+    : hasWashLedger
+      ? washGuard.qualifyingSettledBills
       : settledBills;
-  const standingSettledBills = hasWashLedger ? washGuard.qualifyingSettledBills : settledBills;
-  const standingCounterparties = hasWashLedger ? Math.floor(washGuard.effectiveCounterparties) : peers.size;
+  const standingCounterparties = usePncc
+    ? sharedStanding.counterparties
+    : hasWashLedger
+      ? Math.floor(washGuard.effectiveCounterparties)
+      : peers.size;
   const syntheticStandingUsdc = founderExcluded
     ? 0
-    : hasWashLedger
-      ? Math.max(0, Math.round(washGuard.netVolumeUsdc))
-      : Math.max(0, Math.round(snapSettledUsdc));
+    : usePncc
+      ? sharedStanding.standingUsdc
+      : hasWashLedger
+        ? Math.max(0, Math.round(washGuard.netVolumeUsdc))
+        : Math.max(0, Math.round(snapSettledUsdc));
 
   const swrHit = rpc.txCount === null ? getCachedBadgeSubject(lower) : null;
 
@@ -461,6 +502,7 @@ export async function GET(
         distinctCounterparties: founderExcluded ? 0 : standingCounterparties,
         earnedStandingUsdc: syntheticStandingUsdc,
         victimSelfRescueRefunds: founderExcluded ? 0 : refundedSelfRescues,
+        endorserGateOpen: usePncc ? sharedStanding.endorserGateOpen : undefined,
       });
       bandId = derived.band.id;
       humanCapUsdc = founderExcluded ? 50 : derived.band.humanCapUsdc;
@@ -509,13 +551,15 @@ export async function GET(
     }
   }
 
-  const verifiedFloor = swrHit?.snapshot.verifiedFloor
-    ? swrHit.snapshot.verifiedFloor
-    : isPublicWhale
-      ? "59.7"
-      : founderExcluded
-        ? "50.0"
+  // Founder pin wins over any cached SWR floor (Harley t_9d121387 catch).
+  const verifiedFloor = founderExcluded
+    ? FOUNDER_FLOOR
+    : swrHit?.snapshot.verifiedFloor
+      ? swrHit.snapshot.verifiedFloor
+      : isPublicWhale
+        ? "59.7"
         : Math.max(0, score100 - ci90Halfwidth).toFixed(1);
+  if (founderExcluded) bandId = "B1";
   const compactCapLine = `$${humanCapUsdc.toLocaleString("en-US")}/$${guestCapUsdc.toLocaleString("en-US")} Cap`;
   const statusText = swrHit
     ? swrHit.snapshot.statusText
@@ -581,6 +625,13 @@ export async function GET(
       "X-TandaHBS-Degraded": String(degraded),
       "X-TandaHBS-Quarantined": "false",
       "X-TandaHBS-Verified-Floor": verifiedFloor,
+      "X-TandaHBS-Band": bandId,
+      "X-TandaHBS-Role": founderExcluded ? FOUNDER_ROLE : "none",
+      "X-TandaHBS-Floor-Basis": founderExcluded
+        ? "founder_neutral"
+        : degraded
+          ? "degraded"
+          : "verified",
       "X-TandaHBS-Freshness": JSON.stringify(watermark),
     },
   });

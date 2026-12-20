@@ -30,9 +30,11 @@ export interface TrustAttestationWire {
 export type BehavioralRegime =
   | "organic_human"
   | "erc4337_paymaster_neutral"
-  | "velocity_anomaly"
-  | "sybil_star_cluster"
-  | "compromised_aged_wallet";
+  // HBS_Pass3.12: defamation safe, behavioral, appealable hold codes. They
+  // describe an observed pattern under review, never an accusation.
+  | "hold_velocity_review"
+  | "hold_concentrated_funding_review"
+  | "hold_registry_match_review";
 
 export interface V2Signals {
   // (a) H_hygiene inputs
@@ -99,9 +101,9 @@ export function lcb90WithBreaker(s: V2Signals): { lcb90: number; breakerTripped:
 
 // (e) ERC-4337/Paymaster-neutral AI behavioral regime classifier.
 export function classifyRegime(s: V2Signals, breakerTripped: boolean): BehavioralRegime {
-  if (breakerTripped) return "velocity_anomaly";
-  if (s.firstFunderConcentration > 0.7) return "sybil_star_cluster";
-  if (s.sanctionsHit || s.exploitHit) return "compromised_aged_wallet";
+  if (breakerTripped) return "hold_velocity_review";
+  if (s.firstFunderConcentration > 0.7) return "hold_concentrated_funding_review";
+  if (s.sanctionsHit || s.exploitHit) return "hold_registry_match_review";
   // ERC-4337 / Paymaster-neutral: entryPoint-abstracted wallets classify identically
   return "organic_human";
 }

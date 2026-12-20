@@ -233,7 +233,7 @@ export const InvitePanel = ({
           Share invite
         </Button>
       </div>
-      {/* Wave U2 anti-scam share hygiene: Copy link + native Share sheet + QR
+      {/* Wave U2 anti phishing share hygiene: Copy link + native Share sheet + QR
           primary so invite strings never trigger third-party messaging anti-spam locks. */}
       <div className="flex flex-wrap gap-1.5" data-testid="invite-share-chips">
         <a

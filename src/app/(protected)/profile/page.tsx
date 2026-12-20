@@ -772,7 +772,7 @@ function ProfilePageInner() {
             </div>
           </div>
           <p className="text-[12px] leading-[17px] text-[#94A3B8]">
-            Your deposits hold ERC-4626 shares directly in your wallet with auto-compounded yield and 0% lockup. Redeem principal plus yield anytime on TandaSave or directly on Morpho.
+            Your deposits hold ERC-4626 shares directly in your wallet at the vault reported rate, non custodial, with 0% lockup. Redeem your shares anytime on TandaSave or directly on Morpho.
           </p>
           <div className="grid grid-cols-2 gap-2">
             <a

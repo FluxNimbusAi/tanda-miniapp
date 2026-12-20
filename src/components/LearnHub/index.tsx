@@ -497,7 +497,7 @@ export function LearnHub({
             <p><strong className="text-neutral-200">What if a seat never responds?</strong> At 72h the seat self-rescues: its share returns automatically. No chase, no drama.</p>
             <p><strong className="text-neutral-200">Who holds the funds?</strong> Automated shared escrow: never a person, never an agent. Claims are one-tap with a verifiable receipt.</p>
             <p><strong className="text-neutral-200">Can a big bill bypass my cap?</strong> No. The unified USD-equivalent comfort cap runs on every bill: oversized splits get an Auto-Fit suggestion instead.</p>
-            <p><strong className="text-neutral-200">Keys &amp; secrets?</strong> TandaBill never asks for secret recovery words or private keys. Anything that does is a scam.</p>
+            <p><strong className="text-neutral-200">Keys &amp; secrets?</strong> TandaBill never asks for secret recovery words or private keys. Anything that asks for them is not TandaBill, so never share them.</p>
           </div>
         </details>
         <details data-testid="learn-drawer-guides" className="tb-disclosure px-4 py-1.5">

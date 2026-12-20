@@ -108,7 +108,7 @@ export function PingUnfundedSeat({
             <button
               type="button"
               onClick={() => void handleShareFallback()}
-              className="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-xl border border-sky-500/50 bg-sky-500/10 px-3.5 text-xs font-semibold text-sky-300"
+              className="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-xl border border-[#EC4899]/50 bg-[#EC4899]/10 px-3.5 text-xs font-semibold text-[#EC4899]"
               data-testid="ping-share-fallback"
             >
               Share link

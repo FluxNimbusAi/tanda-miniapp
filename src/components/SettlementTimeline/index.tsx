@@ -135,7 +135,7 @@ export const SettlementTimeline = ({ bill }: { bill: string }) => {
           <span
             data-testid="timeline-cta-chevron"
             aria-hidden
-            className="text-sm font-semibold text-sky-500"
+            className="text-sm font-semibold text-[#EC4899]"
           >
             ›
           </span>

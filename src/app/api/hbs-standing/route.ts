@@ -74,6 +74,13 @@ import {
   resetStandingResilienceCacheForTests,
   setCachedStandingSubject,
 } from "@/lib/server/standingResilienceCache";
+import { deriveSharedStandingInputs } from "@/lib/server/standingLedger";
+import {
+  FOUNDER_ROLE,
+  applyFloorContract,
+  floorDigest,
+  type FloorHeaderContext,
+} from "@/lib/server/floorHeaders";
 
 registerStandingQuotaResetHook(() => {
   resetCsoHbsShield();
@@ -266,7 +273,16 @@ async function resolveVerifiedHuman(lower: string): Promise<{
   return { verified: false, stickyQuarantined: false };
 }
 
+// HBS_Pass3.12 (Harley OPS_Pass2.05): every return branch, including 400,
+// 404, 429 and 502, leaves through applyFloorContract so the verified floor,
+// band, role, digest and safety headers are always present.
 export async function GET(req: NextRequest) {
+  const ctx: FloorHeaderContext = {};
+  const res = await handleStandingGet(req, ctx);
+  return applyFloorContract(res, ctx);
+}
+
+async function handleStandingGet(req: NextRequest, ctx: FloorHeaderContext): Promise<Response> {
   const raw = (
     req.nextUrl.searchParams.get("address") ??
     req.nextUrl.searchParams.get("wallet") ??
@@ -366,6 +382,7 @@ export async function GET(req: NextRequest) {
     }
   }
 
+  ctx.address = lower;
   // RT-WEB-01 + RT-WEB-04: evaluate quota & CSO HBS Behavioral Shield BEFORE upstream RPC/indexer work.
   const verifiedSessionWallet = await resolveVerifiedSessionWallet(req);
   const requesterRaw = (req.nextUrl.searchParams.get("requester") ?? "").trim().toLowerCase();
@@ -506,12 +523,14 @@ export async function GET(req: NextRequest) {
     });
   }
 
-  const [rpc, reverseLookup, humanVerification] = await Promise.all([
+  const [rpc, reverseLookup, humanVerification, sharedStanding] = await Promise.all([
     fetchChainMetrics(lower),
     worldUsername === null
       ? reverseLookupUsername(lower)
       : Promise.resolve({ username: worldUsername, degraded: false }),
     resolveVerifiedHuman(lower),
+    // HBS_Pass3.12 PNCC: the same both direction pair ledger the badge uses.
+    deriveSharedStandingInputs(loadedSnap, lower, resolveVerifiedHuman),
   ]);
   if (!worldUsername && reverseLookup.username) worldUsername = reverseLookup.username;
 
@@ -561,24 +580,39 @@ export async function GET(req: NextRequest) {
   // Renyi-Hill N_eff,2 counterparties, so $0.20 dust and $160 5-wallet wash
   // rings can never promote to B3 ($1,500). A counts-only ledger (no settlement
   // records at all) keeps the legacy bill-count path.
+  //
+  // HBS_Pass3.12 (Section 3.1 PNCC): when the snapshot carries a settled pair
+  // ledger, band inputs come from deriveSharedStandingInputs (PNCC concave
+  // pair credit, dwell, guest caps, endorser gate, A1 rehab) taken as the
+  // minimum against the wash guard over the same ledger. The badge route
+  // calls the exact same function, so both surfaces always agree.
   const washGuard = evaluateWashGuard(lower, washSettlements);
   const hasWashLedger = washSettlements.length > 0;
-  const cleanEpochs = hasWashLedger
-    ? washGuard.cleanEpochs
-    : settledBills >= 3
-      ? Math.min(16, Math.max(2, settledBills))
+  const usePncc = sharedStanding.hasLedger;
+  const cleanEpochs = usePncc
+    ? sharedStanding.cleanEpochs
+    : hasWashLedger
+      ? washGuard.cleanEpochs
+      : settledBills >= 3
+        ? Math.min(16, Math.max(2, settledBills))
+        : settledBills;
+  const standingSettledBills = usePncc
+    ? sharedStanding.settledBills
+    : hasWashLedger
+      ? washGuard.qualifyingSettledBills
       : settledBills;
-  const standingSettledBills = hasWashLedger
-    ? washGuard.qualifyingSettledBills
-    : settledBills;
-  const standingCounterparties = hasWashLedger
-    ? Math.floor(washGuard.effectiveCounterparties)
-    : distinctCounterparties;
+  const standingCounterparties = usePncc
+    ? sharedStanding.counterparties
+    : hasWashLedger
+      ? Math.floor(washGuard.effectiveCounterparties)
+      : distinctCounterparties;
   const syntheticStandingUsdc = clampBandToB1
     ? 0
-    : hasWashLedger
-      ? Math.max(0, Math.round(washGuard.netVolumeUsdc))
-      : Math.max(0, Math.round(snapSettledUsdc));
+    : usePncc
+      ? sharedStanding.standingUsdc
+      : hasWashLedger
+        ? Math.max(0, Math.round(washGuard.netVolumeUsdc))
+        : Math.max(0, Math.round(snapSettledUsdc));
 
   const actorClass = verified ? "verified_human" : "guest_bistander";
   const derived = deriveHbsProfile({
@@ -588,6 +622,7 @@ export async function GET(req: NextRequest) {
     distinctCounterparties: clampBandToB1 ? 0 : standingCounterparties,
     earnedStandingUsdc: syntheticStandingUsdc,
     victimSelfRescueRefunds: clampBandToB1 ? 0 : refundedSelfRescues,
+    endorserGateOpen: usePncc ? sharedStanding.endorserGateOpen : undefined,
   });
 
   const currentIdx = HBS_BANDS.findIndex((b) => b.id === derived.band.id);
@@ -703,6 +738,10 @@ export async function GET(req: NextRequest) {
   if (resolvedHandleToken && !quotaEval.blocked) {
     tagLastQuotaHitWithHandle(callerKey, resolvedHandleToken);
   }
+  ctx.quota = {
+    limit: quotaEval.quota?.dailyLimit,
+    remaining: quotaEval.quota?.remaining24h,
+  };
   if (quotaEval.blocked) {
     return NextResponse.json(
       {
@@ -1126,7 +1165,12 @@ export async function GET(req: NextRequest) {
       exploitHit: false,
       taintHops: [],
       firstFunderConcentration: 0,
-      peerDiversitySamples: [effDistinctCounterparties],
+      // HBS_Pass3.12: qualitative PNCC pair credits feed the diversity input
+      // when a pair ledger exists; legacy counterparty count otherwise.
+      peerDiversitySamples:
+        usePncc && sharedStanding.pairCredits.length > 0 && !clampBandToB1
+          ? sharedStanding.pairCredits
+          : [effDistinctCounterparties],
       washRingNetFlowUsdc: 0,
       selfRescueWithin72h: false,
       score100: effTwoPartBundle.trustScore.score100,
@@ -1173,8 +1217,12 @@ export async function GET(req: NextRequest) {
     worldChainHeadBlock: effWorldChainHeadBlock,
   });
 
+  const finalBandId = clampBandToB1 ? "B1" : effDerived.band.id;
+  const finalRole = founderExcluded ? FOUNDER_ROLE : "none";
   const finalPayload = {
     ...maskedPayload,
+    role: founderExcluded ? FOUNDER_ROLE : null,
+    floorDigest: floorDigest(lower, finalVerifiedFloorStr, finalBandId, finalRole),
     verifiedFloor: finalVerifiedFloor,
     trustScore: {
       ...maskedPayload.trustScore,
@@ -1192,6 +1240,15 @@ export async function GET(req: NextRequest) {
       ...NO_STORE_HEADERS,
       "Access-Control-Allow-Origin": "*",
       "X-TandaHBS-Verified-Floor": finalVerifiedFloorStr,
+      "X-TandaHBS-Band": finalBandId,
+      "X-TandaHBS-Role": finalRole,
+      "X-TandaHBS-Floor-Basis": quarantinedTarget
+        ? "quarantined"
+        : founderExcluded
+          ? "founder_neutral"
+          : degradedResponse
+            ? "degraded"
+            : "verified",
     },
   });
 }

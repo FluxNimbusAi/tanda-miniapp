@@ -335,6 +335,15 @@ dialog.v3-detail-sheet button[data-tap-tight][aria-label="Close"] {
   transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1), color 150ms ease;
 }
 
+/* HBS_Pass3.12: pre-hydration link fallback renders identically to the button. */
+a.v3-segmented-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+a.v3-segmented-btn[aria-current="true"],
 .v3-segmented-btn[aria-pressed="true"],
 .v3-app-shell .v3-segmented-btn[aria-pressed="true"],
 dialog.v3-detail-sheet .v3-segmented-btn[aria-pressed="true"] {
