@@ -1,5 +1,6 @@
 "use client";
 import { useEffect } from "react";
+import { reportClientBoundaryCrash } from "@/lib/clientCrashReporter";
 
 /**
  * GATE-UX (t_e2e1f9a1): a crashed route used to render nothing (hydration
@@ -15,11 +16,12 @@ export default function RouteError({
 }) {
   useEffect(() => {
     console.error("[tanda-bill:route-error]", error?.message, error?.digest);
+    reportClientBoundaryCrash(error, "app/(protected)/error");
   }, [error]);
   return (
     <main className="flex min-h-[60dvh] flex-col items-center justify-center gap-3 px-6 text-center">
       <p className="text-base font-semibold text-neutral-100">
-        This section hit a snag — your money is untouched.
+        This section hit a snag: your money is untouched.
       </p>
       <p className="text-xs text-neutral-500">
         Bills are secured on World Chain; nothing here moved funds.

@@ -4,6 +4,7 @@
 // honest register (no "something went wrong!" exclamation), retry is the only
 // action promised; nothing claims money is lost or safe beyond the truth.
 import { useEffect } from "react";
+import { reportClientBoundaryCrash } from "@/lib/clientCrashReporter";
 
 export default function RouteError({
   error,
@@ -15,6 +16,7 @@ export default function RouteError({
   useEffect(() => {
     // digest is the operator handle; console keeps it out of the render tree
     console.error("tanda route error:", error?.message, error?.digest ?? "");
+    reportClientBoundaryCrash(error, "app/error");
   }, [error]);
 
   return (
@@ -29,7 +31,7 @@ export default function RouteError({
       <h1 className="text-xl font-semibold">This part of the app hit a snag</h1>
       <p className="max-w-sm text-sm opacity-80">
         Your money is where the contract says it is. Nothing here changes
-        escrow state - retry, or leave and come back.
+        escrow state. Retry, or leave and come back.
       </p>
       <button
         type="button"

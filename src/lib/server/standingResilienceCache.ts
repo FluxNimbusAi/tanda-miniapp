@@ -51,6 +51,7 @@ export interface CachedBadgeSubjectSnapshot {
   pocActive: boolean;
   humanCapUsdc: number;
   guestCapUsdc: number;
+  verifiedFloor?: string;
   worldChainHeadBlock: number | null;
 }
 

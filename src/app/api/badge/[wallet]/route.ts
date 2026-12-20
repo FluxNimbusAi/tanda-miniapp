@@ -227,6 +227,7 @@ function buildSvgBadge({
   bandId,
   score100,
   statusText,
+  verifiedFloor,
   actorKind,
   pocActive,
   quarantined,
@@ -236,6 +237,7 @@ function buildSvgBadge({
   bandId: string;
   score100: number;
   statusText: string;
+  verifiedFloor: string;
   actorKind: ShieldActorKind;
   pocActive: boolean;
   quarantined: boolean;
@@ -243,6 +245,7 @@ function buildSvgBadge({
 }): string {
   const safeSubject = escapeXml(subjectLabel);
   const safeStatus = escapeXml(statusText);
+  const safeFloor = escapeXml(verifiedFloor);
   const safeCacheStatus = escapeXml(cacheStatus);
   const crestPaths = renderTandaShieldInnerPaths({
     bandId,
@@ -251,25 +254,22 @@ function buildSvgBadge({
     quarantined,
   });
   const scoreColor = quarantined ? "#FB7185" : "#F7931A";
-  const outerStroke = quarantined ? "#EF4444" : "#F7931A";
   const calloutFill = quarantined ? "#EF4444" : "#F7931A";
   const calloutOpacity = quarantined ? "0.14" : "0.12";
   const statusColor = quarantined ? "#FDA4AF" : "#10B981";
   const aria = escapeXml(
-    `TandaHBS Portable Badge for ${subjectLabel}: ${score100} of 100, ${statusText}`,
+    `TandaHBS Portable Badge for ${subjectLabel}: ${score100} of 100, Floor ${verifiedFloor}, ${statusText}`,
   );
 
   return [
-    `<svg xmlns="http://www.w3.org/2000/svg" width="380" height="88" viewBox="0 0 380 88" role="img" aria-label="${aria}" data-freshness-status="${safeCacheStatus}">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="380" height="88" viewBox="0 0 380 88" role="img" aria-label="${aria}" data-freshness-status="${safeCacheStatus}" data-verified-floor="${safeFloor}">`,
     `<defs><clipPath id="tb-badge-clip"><rect x="60" y="12" width="248" height="66"/></clipPath></defs>`,
-    `<rect width="380" height="88" rx="14" fill="#070B14"/>`,
-    `<rect x="1.5" y="1.5" width="377" height="85" rx="12.5" fill="#0D1526" stroke="${outerStroke}" stroke-opacity="0.38" stroke-width="1"/>`,
-    `<line x1="18" y1="2" x2="362" y2="2" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1"/>`,
+    `<rect width="380" height="88" rx="14" fill="#171E2C"/>`,
     `<g transform="translate(14 22)">${crestPaths}</g>`,
     `<g clip-path="url(#tb-badge-clip)">`,
     `<text x="62" y="27" fill="#F7931A" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="10" font-weight="700" letter-spacing="1">TANDAHBS STANDING</text>`,
     `<text x="62" y="47" fill="#F8FAFC" font-family="system-ui,-apple-system,sans-serif" font-size="14" font-weight="700">${safeSubject}</text>`,
-    `<text x="62" y="67" fill="${statusColor}" font-family="system-ui,-apple-system,sans-serif" font-size="9.5" font-weight="600">${safeStatus}</text>`,
+    `<text x="62" y="67" fill="${statusColor}" font-family="system-ui,-apple-system,sans-serif" font-size="8.5" font-weight="600">${safeStatus}</text>`,
     `</g>`,
     `<rect x="290" y="16" width="76" height="56" rx="10" fill="${calloutFill}" fill-opacity="${calloutOpacity}"/>`,
     `<text x="328" y="44" text-anchor="middle" fill="${scoreColor}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="22" font-weight="700">${score100}</text>`,
@@ -296,7 +296,8 @@ export async function GET(
       subjectLabel: resolved.displayLabel,
       bandId: "B1",
       score100: 50,
-      statusText: "Starter Standing · $50 Human / $25 Guest",
+      statusText: "Starter Standing · Floor 45.7 · $50/$25 Cap",
+      verifiedFloor: "45.7",
       actorKind: "newcomer",
       pocActive: false,
       quarantined: false,
@@ -311,6 +312,7 @@ export async function GET(
         "X-TandaHBS-Cache-Status": "fresh",
         "X-TandaHBS-Degraded": "false",
         "X-TandaHBS-Quarantined": "false",
+        "X-TandaHBS-Verified-Floor": "45.7",
         "X-TandaHBS-Freshness": JSON.stringify(watermark),
       },
     });
@@ -348,7 +350,8 @@ export async function GET(
       subjectLabel: resolved.displayLabel,
       bandId: "B1",
       score100: 0,
-      statusText: "Blocked ($0 Cap) · Quarantined",
+      statusText: "Blocked ($0 Cap) · Quarantined · Floor 0.0",
+      verifiedFloor: "0.0",
       actorKind: "quarantined",
       pocActive: false,
       quarantined: true,
@@ -363,6 +366,7 @@ export async function GET(
         "X-TandaHBS-Cache-Status": "quarantined_bypass",
         "X-TandaHBS-Degraded": "false",
         "X-TandaHBS-Quarantined": "true",
+        "X-TandaHBS-Verified-Floor": "0.0",
         "X-TandaHBS-Freshness": JSON.stringify(watermark),
       },
     });
@@ -430,6 +434,7 @@ export async function GET(
   const swrHit = rpc.txCount === null ? getCachedBadgeSubject(lower) : null;
 
   let score100 = isPublicWhale ? 64 : 50;
+  let ci90Halfwidth = founderExcluded ? 0 : 4.3;
   let bandId = "B1";
   let humanCapUsdc = 50;
   let guestCapUsdc = 25;
@@ -486,6 +491,13 @@ export async function GET(
       ]);
       if (twoPart) {
         score100 = isPublicWhale ? 64 : twoPart.trustScore.score100;
+        if (founderExcluded) {
+          ci90Halfwidth = 0;
+        } else if (isPublicWhale) {
+          ci90Halfwidth = 4.3;
+        } else if (typeof twoPart.trustScore.ci90Halfwidth === "number") {
+          ci90Halfwidth = twoPart.trustScore.ci90Halfwidth;
+        }
         worldChainHeadBlock =
           twoPart.multichainScan.networks.find((n) => n.chainId === CHAIN.chainId)
             ?.headBlockNumber ?? null;
@@ -493,17 +505,25 @@ export async function GET(
       }
     } catch {
       score100 = isPublicWhale ? 64 : 50;
+      ci90Halfwidth = founderExcluded ? 0 : 4.3;
     }
   }
 
-  const capLine = `$${humanCapUsdc.toLocaleString("en-US")} Human / $${guestCapUsdc.toLocaleString("en-US")} Guest`;
+  const verifiedFloor = swrHit?.snapshot.verifiedFloor
+    ? swrHit.snapshot.verifiedFloor
+    : isPublicWhale
+      ? "59.7"
+      : founderExcluded
+        ? "50.0"
+        : Math.max(0, score100 - ci90Halfwidth).toFixed(1);
+  const compactCapLine = `$${humanCapUsdc.toLocaleString("en-US")}/$${guestCapUsdc.toLocaleString("en-US")} Cap`;
   const statusText = swrHit
     ? swrHit.snapshot.statusText
     : founderExcluded
-      ? "Founder Neutrality ($50 Cap)"
+      ? `Founder Neutrality · Floor ${verifiedFloor} · $50 Cap`
       : isPublicWhale
-        ? "Public Wallet · Floor 59.7"
-        : `${bandId === "B1" ? "Starter" : bandId === "B2" ? "Active" : bandId === "B3" ? "Trusted" : bandId === "B4" ? "Steward" : "Verified"} Standing · ${capLine}`;
+        ? `Public Wallet · Floor ${verifiedFloor}`
+        : `${bandId === "B1" ? "Starter" : bandId === "B2" ? "Active" : bandId === "B3" ? "Trusted" : bandId === "B4" ? "Steward" : "Verified"} Standing · Floor ${verifiedFloor} · ${compactCapLine}`;
 
   const upstreamDegraded = rpc.txCount === null || !twoPartSucceeded;
   const cacheStatus = swrHit
@@ -523,6 +543,7 @@ export async function GET(
       pocActive,
       humanCapUsdc,
       guestCapUsdc,
+      verifiedFloor,
       worldChainHeadBlock,
     });
   }
@@ -541,6 +562,7 @@ export async function GET(
     bandId,
     score100,
     statusText,
+    verifiedFloor,
     actorKind,
     pocActive,
     quarantined: false,
@@ -558,6 +580,7 @@ export async function GET(
       "X-TandaHBS-Cache-Status": cacheStatus,
       "X-TandaHBS-Degraded": String(degraded),
       "X-TandaHBS-Quarantined": "false",
+      "X-TandaHBS-Verified-Floor": verifiedFloor,
       "X-TandaHBS-Freshness": JSON.stringify(watermark),
     },
   });

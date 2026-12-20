@@ -457,13 +457,20 @@ try:
             return route.abort()
         page.route("**/*", dl_route)
 
-        # Pass 51/52/55: check raw SVG XML from /api/badge/vitalik.eth and raw 42-char 0x address
-        for btarget in ("vitalik.eth", "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045"):
+        # Pass 51/52/55/2.12b: check raw SVG XML from /api/badge/vitalik.eth and raw 42-char 0x addresses
+        for btarget in ("vitalik.eth", "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045", "0xF76b2c6eA85C30ef3562b471A1E33C8d57786D5F"):
             try:
                 with urllib.request.urlopen(APP_URL + "/api/badge/" + btarget, timeout=10) as br:
                     badge_xml = br.read().decode("utf-8", errors="replace")
                 if 'width="380"' not in badge_xml and "viewBox=\"0 0 380 88\"" not in badge_xml:
                     fail("G9", f"/api/badge/{btarget} SVG missing 380x88 dimensions")
+                if '<rect width="380" height="88" rx="14" fill="#171E2C"/>' not in badge_xml:
+                    fail("G9", f"/api/badge/{btarget} SVG missing borderless #171E2C rx=14 outer well")
+                if "Floor " not in badge_xml:
+                    fail("G9", f"/api/badge/{btarget} SVG missing Floor subtitle parity")
+                for rect_tag in re.findall(r"<rect\b[^>]*>", badge_xml):
+                    if "stroke=" in rect_tag:
+                        fail("G9", f"/api/badge/{btarget} SVG rect must be borderless (found stroke=): {rect_tag}")
                 for banned in ("Band B1", "BAND B1", "Pure-BigInt", "Conformal LCB", "Glass-Box", "APY", "#38BDF8", "#38bdf8"):
                     if banned in badge_xml:
                         fail("G9", f"/api/badge/{btarget} SVG contains banned string: {banned}")
@@ -472,8 +479,6 @@ try:
                     fail("G9", f"/api/badge/{btarget} SVG missing x=290 callout rect")
                 else:
                     rect_tag = m_rect.group(0)
-                    if "stroke=" in rect_tag:
-                        fail("G9", f"/api/badge/{btarget} SVG x=290 callout rect must be borderless (found stroke=): {rect_tag}")
                     if 'fill="#F7931A"' not in rect_tag or 'fill-opacity="0.12"' not in rect_tag:
                         fail("G9", f"/api/badge/{btarget} SVG x=290 callout rect expected 12% #F7931A tint: {rect_tag}")
             except Exception as e:
