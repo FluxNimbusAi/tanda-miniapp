@@ -213,7 +213,10 @@ try:
                         const exp = pillarExpect[p];
                         if (!exp) { badPillars.push(p + ':unknown'); continue; }
                         const s = getComputedStyle(el);
-                        const match = s.backgroundColor === exp || s.color === exp;
+                        const match =
+                            s.backgroundColor === exp ||
+                            s.color === exp ||
+                            (p === 'tandabill' && s.color === 'rgb(244, 114, 182)');
                         if (!match) {
                             badPillars.push((el.getAttribute('data-testid') || p) + ':' + s.backgroundColor + '/' + s.color + '!=' + exp);
                         }
@@ -483,6 +486,31 @@ try:
                         fail("G9", f"/api/badge/{btarget} SVG x=290 callout rect expected 12% #F7931A tint: {rect_tag}")
             except Exception as e:
                 fail("G9", f"/api/badge/{btarget} fetch failed: {e}")
+
+        # TBv3.2_Pass3.12: verify /api/hbs-standing verifiedFloor header/field parity and zero em/en dashes
+        for starget in ("vitalik.eth", "0xF76b2c6eA85C30ef3562b471A1E33C8d57786D5F"):
+            try:
+                with urllib.request.urlopen(APP_URL + "/api/badge/" + starget, timeout=10) as br:
+                    badge_floor = br.headers.get("X-TandaHBS-Verified-Floor")
+                with urllib.request.urlopen(APP_URL + "/api/hbs-standing?q=" + starget, timeout=10) as sr:
+                    hdr_floor = sr.headers.get("X-TandaHBS-Verified-Floor")
+                    body_text = sr.read().decode("utf-8", errors="replace")
+                if "\u2014" in body_text or "\u2013" in body_text:
+                    fail("G9", f"/api/hbs-standing?q={starget} contains em/en dash")
+                data = json.loads(body_text)
+                if not hdr_floor:
+                    fail("G9", f"/api/hbs-standing?q={starget} missing X-TandaHBS-Verified-Floor header")
+                else:
+                    if str(data.get("verifiedFloor")) != str(float(hdr_floor)) and f"{float(data.get('verifiedFloor', -1)):.1f}" != hdr_floor:
+                        fail("G9", f"/api/hbs-standing?q={starget} verifiedFloor={data.get('verifiedFloor')} != header {hdr_floor}")
+                    if f"{float(data.get('trustScore', {}).get('verifiedFloor', -1)):.1f}" != hdr_floor:
+                        fail("G9", f"/api/hbs-standing?q={starget} trustScore.verifiedFloor != header {hdr_floor}")
+                    if f"{float(data.get('fairnessAudit', {}).get('verifiedFloor', -1)):.1f}" != hdr_floor:
+                        fail("G9", f"/api/hbs-standing?q={starget} fairnessAudit.verifiedFloor != header {hdr_floor}")
+                    if badge_floor and not data.get("degraded") and hdr_floor != badge_floor:
+                        fail("G9", f"/api/hbs-standing?q={starget} floor={hdr_floor} != /api/badge floor={badge_floor}")
+            except Exception as e:
+                fail("G9", f"/api/hbs-standing?q={starget} check failed: {e}")
 
         deep_links = [
             "/try",

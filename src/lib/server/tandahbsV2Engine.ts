@@ -1,15 +1,15 @@
-// tandahbsV2Engine.ts — Server-Private TandaHBS v2 multi-signal evaluation engine
+// tandahbsV2Engine.ts: Server-Private TandaHBS v2 multi-signal evaluation engine
 // (Wave "Morpho LIVE-DATA & TANDAHBS V2 IP" item 2, Nimbus lane). SERVER-ONLY:
 // the proprietary math NEVER crosses the wire. The wire contract is a signed
 // EIP-712 TrustAttestation emitting ONLY: calibrated score, +/- uncertainty,
-// USD-equivalent cap, and 3 plain-English reason bullets — 0 formulas exposed.
+// USD-equivalent cap, and 3 plain-English reason bullets (0 formulas exposed).
 //
 // Five operators:
-//   (a) H_hygiene      — counterparty MAX_UINT256 ERC-20 drainer-approval hazard vs short-TTL Permit2 hygiene
-//   (b) V_risk*C_cluster — 0-veto sanctions/exploit shield + time-decayed multi-hop taint exp(-lambda*dt) + first-funder/gas-seeder Sybil star-cluster entropy dampener
-//   (c) S_coop         — PoH-weighted Renyi-Hill effective peer diversity & flow conservation (wash rings net 0; 72h self-rescue 0 penalty)
-//   (d) LCB90 + breaker — conformal LCB90 (q=1.2462) + 7d/180d behavioral velocity changepoint breaker
-//   (e) regime classifier — ERC-4337/Paymaster-neutral AI behavioral regime + signed EIP-712 TrustAttestation
+//   (a) H_hygiene      : counterparty MAX_UINT256 ERC-20 drainer-approval hazard vs short-TTL Permit2 hygiene
+//   (b) V_risk*C_cluster : 0-veto sanctions/exploit shield + time-decayed multi-hop taint exp(-lambda*dt) + first-funder/gas-seeder Sybil star-cluster entropy dampener
+//   (c) S_coop         : PoH-weighted Renyi-Hill effective peer diversity & flow conservation (wash rings net 0; 72h self-rescue 0 penalty)
+//   (d) LCB90 + breaker : conformal LCB90 (q=1.2462) + 7d/180d behavioral velocity changepoint breaker
+//   (e) regime classifier : ERC-4337/Paymaster-neutral AI behavioral regime + signed EIP-712 TrustAttestation
 
 export const LCB90_Q = 1.2462;
 export const TAINT_DECAY_LAMBDA = 0.021; // per-day decay for the multi-hop taint kernel
@@ -53,7 +53,7 @@ export interface V2Signals {
   velocity180d: number;
 }
 
-// (a) H_hygiene — unlimited-approval drainer hazard vs short-TTL Permit2 hygiene.
+// (a) H_hygiene: unlimited-approval drainer hazard vs short-TTL Permit2 hygiene.
 export function hHygiene(s: V2Signals): number {
   const unlimitedHazard = Math.min(1, s.maxUintApprovalCount / 5);      // more unlimited approvals => higher hazard
   const permit2Hygiene = Math.min(1, s.permit2ShortTtlRatio);           // more short-TTL Permit2 => healthier
@@ -61,7 +61,7 @@ export function hHygiene(s: V2Signals): number {
   return Math.max(0, Math.min(1, 1 - 0.7 * unlimitedHazard + 0.3 * permit2Hygiene));
 }
 
-// (b) V_risk * C_cluster — 0-veto shield + time-decayed multi-hop taint + Sybil dampener.
+// (b) V_risk * C_cluster: 0-veto shield + time-decayed multi-hop taint + Sybil dampener.
 export function vRiskCCluster(s: V2Signals): number {
   if (s.sanctionsHit || s.exploitHit) return 0; // HARD 0-veto
   // time-decayed multi-hop taint kernel: sum exp(-lambda * dt) over hops
@@ -73,7 +73,7 @@ export function vRiskCCluster(s: V2Signals): number {
   return Math.max(0, Math.min(1, vRisk * sybilDamp));
 }
 
-// (c) S_coop — PoH-weighted Renyi-Hill effective peer diversity + flow conservation.
+// (c) S_coop: PoH-weighted Renyi-Hill effective peer diversity + flow conservation.
 export function sCoop(s: V2Signals): number {
   // Renyi-Hill effective peer count (alpha=2) from PoH-weighted samples
   const w = s.peerDiversitySamples.map((x) => Math.max(0, x));
@@ -125,14 +125,14 @@ export function evaluateTandahbsV2(wallet: string, s: V2Signals, asOf = Math.flo
     ? 0
     : Math.min(250, Math.round(calibratedScore * 2.5));
 
-  // 3 plain-English reason bullets — never a formula.
+  // 3 plain-English reason bullets: never a formula.
   const bullets: [string, string, string] = [
     s.sanctionsHit || s.exploitHit
       ? "A safety veto is active; this wallet is capped at zero until review clears."
       : breakerTripped
         ? "Recent activity shows an unusual speed change, so the cap is held conservatively."
         : hygiene > 0.7
-          ? "Approval hygiene looks healthy — few unlimited permissions outstanding."
+          ? "Approval hygiene looks healthy: few unlimited permissions outstanding."
           : "Approval hygiene could improve; consider short-lived permissions.",
     coop > 0.6
       ? "Your circle shows genuine, diverse human participation."

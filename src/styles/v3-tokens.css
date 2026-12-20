@@ -376,8 +376,17 @@ dialog.v3-detail-sheet .v3-segmented-btn[aria-pressed="true"] {
   transform: scale(0.99);
 }
 
+button[data-cta].v3-primary-btn:disabled,
+button[data-cta].v3-primary-btn.v3-primary-btn--pink-recessed,
+.v3-primary-btn:disabled,
+.v3-primary-btn.v3-primary-btn--pink-recessed {
+  opacity: 1;
+  background-color: rgba(236, 72, 153, 0.14);
+  border: 1px solid rgba(236, 72, 153, 0.42);
+  color: #F472B6;
+}
+
 .v3-primary-btn:disabled {
-  opacity: 0.4;
   cursor: not-allowed;
 }
 
@@ -419,6 +428,34 @@ dialog.v3-detail-sheet .v3-well-btn:hover:not(:disabled) {
   outline-offset: 2px;
 }
 
+/* TBv3.2 Symmetric Home doorway tonal pills (matched 14% tint + crisp border). */
+.v3-home-pill-pink,
+.v3-home-pill-zima {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 700;
+  box-shadow: none !important;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.v3-home-pill-pink {
+  background-color: rgba(236, 72, 153, 0.14) !important;
+  border: 1px solid rgba(236, 72, 153, 0.5) !important;
+  color: var(--v3-accent-pink) !important;
+}
+
+.v3-home-pill-zima {
+  background-color: rgba(56, 189, 248, 0.14) !important;
+  border: 1px solid rgba(56, 189, 248, 0.5) !important;
+  color: var(--v3-accent-zima) !important;
+}
+
 /* TBv3.2 Three-Pillar Flat Borderless Semantic Buttons & Pills */
 .v3-btn-pink,
 .v3-btn-pink-tint,
@@ -447,7 +484,7 @@ dialog.v3-detail-sheet .v3-well-btn:hover:not(:disabled) {
 
 .v3-btn-pink {
   background-color: var(--v3-accent-pink) !important;
-  color: #FFFFFF !important;
+  color: #F1F5F9 !important;
 }
 
 .v3-btn-pink-tint {

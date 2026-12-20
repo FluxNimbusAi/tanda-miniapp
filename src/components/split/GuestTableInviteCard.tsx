@@ -20,6 +20,8 @@ export interface GuestTableInviteCardProps {
   tokenSymbol: "USDC" | "WLD";
   tokenDecimals: number;
   inviteUrl: string;
+  isDraftPreview?: boolean;
+  onConnectToPublish?: () => void;
 }
 
 function resolveQrPayload(url: string): string {
@@ -41,6 +43,8 @@ export function GuestTableInviteCard({
   tokenSymbol,
   tokenDecimals,
   inviteUrl,
+  isDraftPreview = false,
+  onConnectToPublish,
 }: GuestTableInviteCardProps) {
   const [mode, setMode] = useState<"equal" | "itemized">("equal");
   const [copied, setCopied] = useState(false);
@@ -210,6 +214,15 @@ export function GuestTableInviteCard({
 
       {qr ? (
         <div className="flex flex-col items-center gap-2 rounded-xl border-0 bg-[#0F141F] p-3">
+          {isDraftPreview ? (
+            <span
+              data-testid="guest-table-connect-badge"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#EAB308]/15 px-2.5 py-1 text-[11px] font-semibold text-[#EAB308]"
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-[#EAB308]" aria-hidden="true" />
+              Connect to Publish
+            </span>
+          ) : null}
           <div
             style={{ background: "#FFFFFF", padding: 8, borderRadius: 12 }}
             className="inline-flex items-center justify-center"
@@ -227,8 +240,21 @@ export function GuestTableInviteCard({
             </svg>
           </div>
           <p className="text-center text-[12px] text-[#94A3B8]">
-            Scan to join this {safeSeats}-seat table
+            {isDraftPreview
+              ? `Preview layout for a ${safeSeats}-seat table. Connect to lock on-chain.`
+              : `Scan to join this ${safeSeats}-seat table`}
           </p>
+          {isDraftPreview && onConnectToPublish ? (
+            <button
+              type="button"
+              data-testid="guest-table-connect-btn"
+              data-pillar="tandabill"
+              onClick={onConnectToPublish}
+              className="v3-btn-pink-tint inline-flex min-h-[44px] w-full items-center justify-center rounded-xl px-3.5 text-xs font-semibold"
+            >
+              Connect to Publish
+            </button>
+          ) : null}
         </div>
       ) : null}
 

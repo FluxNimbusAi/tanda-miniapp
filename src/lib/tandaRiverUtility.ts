@@ -21,26 +21,26 @@ export interface RiverSpringSpec {
   readonly summary: string;
 }
 
-// TandaNomics v3.1 — Effort-Fair PoC: three effort-fair pools, zero static
+// TandaNomics v3.1 (Effort-Fair PoC): three effort-fair pools, zero static
 // band token promises. Rewards flow from contribution effort, not rank.
 export const RIVER_SPRINGS: readonly RiverSpringSpec[] = [
   {
     id: "builder",
     sharePct: 40,
     label: "Kaizen Builder",
-    summary: "Effort-fair pool for verified work — clean settles, shipped improvements, and steady contribution earn here.",
+    summary: "Effort-fair pool for verified work: clean settles, shipped improvements, and steady contribution earn here.",
   },
   {
     id: "escrow",
     sharePct: 35,
     label: "Diverse Escrow",
-    summary: "Pool weighted by real one-tap settlement with distinct counterparties — diverse circles earn more.",
+    summary: "Pool weighted by real one-tap settlement with distinct counterparties: diverse circles earn more.",
   },
   {
     id: "reserve",
     sharePct: 25,
     label: "TandaSave Reserve",
-    summary: "Pool funding the TandaSave reserve vault — continuity and patience compound here.",
+    summary: "Pool funding the TandaSave reserve vault: continuity and patience compound here.",
   },
 ] as const;
 
@@ -52,7 +52,7 @@ export interface AscentMilestoneDef {
   readonly dailyLookupAllowance: number;
 }
 
-// TandaNomics v3.1 — bands unlock escrow ceilings & lookup quota only;
+// TandaNomics v3.1: bands unlock escrow ceilings & lookup quota only;
 // zero static $TANDA promises per band.
 export const ASCENT_MILESTONES: readonly AscentMilestoneDef[] = [
   { bandId: "B2", bandOrder: 2, bitMask: 0x04, trustCeilingUsdc: 250, dailyLookupAllowance: DAILY_LOOKUP_LIMITS.B2 },

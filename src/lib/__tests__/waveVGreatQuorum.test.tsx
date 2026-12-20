@@ -218,7 +218,8 @@ describe("Wave V-GREAT Quorum: R1 Rate SSOT, InAppAuthDialog, Instant Shell, #52
     const loadingRoot = screen.getByTestId("route-loading");
     expect(loadingRoot.textContent).not.toMatch(/loading live state/i);
     expect(loadingRoot.textContent).not.toMatch(/read-only until the bridge connects/i);
-    expect(screen.getByTestId("route-syncing-pill")).toHaveTextContent("Syncing live chain...");
+    expect(loadingRoot.className).toContain("bg-[#070A10]");
+    expect(screen.queryByTestId("route-syncing-pill")).toBeNull();
 
     cleanup();
     vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {})));
