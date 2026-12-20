@@ -1492,3 +1492,8 @@ dialog.tb-v3-sheet::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
 }
+
+/* TBv3.2 Pass3.12d: Card 1 Quick Launchpad never shrinks inside the flex main column at 360x800 */
+[data-testid="home-instruments-card"]{flex-shrink:0;min-height:max-content}
+/* TBv3.2 Pass3.12d: Wallet segment keeps 8px left and 14px right inset so text never meets the capsule divider; beats the v3-app-shell tap-tight zero inline padding */
+[data-auth-dock][data-auth-capsule="true"] button[data-testid="auth-dock-web"]{padding-left:8px !important;padding-right:14px !important}

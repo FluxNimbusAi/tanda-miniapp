@@ -36,4 +36,10 @@ describe("Pass #59 visual catches", () => {
     expect(src).toContain("const pohVerified = walletAuthed && ");
     expect(src).toContain('"Sign in to link"');
   });
+
+  it("Pass 60: Card 1 never shrinks and Wallet keeps a 14px right inset", () => {
+    const css = read("src/app/globals.css");
+    expect(css).toMatch(/\[data-testid="home-instruments-card"\]\{flex-shrink:0;min-height:max-content\}/);
+    expect(css).toMatch(/button\[data-testid="auth-dock-web"\]\{padding-left:8px !important;padding-right:14px !important\}/);
+  });
 });

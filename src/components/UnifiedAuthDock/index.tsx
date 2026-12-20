@@ -541,7 +541,7 @@ function UnifiedAuthDockInner({
           disabled={webBusy}
           aria-label="Wallet: sign in with MetaMask or EVM browser wallet"
           onClick={() => void handleWebClick()}
-          className="inline-flex h-[32px] min-h-[32px] shrink-0 items-center justify-center gap-1 whitespace-nowrap border-0 bg-transparent px-2 text-[10px] font-semibold text-[#F1F5F9] transition hover:bg-[#242E42] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#38BDF8] min-[420px]:px-2.5"
+          className="inline-flex h-[32px] min-h-[32px] shrink-0 items-center justify-center gap-1 whitespace-nowrap border-0 bg-transparent pl-2 pr-[14px] text-[10px] font-semibold text-[#F1F5F9] transition hover:bg-[#242E42] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#38BDF8]"
         >
           <svg viewBox="0 0 16 16" width={12} height={12} aria-hidden="true" className="shrink-0 text-[#F7931A]">
             <path
