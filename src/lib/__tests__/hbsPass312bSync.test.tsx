@@ -4,12 +4,17 @@ import fs from "node:fs";
 import path from "node:path";
 import React from "react";
 import { NextRequest } from "next/server";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { SessionProvider } from "next-auth/react";
 import { getAddress } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { POST as verifyReceiptPost } from "@/app/api/verify-receipt/route";
 import { GET as badgeIndexGet } from "@/app/api/badge/route";
+import { GET as walletBehaviorGet } from "@/app/api/wallet-behavior/route";
+import { PORTAL_APP_ID } from "@/lib/portalAnchors";
+import { CONFIG } from "@/lib/config";
+import { UnifiedAuthDock } from "@/components/UnifiedAuthDock";
+import { OpenInWorldApp } from "@/components/OpenInWorldApp";
 import { resetTrustLeaseNoncesForTests } from "@/lib/server/trustLeaseV2Verifier";
 import { tabFor } from "@/components/Navigation";
 import { resolveClientDocumentTitle } from "@/lib/routeTitleMatrix";
@@ -231,5 +236,80 @@ describe("HBS_Pass3.12b cross-repo sync", function suite() {
     fireEvent.click(toggle);
     expect(screen.getByTestId("create-open-table-qr")).toBeTruthy();
     expect(screen.getByTestId("create-open-table-connect-badge").textContent).toContain("Connect to Publish");
+  });
+
+  it("unifies App ID SSOT to app_e691f66620f3537878f639160a0e31f7 across code, ssot.json, and agent cards", function appIdSsotTest() {
+    const CANON = "app_e691f66620f3537878f639160a0e31f7";
+    expect(PORTAL_APP_ID).toBe(CANON);
+    expect(CONFIG.miniApp.appId).toBe(CANON);
+    const ssot = JSON.parse(fs.readFileSync(path.join(ROOT, "scripts/ssot.json"), "utf8")) as { miniapp_id: string };
+    expect(ssot.miniapp_id).toBe(CANON);
+    for (const rel of ["public/.well-known/agent.json", "public/.well-known/agent-card.json"]) {
+      const card = JSON.parse(fs.readFileSync(path.join(ROOT, rel), "utf8")) as {
+        governance: { world_miniapp_id: string };
+        capabilities: { extensions: Array<{ uri: string }> };
+      };
+      expect(card.governance.world_miniapp_id).toBe(CANON);
+      expect(card.capabilities.extensions[0].uri).toBe("https://app.tandabill.world/.well-known/tandahbs-poc-v1.json");
+    }
+    const specRaw = fs.readFileSync(path.join(ROOT, "public/.well-known/tandahbs-poc-v1.json"), "utf8");
+    expect(/[\u2014\u2013]/.test(specRaw)).toBe(false);
+    const spec = JSON.parse(specRaw) as { schema: string; world_miniapp_id: string };
+    expect(spec.schema).toBe("tandahbs-poc/v1");
+    expect(spec.world_miniapp_id).toBe(CANON);
+  });
+
+  it("emits numeric X-TandaHBS-Verified-Floor via floorHeaders.ts on /api/wallet-behavior", async function walletBehaviorHeaderTest() {
+    const rFounder = await walletBehaviorGet(
+      new NextRequest(`https://app.tandabill.world/api/wallet-behavior?address=${FOUNDER}`),
+    );
+    expect(rFounder.headers.get("X-TandaHBS-Verified-Floor")).toBe("50.0");
+    expect(rFounder.headers.get("X-TandaHBS-Role")).toBe("GENESIS_IDEATOR_OG");
+    expect(rFounder.headers.get("X-TandaHBS-Band")).toBe("B1");
+
+    const rBad = await walletBehaviorGet(
+      new NextRequest("https://app.tandabill.world/api/wallet-behavior?address=0xYourWallet"),
+    );
+    expect(rBad.headers.get("X-TandaHBS-Verified-Floor")).toBe("0.0");
+    expect(rBad.headers.get("X-TandaHBS-Floor-Basis")).toBe("unavailable");
+  });
+
+  it("opens local PhoneLaunchQrDialog on both desktop and mobile in UnifiedAuthDock and OpenInWorldApp", function authDockQrTest() {
+    cleanup();
+    const originalUa = navigator.userAgent;
+    try {
+      for (const ua of [
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/126.0",
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile",
+      ]) {
+        Object.defineProperty(navigator, "userAgent", { value: ua, configurable: true });
+        const { unmount } = render(
+          <SessionProvider session={null}>
+            <UnifiedAuthDock variant="inline" redirectPath="/" compact />
+            <OpenInWorldApp path="/profile" testId="profile-open-in-wa" variant="quiet" className="" />
+          </SessionProvider>,
+        );
+        let preventedDock = false;
+        act(function triggerDockClick() {
+          const dockClick = new MouseEvent("click", { bubbles: true, cancelable: true });
+          preventedDock = !screen.getByTestId("auth-dock-phone").dispatchEvent(dockClick);
+        });
+        expect(preventedDock).toBe(true);
+        expect(screen.getByTestId("phone-launch-qr-dialog").hasAttribute("open")).toBe(true);
+        fireEvent.click(screen.getByTestId("phone-qr-close"));
+
+        let preventedWa = false;
+        act(function triggerWaClick() {
+          const waClick = new MouseEvent("click", { bubbles: true, cancelable: true });
+          preventedWa = !screen.getByTestId("profile-open-in-wa").dispatchEvent(waClick);
+        });
+        expect(preventedWa).toBe(true);
+        expect(screen.getByTestId("phone-launch-qr-dialog").hasAttribute("open")).toBe(true);
+        fireEvent.click(screen.getByTestId("phone-qr-close"));
+        unmount();
+      }
+    } finally {
+      Object.defineProperty(navigator, "userAgent", { value: originalUa, configurable: true });
+    }
   });
 });

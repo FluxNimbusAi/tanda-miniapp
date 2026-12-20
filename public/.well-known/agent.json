@@ -13,9 +13,22 @@
     "pushNotifications": false,
     "extensions": [
       {
-        "uri": "https://tandabill.world/extensions/tandahbs-poc/v1",
+        "uri": "https://app.tandabill.world/.well-known/tandahbs-poc-v1.json",
         "description": "TandaHBS v3.5 behavioral standing floor and 7-step fail-closed EIP-712 TrustAttestationV2 verification.",
-        "required": false
+        "required": false,
+        "params": {
+          "spec_url": "https://app.tandabill.world/.well-known/tandahbs-poc-v1.json",
+          "bureau_url": "https://tandabill.world/trust/",
+          "standing_endpoint": "https://app.tandabill.world/api/hbs-standing",
+          "verification_header": "X-TandaHBS-Verified-Floor",
+          "attestation_scheme": "EIP-712 TrustAttestationV2",
+          "attestation_chain_id": 480,
+          "lease_max_seconds": 300,
+          "on_missing_attestation": {
+            "task_state": "auth-required",
+            "recoverable": true
+          }
+        }
       }
     ]
   },
@@ -68,7 +81,7 @@
     "paid_boosts_possible": false,
     "ideator": "human_founder_excluded",
     "chain_id": 480,
-    "world_miniapp_id": "app_d3f03e8bce15b7c4580069bf4ea882c2",
+    "world_miniapp_id": "app_e691f66620f3537878f639160a0e31f7",
     "contracts": {
       "router": "0x720febe8D0856AC74f2c191e4a3Ee6130fAea0b6",
       "factory": "0x0eb13774aFc2583bb75126a8F7EdbD53B9EB3691",

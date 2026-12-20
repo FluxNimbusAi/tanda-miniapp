@@ -22,6 +22,7 @@ import {
   MetricDisplay,
   V3SignalsSheetContent,
 } from "@/components/v3/V3Primitives";
+import { UnifiedAuthDock } from "@/components/UnifiedAuthDock";
 
 const VETO_LOWER = "0x098b716b8aaf21512996dc57eb0615e2383e2f96";
 const DEFAULT_SUBJECT = "vitalik.eth";
@@ -636,8 +637,11 @@ export function V3HomeView({
             data-testid="home-companion-pill"
             className="inline-flex min-h-[44px] items-center text-[12px] font-semibold text-[#F7931A] hover:underline"
           >
-            Explore TandaHBS ↗
+            Explore TandaHBS
           </a>
+        </div>
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+          <UnifiedAuthDock variant="inline" redirectPath="/" compact />
         </div>
       </InstrumentCard>
 

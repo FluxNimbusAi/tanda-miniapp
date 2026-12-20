@@ -1009,22 +1009,23 @@ a.text-\[\#06090F\] {
   color: #38BDF8;
 }
 
-dialog[data-qr-launch-dialog]:modal {
+dialog[data-qr-launch-dialog]:modal,
+dialog[data-qr-launch-dialog][open] {
   overscroll-behavior: contain;
   margin: auto;
   max-width: min(92vw, 390px);
   width: 100%;
-  border-radius: 1rem;
-  border: 1px solid rgba(56, 189, 248, 0.35);
-  background: #0B1220;
-  color: #F8FAFC;
+  border-radius: 1.125rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #131A28;
+  color: #F1F5F9;
   padding: 1.25rem;
 }
 
 dialog[data-qr-launch-dialog]::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
-  background-color: rgba(2, 6, 23, 0.78);
+  background-color: rgba(7, 10, 16, 0.82);
   backdrop-filter: blur(4px);
 }
 

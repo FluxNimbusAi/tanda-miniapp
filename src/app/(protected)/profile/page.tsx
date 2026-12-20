@@ -8,6 +8,7 @@ import { formatUnits, getAddress } from "viem";
 import { AuthButton } from "@/components/AuthButton";
 import { UserInfo } from "@/components/UserInfo";
 import { OpenInWorldApp } from "@/components/OpenInWorldApp";
+import { UnifiedAuthDock } from "@/components/UnifiedAuthDock";
 import { CreditLine } from "@/components/CreditLine";
 import snapshot480 from "@/data/bill_snapshot_480.json";
 import {
@@ -379,14 +380,17 @@ function ProfilePageInner() {
 
         <div className="mt-2.5 flex flex-col gap-2">
           {session.status !== "authenticated" ? <AuthButton /> : <UserInfo />}
-          <OpenInWorldApp
-            path="/profile"
-            testId="profile-open-in-wa"
-            appId="app_e691f66620f3537878f639160a0e31f7"
-            variant="quiet"
-            label="Open TandaBill in World App →"
-            className="v3-well-btn w-full"
-          />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <UnifiedAuthDock variant="inline" redirectPath="/profile" compact />
+            <OpenInWorldApp
+              path="/profile"
+              testId="profile-open-in-wa"
+              appId="app_e691f66620f3537878f639160a0e31f7"
+              variant="quiet"
+              label="Open in World App"
+              className="v3-well-btn px-3 text-[12px]"
+            />
+          </div>
           {walletAuthed ? (
             <button
               type="button"
