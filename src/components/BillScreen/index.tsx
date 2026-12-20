@@ -2177,7 +2177,7 @@ export function BillScreen({
                 `/create?draft=${encodeURIComponent(JSON.stringify(draft))}`,
               );
             }}
-            className="self-start rounded-xl border border-[#EC4899]/60 px-4 py-2 text-xs font-bold text-[#EC4899]"
+            className="self-start inline-flex min-h-[44px] items-center rounded-xl border border-[#EC4899] bg-[#EC4899] px-4 py-2 text-xs font-bold text-[#070A10]"
           >
             Split again
           </button>

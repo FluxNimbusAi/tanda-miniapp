@@ -979,9 +979,14 @@ a.text-\[\#06090F\] {
   height: 34px;
   min-height: 34px;
   border-radius: 9999px;
-  border: 1px solid rgba(148, 163, 184, 0.22);
-  background-color: rgba(13, 21, 38, 0.92);
-  overflow: hidden;
+  /* Pass #59: borderless matte capsule, sized to content so Wallet never clips. */
+  border: 0;
+  background-color: #171E2C;
+  width: max-content;
+  min-width: fit-content;
+  max-width: none;
+  flex-shrink: 0;
+  overflow: visible;
 }
 
 [data-auth-dock][data-auth-capsule="true"] button[data-tap-tight],
@@ -1487,3 +1492,8 @@ dialog.tb-v3-sheet::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
 }
+
+/* TBv3.2 Pass3.12d: Card 1 Quick Launchpad never shrinks inside the flex main column at 360x800 */
+[data-testid="home-instruments-card"]{flex-shrink:0;min-height:max-content}
+/* TBv3.2 Pass3.12d: Wallet segment keeps 8px left and 14px right inset so text never meets the capsule divider; beats the v3-app-shell tap-tight zero inline padding */
+[data-auth-dock][data-auth-capsule="true"] button[data-testid="auth-dock-web"]{padding-left:8px !important;padding-right:14px !important}

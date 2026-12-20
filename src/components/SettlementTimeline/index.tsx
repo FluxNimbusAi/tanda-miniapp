@@ -97,7 +97,7 @@ export const SettlementTimeline = ({ bill }: { bill: string }) => {
             <span
               aria-hidden
               className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${
-                s.done ? "bg-[#56CCF2]" : "bg-[#232834]"
+                s.done ? "bg-[#EC4899]" : "bg-[#232834]"
               }`}
             />
             <span

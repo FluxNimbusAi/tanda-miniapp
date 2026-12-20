@@ -253,8 +253,10 @@ function ProfilePageInner() {
   const walletAuthed =
     (session.status === "authenticated" || Boolean(serverSession.walletAddress)) &&
     validWallet !== null;
-  const worldIdVerified = Boolean(effUsername || activeStanding?.worldHandle);
-  const pohVerified = activeStanding?.verified === true;
+  // Pass #59: World ID Link and PoH rows are session bound. A signed out
+  // visitor never inherits a preview or cached subject's linked state.
+  const worldIdVerified = walletAuthed && Boolean(effUsername || activeStanding?.worldHandle);
+  const pohVerified = walletAuthed && activeStanding?.verified === true;
 
   return (
     <AppTabShell
@@ -338,7 +340,7 @@ function ProfilePageInner() {
                 className={`h-1.5 w-1.5 rounded-full ${worldIdVerified ? "bg-[#F7931A]" : "bg-[#F7931A]"}`}
                 aria-hidden="true"
               />
-              {worldIdVerified ? "Linked" : "Link in World App"}
+              <span data-testid="profile-worldid-link-state">{worldIdVerified ? "Linked" : walletAuthed ? "Link in World App" : "Sign in to link"}</span>
             </dd>
           </div>
           <div className="flex items-center justify-between gap-2 py-2">
