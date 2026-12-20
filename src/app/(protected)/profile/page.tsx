@@ -296,7 +296,7 @@ function ProfilePageInner() {
           </span>
         </div>
 
-        <div className="mt-3 aspect-[380/88] w-full overflow-hidden rounded-xl bg-[#070B14]">
+        <div className="mt-3 aspect-[380/88] w-full overflow-hidden rounded-[14px] bg-[#171E2C]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={badgeSrc}

@@ -299,7 +299,7 @@ describe("Wave V-CONTINUITY: 5-Tab Save Standard, Shell Tiers & 1:1 Score Parity
     );
     const walletBadgeSvg = await walletBadgeRes.text();
     expect(walletBadgeSvg).toContain(TEST_WALLET_SHORT_ASCII);
-    expect(walletBadgeSvg).toContain("Starter Standing · $50 Human / $25 Guest");
+    expect(walletBadgeSvg).toContain("Starter Standing · Floor 25.5 · $50/$25 Cap");
   });
 
   it("harmonizes Create, Learn, and Profile headers under AppTabShell/V3TopBar with uniform card framing and zero Law S0 dashes", () => {

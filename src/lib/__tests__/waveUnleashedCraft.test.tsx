@@ -107,9 +107,15 @@ describe("WAVE_UNLEASHED Sprint 1 craft and cascade suite", () => {
     expect(res.status).toBe(200);
     const svg = await res.text();
     expect(svg).toContain('width="380" height="88" viewBox="0 0 380 88"');
+    expect(svg).toContain('<rect width="380" height="88" rx="14" fill="#171E2C"/>');
+    for (const rectTag of svg.match(/<rect\b[^>]*>/g) ?? []) {
+      expect(rectTag).not.toContain("stroke=");
+    }
     expect(svg).toContain('<clipPath id="tb-badge-clip"><rect x="60" y="12" width="248" height="66"/></clipPath>');
     expect(svg).toContain('<rect x="290" y="16" width="76" height="56"');
-    expect(svg).toContain("Starter Standing · $50 Human / $25 Guest");
+    expect(svg).toContain("Starter Standing · Floor 25.5 · $50/$25 Cap");
+    expect(svg).toContain('data-verified-floor="25.5"');
+    expect(res.headers.get("X-TandaHBS-Verified-Floor")).toBe("25.5");
   });
 
   it("keeps Home inactive on /trust/[wallet] routes in DesktopTopNav", () => {
