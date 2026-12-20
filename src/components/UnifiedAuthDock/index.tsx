@@ -532,7 +532,7 @@ function UnifiedAuthDockInner({
         data-auth-capsule="true"
         role="group"
         aria-label="Sign in options"
-        className="tb-auth-capsule inline-flex h-[34px] max-w-full min-w-0 items-center overflow-hidden rounded-full bg-[#171E2C] text-[#F1F5F9]"
+        className="tb-auth-capsule inline-flex h-[34px] w-max min-w-fit max-w-none shrink-0 items-center overflow-visible rounded-full border-0 bg-[#171E2C] text-[#F1F5F9]"
       >
         <button
           type="button"
