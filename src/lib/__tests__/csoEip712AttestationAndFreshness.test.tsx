@@ -14,9 +14,11 @@ import { evaluateMultichainAndTwoPart } from "@/lib/multichainTrustEngine";
 import { verifyTrustAttestationClient } from "@/lib/trustCircleEvaluator";
 import {
   CHAIN480_ATTESTER_CEREMONY_PLAN,
+  FORBIDDEN_SIGNERS,
   MAX_ATTESTATION_TTL_SEC,
   MAX_REORG_DEPTH_BLOCKS,
   buildFreshnessWatermark,
+  getActiveServerAttesterAddress,
   resetConsumedActuationNoncesForTests,
   signTrustAttestationServer,
   verifySignedTrustAttestationServer,
@@ -283,5 +285,67 @@ describe("CSO Category-4: v1-HARD EIP-712 TrustAttestation, Ceremony, Freshness 
       expect(screen.getByTestId("save-degraded-upstream-banner")).toBeInTheDocument();
     });
     expect(screen.getByTestId("save-total-apy").textContent).toContain("Live rate syncing");
+  });
+
+  it("fails closed in production without attester key, accepts TANDAHBS_ATTESTER_PRIVKEY alias, and hard-rejects FORBIDDEN_SIGNERS", async () => {
+    const prevNodeEnv = process.env.NODE_ENV;
+    const prevVercelEnv = process.env.VERCEL_ENV;
+    const prevPrivA = process.env.TANDAHBS_ATTESTER_PRIVATE_KEY;
+    const prevPrivB = process.env.TANDAHBS_ATTESTER_PRIVKEY;
+    try {
+      delete process.env.TANDAHBS_ATTESTER_PRIVATE_KEY;
+      delete process.env.TANDAHBS_ATTESTER_PRIVKEY;
+      vi.stubEnv("NODE_ENV", "production");
+      expect(() => getActiveServerAttesterAddress()).toThrow(/ERR_MISSING_PRODUCTION_ATTESTER_KEY/);
+
+      vi.stubEnv("NODE_ENV", "test");
+      vi.stubEnv("VERCEL_ENV", "production");
+      expect(() => getActiveServerAttesterAddress()).toThrow(/ERR_MISSING_PRODUCTION_ATTESTER_KEY/);
+
+      process.env.TANDAHBS_ATTESTER_PRIVKEY = TEST_ATTESTER_PK;
+      expect(getActiveServerAttesterAddress()).toBe(
+        privateKeyToAccount(TEST_ATTESTER_PK).address.toLowerCase(),
+      );
+
+      expect(FORBIDDEN_SIGNERS.has("0xb3d6c7745d84bcd845dbbc996994fe698dd171f8")).toBe(true);
+      expect(FORBIDDEN_SIGNERS.has("0x881d8ef5174cc57393120a9b798462f96d107975")).toBe(true);
+      expect(FORBIDDEN_SIGNERS.has("0xfbf30eb4998048d17321fb916366469bc6308acc")).toBe(true);
+      expect(FORBIDDEN_SIGNERS.has("0x0000000000000000000000000000000000000000")).toBe(true);
+
+      const bundle = await evaluateMultichainAndTwoPart({
+        address: HONEST_WALLET,
+        verified: false,
+        founderExcluded: false,
+        bandId: "B1",
+        settledBills: 0,
+        refundedSelfRescues: 0,
+        openBills: 0,
+        distinctCounterparties: 0,
+        billsTotal: 0,
+        earnedStandingUsdc: 0,
+        cleanEpochs: 0,
+        worldUsername: null,
+      });
+      const signed = await signTrustAttestationServer(bundle.trustAttestation, {
+        privateKey: TEST_ATTESTER_PK,
+      });
+      const forged = structuredClone(signed);
+      forged.v1Hard!.attester = "0xb3d6c7745d84bcd845dbbc996994fe698dd171f8";
+      const res = await verifySignedTrustAttestationServer(forged, {
+        nowSec: forged.typedData.message.issuedAt + 60,
+        allowedAttesters: ["0xb3d6c7745d84bcd845dbbc996994fe698dd171f8"],
+      });
+      expect(res.valid).toBe(false);
+      expect(res.reasons).toContain("ERR_FORBIDDEN_SIGNER");
+    } finally {
+      vi.unstubAllEnvs();
+      if (prevNodeEnv !== undefined) (process.env as Record<string, string | undefined>).NODE_ENV = prevNodeEnv;
+      if (prevVercelEnv === undefined) delete process.env.VERCEL_ENV;
+      else process.env.VERCEL_ENV = prevVercelEnv;
+      if (prevPrivA === undefined) delete process.env.TANDAHBS_ATTESTER_PRIVATE_KEY;
+      else process.env.TANDAHBS_ATTESTER_PRIVATE_KEY = prevPrivA;
+      if (prevPrivB === undefined) delete process.env.TANDAHBS_ATTESTER_PRIVKEY;
+      else process.env.TANDAHBS_ATTESTER_PRIVKEY = prevPrivB;
+    }
   });
 });

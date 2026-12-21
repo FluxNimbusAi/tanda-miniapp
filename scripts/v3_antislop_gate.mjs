@@ -53,7 +53,30 @@ report = {"gates": {}, "coordinates": {}, "heights": {}, "website": {}, "deep_li
 def fail(gate, msg):
     report["failures"].append({"gate": gate, "msg": msg})
 
+def check_g9_mainnet_480_preflight():
+    chain_env = os.environ.get("NEXT_PUBLIC_TANDA_CHAIN_ID", "")
+    if chain_env != "480":
+        return f"NEXT_PUBLIC_TANDA_CHAIN_ID must equal '480' (got '{chain_env or 'unset'}')"
+    chunks_dir = os.path.join(MINIAPP, ".next", "static", "chunks")
+    if not os.path.isdir(chunks_dir):
+        return "missing .next/static/chunks build output for World Chain Mainnet 480 verification"
+    has_480, has_4801 = False, False
+    for root, _, files in os.walk(chunks_dir):
+        for fn in files:
+            if not fn.endswith((".js", ".mjs")): continue
+            txt = open(os.path.join(root, fn), "r", errors="ignore").read().lower()
+            has_480 = has_480 or ("0x0eb13774afc2583bb75126a8f7edbd53b9eb3691" in txt)
+            has_4801 = has_4801 or ("0x010872d47bd7bb001037577a15d090556bfd24c3" in txt)
+    if not has_480 or has_4801:
+        return f"built chunks failed World Chain 480 check (mainnet480={has_480}, sepolia4801={has_4801})"
+    return None
+
 try:
+    g9_err = check_g9_mainnet_480_preflight()
+    if g9_err:
+        fail("G9", g9_err)
+        print(f"[G9] PREFLIGHT FAIL: {g9_err}")
+        sys.exit(1)
     if not wait_http(APP_URL + "/", 40):
         raise RuntimeError("tanda-miniapp server failed to start on " + APP_URL)
     if not wait_http(WEB_URL + "/", 10):

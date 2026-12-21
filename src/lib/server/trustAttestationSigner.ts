@@ -74,6 +74,22 @@ function constantTimeHexEq(a: string, b: string): boolean {
   return timingSafeEqual(bufA, bufB);
 }
 
+export const FORBIDDEN_SIGNERS: ReadonlySet<string> = new Set([
+  "0x0000000000000000000000000000000000000000",
+  "0xb3d6c7745d84bcd845dbbc996994fe698dd171f8", // Founder PoH OG
+  "0x881d8ef5174cc57393120a9b798462f96d107975", // Master
+  "0xfbf30eb4998048d17321fb916366469bc6308acc", // Retired studio treasury 01
+]);
+
+function assertAllowedSignerKey(privateKey: Hex): Hex {
+  const normalized = privateKey.toLowerCase() as Hex;
+  const derived = privateKeyToAccount(normalized).address.toLowerCase();
+  if (FORBIDDEN_SIGNERS.has(derived)) {
+    throw new Error("ERR_FORBIDDEN_SIGNER: attester key resolves to a forbidden address");
+  }
+  return normalized;
+}
+
 function resolveServerAttesterKey(overridePrivateKey?: Hex): {
   privateKey: Hex;
   keySource: "configured_attester" | "ephemeral_dev_ci";
@@ -85,26 +101,38 @@ function resolveServerAttesterKey(overridePrivateKey?: Hex): {
 
   if (overridePrivateKey && PRIVKEY_HEX_RE.test(overridePrivateKey)) {
     return {
-      privateKey: overridePrivateKey.toLowerCase() as Hex,
+      privateKey: assertAllowedSignerKey(overridePrivateKey),
       keySource: "configured_attester",
       attesterEpoch,
     };
   }
 
-  const envKey = (process.env.TANDAHBS_ATTESTER_PRIVATE_KEY ?? "").trim();
+  const envKey = (
+    process.env.TANDAHBS_ATTESTER_PRIVATE_KEY ??
+    process.env.TANDAHBS_ATTESTER_PRIVKEY ??
+    ""
+  ).trim();
   if (PRIVKEY_HEX_RE.test(envKey)) {
     return {
-      privateKey: envKey.toLowerCase() as Hex,
+      privateKey: assertAllowedSignerKey(envKey as Hex),
       keySource: "configured_attester",
       attesterEpoch,
     };
+  }
+
+  const isProduction =
+    process.env.NODE_ENV === "production" || process.env.VERCEL_ENV === "production";
+  if (isProduction) {
+    throw new Error(
+      "ERR_MISSING_PRODUCTION_ATTESTER_KEY: TANDAHBS_ATTESTER_PRIVKEY (or TANDAHBS_ATTESTER_PRIVATE_KEY) must be configured in production",
+    );
   }
 
   if (!_ephemeralDevPrivateKey) {
     _ephemeralDevPrivateKey = `0x${randomBytes(32).toString("hex")}` as Hex;
   }
   return {
-    privateKey: _ephemeralDevPrivateKey,
+    privateKey: assertAllowedSignerKey(_ephemeralDevPrivateKey),
     keySource: "ephemeral_dev_ci",
     attesterEpoch,
   };
@@ -466,7 +494,15 @@ export async function verifySignedTrustAttestationServer(
     reasons.push("invalid_eip712_signature");
   }
 
-  // 4. Chain-480 Multisig Attester Allowlist & Emergency Revocation Check
+  // 4. Chain-480 Multisig Attester Allowlist, Forbidden Signers & Emergency Revocation Check
+  const claimedAttesterLower = String(proof.attester ?? "").toLowerCase();
+  if (
+    (recoveredAttester && FORBIDDEN_SIGNERS.has(recoveredAttester)) ||
+    FORBIDDEN_SIGNERS.has(claimedAttesterLower)
+  ) {
+    reasons.push("ERR_FORBIDDEN_SIGNER");
+  }
+
   const envRevoked = parseEnvAddressSet(process.env.TANDAHBS_REVOKED_ATTESTERS);
   for (const r of opts.revokedAttesters ?? []) envRevoked.add(r.toLowerCase());
 
@@ -479,10 +515,27 @@ export async function verifySignedTrustAttestationServer(
 
   const allowedSet =
     opts.allowedAttesters && opts.allowedAttesters.length > 0
-      ? new Set(opts.allowedAttesters.map((a) => a.toLowerCase()))
+      ? new Set(
+          opts.allowedAttesters
+            .map((a) => a.toLowerCase())
+            .filter((a) => !FORBIDDEN_SIGNERS.has(a)),
+        )
       : (() => {
           const envAllowed = parseEnvAddressSet(process.env.TANDAHBS_ALLOWED_ATTESTERS);
-          envAllowed.add(getActiveServerAttesterAddress());
+          for (const bad of FORBIDDEN_SIGNERS) envAllowed.delete(bad);
+          if (envAllowed.size === 0) {
+            envAllowed.add(getActiveServerAttesterAddress());
+          } else {
+            try {
+              envAllowed.add(getActiveServerAttesterAddress());
+            } catch (err) {
+              if (
+                String((err as Error)?.message ?? "").includes("ERR_FORBIDDEN_SIGNER")
+              ) {
+                throw err;
+              }
+            }
+          }
           return envAllowed;
         })();
 
