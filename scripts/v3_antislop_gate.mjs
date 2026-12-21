@@ -348,6 +348,18 @@ try:
                         fail("G4", f"{vp_key} /save: rendered Syncing placeholder instead of seeded rates")
                     if m["saveDotBg"] != "rgb(234, 179, 8)":
                         fail("G4", f"{vp_key} /save: save-mode-dot bg={m['saveDotBg']} != rgb(234, 179, 8)")
+                if tab == "/" and vw == 360:
+                    ssr_ctx = browser.new_context(viewport={"width": vw, "height": vh}, java_script_enabled=False)
+                    ssr_page = ssr_ctx.new_page()
+                    ssr_page.goto(APP_URL + "/", wait_until="load", timeout=20000)
+                    ssr_card_box = ssr_page.locator('[data-testid="home-instruments-card"]').bounding_box()
+                    ssr_tb_box = ssr_page.locator('[data-testid="home-launch-tandabill-new"]').bounding_box()
+                    ssr_ts_box = ssr_page.locator('[data-testid="home-launch-tandasave-save"]').bounding_box()
+                    ssr_ctx.close()
+                    if not ssr_card_box or ssr_card_box["height"] < 120:
+                        fail("G5", f"cold-SSR {vp_key} /: Card 1 rect.height={ssr_card_box['height'] if ssr_card_box else None} (need >= 120)")
+                    if not ssr_tb_box or ssr_tb_box["height"] < 60 or not ssr_ts_box or ssr_ts_box["height"] < 60:
+                        fail("G5", f"cold-SSR {vp_key} /: Card 1 quick links clipped tb={ssr_tb_box} ts={ssr_ts_box}")
                 if tab == "/" and vw in (360, 390):
                     # t_9d121416: Card 1 (TandaBill + TandaSave twin links) must render unclipped.
                     if m["twinCardH"] is None or m["twinCardH"] < 120 or m["twinCardClipped"]:

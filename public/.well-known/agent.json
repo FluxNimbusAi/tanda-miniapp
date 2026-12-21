@@ -27,23 +27,59 @@
           "on_missing_attestation": {
             "task_state": "auth-required",
             "recoverable": true
-          }
+          },
+          "standingEndpoint": "https://app.tandabill.world/api/hbs-standing",
+          "issuer_keys_uri": "https://app.tandabill.world/.well-known/tandahbs-issuer-keys.json"
         }
       }
     ]
   },
   "skills": [
-    { "id": "tandahbs_check_wallet", "name": "tandahbs_check_wallet", "description": "Inspect wallet standing and verified ACI floor." },
-    { "id": "tandahbs_plan_standing_and_river_utility", "name": "tandahbs_plan_standing_and_river_utility", "description": "Plan standing progression under TandaNomics v3.1 (40/35/25)." },
-    { "id": "tandahbs_get_trust_bureau_summary", "name": "tandahbs_get_trust_bureau_summary", "description": "Read public 6-chain Trust Bureau summary." },
-    { "id": "tandabill_get_live_status", "name": "tandabill_get_live_status", "description": "Read World Chain 480 bill counts and block height." },
-    { "id": "tandabill_get_morpho_rates", "name": "tandabill_get_morpho_rates", "description": "Read TandaSave Morpho Re7 vault reported rates." },
-    { "id": "tandabill_list_live_proofs", "name": "tandabill_list_live_proofs", "description": "List verified World Chain 480 escrow receipts." },
-    { "id": "tandabill_simulate_split", "name": "tandabill_simulate_split", "description": "Simulate exact Permit2 split allocations." },
-    { "id": "tandabill_code_is_code_facts", "name": "tandabill_code_is_code_facts", "description": "Read immutable Chain-480 contract invariants and founder neutrality facts." }
+    {
+      "id": "tandahbs_check_wallet",
+      "name": "tandahbs_check_wallet",
+      "description": "Inspect wallet standing and verified ACI floor."
+    },
+    {
+      "id": "tandahbs_plan_standing_and_river_utility",
+      "name": "tandahbs_plan_standing_and_river_utility",
+      "description": "Plan standing progression under TandaNomics v3.1 (40/35/25)."
+    },
+    {
+      "id": "tandahbs_get_trust_bureau_summary",
+      "name": "tandahbs_get_trust_bureau_summary",
+      "description": "Read public 6-chain Trust Bureau summary."
+    },
+    {
+      "id": "tandabill_get_live_status",
+      "name": "tandabill_get_live_status",
+      "description": "Read World Chain 480 bill counts and block height."
+    },
+    {
+      "id": "tandabill_get_morpho_rates",
+      "name": "tandabill_get_morpho_rates",
+      "description": "Read TandaSave Morpho Re7 vault reported rates."
+    },
+    {
+      "id": "tandabill_list_live_proofs",
+      "name": "tandabill_list_live_proofs",
+      "description": "List verified World Chain 480 escrow receipts."
+    },
+    {
+      "id": "tandabill_simulate_split",
+      "name": "tandabill_simulate_split",
+      "description": "Simulate exact Permit2 split allocations."
+    },
+    {
+      "id": "tandabill_code_is_code_facts",
+      "name": "tandabill_code_is_code_facts",
+      "description": "Read immutable Chain-480 contract invariants and founder neutrality facts."
+    }
   ],
   "authentication": {
-    "schemes": ["none"]
+    "schemes": [
+      "none"
+    ]
   },
   "endpoints": {
     "welcome_studio": "https://app.tandabill.world/learn",
@@ -65,11 +101,16 @@
     "trust_bureau": "https://tandabill.world/trust/",
     "qr_invite_kit": "https://tandabill.world/invite/",
     "agent_skills_index": "https://app.tandabill.world/.well-known/agent-skills/index.json",
-    "skill_md": "https://app.tandabill.world/skills/tandabill-miniapp/SKILL.md"
+    "skill_md": "https://app.tandabill.world/skills/tandabill-miniapp/SKILL.md",
+    "issuer_keys": "https://app.tandabill.world/.well-known/tandahbs-issuer-keys.json",
+    "poc_spec_alias": "https://app.tandabill.world/tandahbs-poc-v1.json"
   },
   "contribution_ethos": {
     "mvp_protocol_fee_usd": "0.00",
-    "supported_settlement_tokens": ["USDC", "WLD"],
+    "supported_settlement_tokens": [
+      "USDC",
+      "WLD"
+    ],
     "immediate_click_points": 0,
     "shipped_feedback_pr_attribution": true,
     "welcome_issue": "https://github.com/FluxNimbusAi/tanda/issues/385",
@@ -88,5 +129,6 @@
       "implementation": "0x783661CB862b5044Ad9F0BE8a4AFb4E91041d95a",
       "permit2": "0x000000000022D473030F116dDEE9F6B43aC78BA3"
     }
-  }
+  },
+  "standingEndpoint": "https://app.tandabill.world/api/hbs-standing"
 }

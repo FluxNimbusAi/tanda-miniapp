@@ -96,5 +96,5 @@ heard and what was done.
 
 ## [HUMAN_GATE] flags per directive
 - M5 audit/deploy (real-money surface) — IHITL.
-- app_e691f66620f3537878f639160a0e31f7 portal notification-action ruling for the ping lane — IHITL.
+- app_e691f66620f3537878f639160a0e31f7 portal notification-action ruling for the ping lane (IHITL).
 - Branch protection reset — IHITL.

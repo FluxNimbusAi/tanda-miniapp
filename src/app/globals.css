@@ -1497,3 +1497,10 @@ dialog.tb-v3-sheet::backdrop {
 [data-testid="home-instruments-card"]{flex-shrink:0;min-height:max-content}
 /* TBv3.2 Pass3.12d: Wallet segment keeps 8px left and 14px right inset so text never meets the capsule divider; beats the v3-app-shell tap-tight zero inline padding */
 [data-auth-dock][data-auth-capsule="true"] button[data-testid="auth-dock-web"]{padding-left:8px !important;padding-right:14px !important}
+/* A2A Pass1.12: reveal streamed Home payload before client JS hydration so Card 1 renders unclipped on cold SSR */
+@layer base {
+  body:has(> div[hidden][id^="S:"] [data-testid="home-instruments-card"]) [data-testid="persistent-obsidian-shell"]:has(> [data-testid="route-loading"]){min-height:0 !important}
+  body:has(> div[hidden][id^="S:"] [data-testid="home-instruments-card"]) [data-testid="route-loading"]{display:none !important}
+  body > div[hidden][id^="S:"]:has([data-testid="home-instruments-card"]){display:block !important;min-height:100dvh;width:100%;background-color:#070A10;color:#F1F5F9}
+}
+
