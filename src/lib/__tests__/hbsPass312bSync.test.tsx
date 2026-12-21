@@ -69,6 +69,7 @@ describe("HBS_Pass3.12b cross-repo sync", function suite() {
     const res = await verifyReceiptPost(req);
     expect(res.status).toBe(401);
     expect(res.headers.get("WWW-Authenticate")).toContain("auth-required");
+    expect(res.headers.get("X-TandaHBS-Veto-Code")).toBe("ERR_MISSING_ATTESTATION");
     expect(res.headers.get("X-TandaHBS-Degraded")).toBe("false");
     expect(res.headers.get("X-TandaHBS-Quarantined")).toBe("false");
     const json = (await res.json()) as {
@@ -162,6 +163,7 @@ describe("HBS_Pass3.12b cross-repo sync", function suite() {
         }),
       );
       expect(resForged.status).toBe(403);
+      expect(resForged.headers.get("X-TandaHBS-Veto-Code")).toBe("ERR_ATTESTER_NOT_ALLOWED");
       expect(((await resForged.json()) as { reasonCode: string }).reasonCode).toBe("ERR_ATTESTER_NOT_ALLOWED");
 
       const okMsg = { ...forgedMsg, status: 0 };
@@ -189,6 +191,7 @@ describe("HBS_Pass3.12b cross-repo sync", function suite() {
         new NextRequest("https://app.tandabill.world/api/verify-receipt", { method: "POST", body: okPayload }),
       );
       expect(resOk.status).toBe(200);
+      expect(resOk.headers.get("X-TandaHBS-Veto-Code")).toBeNull();
       const resReplay = await verifyReceiptPost(
         new NextRequest("https://app.tandabill.world/api/verify-receipt", { method: "POST", body: okPayload }),
       );
@@ -254,9 +257,34 @@ describe("HBS_Pass3.12b cross-repo sync", function suite() {
     }
     const specRaw = fs.readFileSync(path.join(ROOT, "public/.well-known/tandahbs-poc-v1.json"), "utf8");
     expect(/[\u2014\u2013]/.test(specRaw)).toBe(false);
-    const spec = JSON.parse(specRaw) as { schema: string; world_miniapp_id: string };
+    const spec = JSON.parse(specRaw) as {
+      schema: string;
+      world_miniapp_id: string;
+      standingEndpoint?: string;
+      issuer_keys_uri?: string;
+    };
     expect(spec.schema).toBe("tandahbs-poc/v1");
     expect(spec.world_miniapp_id).toBe(CANON);
+    expect(spec.standingEndpoint).toBe("https://app.tandabill.world/api/hbs-standing");
+    expect(spec.issuer_keys_uri).toBe("https://app.tandabill.world/.well-known/tandahbs-issuer-keys.json");
+
+    const rootPocRaw = fs.readFileSync(path.join(ROOT, "public/tandahbs-poc-v1.json"), "utf8");
+    expect(rootPocRaw).toBe(specRaw);
+
+    const issuerKeysRaw = fs.readFileSync(path.join(ROOT, "public/.well-known/tandahbs-issuer-keys.json"), "utf8");
+    expect(/[\u2014\u2013]/.test(issuerKeysRaw)).toBe(false);
+    const issuerKeys = JSON.parse(issuerKeysRaw) as {
+      activeIssuer: string;
+      standbyIssuer: string;
+      issuers: Record<string, string>;
+    };
+    expect(issuerKeys.activeIssuer).toBe("0x4edC9dd38117702303fB78Ab0Db8118b28cCfcD1");
+    expect(issuerKeys.standbyIssuer).toBe("0x3339c511143da4c1654d6a5210A1BBACFa10e1f3");
+    expect(issuerKeys.issuers[issuerKeys.activeIssuer]).toBe("ACTIVE");
+    expect(issuerKeys.issuers[issuerKeys.standbyIssuer]).toBe("STANDBY");
+
+    const globalsCss = fs.readFileSync(path.join(ROOT, "src/app/globals.css"), "utf8");
+    expect(globalsCss).toContain('body > div[hidden][id^="S:"]:has([data-testid="home-instruments-card"])');
   });
 
   it("emits numeric X-TandaHBS-Verified-Floor via floorHeaders.ts on /api/wallet-behavior", async function walletBehaviorHeaderTest() {

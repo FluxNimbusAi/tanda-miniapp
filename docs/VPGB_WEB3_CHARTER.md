@@ -2,7 +2,7 @@
 
 - **Schema:** `vpgb-web3-charter/v1`
 - **Role:** `VPGB` (VP Guru of Blockchain & Web3 Functionality — Bill & Create)
-- **Active Mini App:** `app_d3f03e8bce15b7c4580069bf4ea882c2`
+- **Active Mini App:** `app_e691f66620f3537878f639160a0e31f7`
 - **Canonical Chain:** World Chain Mainnet (`480`, `eip155:480`)
 
 ---
