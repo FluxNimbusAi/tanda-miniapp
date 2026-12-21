@@ -270,7 +270,7 @@ try:
                         badPillars,
                         dupAddrAboveBadge,
                         twinCardH: twinCard ? Math.round(twinCard.getBoundingClientRect().height) : null,
-                        twinCardClipped: twinCard ? (twinCard.scrollHeight - twinCard.clientHeight > 1) : null,
+                        twinCardClipped: twinCard ? (twinCard.scrollHeight-twinCard.clientHeight > 1) : null,
                         foldBottom: (twinCard || launchSave || launchNew) ? Math.round((twinCard || launchSave || launchNew).getBoundingClientRect().bottom) : null,
                     };
                 }""")

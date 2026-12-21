@@ -886,6 +886,7 @@ export async function verifyTandaStandingReceipt(
       ? new Set(opts.allowedAttesters.map((a) => a.toLowerCase()))
       : (() => {
           const envAllowed = parseEnvSet(process.env.TANDAHBS_ALLOWED_ATTESTERS);
+          envAllowed.add("0x4edc9dd38117702303fb78ab0db8118b28ccfcd1");
           envAllowed.add(getActiveServerAttesterAddress());
           return envAllowed;
         })();

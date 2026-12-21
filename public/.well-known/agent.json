@@ -74,6 +74,18 @@
       "id": "tandabill_code_is_code_facts",
       "name": "tandabill_code_is_code_facts",
       "description": "Read immutable Chain-480 contract invariants and founder neutrality facts."
+    },
+    {
+      "id": "evaluate_erc8183_triad",
+      "name": "Evaluate ERC-8183 Three-Seat Triad",
+      "description": "Evaluate a 3 seat ERC-8183 work triad (client, provider, evaluator) for clusters.size === 3 sponsor independence, 6000 bp Paradiso evaluator floor, audience-committed taskNonce binding, and bilateral actuarial margin.",
+      "tags": [
+        "erc-8183",
+        "a2a",
+        "x402",
+        "triad",
+        "independence"
+      ]
     }
   ],
   "authentication": {
