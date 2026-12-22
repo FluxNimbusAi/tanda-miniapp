@@ -2185,3 +2185,273 @@ export async function evaluateMultichainAndTwoPart(input: {
 
 export { formatRiverStatusLabel } from "@/lib/hbsBand";
 
+// ---------------------------------------------------------------------------
+// Wave-2 Sparse Merkle Tree (SMT) n_info verifier (exact parity with
+// tanda@a67efc2 & fluxnimbusai-web/lib/trust_guard.js). Pure TS / Uint8Array
+// so client and server bundles stay portable without node:crypto or BigInt
+// literal syntax (tsconfig target ES2017).
+// ---------------------------------------------------------------------------
+
+export const SOVEREIGN_TRINITY_EXCLUDED_ADDRESSES: readonly string[] = Object.freeze([
+  "0xb3d6c7745D84bCD845dbbc996994fE698Dd171F8", // Founder
+  "0x3339c511143da4c1654d6a5210A1BBACFa10e1f3", // Flux (standby issuer)
+  "0x4edC9dd38117702303fB78Ab0Db8118b28cCfcD1", // Nimbus (primary issuer)
+  "0x881D8EF5174CC57393120a9B798462F96d107975", // Master wallet
+  "0xFBF30eB4998048d17321Fb916366469bc6308aCC", // Retired studio wallet
+  "0xb8723534bdFe0D2b0b35103d50AE6387839d0e5A", // Archived Dec-14 canary
+  "0xf19E3F24040824D96fb95eb904d7c868f2E5db51", // Archived Dec-14 canary
+]);
+
+const WAVE2_HARD_EXCLUDED_SET = new Set(
+  SOVEREIGN_TRINITY_EXCLUDED_ADDRESSES.map((a) => a.toLowerCase()),
+);
+
+const SHA256_K = [
+  0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+  0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+  0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+  0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+  0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+  0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+  0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+  0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+];
+
+function sha256Bytes(bytes: Uint8Array): Uint8Array {
+  const h = [
+    0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+    0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
+  ];
+  const bitLen = bytes.length * 8;
+  const padLen = (bytes.length + 9 + 63) & ~63;
+  const padded = new Uint8Array(padLen);
+  padded.set(bytes);
+  padded[bytes.length] = 0x80;
+  const view = new DataView(padded.buffer);
+  view.setUint32(padLen - 8, Math.floor(bitLen / 0x100000000), false);
+  view.setUint32(padLen - 4, bitLen >>> 0, false);
+
+  const w = new Uint32Array(64);
+  const rotr = (n: number, bits: number) => (n >>> bits) | (n << (32 - bits));
+  for (let offset = 0; offset < padLen; offset += 64) {
+    for (let i = 0; i < 16; i += 1) {
+      w[i] = view.getUint32(offset + i * 4, false);
+    }
+    for (let i = 16; i < 64; i += 1) {
+      const s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+      const s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+    }
+    let [a, b, c, d, e, f, g, hh] = h;
+    for (let i = 0; i < 64; i += 1) {
+      const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+      const ch = (e & f) ^ (~e & g);
+      const temp1 = (hh + S1 + ch + SHA256_K[i] + w[i]) >>> 0;
+      const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const temp2 = (S0 + maj) >>> 0;
+      hh = g;
+      g = f;
+      f = e;
+      e = (d + temp1) >>> 0;
+      d = c;
+      c = b;
+      b = a;
+      a = (temp1 + temp2) >>> 0;
+    }
+    h[0] = (h[0] + a) >>> 0;
+    h[1] = (h[1] + b) >>> 0;
+    h[2] = (h[2] + c) >>> 0;
+    h[3] = (h[3] + d) >>> 0;
+    h[4] = (h[4] + e) >>> 0;
+    h[5] = (h[5] + f) >>> 0;
+    h[6] = (h[6] + g) >>> 0;
+    h[7] = (h[7] + hh) >>> 0;
+  }
+  const out = new Uint8Array(32);
+  const outView = new DataView(out.buffer);
+  for (let i = 0; i < 8; i += 1) {
+    outView.setUint32(i * 4, h[i], false);
+  }
+  return out;
+}
+
+function concatBytes(...chunks: Uint8Array[]): Uint8Array {
+  let total = 0;
+  for (const c of chunks) total += c.length;
+  const out = new Uint8Array(total);
+  let pos = 0;
+  for (const c of chunks) {
+    out.set(c, pos);
+    pos += c.length;
+  }
+  return out;
+}
+
+function hexToBytesStrict(hex: string): Uint8Array | null {
+  const clean = hex.startsWith("0x") || hex.startsWith("0X") ? hex.slice(2) : hex;
+  if (clean.length === 0 || clean.length % 2 !== 0 || !/^[0-9a-fA-F]+$/.test(clean)) {
+    return null;
+  }
+  const out = new Uint8Array(clean.length / 2);
+  for (let i = 0; i < out.length; i += 1) {
+    out[i] = parseInt(clean.slice(i * 2, i * 2 + 2), 16);
+  }
+  return out;
+}
+
+function bytesToHexLower(bytes: Uint8Array): string {
+  let out = "";
+  for (let i = 0; i < bytes.length; i += 1) {
+    out += bytes[i].toString(16).padStart(2, "0");
+  }
+  return out;
+}
+
+function writeU64Be(target: Uint8Array, offset: number, val: bigint): void {
+  let cur = val;
+  const mask = BigInt(0xff);
+  const shift8 = BigInt(8);
+  for (let i = 7; i >= 0; i -= 1) {
+    target[offset + i] = Number(cur & mask);
+    cur = cur >> shift8;
+  }
+}
+
+export interface EpochSmtSibling {
+  level: number;
+  hash: string;
+}
+
+export interface EpochSmtStewardRow {
+  nullifier_commitment: string;
+  epoch_id: string | number | bigint;
+  pool1_wei: string | number | bigint;
+  pool2_wei: string | number | bigint;
+  pool3_wei: string | number | bigint;
+  leaf: string;
+  n_info: number;
+  siblings?: EpochSmtSibling[];
+}
+
+export interface EpochSmtManifest {
+  smt: {
+    depth: number;
+    node_tag: string;
+    leaf_tag: string;
+    epoch_root: string;
+  };
+  sovereign_trinity_exclusions?: Array<{ address?: string }>;
+  stewards?: EpochSmtStewardRow[];
+}
+
+export interface EpochSmtNInfoResult {
+  ok: boolean;
+  n_info: number;
+  excluded?: boolean;
+  reason?: string;
+}
+
+export function ingestEpochSmtNInfo(
+  manifest: EpochSmtManifest | null | undefined,
+  subject: string,
+  extraExcluded: readonly string[] = [],
+): EpochSmtNInfoResult {
+  if (typeof subject !== "string" || (!subject.startsWith("0x") && !subject.startsWith("0X"))) {
+    return { ok: false, n_info: 0, reason: "bad_subject" };
+  }
+  const norm = subject.toLowerCase();
+  const excluded = new Set(WAVE2_HARD_EXCLUDED_SET);
+  for (const addr of extraExcluded) {
+    excluded.add(String(addr).toLowerCase());
+  }
+  for (const entry of manifest?.sovereign_trinity_exclusions ?? []) {
+    if (entry?.address) {
+      excluded.add(String(entry.address).toLowerCase());
+    }
+  }
+  if (excluded.has(norm)) {
+    return { ok: true, n_info: 0, excluded: true };
+  }
+  const row = (manifest?.stewards ?? []).find(
+    (r) => String(r?.nullifier_commitment ?? "").toLowerCase() === norm,
+  );
+  if (!row) {
+    return { ok: false, n_info: 0, reason: "not_found" };
+  }
+  try {
+    const smt = manifest?.smt;
+    if (!smt) {
+      return { ok: false, n_info: 0, reason: "invalid_proof" };
+    }
+    const depth = Number(smt.depth);
+    const enc = new TextEncoder();
+    const nTag = enc.encode(String(smt.node_tag));
+    const lTag = enc.encode(String(smt.leaf_tag));
+    const rawN = hexToBytesStrict(String(row.nullifier_commitment));
+    const epochBig = BigInt(row.epoch_id);
+    const pools = [BigInt(row.pool1_wei), BigInt(row.pool2_wei), BigInt(row.pool3_wei)];
+    const zeroBig = BigInt(0);
+    const oneBig = BigInt(1);
+    const u64Max = oneBig << BigInt(64);
+    const u128Max = oneBig << BigInt(128);
+    const u64Mask = u64Max - oneBig;
+    const shift64 = BigInt(64);
+
+    if (
+      depth !== 256 ||
+      !rawN ||
+      rawN.length !== 32 ||
+      epochBig < zeroBig ||
+      epochBig >= u64Max ||
+      pools.some((p) => p < zeroBig || p >= u128Max)
+    ) {
+      return { ok: false, n_info: 0, reason: "bounds" };
+    }
+
+    const empty: Uint8Array[] = [new Uint8Array(32)];
+    for (let i = 0; i < depth; i += 1) {
+      empty.push(sha256Bytes(concatBytes(nTag, empty[i], empty[i])));
+    }
+
+    const epochBuf = new Uint8Array(8);
+    writeU64Be(epochBuf, 0, epochBig);
+    const poolBufs = pools.map((v) => {
+      const b = new Uint8Array(16);
+      writeU64Be(b, 0, v >> shift64);
+      writeU64Be(b, 8, v & u64Mask);
+      return b;
+    });
+    // Leaf preimage: leaf_tag || u64(epoch_id) || bytes32(nullifier_commitment) || 3 x u128(pool_wei)
+    const leaf = sha256Bytes(concatBytes(lTag, epochBuf, rawN, ...poolBufs));
+
+    const sibs = new Map<number, Uint8Array>();
+    for (const s of row.siblings ?? []) {
+      const lv = Number(s.level);
+      const h = hexToBytesStrict(String(s.hash));
+      if (!Number.isInteger(lv) || lv < 0 || lv >= depth || !h || h.length !== 32 || sibs.has(lv)) {
+        return { ok: false, n_info: 0, reason: "leaf_or_sib" };
+      }
+      sibs.set(lv, h);
+    }
+
+    if (`0x${bytesToHexLower(leaf)}` !== String(row.leaf).toLowerCase()) {
+      return { ok: false, n_info: 0, reason: "leaf_or_sib" };
+    }
+
+    let run = leaf;
+    const k = BigInt(`0x${bytesToHexLower(rawN)}`);
+    for (let lv = 0; lv < depth; lv += 1) {
+      const sib = sibs.get(lv) ?? empty[lv];
+      const bit = (k >> BigInt(lv)) & oneBig;
+      run = sha256Bytes(concatBytes(nTag, bit === oneBig ? sib : run, bit === oneBig ? run : sib));
+    }
+
+    const ok = `0x${bytesToHexLower(run)}` === String(smt.epoch_root).toLowerCase();
+    return { ok, n_info: ok ? Number(row.n_info) : 0, excluded: false };
+  } catch {
+    return { ok: false, n_info: 0, reason: "invalid_proof" };
+  }
+}
+
+

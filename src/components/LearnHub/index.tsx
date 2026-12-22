@@ -483,7 +483,14 @@ export function LearnHub({
           data-cta
           data-testid="learn-try-split"
           className="mt-4 inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-rose-500 px-6 text-sm font-bold text-background hover:bg-rose-600"
-          onClick={() => router.push(`/create?amount=${preset}`)}
+          onClick={() => {
+            const normLang = (lang || "").trim().toLowerCase();
+            const langParam =
+              normLang && normLang !== "en"
+                ? `&lang=${encodeURIComponent(normLang)}`
+                : "";
+            router.push(`/create?amount=${preset}${langParam}`);
+          }}
         >
           Try on New →
         </button>

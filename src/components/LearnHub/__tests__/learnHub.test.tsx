@@ -107,6 +107,13 @@ describe("LearnHub Scientific HCI, BigInt Math & Calibrated Web3 UX", () => {
     expect(nav.push).toHaveBeenCalledWith("/create?amount=100");
   });
 
+  it("preserves non-EN lang query param when routing to /create", () => {
+    render(<LearnHub lang="es" initialLocale="es" />);
+    fireEvent.click(screen.getByTestId("learn-preset-50"));
+    fireEvent.click(screen.getByTestId("learn-try-split"));
+    expect(nav.push).toHaveBeenCalledWith("/create?amount=50&lang=es");
+  });
+
   it("progressive-discloses 1.2s Hold-to-Confirm friction only on $500+ splits and resets on preset switch", () => {
     vi.useFakeTimers();
     render(<LearnHub lang="en" initialLocale="en" />);

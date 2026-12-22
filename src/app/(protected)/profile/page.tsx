@@ -265,7 +265,7 @@ function ProfilePageInner() {
       mainTestId="tab-profile"
     >
       {/* Card 1: TandaHBS Trust Passport (Bitcoin Orange) */}
-      <InstrumentCard testId="profile-passport-card" ariaLabel="TandaHBS Trust Passport">
+      <InstrumentCard id="standing-statement" testId="profile-passport-card" ariaLabel="TandaHBS Trust Passport">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#F7931A]">
@@ -399,7 +399,7 @@ function ProfilePageInner() {
               data-tap-tight="true"
               data-testid="profile-exit-session-btn"
               onClick={() => setExitSheetOpen(true)}
-              className="v3-well-btn min-h-[40px] w-full text-[12px] font-medium text-[#94A3B8] hover:text-[#EC4899]"
+              className="v3-well-btn min-h-[44px] w-full text-[12px] font-medium text-[#94A3B8] hover:text-[#EC4899]"
             >
               Exit and Clear Session
             </button>
@@ -599,7 +599,7 @@ function ProfilePageInner() {
             type="button"
             data-testid="profile-companion-pill"
             onClick={() => setContractProofOpen(true)}
-            className="inline-flex min-h-[36px] items-center text-[12px] font-semibold text-[#38BDF8] hover:underline"
+            className="inline-flex min-h-[44px] items-center text-[12px] font-semibold text-[#38BDF8] hover:underline"
           >
             Reserve &amp; Contract Proof →
           </button>
