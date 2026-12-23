@@ -351,16 +351,22 @@ export async function GET(req: NextRequest) {
     if (indexed) {
       lkg = { body, asOf: nowSec };
       return NextResponse.json(
-        { ...body, indexed: true, source: 'live' as const, as_of: nowSec, ...planeDegraded(CHAIN.chainId), note: 'chain plane unreachable; :8096 warm fallback' },
+        { ...body, indexed: true, source: 'live' as const, as_of: nowSec, ...planeDegraded(CHAIN.chainId), note: 'chain plane unreachable; warm indexer fallback' },
         { status: 200 },
       );
     }
     return NextResponse.json({ ...body, indexed: false, ...planeDegraded(CHAIN.chainId) }, { status: 200 });
   } catch (e) {
+    const cleanErr = String((e as Error)?.message ?? 'unreachable')
+      .replace(/https?:\/\/\S+/gi, 'upstream')
+      .replace(/\b(?:127\.0\.0\.1|localhost)(?::\d+)?\b/gi, 'upstream')
+      .replace(/:\d{2,5}\b/g, '')
+      .slice(0, 80)
+      .trim();
     const dead = {
       indexed: false,
       ...planeDegraded(CHAIN.chainId),
-      note: 'both planes unavailable: ' + (e as Error).message.slice(0, 80),
+      note: 'both planes unavailable: ' + cleanErr,
     };
     if (lkg) return cachedResponse(lkg);
     return NextResponse.json(dead, { status: 200 });
