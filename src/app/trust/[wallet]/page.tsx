@@ -36,7 +36,7 @@ export async function generateMetadata({
     other: {
       "fc:miniapp": JSON.stringify({
         version: "1",
-        imageUrl: "https://app.tandabill.world/brand/og-banner-1824x912.png",
+        imageUrl: `https://app.tandabill.world/api/og?wallet=${encodeURIComponent(decoded)}`,
         button: {
           title: "Scan Wallet ($0)",
           action: {

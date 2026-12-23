@@ -144,25 +144,95 @@ async function resolveCardSpec(rawBill: string | null): Promise<BillCardSpec | n
 export async function GET(req: NextRequest) {
   const rawWallet = req.nextUrl.searchParams.get('wallet');
   if (rawWallet) {
-    // Trust-card OG image (Harley catch: /trust/[wallet] served og:image NULL).
-    const label = rawWallet.startsWith('0x') ? `${rawWallet.slice(0, 6)}…${rawWallet.slice(-4)}` : rawWallet;
+    // Trust-card OG image (VP Visual Design P0: dangerouslySetInnerHTML crashed Satori 500).
+    const label = rawWallet.startsWith('0x') ? `${rawWallet.slice(0, 6)}...${rawWallet.slice(-4)}` : rawWallet;
+    const isAgentPersona = req.nextUrl.searchParams.get('persona')?.trim().toLowerCase() === 'agent';
+    const railPillLabel = isAgentPersona ? 'A2A AGENT RAIL' : 'VERIFIED HUMAN RAIL';
+    const railPillColor = isAgentPersona ? '#EC4899' : '#38BDF8';
     const qr = qrSvg(`https://worldscan.org/address/${rawWallet}`, { modulePx: 3 });
     return new ImageResponse(
       (
         <div
           style={{
-            width: '100%', height: '100%', display: 'flex', flexDirection: 'column',
-            justifyContent: 'space-between', background: '#0a0b10', color: '#e8eaf2',
-            padding: '48px 56px', fontFamily: 'system-ui, -apple-system, sans-serif',
+            width: '100%',
+            height: '100%',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            background: '#070A10',
+            color: '#F1F5F9',
+            padding: '48px 56px',
+            fontFamily: 'system-ui, -apple-system, sans-serif',
           }}
         >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            <div style={{ fontSize: 30, fontWeight: 700 }}>TandaBureau — {label}</div>
-            <div style={{ fontSize: 22, color: '#9aa3b8' }}>6-chain trust mechanics · non-custodial USDC/WLD escrow</div>
-          </div>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <div style={{ fontSize: 20, color: '#7dd3fc' }}>Start a protected split → app.tandabill.world/trust</div>
-            <div style={{ width: 120, height: 120 }} dangerouslySetInnerHTML={{ __html: qr }} />
+            <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+              <div
+                style={{
+                  width: 48,
+                  height: 48,
+                  borderRadius: 14,
+                  background: '#EC4899',
+                  color: '#070A10',
+                  fontSize: 28,
+                  fontWeight: 800,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                T
+              </div>
+              <div style={{ fontSize: 30, fontWeight: 800, color: '#F1F5F9' }}>TandaBureau</div>
+            </div>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                padding: '10px 22px',
+                borderRadius: 999,
+                border: `2px solid ${railPillColor}`,
+                background: '#171E2C',
+                color: railPillColor,
+                fontSize: 20,
+                fontWeight: 700,
+              }}
+            >
+              {railPillLabel}
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: '28px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', maxWidth: 840 }}>
+              <div style={{ fontSize: 56, fontWeight: 800, color: '#F1F5F9', lineHeight: 1.1 }}>
+                {label}
+              </div>
+              <div style={{ fontSize: 24, color: '#94A0B8', lineHeight: 1.35 }}>
+                6-chain wallet trust standing · non-custodial USDC/WLD escrow · $0.00 fee
+              </div>
+            </div>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: 12,
+                borderRadius: 16,
+                background: '#FFFFFF',
+              }}
+            >
+              <svg width={qr.size} height={qr.size} viewBox={`0 0 ${qr.size} ${qr.size}`}>
+                <rect width={qr.size} height={qr.size} fill="#FFFFFF" />
+                <path d={qr.d} fill="#070A10" />
+              </svg>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div style={{ fontSize: 20, color: '#38BDF8', fontWeight: 600 }}>
+              World Chain (480) · 72h self-rescue active
+            </div>
+            <div style={{ fontSize: 20, color: '#94A0B8' }}>app.tandabill.world/trust</div>
           </div>
         </div>
       ),
