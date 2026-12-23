@@ -13,11 +13,11 @@ jobs:
   walk:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { ref: main }
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { ref: snapshots, path: snap-wt }
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with: { python-version: "3.11" }
       - name: walk (assertions + monotonic guard inside script)
         env:
