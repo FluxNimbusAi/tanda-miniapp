@@ -7,18 +7,32 @@ import { describe, expect, it } from "vitest";
 const ROOT = path.resolve(__dirname, "../../..");
 
 describe("Wave CEO-3E/3F Store-safe Earned Steward seal & Living Receipt hook", () => {
-  it("keeps release manifest synced to v3.3.4 / HBS v5.4.0 / 10 MCP tools", () => {
+  it("keeps release manifest synced to v3.3.4 / HBS v5.4.0 / 11 MCP tools", () => {
     const manifest = JSON.parse(
       fs.readFileSync(path.join(ROOT, "public/.well-known/tanda-release.json"), "utf8"),
     ) as { suite_version: string; hbs_engine_version: string; mcp_tool_count: number };
     expect(manifest.suite_version).toBe("3.3.4");
     expect(manifest.hbs_engine_version).toBe("5.4.0");
-    expect(manifest.mcp_tool_count).toBe(10);
+    expect(manifest.mcp_tool_count).toBe(11);
     const footerSrc = fs.readFileSync(
       path.join(ROOT, "src/components/PageLayout/PageSignatureFooter.tsx"),
       "utf8",
     );
     expect(footerSrc).toContain("v3.3.4 · HBS v5.4");
+    const learnSrc = fs.readFileSync(
+      path.join(ROOT, "src/components/LearnHub/V3LearnCatchAll.tsx"),
+      "utf8",
+    );
+    const profileSrc = fs.readFileSync(
+      path.join(ROOT, "src/app/(protected)/profile/page.tsx"),
+      "utf8",
+    );
+    expect(learnSrc).toContain('data-testid="learn-help-rescue-link"');
+    expect(learnSrc).toContain("mailto:tandabill-support@agentmail.to");
+    expect(learnSrc).not.toContain("poc-intake-dialog");
+    expect(profileSrc).toContain('data-testid="profile-help-rescue-link"');
+    expect(profileSrc).toContain("mailto:tandabill-support@agentmail.to");
+    expect(profileSrc).not.toContain("poc-intake-dialog");
   });
 
   it("surfaces Earned Steward seal and calm Work Board link on /trust/[wallet] and collapsed /profile drawer", () => {
