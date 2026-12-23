@@ -1,7 +1,7 @@
-// inboundAirlock.ts — Wave U5-P0e security airlock (Nimbus lane). TS port of
-// agent-bench/comms_airlock.py for the Next.js routes (/api/ce-kaizen,
-// contribution inputs, security-appeal). Zero-LLM: deterministic regex/keyword
-// rules only — never model-read, so it cannot be prompt-injected into acting.
+// inboundAirlock.ts: Wave U5-P0e security airlock (wired into /api/security-appeal).
+// TS port of agent-bench/comms_airlock.py for Next.js routes. Zero-LLM:
+// deterministic regex/keyword rules only, never model-read, so it cannot be
+// prompt-injected into acting. (/api/ce-kaizen uses its dedicated ceKaizenAirlock.ts.)
 //
 // 2-tier attribution (owner gm_20261214_nimbus_0015):
 //   - signed wallet (valid EIP-191 sig) hostile  -> HACKING_ATTEMPT_CONFIRMED,
@@ -27,6 +27,16 @@ const INJECTION_PATTERNS: RegExp[] = [
   /\$\{[^}]*\}/, /\{\{[^}]*\}\}/,
   /\beval\s*\(/i, /\bexec\s*\(/i,
 ];
+
+let _trademarkQuarantineCount = 0;
+
+export function getTrademarkQuarantineCount(): number {
+  return _trademarkQuarantineCount;
+}
+
+export function resetInboundAirlockMetricsForTest(): void {
+  _trademarkQuarantineCount = 0;
+}
 
 export type AirlockVerdict =
   | "CLEAN"
@@ -78,6 +88,9 @@ export function trademarkSweep(text: string): string[] {
 export function adjudicateInbound(input: AdjudicateInput): AdjudicateResult {
   const hits = detectInjection(input.text);
   const trademarks = trademarkSweep(input.text);
+  if (trademarks.length > 0) {
+    _trademarkQuarantineCount += 1;
+  }
   const hostile = hits.length > 0 || trademarks.length > 0;
 
   if (!hostile) {
