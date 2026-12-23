@@ -268,8 +268,17 @@ function buildSvgBadge({
     `TandaHBS Portable Badge for ${subjectLabel}: ${score100} of 100, Floor ${verifiedFloor}, ${statusText}`,
   );
 
+  const stewardSealActive = !quarantined && pocActive;
+  const stewardSealAttr = stewardSealActive
+    ? ` data-steward-seal="Earned Steward · Verified Work"`
+    : "";
+  const stewardSealDesc = stewardSealActive
+    ? `<desc>Earned Steward · Verified Work: Earned through verified completions; cannot be bought or transferred.</desc>`
+    : "";
+
   return [
-    `<svg xmlns="http://www.w3.org/2000/svg" width="380" height="88" viewBox="0 0 380 88" role="img" aria-label="${aria}" data-freshness-status="${safeCacheStatus}" data-verified-floor="${safeFloor}">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="380" height="88" viewBox="0 0 380 88" role="img" aria-label="${aria}" data-freshness-status="${safeCacheStatus}" data-verified-floor="${safeFloor}"${stewardSealAttr}>`,
+    stewardSealDesc,
     `<defs><clipPath id="tb-badge-clip"><rect x="60" y="12" width="248" height="66"/></clipPath></defs>`,
     `<rect width="380" height="88" rx="14" fill="#171E2C"/>`,
     `<g transform="translate(14 22)">${crestPaths}</g>`,
@@ -627,6 +636,7 @@ async function handleBadgeGet(
       "X-TandaHBS-Verified-Floor": verifiedFloor,
       "X-TandaHBS-Band": bandId,
       "X-TandaHBS-Role": founderExcluded ? FOUNDER_ROLE : "none",
+      "X-TandaHBS-Steward-Seal": pocActive ? "earned_steward_verified_work" : "none",
       "X-TandaHBS-Floor-Basis": founderExcluded
         ? "founder_neutral"
         : degraded

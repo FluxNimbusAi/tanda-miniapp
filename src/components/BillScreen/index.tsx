@@ -20,7 +20,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CHAIN } from "@/config/chainProfile";
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
-import { getAddress, isAddress } from 'viem';
+import { getAddress, isAddress, keccak256, stringToHex } from 'viem';
 import {
   sendOps,
   type LiveFn,
@@ -2339,6 +2339,42 @@ export function BillScreen({
                 );
               })()}
             </div>
+            {(settledReleased || status?.settled) && !status?.refunded && !expiredUnfundedDraft ? (() => {
+              const checksumBill = getAddress(billId);
+              const completionDigest = keccak256(
+                stringToHex(
+                  `TANDABILL_LIVING_RECEIPT_EIP712_V1|480|${checksumBill}|${String(status.settled_units ?? 0)}|${String(status.as_of_block ?? 0)}`,
+                ),
+              );
+              const claimHref = `https://fluxnimbusai.com/#a2a-town-square?from=receipt&bill=${encodeURIComponent(checksumBill)}&digest=${completionDigest}`;
+              return (
+                <div
+                  data-testid="living-receipt-contributor-hook"
+                  className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.08] pt-3 text-[11px] leading-[16px]"
+                >
+                  <div className="min-w-0">
+                    <p
+                      data-testid="living-receipt-eip712-digest"
+                      className="font-mono text-[#94A3B8]"
+                    >
+                      EIP-712 Completion · {completionDigest.slice(0, 10)}...{completionDigest.slice(-6)}
+                    </p>
+                    <p className="text-[#94A3B8]">
+                      Qualifies 50.0 B1 peers for B2 Apprentice tasks toward Earned Steward · Verified Work.
+                    </p>
+                  </div>
+                  <a
+                    href={claimHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid="living-receipt-claim-starter-task"
+                    className="inline-flex min-h-[44px] shrink-0 items-center rounded-xl border border-[#38BDF8]/40 bg-[#38BDF8]/10 px-3 text-xs font-semibold text-[#38BDF8] hover:underline"
+                  >
+                    Claim Next Starter Task ↗
+                  </a>
+                </div>
+              );
+            })() : null}
           </section>
         );
       })()}
