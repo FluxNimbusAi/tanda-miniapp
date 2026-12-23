@@ -239,6 +239,18 @@ export function V3TrustShieldPass({
           </div>
         </dl>
 
+        {!quarantined ? (
+          <div
+            data-testid="trust-earned-steward-seal"
+            className="v3-well mt-3 rounded-xl px-3 py-2 text-[12px] leading-[17px]"
+          >
+            <p className="font-semibold text-[#F1F5F9]">Earned Steward · Verified Work</p>
+            <p className="mt-0.5 text-[11px] text-[#94A3B8]">
+              Earned through verified completions; cannot be bought or transferred.
+            </p>
+          </div>
+        ) : null}
+
         {state === "error" ? (
           <p role="alert" className="mt-2 text-[12px] text-[#F7931A]">
             Live telemetry unavailable right now. Showing safe baseline view.
@@ -343,12 +355,21 @@ export function V3TrustShieldPass({
           </div>
         ) : null}
 
-        <div className="v3-divider mt-4 pt-2.5">
+        <div className="v3-divider mt-4 flex flex-col gap-1.5 pt-2.5">
           <V3CompanionPill
             href={`https://tandabill.world/trust/?q=${encodeURIComponent(wallet)}`}
             label="Full TandaHBS dossier on tandabill.world ↗"
             testId="trust-companion-pill"
           />
+          <a
+            href="https://tandabill.world/proofs/#pipeline"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="trust-community-work-board-link"
+            className="inline-flex min-h-[44px] items-center text-[12px] font-medium text-[#38BDF8] hover:underline"
+          >
+            Open Community Work Board ↗
+          </a>
         </div>
       </InstrumentCard>
 

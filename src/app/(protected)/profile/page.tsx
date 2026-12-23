@@ -420,6 +420,27 @@ function ProfilePageInner() {
             </pre>
           </div>
         ) : null}
+
+        <details
+          data-testid="profile-earned-steward-drawer"
+          className="v3-well mt-3 rounded-xl px-3 py-2 text-[12px]"
+        >
+          <summary className="cursor-pointer font-semibold text-[#F1F5F9]">
+            Earned Steward · Verified Work
+          </summary>
+          <p className="mt-1.5 text-[11px] leading-[16px] text-[#94A3B8]">
+            Earned through verified completions; cannot be bought or transferred.
+          </p>
+          <a
+            href="https://tandabill.world/proofs/#pipeline"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="profile-community-work-board-link"
+            className="mt-1.5 inline-flex min-h-[44px] items-center text-[12px] font-medium text-[#38BDF8] hover:underline"
+          >
+            Open Community Work Board →
+          </a>
+        </details>
       </InstrumentCard>
 
       {/* Card 2: TandaBill Active Splits & Receipts (Barbie Pink) */}
