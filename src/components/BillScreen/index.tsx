@@ -2368,7 +2368,7 @@ export function BillScreen({
                     target="_blank"
                     rel="noopener noreferrer"
                     data-testid="living-receipt-claim-starter-task"
-                    className="inline-flex min-h-[44px] shrink-0 items-center rounded-xl border border-[#38BDF8]/40 bg-[#38BDF8]/10 px-3 text-xs font-semibold text-[#38BDF8] hover:underline"
+                    className="inline-flex min-h-[44px] shrink-0 items-center rounded-xl border border-[#EC4899]/40 bg-[#EC4899]/10 px-3 text-xs font-semibold text-[#EC4899] hover:underline"
                   >
                     Claim Next Starter Task ↗
                   </a>
