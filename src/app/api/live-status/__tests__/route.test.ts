@@ -61,8 +61,9 @@ describe('GET /api/live-status', () => {
       chainId: expect.any(Number),
       blockNumber: null,
       indexedAt: expect.any(String),
-      note: 'chain plane unreachable; :8096 warm fallback',
+      note: 'chain plane unreachable; warm indexer fallback',
     });
+    expect(String(body.note)).not.toContain(':8096');
     expect(seen[0]).not.toBe('http://idx.test/health'); // chain probed FIRST
     expect(seen).toContain('http://idx.test/health');
   });
@@ -112,13 +113,15 @@ describe('GET /api/live-status', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => {
-        throw new TypeError('fetch failed');
+        throw new TypeError('connect ECONNREFUSED 127.0.0.1:8096');
       }),
     );
     const { status, body } = await getRoute();
     expect(status).toBe(200);
     expect(body.indexed).toBe(false);
     expect(String(body.note)).toContain('both planes unavailable');
+    expect(String(body.note)).not.toContain(':8096');
+    expect(String(body.note)).not.toContain('127.0.0.1');
   });
 
   it('warm instance replays last-known-good tagged + timestamped when the indexer dies', async () => {
