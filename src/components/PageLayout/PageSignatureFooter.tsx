@@ -31,6 +31,14 @@ export function PageSignatureFooter({
         >
           FluxNimbusAi.com
         </a>
+        {" · "}
+        <a
+          href="/.well-known/tanda-release.json"
+          data-testid="page-release-stamp"
+          className="text-slate-400 underline-offset-2 transition hover:text-sky-300 hover:underline"
+        >
+          v3.3.2 · HBS v5.2 · Stage 2 (2→1→0)
+        </a>
       </span>
     </div>
   );

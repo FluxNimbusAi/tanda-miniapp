@@ -1834,7 +1834,7 @@ export function WalletTrustShowcase({ signedIn = false, walletAddress = null, co
                 className="obsidian-tonal-well inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-xl px-3.5 text-center text-xs font-semibold text-sky-200 transition hover:brightness-110"
               >
                 <WIIFMIconSvg kind="save" />
-                <span>Earn on TandaSave →</span>
+                <span>Open TandaSave Reserves →</span>
               </Link>
               <Link
                 href={signedIn ? "/save#tandariver" : "/profile#worldid-verify"}

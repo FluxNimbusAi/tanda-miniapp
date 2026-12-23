@@ -61,7 +61,7 @@ const PILLARS = [
     pill: "TandaSave x Morpho",
     title: "TandaSave × Morpho",
     subtitle: "Spare balance that works",
-    valueProp: "WLD/USDC Morpho earn while idle + 1-click sovereign exit",
+    valueProp: "Direct non-custodial Morpho Re7 vaults on World Chain 480 + 1-click sovereign exit",
     appRoute: "/save",
     appLabel: "Open Save",
     takeaways: [
