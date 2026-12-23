@@ -12,6 +12,8 @@ import {
 } from "@/lib/multichainTrustEngine";
 import type { HbsBandId } from "@/lib/hbsBand";
 import {
+  BURNED_ATTESTER_PREFIX,
+  EPOCH1_DELEGATED_HOT_ATTESTER,
   MAX_ATTESTATION_TTL_SEC,
   getActiveServerAttesterAddress,
   signTypedDataWithServerAttester,
@@ -607,13 +609,28 @@ async function verifyTrustGuardEnvelope(
   }
 
   // Step 3: Signer must match issuer allowlist and attestation.issuer.
+  if (recovered.startsWith(BURNED_ATTESTER_PREFIX)) {
+    return qReject("ERR_ATTESTER_NOT_ALLOWED", 403);
+  }
   const allowedSet =
     opts.allowedAttesters && opts.allowedAttesters.length > 0
       ? new Set(opts.allowedAttesters.map(function lo(a) { return a.toLowerCase(); }))
       : (function defaultAllowed() {
           const s = parseEnvSet(process.env.TANDAHBS_ALLOWED_ATTESTERS);
           s.add("0x4edc9dd38117702303fb78ab0db8118b28ccfcd1");
-          s.add(getActiveServerAttesterAddress());
+          s.add(EPOCH1_DELEGATED_HOT_ATTESTER);
+          try {
+            s.add(getActiveServerAttesterAddress());
+          } catch (err) {
+            const msgText = String((err as Error)?.message ?? "");
+            if (
+              msgText.includes("ERR_FORBIDDEN_SIGNER") ||
+              msgText.includes("ERR_BURNED_ATTESTER_FORBIDDEN") ||
+              msgText.includes("ERR_TIER_A_TORCH_CLOUD_FORBIDDEN")
+            ) {
+              throw err;
+            }
+          }
           return s;
         })();
   if (!allowedSet.has(recovered)) {
@@ -881,13 +898,37 @@ export async function verifyTandaStandingReceipt(
     });
   }
 
+  if (recoveredAttester.startsWith(BURNED_ATTESTER_PREFIX)) {
+    return rejectResult({
+      envelopeSchema: "tandahbs-eip712-attestation/v4",
+      subject,
+      bandId,
+      recoveredAttester,
+      lineageCommitment: msg.lineageCommitment,
+      reservationId: msg.reservationId,
+      reasonCode: "ERR_ATTESTER_NOT_ALLOWED",
+      httpStatus: 403,
+    });
+  }
   const allowedSet =
     opts.allowedAttesters && opts.allowedAttesters.length > 0
       ? new Set(opts.allowedAttesters.map((a) => a.toLowerCase()))
       : (() => {
           const envAllowed = parseEnvSet(process.env.TANDAHBS_ALLOWED_ATTESTERS);
           envAllowed.add("0x4edc9dd38117702303fb78ab0db8118b28ccfcd1");
-          envAllowed.add(getActiveServerAttesterAddress());
+          envAllowed.add(EPOCH1_DELEGATED_HOT_ATTESTER);
+          try {
+            envAllowed.add(getActiveServerAttesterAddress());
+          } catch (err) {
+            const msgText = String((err as Error)?.message ?? "");
+            if (
+              msgText.includes("ERR_FORBIDDEN_SIGNER") ||
+              msgText.includes("ERR_BURNED_ATTESTER_FORBIDDEN") ||
+              msgText.includes("ERR_TIER_A_TORCH_CLOUD_FORBIDDEN")
+            ) {
+              throw err;
+            }
+          }
           return envAllowed;
         })();
   if (!allowedSet.has(recoveredAttester)) {
