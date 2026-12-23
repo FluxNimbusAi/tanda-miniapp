@@ -649,6 +649,14 @@ function ProfilePageInner() {
         >
           Support
         </a>
+        <span aria-hidden="true">·</span>
+        <a
+          href="mailto:tandabill-support@agentmail.to?subject=%5BRESCUE-72H%5D%20TandaBill%20Help"
+          data-testid="profile-help-rescue-link"
+          className="hover:text-[#F1F5F9] hover:underline"
+        >
+          Help &amp; 72h Rescue
+        </a>
       </nav>
 
       <DetailSheet

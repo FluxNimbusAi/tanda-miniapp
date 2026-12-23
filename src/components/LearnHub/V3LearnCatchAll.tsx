@@ -223,14 +223,23 @@ export function V3LearnCatchAll({
               label="Whitepaper & TandaNomics ↗"
               testId="learn-companion-pill"
             />
-            <a
-              href={faqUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="v3-companion-link"
-            >
-              Help &amp; FAQ ↗
-            </a>
+            <div className="flex items-center gap-3">
+              <a
+                href="mailto:tandabill-support@agentmail.to?subject=%5BRESCUE-72H%5D%20TandaBill%20Help"
+                data-testid="learn-help-rescue-link"
+                className="v3-companion-link"
+              >
+                Help &amp; 72h Rescue
+              </a>
+              <a
+                href={faqUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="v3-companion-link"
+              >
+                Help &amp; FAQ ↗
+              </a>
+            </div>
           </div>
         </InstrumentCard>
       ) : null}
