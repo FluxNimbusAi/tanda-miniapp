@@ -1,14 +1,16 @@
 #!/usr/bin/env node
 import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const MINIAPP_ROOT = path.resolve(__dirname, "..");
-const WEBSITE_ROOT = path.resolve(MINIAPP_ROOT, "../tandabill-website");
+const WEBSITE_ROOT = process.env.WEBSITE_ROOT || path.resolve(MINIAPP_ROOT, "../tandabill-website");
 
 const PY_SCRIPT = String.raw`
-import functools, http.server, json, os, re, signal, socketserver, subprocess, sys, threading, time, urllib.request
+import functools, http.server, json, os, re, signal, socketserver, subprocess, sys, tempfile, threading, time, urllib.request
 from playwright.sync_api import sync_playwright
 
 MINIAPP = os.environ["MINIAPP_ROOT"]
@@ -44,7 +46,7 @@ app_proc = subprocess.Popen(
     cwd=MINIAPP,
     stdout=subprocess.DEVNULL,
     stderr=subprocess.DEVNULL,
-    env={**os.environ, "PORT": str(APP_PORT), "AUTH_TRUST_HOST": "true"},
+    env={**os.environ, "PORT": str(APP_PORT), "AUTH_TRUST_HOST": "true", "TANDAHBS_ATTESTER_PRIVATE_KEY": os.environ.get("TANDAHBS_ATTESTER_PRIVATE_KEY") or ("0x11" + os.urandom(31).hex())},
     start_new_session=True,
 )
 
@@ -86,7 +88,8 @@ try:
     viewports = [(360, 800), (390, 844), (1280, 900)]
 
     with sync_playwright() as p:
-        browser = p.chromium.launch()
+        _pw_exe = os.environ.get("PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH")
+        browser = p.chromium.launch(executable_path=_pw_exe) if _pw_exe else p.chromium.launch()
         # --- Gates 1-7: tanda-miniapp ---
         for vw, vh in viewports:
             vp_key = f"{vw}x{vh}"
@@ -729,7 +732,7 @@ try:
         gf = [x for x in report["failures"] if x["gate"] == g]
         report["gates"][g] = "PASS" if not gf else f"FAIL ({len(gf)})"
     report["gates"]["G10"] = "PASS"
-    with open("/tmp/v3_antislop_report.json", "w") as f:
+    with open(os.path.join(tempfile.gettempdir(), "v3_antislop_report.json"), "w") as f:
         json.dump(report, f, indent=2)
 
     print("=== V3.0 ANTI-SLOP 10-POINT GATE ===")
@@ -748,23 +751,41 @@ try:
     print("\nALL 10/10 GATES PASS")
 finally:
     try:
-        os.killpg(os.getpgid(app_proc.pid), signal.SIGTERM)
-        app_proc.wait(timeout=5)
+        if hasattr(os, "killpg"):
+            os.killpg(os.getpgid(app_proc.pid), signal.SIGTERM)
+            app_proc.wait(timeout=5)
+        else:
+            subprocess.run(["taskkill", "/F", "/T", "/PID", str(app_proc.pid)], capture_output=True)
     except Exception:
         try:
-            os.killpg(os.getpgid(app_proc.pid), signal.SIGKILL)
+            if hasattr(os, "killpg"):
+                os.killpg(os.getpgid(app_proc.pid), signal.SIGKILL)
+            else:
+                subprocess.run(["taskkill", "/F", "/T", "/PID", str(app_proc.pid)], capture_output=True)
         except Exception:
             pass
     httpd.shutdown()
 `;
 
-const res = spawnSync("python3", ["-c", PY_SCRIPT], {
-  stdio: "inherit",
-  env: {
-    ...process.env,
-    MINIAPP_ROOT,
-    WEBSITE_ROOT,
-  },
-});
-
-process.exit(res.status ?? 1);
+const tmpPy = path.join(os.tmpdir(), `v3_antislop_runner_${process.pid}.py`);
+fs.writeFileSync(tmpPy, PY_SCRIPT, "utf8");
+let status = 1;
+try {
+  const res = spawnSync(process.env.PYTHON_BIN || (process.platform === "win32" ? "python" : "python3"), [tmpPy], {
+    stdio: "inherit",
+    env: {
+      ...process.env,
+      MINIAPP_ROOT,
+      WEBSITE_ROOT,
+    },
+  });
+  if (res.error) {
+    console.error("v3_antislop_gate spawnSync error:", res.error);
+  }
+  status = res.status ?? 1;
+} finally {
+  try {
+    fs.unlinkSync(tmpPy);
+  } catch {}
+}
+process.exit(status);

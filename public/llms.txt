@@ -9,7 +9,7 @@
   - Implementation: `0x783661CB862b5044Ad9F0BE8a4AFb4E91041d95a`
   - Canonical Permit2: `0x000000000022D473030F116dDEE9F6B43aC78BA3`
   - World Mini App ID: `app_e691f66620f3537878f639160a0e31f7`
-- Payouts execute solely via `claimSettlement()`; unexecuted bills auto-unlock full refunds after 72 hours via permissionless `refundExpired()` with zero TandaHBS penalty.
+- Payouts execute solely via `claimSettlement()`; unexecuted bills auto-enable full refunds after 72 hours via permissionless `refundExpired()` with zero TandaHBS penalty.
 - Protocol fee: `$0.00` (`0 bps`), settling in `USDC` and `WLD`.
 - Founder neutrality holds: wallet `0xb3d6c7745d84bcd845dbbc996994fe698dd171f8` stays permanently pinned to neutral Band 1 (`founder_excluded: true`, `human_score_override_possible: false`).
 
@@ -26,7 +26,7 @@
 - Interactive Demo Quest Walkthrough (Humans, Guests & Bots): [Learn TandaBill Demo](https://app.tandabill.world/learn?invited=1)
 - Trust & Cultural Circles Studios: [Trust Studio](https://app.tandabill.world/trust) · [Circles Studio](https://app.tandabill.world/circles) · [TandaHBS Trust Bureau](https://tandabill.world/trust/) · [Printable QR Invite Kit](https://tandabill.world/invite/)
 - Create Escrow Split: [Create Escrow Bill](https://app.tandabill.world/create)
-- TandaSave Reserves pillar (non-custodial USDC & WLD pool + MultiSig yield mechanics, live UI on the /save tab): [TandaSave Reserves](https://app.tandabill.world/save)
+- TandaSave Reserves pillar (non-custodial USDC & WLD Morpho ERC-4626 variable reserve vaults, live UI on the /save tab): [TandaSave Reserves](https://app.tandabill.world/save)
 - $TANDA PoC Credit pillar (community-gift contribution ledger for shipped UX/bug/security work; never a checkout fee): [Profile & PoC ledger](https://app.tandabill.world/profile)
 - Live Proofs & Settlements: [World Chain Proofs](https://app.tandabill.world/proofs)
 

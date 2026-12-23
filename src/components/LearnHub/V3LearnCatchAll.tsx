@@ -179,7 +179,7 @@ export function V3LearnCatchAll({
           </dl>
 
           <p className="mt-3 text-[13px] leading-[19px] text-[#94A3B8]">
-            Recognition tracks 40% Kaizen feedback, 35% diverse verified escrow, and 25% TandaSave reserves.
+            Recognition tracks 40% Kaizen feedback, 35% diverse verified escrow, and 25% Active Stewardship (idle deposits earn 0 $TANDA).
             Phase 2 $TANDA remains unlaunched and held under human review, $0 transferable token today.
           </p>
 

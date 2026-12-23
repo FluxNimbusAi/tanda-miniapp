@@ -302,16 +302,16 @@ dialog.v3-detail-sheet button[data-tap-tight][aria-label="Close"] {
   color: var(--v3-text-secondary);
 }
 
-/* Shared 40px SegmentedControl. */
+/* Shared 48px SegmentedControl (44px Fitts touch floor on inner segments). */
 .v3-segmented {
   box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 4px;
-  height: 40px;
-  min-height: 40px;
+  height: 48px;
+  min-height: 48px;
   width: 100%;
-  padding: 4px;
+  padding: 2px;
   border-radius: 12px;
   background-color: var(--v3-bg-well);
   border: 0;
@@ -319,8 +319,8 @@ dialog.v3-detail-sheet button[data-tap-tight][aria-label="Close"] {
 
 .v3-segmented-btn {
   flex: 1 1 0%;
-  height: 32px;
-  min-height: 32px !important;
+  height: 44px;
+  min-height: 44px !important;
   border-radius: 8px;
   border: 0 !important;
   background-color: transparent;

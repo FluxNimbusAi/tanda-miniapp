@@ -167,7 +167,7 @@ export function GuestTableInviteCard({
           data-testid="guest-table-mode-equal"
           aria-pressed={mode === "equal"}
           onClick={() => setMode("equal")}
-          className={`v3-segmented-btn min-h-[40px] rounded-md border-0 px-2 text-xs font-semibold transition ${
+          className={`v3-segmented-btn min-h-[44px] rounded-md border-0 px-2 text-xs font-semibold transition ${
             mode === "equal"
               ? "bg-[#242E42] text-[#F5F7FA]"
               : "bg-transparent text-[#94A0B8] hover:text-[#F5F7FA]"
@@ -180,7 +180,7 @@ export function GuestTableInviteCard({
           data-testid="guest-table-mode-itemized"
           aria-pressed={mode === "itemized"}
           onClick={() => setMode("itemized")}
-          className={`v3-segmented-btn min-h-[40px] rounded-md border-0 px-2 text-xs font-semibold transition ${
+          className={`v3-segmented-btn min-h-[44px] rounded-md border-0 px-2 text-xs font-semibold transition ${
             mode === "itemized"
               ? "bg-[#242E42] text-[#F5F7FA]"
               : "bg-transparent text-[#94A0B8] hover:text-[#F5F7FA]"

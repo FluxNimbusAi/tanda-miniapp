@@ -39,8 +39,8 @@ export const RIVER_SPRINGS: readonly RiverSpringSpec[] = [
   {
     id: "reserve",
     sharePct: 25,
-    label: "TandaSave Reserve",
-    summary: "Pool funding the TandaSave reserve vault: continuity and patience compound here.",
+    label: "Active Stewardship",
+    summary: "Active network and 72h rescue stewardship requiring verified PoC activity: idle balances earn 0 $TANDA.",
   },
 ] as const;
 

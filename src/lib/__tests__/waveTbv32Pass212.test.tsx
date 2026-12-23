@@ -262,23 +262,16 @@ describe("TBv3.2_Pass2.12 Consumer Tactility, Home Self-Score Sync & DeFi Proof"
     );
   });
 
-  it("includes For the Table shared input in Itemized + Tip sheet and TandaRouter Worldscan link on /create", () => {
+  it("includes For the Table shared input in Itemized + Tip sheet and omits dev jargon on /create", () => {
     render(<V3SplitComposer />);
-    const routerLink = screen.getByTestId("create-router-worldscan-link");
-    expect(routerLink).toHaveAttribute(
-      "href",
-      "https://worldscan.org/address/0x720febe8D0856AC74f2c191e4a3Ee6130fAea0b6#code",
-    );
-    expect(routerLink).toHaveTextContent("0x720f...a0b6");
+    expect(screen.queryByTestId("create-router-worldscan-link")).toBeNull();
 
     fireEvent.change(screen.getByTestId("create-amount"), { target: { value: "100" } });
     fireEvent.click(screen.getByTestId("create-open-table-toggle"));
     expect(screen.getByTestId("create-per-seat-preview")).toHaveTextContent(
       "$33.34 / $33.33 each · 3 seats",
     );
-    expect(screen.getByTestId("create-permit2-subline")).toHaveTextContent(
-      "Exact Permit2 caps: 33.333334 + 33.333333 + 33.333333 = 100.000000 USDC · 0-unit drift",
-    );
+    expect(screen.queryByTestId("create-permit2-subline")).toBeNull();
 
     fireEvent.click(screen.getByTestId("create-style-itemized"));
     const sharedInput = screen.getByTestId("create-item-for-table");
