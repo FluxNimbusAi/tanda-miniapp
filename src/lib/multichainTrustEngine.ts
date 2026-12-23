@@ -1,4 +1,5 @@
 import { HBS_BANDS } from "./hbsBand";
+import { d1EconomicScore } from "./standingLedger";
 import { computeVrisk, multiplicativeVeto, type FlowLink } from "./wtsRisk";
 import { WTS_AUDITED_DELEGATES, getWtsVetoIndex } from "./wtsSeedSync";
 
@@ -1878,21 +1879,8 @@ export async function evaluateMultichainAndTwoPart(input: {
   const hasAaActive = activeNets.some((n) => isAaNetwork(n));
   const nativeFunded = activeNets.filter((n) => (n.balanceKnown && n.balanceNonzero) || isAaNetwork(n)).length;
   const stableFunded = networks.filter((n) => n.reachable && n.stableNonzero).length;
-  let economicScore = 50.0;
-  if (chainsActive > 0) {
-    if (balancesKnownActive && nativeFunded === 0 && !anyStableNonzero && !hasAaActive && totalVerifiedTxs >= 50) {
-      economicScore = 18.0;
-    } else if (!anyBalanceKnown) {
-      economicScore = clampScore(48.0 + p1p.native_reserve_max * 0.5, 12.0, 99.0);
-    } else {
-      const nativeRatio = nativeFunded / chainsActive;
-      economicScore = clampScore(
-        48.0 + p1p.native_reserve_max * nativeRatio + Math.min(p1p.stable_reserve_max, 9.0 * stableFunded),
-        12.0,
-        99.0,
-      );
-    }
-  }
+  // v5.4 balance-orthogonality invariant (D1): d(Score)/d(Balance) == 0.
+  const economicScore = d1EconomicScore(0);
 
   const walletCautionIds = new Set([
     "quarantined_dust_contract",
@@ -2096,9 +2084,9 @@ export async function evaluateMultichainAndTwoPart(input: {
             label: "Economic & Stablecoin Posture",
             score100: econInt,
             tier: hardVeto ? "Caution" : tierForSubscore(econInt),
-            detail: !anyBalanceKnown
-              ? "Read-only nonce & contract mode (balance snapshot skipped)."
-              : `${nativeFunded} active chain${nativeFunded === 1 ? "" : "s"} with native gas · ${stableFunded} chain${stableFunded === 1 ? "" : "s"} with USDC/WLD.`,
+            detail: hardVeto
+              ? "Quarantined safety veto active (0/100 baseline)."
+              : "Balance-orthogonal v5.4 baseline (50/100): wallet token balances never raise or lower trust.",
           },
           {
             id: "hygiene_shield",

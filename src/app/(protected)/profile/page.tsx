@@ -544,7 +544,7 @@ function ProfilePageInner() {
         <div className="flex items-start justify-between gap-2">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#38BDF8]">
-              TandaSave · Reserves &amp; $TANDA
+              TandaSave · Reserves &amp; River
             </p>
             <h2 className="mt-0.5 text-[16px] font-semibold text-[#FFFFFF]">
               Vault Balances
@@ -577,7 +577,7 @@ function ProfilePageInner() {
             </dd>
           </div>
           <div className="flex items-center justify-between gap-2 py-1.5">
-            <dt className="text-[#94A3B8]">$TANDA Community River</dt>
+            <dt className="text-[#94A3B8]">Community River</dt>
             <dd className="flex items-center gap-2">
               <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#F7931A]">
                 Phase 1 Active

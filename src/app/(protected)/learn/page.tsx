@@ -14,7 +14,7 @@ const LEARN_JSONLD = {
       applicationCategory: "FinanceApplication",
       operatingSystem: "Web",
       description:
-        "Practice a $30 split risk-free, explore the 3 Tanda pillars, review $TANDA mechanics, and read FAQ answers.",
+        "Practice a $30 split with sample balances, explore the 3 Tanda pillars, review Community River mechanics, and read FAQ answers.",
       offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
     },
   ],
@@ -23,11 +23,11 @@ const LEARN_JSONLD = {
 export const metadata: Metadata = {
   title: ROUTE_TITLES.learn,
   description:
-    "Practice a split before using real funds, explore TandaHBS, TandaBill, TandaSave, $TANDA, and FAQ.",
+    "Practice a split before using real funds, explore TandaHBS, TandaBill, TandaSave, Community River, and FAQ.",
   openGraph: {
     title: ROUTE_TITLES.learn,
     description:
-      "Practice a split before using real funds, explore the 3 pillars, $TANDA, and FAQ.",
+      "Practice a split before using real funds, explore the 3 pillars, Community River, and FAQ.",
     url: "https://app.tandabill.world/learn",
   },
   alternates: {
@@ -37,7 +37,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: ROUTE_TITLES.learn,
     description:
-      "Practice a split before using real funds, explore the 3 pillars, $TANDA, and FAQ.",
+      "Practice a split before using real funds, explore the 3 pillars, Community River, and FAQ.",
   },
 };
 
@@ -57,7 +57,7 @@ export default async function LearnPage({
   return (
     <AppTabShell
       title="Learn"
-      subtitle="Practice, 3 pillars, $TANDA, and FAQ"
+      subtitle="Practice, 3 pillars, Community River, and FAQ"
       mainTestId="tab-learn"
     >
       <script
@@ -70,6 +70,19 @@ export default async function LearnPage({
         isAgentPersona={isAgentPersona}
         faqUrl={CONFIG.faqUrl}
       />
+
+      <nav
+        aria-label="Learn support"
+        className="mt-1 flex items-center justify-center gap-2 text-[12px] leading-[16px] text-[#94A3B8]"
+      >
+        <a
+          href="mailto:tandabill-support@agentmail.to?subject=%5BRESCUE-72H%5D%20TandaBill%20Help"
+          data-testid="learn-ssr-help-rescue-link"
+          className="hover:text-[#F1F5F9] hover:underline"
+        >
+          Help &amp; 72h Rescue
+        </a>
+      </nav>
     </AppTabShell>
   );
 }
