@@ -157,6 +157,13 @@ export function V3SaveInstrument({
           TandaSave Variable Reserve Rate · Non-custodial Morpho reserves
         </p>
 
+        <p
+          data-testid="save-card1-risk-banner"
+          className="mt-1.5 rounded-lg border border-white/[0.08] bg-white/[0.02] px-2.5 py-1.5 text-[11px] leading-[16px] text-[#94A3B8]"
+        >
+          Direct interface to external Morpho Re7 smart contracts on World Chain 480. Variable rates fluctuate and carry third-party protocol risk; Tanda never holds user principal.
+        </p>
+
         {/* Connected Vault Position */}
         <div
           data-testid="save-vault-position-row"
