@@ -1077,7 +1077,7 @@ async function handleStandingGet(req: NextRequest, ctx: FloorHeaderContext): Pro
     band: {
       id: effDerived.band.id as HbsBandId,
       label: effDerived.band.label,
-      display_tier: quarantinedTarget || founderExcluded ? "quarantined" : "public_info",
+      display_tier: quarantinedTarget ? "quarantined" : founderExcluded ? "founderExcluded" : "public_info",
       humanCapUsdc: bandOut.humanCapUsdc,
       guestCapUsdc: bandOut.guestCapUsdc,
       hbaCapUsdc: bandOut.hbaCapUsdc,

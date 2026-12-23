@@ -21,9 +21,9 @@ type BillCardSpec = {
 
 const KNOWN_BILLS: Record<string, BillCardSpec> = {
   DF1: {
-    badge: 'SETTLED · WORLD CHAIN',
-    badgeColor: '#7ee2a8',
-    badgeBorder: '#1f3a2f',
+    badge: 'PAID OUT · WORLD CHAIN',
+    badgeColor: '#EC4899',
+    badgeBorder: '#EC4899',
     headline: 'Lunch split 2 ways · $0.25 each in USDC',
     sub: 'Claimed per seat with one-tap claims. Zero custody.',
     seats: '2 of 2 seats confirmed',
@@ -33,9 +33,9 @@ const KNOWN_BILLS: Record<string, BillCardSpec> = {
     address: '0xc0901cfd785c31dcb7c4f93620f46ead11910222',
   },
   B: {
-    badge: 'SETTLED · WORLD CHAIN',
-    badgeColor: '#7ee2a8',
-    badgeBorder: '#1f3a2f',
+    badge: 'PAID OUT · WORLD CHAIN',
+    badgeColor: '#EC4899',
+    badgeBorder: '#EC4899',
     headline: 'Dinner split 2 ways · $0.10 each in USDC',
     sub: 'Claimed per seat with one-tap claims. Zero custody.',
     seats: '2 of 2 seats confirmed',
@@ -45,9 +45,9 @@ const KNOWN_BILLS: Record<string, BillCardSpec> = {
     address: '0xabe5154c7dab3ef075abf656f4becabbd554208e',
   },
   C: {
-    badge: 'SETTLED · WORLD CHAIN',
-    badgeColor: '#7ee2a8',
-    badgeBorder: '#1f3a2f',
+    badge: 'PAID OUT · WORLD CHAIN',
+    badgeBorder: '#EC4899',
+    badgeColor: '#EC4899',
     headline: 'Trip tab squared · 2 seats settled in WLD',
     sub: 'Held by the bill contract itself, never by a person.',
     seats: '2 of 2 seats confirmed',
@@ -57,9 +57,9 @@ const KNOWN_BILLS: Record<string, BillCardSpec> = {
     address: '0xb9004d09003b1be5ee6d0d6d5a9f2781a956283f',
   },
   D1: {
-    badge: 'REFUNDED · SELF-RESCUE PROVEN',
-    badgeColor: '#7ee2a8',
-    badgeBorder: '#1f3a2f',
+    badge: 'REFUNDED 100% · 72H RESCUE',
+    badgeColor: '#38BDF8',
+    badgeBorder: '#38BDF8',
     headline: '0.10 USDC refunded · 72h self-rescue proven',
     sub: 'Returned via permissionless automatic refund on World Chain. Zero custody.',
     seats: 'Escrow drained · 0.10 USDC refunded',
@@ -89,8 +89,8 @@ function buildSnapshotCard(addr: string, row: SnapshotBill | null): BillCardSpec
   if (!row) {
     return {
       badge: 'WORLD CHAIN RECEIPT',
-      badgeColor: '#3ec8ff',
-      badgeBorder: '#1f445c',
+      badgeColor: '#38BDF8',
+      badgeBorder: '#171E2C',
       headline: `World Chain escrow · ${shortAddr(lower)}`,
       sub: 'Per-seat one-tap claims · 72h automatic refund.',
       seats: 'World Chain verified bill contract',
@@ -108,12 +108,12 @@ function buildSnapshotCard(addr: string, row: SnapshotBill | null): BillCardSpec
   const lastTx = row.tx_hash;
   return {
     badge: 'WORLD CHAIN RECEIPT',
-    badgeColor: '#3ec8ff',
-    badgeBorder: '#1f445c',
+    badgeColor: '#38BDF8',
+    badgeBorder: '#171E2C',
     headline: `Bill for ${row.seat_count} seat${row.seat_count === 1 ? '' : 's'} · ${amtText}`,
     sub: 'Per-seat one-tap claims · 72h automatic refund.',
     seats: `${row.seat_count} seat${row.seat_count === 1 ? '' : 's'} · ${amtText}`,
-    block: row.status ? row.status.toUpperCase() : 'World Chain 480',
+    block: row.status ? (row.status.toLowerCase() === 'executed' || row.status.toLowerCase() === 'settled' ? 'PAID OUT' : row.status.toLowerCase() === 'refunded' ? 'REFUNDED 100%' : row.status.toUpperCase()) : 'World Chain 480',
     tx: lastTx ? shortAddr(lastTx) : shortAddr(lower),
     fee: '$0.00',
     address: lower,
@@ -147,8 +147,17 @@ export async function GET(req: NextRequest) {
     // Trust-card OG image (VP Visual Design P0: dangerouslySetInnerHTML crashed Satori 500).
     const label = rawWallet.startsWith('0x') ? `${rawWallet.slice(0, 6)}...${rawWallet.slice(-4)}` : rawWallet;
     const isAgentPersona = req.nextUrl.searchParams.get('persona')?.trim().toLowerCase() === 'agent';
-    const railPillLabel = isAgentPersona ? 'A2A AGENT RAIL' : 'VERIFIED HUMAN RAIL';
+    const railPillLabel = isAgentPersona ? 'SPONSORED AGENT' : 'VERIFIED HUMAN';
     const railPillColor = isAgentPersona ? '#EC4899' : '#38BDF8';
+    const rwLower = rawWallet.trim().toLowerCase();
+    const isVeto = rwLower === '0x098b716b8aaf21512996dc57eb0615e2383e2f96';
+    const isVitalik = rwLower === 'vitalik.eth' || rwLower === '0xd8da6bf26964af9d7eed9e03e53415d37aa96045';
+    const ogScore = isVeto ? '0 / 100' : isVitalik ? '64 / 100' : '50 / 100';
+    const ogBandLine = isVeto
+      ? 'Quarantined ($0 Cap)'
+      : isAgentPersona
+        ? 'Band B1 · $250 Agent Cap'
+        : 'Band B1 · $50 to $15,000 Verified Cap';
     const qr = qrSvg(`https://worldscan.org/address/${rawWallet}`, { modulePx: 3 });
     return new ImageResponse(
       (
@@ -203,11 +212,19 @@ export async function GET(req: NextRequest) {
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: '28px' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', maxWidth: 840 }}>
-              <div style={{ fontSize: 56, fontWeight: 800, color: '#F1F5F9', lineHeight: 1.1 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', maxWidth: 840 }}>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: '18px' }}>
+                <div style={{ fontSize: 64, fontWeight: 800, color: isVeto ? '#EC4899' : '#F1F5F9', lineHeight: 1.0 }}>
+                  {ogScore}
+                </div>
+                <div style={{ fontSize: 28, fontWeight: 700, color: railPillColor }}>
+                  {ogBandLine}
+                </div>
+              </div>
+              <div style={{ fontSize: 38, fontWeight: 700, color: '#F1F5F9', lineHeight: 1.15 }}>
                 {label}
               </div>
-              <div style={{ fontSize: 24, color: '#94A0B8', lineHeight: 1.35 }}>
+              <div style={{ fontSize: 22, color: '#94A0B8', lineHeight: 1.35 }}>
                 6-chain wallet trust standing · non-custodial USDC/WLD escrow · $0.00 fee
               </div>
             </div>
@@ -255,8 +272,8 @@ export async function GET(req: NextRequest) {
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
-          background: '#0a0b10',
-          color: '#e8eaf2',
+          background: '#070A10',
+          color: '#F1F5F9',
           padding: '48px 56px',
           fontFamily: 'system-ui, -apple-system, sans-serif',
         }}
@@ -274,8 +291,8 @@ export async function GET(req: NextRequest) {
                 width: 48,
                 height: 48,
                 borderRadius: 14,
-                background: '#ff3e7f',
-                color: '#0a0b10',
+                background: '#EC4899',
+                color: '#070A10',
                 fontSize: 28,
                 fontWeight: 800,
                 display: 'flex',
@@ -285,7 +302,7 @@ export async function GET(req: NextRequest) {
             >
               T
             </div>
-            <div style={{ fontSize: 32, fontWeight: 800, color: '#e8eaf2' }}>
+            <div style={{ fontSize: 32, fontWeight: 800, color: '#F1F5F9' }}>
               TandaBill
             </div>
           </div>
@@ -296,7 +313,7 @@ export async function GET(req: NextRequest) {
               padding: '10px 22px',
               borderRadius: 999,
               border: `2px solid ${spec.badgeBorder}`,
-              background: '#12141d',
+              background: '#171E2C',
               color: spec.badgeColor,
               fontSize: 20,
               fontWeight: 700,
@@ -321,12 +338,12 @@ export async function GET(req: NextRequest) {
                 fontSize: 48,
                 fontWeight: 800,
                 lineHeight: 1.15,
-                color: '#e8eaf2',
+                color: '#F1F5F9',
               }}
             >
               {spec.headline}
             </div>
-            <div style={{ fontSize: 26, color: '#a7adc0', lineHeight: 1.3 }}>
+            <div style={{ fontSize: 26, color: '#94A0B8', lineHeight: 1.3 }}>
               {spec.sub}
             </div>
           </div>
@@ -347,7 +364,7 @@ export async function GET(req: NextRequest) {
               viewBox={`0 0 ${qr.size} ${qr.size}`}
             >
               <rect width={qr.size} height={qr.size} fill="#ffffff" />
-              <path d={qr.d} fill="#0a0b10" />
+              <path d={qr.d} fill="#070A10" />
             </svg>
           </div>
         </div>
@@ -362,12 +379,12 @@ export async function GET(req: NextRequest) {
                 gap: 4,
                 padding: '14px 18px',
                 borderRadius: 14,
-                background: '#12141d',
+                background: '#171E2C',
                 border: '1px solid #222638',
               }}
             >
-              <div style={{ fontSize: 16, color: '#a7adc0' }}>Seats</div>
-              <div style={{ fontSize: 22, fontWeight: 700, color: '#e8eaf2' }}>
+              <div style={{ fontSize: 16, color: '#94A0B8' }}>Seats</div>
+              <div style={{ fontSize: 22, fontWeight: 700, color: '#F1F5F9' }}>
                 {spec.seats}
               </div>
             </div>
@@ -379,11 +396,11 @@ export async function GET(req: NextRequest) {
                 gap: 4,
                 padding: '14px 18px',
                 borderRadius: 14,
-                background: '#12141d',
+                background: '#171E2C',
                 border: '1px solid #222638',
               }}
             >
-              <div style={{ fontSize: 16, color: '#a7adc0' }}>Block &amp; Proof</div>
+              <div style={{ fontSize: 16, color: '#94A0B8' }}>Block &amp; Proof</div>
               <div style={{ fontSize: 22, fontWeight: 700, color: '#3ec8ff' }}>
                 {`${spec.block} · ${spec.tx}`}
               </div>
@@ -396,11 +413,11 @@ export async function GET(req: NextRequest) {
                 gap: 4,
                 padding: '14px 18px',
                 borderRadius: 14,
-                background: '#12141d',
+                background: '#171E2C',
                 border: '1px solid #222638',
               }}
             >
-              <div style={{ fontSize: 16, color: '#a7adc0' }}>Protocol Fee</div>
+              <div style={{ fontSize: 16, color: '#94A0B8' }}>Protocol Fee</div>
               <div style={{ fontSize: 22, fontWeight: 700, color: '#7ee2a8' }}>
                 {spec.fee}
               </div>
@@ -413,7 +430,7 @@ export async function GET(req: NextRequest) {
               alignItems: 'center',
               justifyContent: 'space-between',
               fontSize: 20,
-              color: '#a7adc0',
+              color: '#94A0B8',
             }}
           >
             <div>app.tandabill.world · World Chain</div>

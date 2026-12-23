@@ -1490,7 +1490,6 @@ export async function evaluateMultichainAndTwoPart(input: {
   const totalVerifiedTxs = networks.reduce((sum, n) => sum + (n.txCount ?? 0), 0);
   const anyStableNonzero = networks.some((n) => n.stableNonzero === true);
   const anyNativeNonzero = networks.some((n) => n.balanceNonzero === true);
-  const anyBalanceKnown = networks.some((n) => n.balanceKnown === true);
   const totalUsdcReserve = Number(
     networks.reduce((sum, n) => sum + (typeof n.usdcBalance === "number" ? n.usdcBalance : 0), 0).toFixed(2),
   );
@@ -1609,8 +1608,6 @@ export async function evaluateMultichainAndTwoPart(input: {
     !isFounder &&
     !isQuarantined &&
     totalVerifiedTxs === 0 &&
-    !anyNativeNonzero &&
-    !anyStableNonzero &&
     input.billsTotal === 0 &&
     cautionIndicators.length === 0
   ) {
@@ -1875,12 +1872,8 @@ export async function evaluateMultichainAndTwoPart(input: {
       ? clampScore(p1p.tx_log_base + p1p.tx_log_coef * Math.log1p(totalVerifiedTxs) + l1VintageBonus + w480VintageBonus, 5.0, 99.0)
       : 50.0;
 
-  const balancesKnownActive = activeNets.length > 0 && activeNets.every((n) => n.balanceKnown);
-  const hasAaActive = activeNets.some((n) => isAaNetwork(n));
-  const nativeFunded = activeNets.filter((n) => (n.balanceKnown && n.balanceNonzero) || isAaNetwork(n)).length;
-  const stableFunded = networks.filter((n) => n.reachable && n.stableNonzero).length;
   // v5.4 balance-orthogonality invariant (D1): d(Score)/d(Balance) == 0.
-  const economicScore = d1EconomicScore(0);
+  const economicScore = isQuarantined ? 0.0 : d1EconomicScore(0);
 
   const walletCautionIds = new Set([
     "quarantined_dust_contract",

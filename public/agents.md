@@ -8,7 +8,7 @@
 
 TandaBill is a zero-custody group-bill escrow app on World Chain Mainnet (chainId 480).
 One bill per escrow, settling in USDC and WLD only. Live protocol fee: $0.00.
-Payouts execute via explicit one-tap claims; unexecuted escrows auto-unlock full permissionless refunds after 72 hours.
+Payouts execute via explicit one-tap claims; unexecuted escrows auto-enable full permissionless refunds after 72 hours.
 
 ## The Four Pillars
 

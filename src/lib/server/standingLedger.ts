@@ -18,6 +18,7 @@ import {
   evaluatePnccStanding,
   evaluateWashGuard,
   normalizeEpochSeconds,
+  stripDirectedCycles,
   type PnccFault,
   type PnccLedgerEntry,
   type PnccResult,
@@ -102,12 +103,60 @@ export function buildStandingLedger(
  * distinct partners against the canonical HBS band minimums. Qualitative
  * gate input only; never a published score.
  */
+/**
+ * 2-hop induced bill settlement subgraph around `subject` (1-hop edges plus
+ * closing chords (u, v) among N1(subject)), enabling k >= 3 cycle stripping
+ * before slicing back to subject-incident edges.
+ */
+export function buildTwoHopBillSubgraph(
+  snapshot: Snapshot | null | undefined,
+  subject: string,
+): PnccLedgerEntry[] {
+  if (!snapshot) return [];
+  const w = subject.toLowerCase();
+  const billsById = new Map<string, Snapshot["bills"][number]>();
+  for (const b of snapshot.bills ?? []) billsById.set(lc(b.bill_address), b);
+  const allEdges: PnccLedgerEntry[] = [];
+  const neighbors = new Set<string>([w]);
+  for (const s of snapshot.settlements ?? []) {
+    if (!s || s.refunded) continue;
+    const bid = lc(s.bill_id);
+    const bill = billsById.get(bid);
+    if (!bid || !bill) continue;
+    const units = Number(s.total_amount ?? s.amount_units ?? 0);
+    if (!Number.isFinite(units) || units <= 0) continue;
+    const total = units / 1e6;
+    const settledAt = normalizeEpochSeconds(s.settled_at ?? s.fully_confirmed_at ?? s.confirmed_at);
+    const creator = lc(bill.creator);
+    const payer = lc(s.payer);
+    if (ADDR_RE.test(payer) && payer !== creator) {
+      allEdges.push({ billId: bid, payer, payee: creator, amountUsdc: total, settledAt, kind: "bill" });
+      if (payer === w) neighbors.add(creator);
+      if (creator === w) neighbors.add(payer);
+      continue;
+    }
+    const seats = billSeats(bill);
+    if (seats.length === 0) continue;
+    const share = total / seats.length;
+    for (const seat of seats) {
+      allEdges.push({ billId: `${bid}:${seat}`, payer: seat, payee: creator, amountUsdc: share, settledAt, kind: "bill" });
+      if (creator === w) neighbors.add(seat);
+      if (seat === w) neighbors.add(creator);
+    }
+  }
+  return allEdges.filter((e) => neighbors.has(e.payer) && neighbors.has(e.payee));
+}
+
 export function endorserBandOrderFromSnapshot(
   snapshot: Snapshot | null | undefined,
   wallet: string,
 ): number {
-  const ledger = buildStandingLedger(snapshot, wallet).filter((e) => e.kind !== "erc20");
   const w = wallet.toLowerCase();
+  const twoHop = buildTwoHopBillSubgraph(snapshot, w);
+  const { surviving } = stripDirectedCycles(
+    twoHop.map((e) => ({ billId: e.billId, payer: e.payer, payee: e.payee, amountUsdc: e.amountUsdc, settledAt: e.settledAt })),
+  );
+  const ledger = surviving.filter((e) => e.payer === w || e.payee === w);
   let bills = 0;
   const epochs = new Set<number>();
   const partners = new Set<string>();
@@ -247,28 +296,33 @@ export async function deriveSharedStandingInputs(
       washCycleCancelledUsdc: 0,
     };
   }
-  const candidates = pnccVerificationCandidates(billLedger, w);
+  // Door-B 2-hop 4-epoch wash strip: cancel k >= 3 closed rings across closing chords BEFORE slicing to subject edges.
+  const twoHopBills = buildTwoHopBillSubgraph(snapshot, w);
+  const twoHopWashInput = twoHopBills.map((e) => ({
+    billId: e.billId,
+    payer: e.payer,
+    payee: e.payee,
+    amountUsdc: e.amountUsdc,
+    settledAt: e.settledAt,
+  }));
+  const stripped = stripDirectedCycles(twoHopWashInput);
+  const strippedSubjectBills: PnccLedgerEntry[] = stripped.surviving
+    .filter((e) => e.payer === w || e.payee === w)
+    .map((e) => ({ ...e, kind: "bill" as const }));
+  const erc20Only = ledger.filter((e) => e.kind === "erc20");
+  const candidates = pnccVerificationCandidates(strippedSubjectBills, w);
   const verifiedCounterparties = await resolveVerifiedCounterparties(
     candidates,
     resolveVerified,
     opts.deadlineMs ?? 2500,
   );
-  const pncc = evaluatePnccStanding(w, ledger, {
+  const pncc = evaluatePnccStanding(w, [...strippedSubjectBills, ...erc20Only], {
     verifiedCounterparties,
-    endorserBandOrders: endorserBandOrders(snapshot, billLedger, w),
+    endorserBandOrders: endorserBandOrders(snapshot, strippedSubjectBills, w),
     faults: opts.faults,
     nowSec: opts.nowSec,
   });
-  const wash = evaluateWashGuard(
-    w,
-    billLedger.map((e) => ({
-      billId: e.billId,
-      payer: e.payer,
-      payee: e.payee,
-      amountUsdc: e.amountUsdc,
-      settledAt: e.settledAt,
-    })),
-  );
+  const wash = evaluateWashGuard(w, twoHopWashInput);
   return {
     hasLedger: true,
     settledBills: Math.min(pncc.qualifyingSettledBills, wash.qualifyingSettledBills),

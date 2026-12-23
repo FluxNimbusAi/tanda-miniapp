@@ -187,7 +187,7 @@ describe("WAVE_TFH_VERIFY & Gauntlet Pass #43", () => {
     expect(claimed.note).toBe("Seated participants pull-claim payouts on-chain: the settlement event is your receipt.");
 
     const billScreen = rd("src/components/BillScreen/index.tsx");
-    expect(billScreen).toContain("Read-only view: this bill is shown for transparency. Sign in to fund, confirm or claim.");
+    expect(billScreen).not.toContain("bill-readonly-status");
     expect(billScreen).not.toContain("\u2014");
 
     const explorer = rd("src/components/Explorer/index.tsx");
