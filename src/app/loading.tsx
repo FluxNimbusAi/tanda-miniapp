@@ -22,10 +22,10 @@ export default function Loading() {
       data-testid="route-loading-timeout"
     >
       <p className="text-sm text-[#F1F5F9]">
-        World App connection timed out. Viewing read-only preview.
+        Web &amp; Agent Live Explorer · Open in World App for 1-Tap Escrow
       </p>
       <p className="text-xs text-[#94A3B8]">
-        Your bill data may still be updating. Retry, or open inside the World App for a live bridge.
+        Inspect live World Chain 480 standing and non-custodial escrow on web. Retry, or open inside the World App to settle.
       </p>
       <div className="flex gap-3">
         <button

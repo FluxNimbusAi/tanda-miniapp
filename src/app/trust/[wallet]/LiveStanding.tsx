@@ -523,7 +523,7 @@ export function LiveStanding({ wallet }: { wallet: string }) {
             className="inline-flex h-9 min-h-[36px] items-center justify-center gap-1.5 rounded-lg border border-[#F7931A]/50 bg-[#F7931A]/12 px-3 text-xs font-bold text-[#F7931A]"
           >
             <WIIFMIconSvg kind="save" />
-            <span>Earn on TandaSave →</span>
+            <span>Open TandaSave Reserves →</span>
           </Link>
           <Link
             href="/profile#worldid-verify"

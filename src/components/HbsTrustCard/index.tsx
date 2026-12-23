@@ -1388,7 +1388,7 @@ export function HbsTrustCard({
                         className="inline-flex h-9 min-h-[36px] items-center justify-center gap-1.5 rounded-lg border border-[#38BDF8]/50 bg-[#38BDF8]/12 px-3 text-[11px] font-bold text-[#38BDF8]"
                       >
                         <WIIFMIconSvg kind="save" />
-                        <span>Earn on TandaSave →</span>
+                        <span>Open TandaSave Reserves →</span>
                       </Link>
                       <Link
                         href={verified ? "/save#tandariver" : "/profile#worldid-verify"}

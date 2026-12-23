@@ -370,6 +370,9 @@ export function V3HomeView({
             <p className="mt-0.5 truncate text-[12px] font-semibold leading-[16px] tabular-nums text-[#38BDF8]">
               {headlineMetric}
             </p>
+            <p className="mt-0.5 text-[11px] leading-[15px] text-[#94A3B8]">
+              Variable Morpho Vault · Non-Custodial
+            </p>
           </div>
           <span
             data-pillar="tandasave"
