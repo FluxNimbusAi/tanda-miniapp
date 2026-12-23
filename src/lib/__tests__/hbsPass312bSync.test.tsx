@@ -273,15 +273,20 @@ describe("HBS_Pass3.12b cross-repo sync", function suite() {
 
     const issuerKeysRaw = fs.readFileSync(path.join(ROOT, "public/.well-known/tandahbs-issuer-keys.json"), "utf8");
     expect(/[\u2014\u2013]/.test(issuerKeysRaw)).toBe(false);
+    const rootIssuerKeysRaw = fs.readFileSync(path.join(ROOT, "public/tandahbs-issuer-keys.json"), "utf8");
+    expect(rootIssuerKeysRaw).toBe(issuerKeysRaw);
     const issuerKeys = JSON.parse(issuerKeysRaw) as {
       activeIssuer: string;
       standbyIssuer: string;
+      epoch1Attester?: string;
       issuers: Record<string, string>;
     };
     expect(issuerKeys.activeIssuer).toBe("0x4edC9dd38117702303fB78Ab0Db8118b28cCfcD1");
     expect(issuerKeys.standbyIssuer).toBe("0x3339c511143da4c1654d6a5210A1BBACFa10e1f3");
+    expect(issuerKeys.epoch1Attester).toBe("0x9a59fD7274084429fA11EA5575C509a7682062B3");
     expect(issuerKeys.issuers[issuerKeys.activeIssuer]).toBe("ACTIVE");
     expect(issuerKeys.issuers[issuerKeys.standbyIssuer]).toBe("STANDBY");
+    expect(issuerKeys.issuers["0x9a59fD7274084429fA11EA5575C509a7682062B3"]).toBe("ACTIVE");
 
     const globalsCss = fs.readFileSync(path.join(ROOT, "src/app/globals.css"), "utf8");
     expect(globalsCss).toContain('body > div[hidden][id^="S:"]:has([data-testid="home-instruments-card"])');
