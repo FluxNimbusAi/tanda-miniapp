@@ -1219,11 +1219,25 @@ async function handleStandingGet(req: NextRequest, ctx: FloorHeaderContext): Pro
 
   const finalBandId = clampBandToB1 ? "B1" : effDerived.band.id;
   const finalRole = founderExcluded ? FOUNDER_ROLE : "none";
+  const v54FBp = Math.max(0, Math.min(10000, Math.round(maskedPayload.trustScore.score100 * 100)));
+  const v54NEff = Math.max(1, Number(maskedPayload.multichainScan?.hillEffectiveChains ?? 1));
+  const v54Surplus = Math.max(0, v54FBp - 6000) / 4000;
+  const wArtMaxRatio = Number(((Math.pow(v54Surplus, 1.6) + 0.15) * (v54NEff / (v54NEff + 8))).toFixed(6));
+  const hbsV54Parity = {
+    hbsEngineVersion: "5.4.0",
+    etaT: quarantinedTarget ? 0 : 1.0,
+    dEtaDBand: 0,
+    dPotDBalance: 0,
+    epostUsdcCreditExtrapolation: 0,
+    wArtMaxRatio,
+    stream4EpochThresholdRatio: 0.25,
+  };
   const finalPayload = {
     ...maskedPayload,
     role: founderExcluded ? FOUNDER_ROLE : null,
     floorDigest: floorDigest(lower, finalVerifiedFloorStr, finalBandId, finalRole),
     verifiedFloor: finalVerifiedFloor,
+    hbsV54Parity,
     trustScore: {
       ...maskedPayload.trustScore,
       verifiedFloor: finalVerifiedFloor,

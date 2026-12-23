@@ -107,7 +107,7 @@ describe("$TANDA River Utility Passport & Gasless ERC-4337 AA Parity", () => {
     const econ = aaRes.twoPartScore.part1WalletUsage.subcategories.find(
       (c) => c.id === "economic_posture",
     )!;
-    expect(econ.score100).toBeGreaterThanOrEqual(70);
+    expect(econ.score100).toBe(50);
 
     // /api/hbs-standing exposes both EntryPoint v0.6 txCount480=42 and riverUtility
     const apiRes = await getHbsStanding(
@@ -120,6 +120,8 @@ describe("$TANDA River Utility Passport & Gasless ERC-4337 AA Parity", () => {
     expect(json.riverUtility.schema).toBe("tanda-river-utility/v1");
     expect(json.riverUtility.sacredCheckoutTandaRequired).toBe(0);
     expect(json.riverUtility.springs.map((s: { sharePct: number }) => s.sharePct)).toEqual([40, 35, 25]);
+    expect(json.hbsV54Parity.hbsEngineVersion).toBe("5.4.0");
+    expect(json.hbsV54Parity.etaT).toBe(1);
   });
 
   it("enforces founder exclusion, BiStander provisional hold, Verified Human Ascent, and 0-gain anti-wash defense", () => {

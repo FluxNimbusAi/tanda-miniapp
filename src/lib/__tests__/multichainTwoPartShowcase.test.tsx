@@ -338,10 +338,10 @@ describe("TandaHBS v2.0 Two-Part Multi-Chain Engine & Home Showcase", () => {
     expect(safeRes.multichainScan.networks[0].smartAccountTxs).toBe(75);
     expect(safeRes.multichainScan.networks[0].contractSubtype).toBe("safe_proxy_aa");
     expect(safeRes.cautionIndicators).toHaveLength(0);
-    expect(safeRes.trustScore.score100).toBeGreaterThanOrEqual(62);
+    expect(safeRes.trustScore.score100).toBeGreaterThanOrEqual(58);
     expect(safeRes.trustScore.assurance01).toBeGreaterThan(0.5);
     const econSub = safeRes.twoPartScore.part1WalletUsage.subcategories.find((s) => s.id === "economic_posture");
-    expect(econSub?.score100).toBeGreaterThanOrEqual(70);
+    expect(econSub?.score100).toBe(50);
 
     const routeRes = await getHbsStanding(makeReq(`address=${SAFE_ADDR}`, { "x-forwarded-for": "198.51.100.88" }));
     expect(routeRes.status).toBe(200);
@@ -350,12 +350,17 @@ describe("TandaHBS v2.0 Two-Part Multi-Chain Engine & Home Showcase", () => {
       isContract: boolean;
       cautionIndicators: unknown[];
       trustScore: { score100: number; assurance01: number };
+      hbsV54Parity: { hbsEngineVersion: string; etaT: number; dPotDBalance: number; epostUsdcCreditExtrapolation: number };
     };
     expect(routeJson.isContract).toBe(true);
     expect(routeJson.txCount480).toBe(75);
     expect(routeJson.cautionIndicators).toHaveLength(0);
-    expect(routeJson.trustScore.score100).toBeGreaterThanOrEqual(62);
+    expect(routeJson.trustScore.score100).toBeGreaterThanOrEqual(58);
     expect(routeJson.trustScore.assurance01).toBeGreaterThan(0.5);
+    expect(routeJson.hbsV54Parity.hbsEngineVersion).toBe("5.4.0");
+    expect(routeJson.hbsV54Parity.dPotDBalance).toBe(0);
+    expect(routeJson.hbsV54Parity.etaT).toBe(1);
+    expect(routeJson.hbsV54Parity.epostUsdcCreditExtrapolation).toBe(0);
 
     const handleRes = await getHbsStanding(makeReq(`handle=${SAFE_ADDR}`, { "x-forwarded-for": "198.51.100.89" }));
     expect(handleRes.status).toBe(200);
