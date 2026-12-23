@@ -81,12 +81,43 @@ export const FORBIDDEN_SIGNERS: ReadonlySet<string> = new Set([
   "0xfbf30eb4998048d17321fb916366469bc6308acc", // Retired studio treasury 01
 ]);
 
-function assertAllowedSignerKey(privateKey: Hex): Hex {
-  const normalized = privateKey.toLowerCase() as Hex;
-  const derived = privateKeyToAccount(normalized).address.toLowerCase();
+export const TIER_A_SOVEREIGN_TORCHES: ReadonlySet<string> = new Set([
+  "0x4edc9dd38117702303fb78ab0db8118b28ccfcd1", // TORCH #1 Nimbus (local vault only)
+  "0x3339c511143da4c1654d6a5210a1bbacfa10e1f3", // TORCH #2 Flux (local vault only)
+]);
+
+export const EPOCH1_DELEGATED_HOT_ATTESTER =
+  "0x9a59fd7274084429fa11ea5575c509a7682062b3";
+
+export const BURNED_ATTESTER_PREFIX = "0x3da1fe";
+
+export function assertAllowedAttesterAddress(
+  derivedAddress: string,
+  env: { vercel?: string; vercelEnv?: string } = {
+    vercel: process.env.VERCEL,
+    vercelEnv: process.env.VERCEL_ENV,
+  },
+): string {
+  const derived = String(derivedAddress ?? "").trim().toLowerCase();
   if (FORBIDDEN_SIGNERS.has(derived)) {
     throw new Error("ERR_FORBIDDEN_SIGNER: attester key resolves to a forbidden address");
   }
+  if (derived.startsWith(BURNED_ATTESTER_PREFIX)) {
+    throw new Error("ERR_BURNED_ATTESTER_FORBIDDEN: attester key resolves to burned prefix");
+  }
+  const isCloudRuntime = env.vercel === "1" || env.vercelEnv === "production";
+  if (isCloudRuntime && TIER_A_SOVEREIGN_TORCHES.has(derived)) {
+    throw new Error(
+      "ERR_TIER_A_TORCH_CLOUD_FORBIDDEN: Tier-A Sovereign Principal Torches must stay in local vault",
+    );
+  }
+  return derived;
+}
+
+function assertAllowedSignerKey(privateKey: Hex): Hex {
+  const normalized = privateKey.toLowerCase() as Hex;
+  const derived = privateKeyToAccount(normalized).address.toLowerCase();
+  assertAllowedAttesterAddress(derived);
   return normalized;
 }
 
@@ -502,6 +533,12 @@ export async function verifySignedTrustAttestationServer(
   ) {
     reasons.push("ERR_FORBIDDEN_SIGNER");
   }
+  if (
+    (recoveredAttester && recoveredAttester.startsWith(BURNED_ATTESTER_PREFIX)) ||
+    claimedAttesterLower.startsWith(BURNED_ATTESTER_PREFIX)
+  ) {
+    reasons.push("ERR_BURNED_ATTESTER_FORBIDDEN");
+  }
 
   const envRevoked = parseEnvAddressSet(process.env.TANDAHBS_REVOKED_ATTESTERS);
   for (const r of opts.revokedAttesters ?? []) envRevoked.add(r.toLowerCase());
@@ -518,22 +555,30 @@ export async function verifySignedTrustAttestationServer(
       ? new Set(
           opts.allowedAttesters
             .map((a) => a.toLowerCase())
-            .filter((a) => !FORBIDDEN_SIGNERS.has(a)),
+            .filter(
+              (a) => !FORBIDDEN_SIGNERS.has(a) && !a.startsWith(BURNED_ATTESTER_PREFIX),
+            ),
         )
       : (() => {
           const envAllowed = parseEnvAddressSet(process.env.TANDAHBS_ALLOWED_ATTESTERS);
           for (const bad of FORBIDDEN_SIGNERS) envAllowed.delete(bad);
+          for (const addr of Array.from(envAllowed)) {
+            if (addr.startsWith(BURNED_ATTESTER_PREFIX)) envAllowed.delete(addr);
+          }
           if (envAllowed.size === 0) {
+            envAllowed.add("0x4edc9dd38117702303fb78ab0db8118b28ccfcd1");
+            envAllowed.add(EPOCH1_DELEGATED_HOT_ATTESTER);
+          }
+          try {
             envAllowed.add(getActiveServerAttesterAddress());
-          } else {
-            try {
-              envAllowed.add(getActiveServerAttesterAddress());
-            } catch (err) {
-              if (
-                String((err as Error)?.message ?? "").includes("ERR_FORBIDDEN_SIGNER")
-              ) {
-                throw err;
-              }
+          } catch (err) {
+            const msgText = String((err as Error)?.message ?? "");
+            if (
+              msgText.includes("ERR_FORBIDDEN_SIGNER") ||
+              msgText.includes("ERR_BURNED_ATTESTER_FORBIDDEN") ||
+              msgText.includes("ERR_TIER_A_TORCH_CLOUD_FORBIDDEN")
+            ) {
+              throw err;
             }
           }
           return envAllowed;
