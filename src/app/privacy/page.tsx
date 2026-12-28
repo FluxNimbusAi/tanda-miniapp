@@ -9,9 +9,9 @@ import { BottomStrip } from "@/components/BottomStrip";
 // 2026-11-27): "All apps that collect and store data from the user must
 // request access and gain approval from the user" + data minimization.
 // This page is the required disclosure surface. Content law: every claim
-// here is TRUE OF THE CODE — read src/app/api/* before writing a line there.
+// here is TRUE OF THE CODE · read src/app/api/* before writing a line there.
 export const metadata = {
-  title: "Tanda — Privacy",
+  title: "Tanda · Privacy",
   description: "What Tanda stores, why, and how to get it removed.",
 };
 
@@ -45,7 +45,7 @@ export default function Privacy() {
         <h2 className="mb-1 font-semibold">What we store</h2>
         <ul className="list-disc pl-5 opacity-90">
           <li>
-            Your wallet address and World ID username when you sign in — used
+            Your wallet address and World ID username when you sign in · used
             to show your bills. No email, no phone, no device fingerprint.
           </li>
           <li>

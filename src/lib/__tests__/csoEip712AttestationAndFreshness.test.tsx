@@ -299,6 +299,7 @@ describe("CSO Category-4: v1-HARD EIP-712 TrustAttestation, Ceremony, Freshness 
       expect(() => getActiveServerAttesterAddress()).toThrow(/ERR_MISSING_PRODUCTION_ATTESTER_KEY/);
 
       vi.stubEnv("NODE_ENV", "test");
+      vi.stubEnv("VERCEL", "1");
       vi.stubEnv("VERCEL_ENV", "production");
       expect(() => getActiveServerAttesterAddress()).toThrow(/ERR_MISSING_PRODUCTION_ATTESTER_KEY/);
 

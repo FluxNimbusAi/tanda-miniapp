@@ -7,7 +7,7 @@ North star restated: **value returned to users of World / WLD / USDC, not attent
 
 ## 1. Legit feedback pipeline (specific inbox → multi-check → addressed → responded)
 
-**Inbox:** one dedicated lane (`feedback@tandabill.world` alias on the agentmail vault; interim: `valorcorp@agentmail.to` with `[FEEDBACK]` tag routing). Every submission gets an immutable ticket: `{id, ts, channel, text_hash, pii_flag}`. No feedback dies in chat scroll.
+**Inbox:** one dedicated lane (`feedback@tandabill.world` alias on the agentmail vault; interim: `tandabill@agentmail.to` with `[FEEDBACK]` tag routing). Every submission gets an immutable ticket: `{id, ts, channel, text_hash, pii_flag}`. No feedback dies in chat scroll.
 
 **Multi-check evaluation (a finding only counts if it survives all applicable gates):**
 | Gate | Check | Owner |

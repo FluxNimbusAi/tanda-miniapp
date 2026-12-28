@@ -4,13 +4,13 @@
 // Merkl v4 TandaSave Dashboard + Sovereign Cash Out & Sweep Drawer.
 //
 // Laws:
-//   * NEVER hardcode 15%/18%/any APY — rates come from /api/morpho-save and fail
+//   * NEVER hardcode 15%/18%/any APY · rates come from /api/morpho-save and fail
 //     closed to "Live rate syncing" when upstream is null.
-//   * Strict client-side pinned vault allowlist (Re7 USDC & Re7 WLD on 480) —
+//   * Strict client-side pinned vault allowlist (Re7 USDC & Re7 WLD on 480) ·
 //     never an arbitrary unpinned vault address.
-//   * Exact-amount ERC20.approve(vault, exactAssets) + ERC4626.deposit — NEVER
+//   * Exact-amount ERC20.approve(vault, exactAssets) + ERC4626.deposit · NEVER
 //     MAX_UINT256.
-//   * Distinguishes RPC/network failure ("Unavailable — tap Retry") from real "0.00".
+//   * Distinguishes RPC/network failure ("Unavailable · tap Retry") from real "0.00".
 //   * Distinguishes immediately Liquid withdrawable liquidity from Queued
 //     (utilized by borrowers) + honest ETA note.
 //   * Live on-chain Morpho deposit/withdraw/claim writes gated behind
@@ -304,7 +304,7 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
     };
   }, []);
 
-  // V1-C: browser-writes capability is a post-mount probe — first render stays
+  // V1-C: browser-writes capability is a post-mount probe · first render stays
   // hydration-stable (false); handlers re-probe directly before any value move.
   useEffect(() => {
     setBrowserWritesReady(isBrowserWritesReady());
@@ -332,7 +332,7 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
         if (cancelled) return;
         // executed/fully_confirmed = settled & claimable; initiated = refundable
         // candidate (the sweep verifies the >=72h expiry on-chain). refunded /
-        // created / joined are excluded — nothing to claim or rescue there.
+        // created / joined are excluded · nothing to claim or rescue there.
         const candidates = bills.filter((b) =>
           ["executed", "fully_confirmed", "initiated"].includes(b.status),
         );
@@ -411,7 +411,7 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
     // WAVE V1-B (slice 3-2): signed-out handle lookup. Benchmark handles
     // (vitalik.eth) resolve from the U4 map; @username / name.eth resolve
     // through the read-only hbs-standing service. Invalid queries get crisp
-    // inline help — never a silent dead end.
+    // inline help · never a silent dead end.
     const bench = resolveBenchmarkHandle(cleaned);
     if (bench && isAddress(bench.lower)) {
       setLookupErr(null);
@@ -457,7 +457,7 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
     setDepositPending(true);
     try {
       if (WRITES_LIVE) {
-        // MiniKit lane (World App): portal-review protection holds — env-gated
+        // MiniKit lane (World App): portal-review protection holds · env-gated
         // live writes only, sendOps path unchanged.
         if (!activeAddress) {
           setDepositMsg("Connect your wallet to sign this vault deposit.");
@@ -485,7 +485,7 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
         }
       } else {
         // V1-C browser lane (outside MiniKit): sign from the connected EIP-1193
-        // account itself — exact-amount approve always re-sent (the allowance
+        // account itself · exact-amount approve always re-sent (the allowance
         // read belongs to the looked-up address, not necessarily the signer).
         const acct = await resolveBrowserWalletAccount();
         if (!acct.ok) {
@@ -620,7 +620,7 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
       } else {
         // V1-C browser lane (outside MiniKit): owner + receiver are the
         // connected EIP-1193 account; liquidity pre-check stays best-effort
-        // against the looked-up position — the chain is the final arbiter.
+        // against the looked-up position · the chain is the final arbiter.
         const acct = await resolveBrowserWalletAccount();
         if (!acct.ok) {
           setWithdrawMsg(acct.detail ?? "Connect a browser wallet to sign this withdrawal.");
@@ -1578,7 +1578,7 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
             </span>
           </p>
           {/* V1-C: dark-blue outbound ↗ link (owner spec #172554/#60A5FA/#93C5FD)
-              — pinned vault on the configured Chain-480 explorer, no third-party
+              · pinned vault on the configured Chain-480 explorer, no third-party
               URL schemes. */}
           <a
             href={saveVaultExplorerUrl(PINNED_SAVE_VAULTS_480.USDC.id)}
@@ -1837,7 +1837,7 @@ export function ReserveDesk({ address, initialMorpho }: { address?: string | nul
         Vault reported rate, non custodial · your funds stay under your control; no rate is guaranteed.
       </p>
 
-      {/* V1-C (t_9d121052): save-escrow-footer REMOVED per owner directive —
+      {/* V1-C (t_9d121052): save-escrow-footer REMOVED per owner directive ·
           it routed via the deleted useRouter lane and deep-linked /create with
           desk context unwired. The Sovereign Exit drawer above owns the
           escrow-rescue path (auto-populated checklist + custom 0x). */}

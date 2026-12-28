@@ -53,7 +53,7 @@ export function AdventureHomeTeaser() {
           </span>
         </div>
         <p className="text-xs leading-relaxed text-neutral-300">
-          Pick your role (Human, Guest, or AI Agent), test 72h self-rescue &amp; our Ungameable Value shield, and drop a 1-tap UX pulse — zero wallet required.
+          Pick your role (Human, Guest, or AI Agent), test 72h self-rescue &amp; our Ungameable Value shield, and drop a 1-tap UX pulse · zero wallet required.
         </p>
       </header>
       <div className="mt-3 grid grid-cols-3 gap-2">
