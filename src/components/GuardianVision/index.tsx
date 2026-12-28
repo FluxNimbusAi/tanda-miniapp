@@ -112,8 +112,8 @@ export function GuardianVisionCard({
           return (
             <HoldToConfirmButton
               testId="guardian-sign"
-              label="Looks right: sign"
-              holdLabel="Hold 1.2s · Looks right: sign ($0.00 fee)"
+              label="Looks right, sign"
+              holdLabel="Hold 1.2s · Looks right, sign ($0.00 fee)"
               requiresHold={friction.requiresHold}
               holdDurationMs={friction.holdDurationMs}
               protocolFeeDisplay={friction.protocolFeeDisplay}
