@@ -1,19 +1,19 @@
-// ENGINE-52 (t_8e034a78) — the W2.5-4 invite shell FOLDED INTO the C4 public
+// ENGINE-52 (t_8e034a78) · the W2.5-4 invite shell FOLDED INTO the C4 public
 // page. History: the shell lived in (protected)/bill/[address]/page.tsx
 // (d44ada2), was zeroed by the 1dbcebf Data-API amputation, and Flux ruling
-// 57876 (PR #57) keeps the protected route deleted — the single PUBLIC page
+// 57876 (PR #57) keeps the protected route deleted · the single PUBLIC page
 // owns /bill/[address]. So the invite path
 // https://world.org/mini-app?app_id=…&path=/bill/{address} must again open the
 // FULL TandaBill shell with the read-only auto-probe (initialBill), while
 // every C4 law (PR #56) holds on the same path:
-//   - public page, NO auth wall: session chrome is OPTIONAL (null-safe like
-//     the #52 root-layout session-budget discipline — signed-out users get
+//   * public page, NO auth wall: session chrome is OPTIONAL (null-safe like
+//     the #52 root-layout session-budget discipline · signed-out users get
 //     the same trail + shell, minus the name/marble adornment);
-//   - chain chip on EVERY render (UX-3 #7: this page NEVER implies real
+//   * chain chip on EVERY render (UX-3 #7: this page NEVER implies real
 //     funds unless the profile says so);
-//   - generateMetadata + ADDRESS_RE validation + honest empty state.
+//   * generateMetadata + ADDRESS_RE validation + honest empty state.
 // W2.5-4 parse pattern preserved: World App may hand the path through pre- or
-// post-decoding — accept both; malformed escapes fall back to the raw value.
+// post-decoding · accept both; malformed escapes fall back to the raw value.
 // No new state-machine surface: the component is unchanged apart from the
 // optional initialBill it already accepts (TandaBill/index.tsx auto-probe
 // lane, L380-381/L507-513).
@@ -21,7 +21,7 @@
 // ?amount/who/redirect; this page reads them through the fail-closed lane
 // (parseInviteParams) and shows a pre-indexer invite banner. A crafted link
 // can at worst paint sanitized display text; the redirect is never
-// auto-followed — it only retargets the same-origin "Open TandaBill" link.
+// auto-followed · it only retargets the same-origin "Open TandaBill" link.
 import Image from "next/image";
 import { CHAIN } from "@/config/chainProfile";
 import { FooterTagline } from "@/components/FooterTagline";
@@ -44,7 +44,7 @@ const ADDRESS_RE = /^0x[a-fA-F0-9]{40}$/;
 
 export function generateMetadata(): Metadata {
   return {
-    title: "Tanda — bill invite & public settlement trail",
+    title: "Tanda · bill invite & public settlement trail",
     description:
       "Open an invited bill in the Tanda shell or read one wallet's on-chain settlement history. " + CHAIN.fundsNote + ".",
   };
@@ -52,7 +52,7 @@ export function generateMetadata(): Metadata {
 
 export default async function BillProfile({
   params,
-  // KAIZEN-1: invite context (amount/who/redirect). OPTIONAL by contract —
+  // KAIZEN-1: invite context (amount/who/redirect). OPTIONAL by contract ·
   // direct visits carry nothing and render the byte-identical ENGINE-52 page.
   searchParams,
 }: {
@@ -65,7 +65,7 @@ export default async function BillProfile({
   try {
     raw = decodeURIComponent(address);
   } catch {
-    /* already decoded (or malformed escapes — fall through to the raw value) */
+    /* already decoded (or malformed escapes · fall through to the raw value) */
   }
   raw = resolveCanonicalBillAlias(raw) ?? raw;
   const valid = ADDRESS_RE.test(raw);
@@ -73,17 +73,17 @@ export default async function BillProfile({
   // normalizes shape-valid any-casing addresses (broken EIP-55 -> lowercase)
   // so /api/settlements serves the trail instead of double false-blaming a
   // healthy one. The viem strict EIP-55 shell gate (W2.5-4) stays
-  // byte-identical and feeds ONLY TandaBill initialBill — no new casing
+  // byte-identical and feeds ONLY TandaBill initialBill · no new casing
   // reaches any write surface.
   const bill: string | null = valid
     ? (isAddress(raw) ? raw : raw.toLowerCase())
     : null;
   const shellBill: Address | null = isAddress(raw) ? (raw as Address) : null;
-  // Session is an enhancement, never a gate (public page — signed-out renders
+  // Session is an enhancement, never a gate (public page · signed-out renders
   // the identical trail + shell). auth() failing open is acceptable: the
   // chrome simply stays hidden.
   const session = await auth().catch(() => null);
-  // KAIZEN-1 (H1) read lane — untrusted until sanitized (see inviteLink).
+  // KAIZEN-1 (H1) read lane · untrusted until sanitized (see inviteLink).
   const ctx = parseInviteParams(searchParams ? await searchParams : {});
 
   return (
@@ -126,19 +126,19 @@ export default async function BillProfile({
               className="w-fit rounded-full border border-amber-400/60 px-3 py-0.5 text-xs font-semibold text-amber-300"
               data-testid="chain-chip"
             >
-              {CHAIN.chipName} — {CHAIN.fundsNote}
+              {CHAIN.chipName} · {CHAIN.fundsNote}
             </span>
           </header>
           {!valid ? (
             // KZ-003 Part 2 (A2): shape-fail copy is typo-framed, never
             // checksum-framed (shape-fail is not a checksum failure).
             <p className="text-sm opacity-80" data-testid="invalid-address">
-              That address doesn&apos;t look right — check for typos.
+              That address doesn&apos;t look right · check for typos.
             </p>
           ) : (
             <>
               {/* WORLD-CLASS AUDIT (owner 12-04): short display, full address
-                  in a details fold — same convention as BillScreen #365. */}
+                  in a details fold · same convention as BillScreen #365. */}
               <p className="font-mono text-sm tabular-nums opacity-90" data-testid="bill-addr-short">
                 {raw.slice(0, 10)}…{raw.slice(-6)}
               </p>
@@ -150,8 +150,8 @@ export default async function BillProfile({
                   {ctx.who !== null
                     ? `@${ctx.who} invited you`
                     : "You were invited"}
-                  {ctx.amount !== null ? ` — ${ctx.amount} USDC in escrow` : ""}{" "}
-                  (link preview before indexing — contract state is the source
+                  {ctx.amount !== null ? ` · ${ctx.amount} USDC in escrow` : ""}{" "}
+                  (link preview before indexing · contract state is the source
                   of truth)
                 </p>
               ) : null}
@@ -183,12 +183,12 @@ export default async function BillProfile({
                     );
                   })()}
                   {/* KZ-003 Part 2 (A2): the malformed-invite/owner-blame copy
-                      is REMOVED from the shape-valid path — a client-side
+                      is REMOVED from the shape-valid path · a client-side
                       casing issue never blames the bill owner. Shell probe
                       stays strict: only a true EIP-55 address mounts TandaBill
                       (W2.5-4: every write still requires the in-app gates). */}
                   {shellBill ? <TandaBill initialBill={shellBill} hidePromo /> : null}
-                  {/* ui-t1 P2: lifecycle timeline - pure function of indexer reads */}
+                  {/* ui-t1 P2: lifecycle timeline: pure function of indexer reads */}
                   <SettlementTimeline bill={bill} />
                 </>
               ) : null}

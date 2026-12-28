@@ -241,6 +241,9 @@ export interface V1HardAttestationProof {
   maxReorgDepthBlocks: 64;
   eip712StructHash: `0x${string}`;
   signature: `0x${string}`;
+
+  environment?: "production" | "preview_non_production";
+  oracleManifestVerifiable?: boolean;
 }
 
 export interface TrustAttestationEnvelope {

@@ -92,7 +92,7 @@ change, no state touched.
 The app reconciled here (`app_e691f66620f3537878f639160a0e31f7`,
 `rp_a779c304e4f624ce`, signer `0xf4D12A74…`) was **deleted by the owner**: it
 lived on his personal World account. Canonical anchors are now the swarm
-account (valorcorp@agentmail.to custody): `app_d3f03e8bce15b7c4580069bf4ea882c2`,
+account (tandabill@agentmail.to custody): `app_d3f03e8bce15b7c4580069bf4ea882c2`,
 `rp_4fbd445435612f67`, signer `0x92CB245F55941979891477f47253623A463e5dCb`.
 The single-source mechanism (portalAnchors.ts) and the contradiction protocol
 designed here worked exactly as intended: the migration is a two-constant

@@ -3,31 +3,31 @@
 import { useState } from "react";
 
 // SHIP B (owner 3-hour directive): live TandaSave Reserves segmented view inside
-// /bills — replaces the dead design/tandasave.html mock with real Next.js UI.
+// /bills · replaces the dead design/tandasave.html mock with real Next.js UI.
 // Honest mechanics only: no invented balances, no APY promises, no paid yield
 // boosts (World App policy). Economics: 0% fee on principal while reserves
 // accumulate; 5% fee applies only to Phase-2 yield earned, disclosed pre-sign.
 const PHASES = [
   {
     id: "p1",
-    label: "Phase 1 — Reserves Accumulate",
+    label: "Phase 1 · Reserves Accumulate",
     status: "live",
     detail:
       "USDC & WLD reserves pool into a non-custodial, multi-sig-held balance. Funds never leave your control: the pool contract holds them, and every withdrawal path runs through your signatures.",
   },
   {
     id: "p2",
-    label: "Phase 2 — MultiSig Yield Routing",
+    label: "Phase 2 · MultiSig Yield Routing",
     status: "planned",
     detail:
       "Idle reserves route through audited MultiSig vault strategies at the vault reported rate, non custodial. Zero paid boosts per World App policy: any rate comes from protocol mechanics only, never from purchased placement.",
   },
   {
     id: "p3",
-    label: "Phase 3 — Community Distribution",
+    label: "Phase 3 · Community Distribution",
     status: "planned",
     detail:
-      "Yield accrues to the TandaSave contributor pool as $TANDA PoC credit — community-gift mechanics, never a checkout fee. Checkout settlement stays 100% USDC & WLD escrow.",
+      "Yield accrues to the TandaSave contributor pool as $TANDA PoC credit · community-gift mechanics, never a checkout fee. Checkout settlement stays 100% USDC & WLD escrow.",
   },
 ];
 
@@ -81,7 +81,7 @@ export function TandaSaveReserves() {
       ) : (
         <div data-testid="tandasave-reserves-panel" className="mt-3 space-y-3">
           <h3 className="text-sm font-semibold text-slate-100">
-            TandaSave Reserves — non-custodial USDC & WLD
+            TandaSave Reserves · non-custodial USDC & WLD
           </h3>
           {PHASES.map((p) => (
             <div

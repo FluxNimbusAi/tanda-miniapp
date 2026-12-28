@@ -378,6 +378,8 @@ export async function signTrustAttestationServer(
     keyId,
     keySource: resolvedKey.keySource,
     attesterEpoch,
+    environment: resolvedKey.keySource === "configured_attester" ? "production" : "preview_non_production",
+    oracleManifestVerifiable: resolvedKey.keySource === "configured_attester",
     ceremony: CHAIN480_ATTESTER_CEREMONY_PLAN,
     actuationNonce,
     singleUseActuation: true,

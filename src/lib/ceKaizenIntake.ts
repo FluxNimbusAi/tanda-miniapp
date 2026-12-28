@@ -3,19 +3,19 @@
 // BOTH sources through one body-sha dedupe ledger + PoC receipt tagging.
 //
 // Laws honored (Gate A conditions):
-// - (d) Secrets server-side only: AGENTMAIL_API_KEY read from process.env at request
+// - (d) Secrets server-side only: AGENTMAIL_KEY_KZN read from process.env at request
 //   time; no NEXT_PUBLIC_ prefix, so it is never bundled client-side.
 // - (c) Never throws: send failure is logged and reported via the response's additive
 //   `intake` field; the drawer endpoint never 500s on intake failure.
 // - (b) Route calls this ONLY on fresh VALID verdicts (ok && !deduped); rejected or
 //   garbage submissions never forward (amplification guard).
 // - (a) Sender class proven live 2026-12-13: AgentMail stamps API-sent mail as
-//   "ValorEthosBot <valorcorp@agentmail.to>" — zero lane-1 BOT_DOMAINS collision.
+//   "ValorEthosBot <tandabill@agentmail.to>" , zero lane-1 BOT_DOMAINS collision.
 //   The KZ-FEEDBACK subject prefix is belt-and-suspenders (lane-1 allowlist entry).
 import type { CeKaizenRecord } from "@/lib/ceKaizenAirlock";
 
 const AGENTMAIL_BASE = "https://api.agentmail.to/v0";
-const INBOX_EMAIL = "valorcorp@agentmail.to";
+const INBOX_EMAIL = process.env.AGENTMAIL_INBOX_KZN || "tandabill@agentmail.to";
 const SEND_TIMEOUT_MS = 5000;
 
 export type CeKaizenIntakeStatus = "forwarded" | "failed" | "skipped_no_key";
@@ -29,10 +29,10 @@ export interface CeKaizenIntakeResult {
 export async function forwardCeKaizenToAgentMail(
   record: CeKaizenRecord,
 ): Promise<CeKaizenIntakeResult> {
-  const key = process.env.AGENTMAIL_API_KEY;
+const key = process.env.AGENTMAIL_KEY_KZN || process.env.AGENTMAIL_API_KEY;
   if (!key) {
     console.warn(
-      "[ce-kaizen-intake] AGENTMAIL_API_KEY unset — submission logged by airlock, not forwarded to lane 1",
+      "[ce-kaizen-intake] AGENTMAIL_KEY_KZN unset , submission logged by airlock, not forwarded to lane 1",
     );
     return { status: "skipped_no_key" };
   }

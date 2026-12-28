@@ -605,7 +605,7 @@ export function V3SplitComposer({
             value={amount}
             onChange={(e) => setAmount(e.target.value.trim())}
             placeholder="0.00"
-            className="min-w-0 flex-1 border-0 bg-transparent text-[34px] font-semibold leading-[40px] tracking-[-0.03em] tabular-nums text-[#FFFFFF] placeholder:text-[#7D8CA3] focus:outline-none"
+            className="min-w-0 flex-1 border-0 bg-transparent text-[34px] font-semibold leading-[40px] tracking-[-0.03em] tabular-nums text-[#FFFFFF] placeholder:text-[#94A3B8] focus:outline-none"
           />
           <span
             data-v3-affix="suffix"
@@ -681,7 +681,7 @@ export function V3SplitComposer({
                 placeholder="Add @username or 0x..."
                 autoComplete="off"
                 spellCheck={false}
-                className="min-w-0 flex-1 border-0 bg-transparent text-[14px] text-[#F1F5F9] placeholder:text-[#7D8CA3] focus:outline-none"
+                className="min-w-0 flex-1 border-0 bg-transparent text-[14px] text-[#F1F5F9] placeholder:text-[#94A3B8] focus:outline-none"
               />
               <button
                 type="button"

@@ -9,7 +9,7 @@ import { BottomStrip } from "@/components/BottomStrip";
 // short and true: what the contract does, what it does not promise. The
 // R1 network-status sentence (Flux ruling 2026-11-27) appears verbatim.
 export const metadata = {
-  title: "Tanda — Terms",
+  title: "Tanda · Terms",
   description: "The rules the contract enforces, in plain words.",
 };
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cloneUsesRouter, laneDeposit, laneRefundExpired } from "@/lib/routerWrite";
+import { laneDeposit, laneRefundExpired } from "@/lib/routerWrite";
 import { PERMIT2, MAX_TTL, DEFAULT_DEPOSIT_TTL } from "@/config/router2a";
 import { buildDepositBundle, shouldIncludeTokenApprove } from "@/lib/routerBundle";
 
@@ -8,7 +8,6 @@ describe("snapSettlePermit2Convergence (routerWrite.ts)", () => {
   const mockBill = "0x1234567890123456789012345678901234567890" as `0x${string}`;
   const mockToken = "0xdAC17F958D2ee523a2206206994597C13D831ec7" as `0x${string}`; // USDC-like address
   const mockRouter = "0x7a250d5630B4cF539739dF2C5dAcb4c659F2488D" as `0x${string}`; // Router-like address
-  const mockAmount = BigInt(1_000_000); // $1.00 in USDC atomic
 
   describe("Permit2 witness/allowance binding", () => {
     it("builds exact recipient/bill address, token address, exact amount with bounded TTL deadline", () => {

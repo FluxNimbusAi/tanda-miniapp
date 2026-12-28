@@ -14,7 +14,7 @@
     "extensions": [
       {
         "uri": "https://app.tandabill.world/.well-known/tandahbs-poc-v1.json",
-        "description": "TandaHBS v3.5 behavioral standing floor and 7-step fail-closed EIP-712 TrustAttestationV2 verification.",
+        "description": "TandaHBS v3.6 behavioral standing floor and 7-step fail-closed EIP-712 TrustAttestationV2 verification.",
         "required": false,
         "params": {
           "spec_url": "https://app.tandabill.world/.well-known/tandahbs-poc-v1.json",
