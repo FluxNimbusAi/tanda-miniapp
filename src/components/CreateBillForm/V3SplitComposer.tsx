@@ -302,7 +302,6 @@ export function V3SplitComposer({
   }, [equalQuote, tDec, tokenSym]);
 
   const perSeatPreview = equalSummary?.primary ?? null;
-  const permit2Subline = equalSummary?.permit2Subline ?? null;
 
   async function probeStanding(addr: Address, label: string) {
     const knownVeto = addr.toLowerCase() === VETO_LOWER;
@@ -606,7 +605,7 @@ export function V3SplitComposer({
             value={amount}
             onChange={(e) => setAmount(e.target.value.trim())}
             placeholder="0.00"
-            className="min-w-0 flex-1 border-0 bg-transparent text-[34px] font-semibold leading-[40px] tracking-[-0.03em] tabular-nums text-[#FFFFFF] placeholder:text-[#647087] focus:outline-none"
+            className="min-w-0 flex-1 border-0 bg-transparent text-[34px] font-semibold leading-[40px] tracking-[-0.03em] tabular-nums text-[#FFFFFF] placeholder:text-[#7D8CA3] focus:outline-none"
           />
           <span
             data-v3-affix="suffix"
@@ -682,7 +681,7 @@ export function V3SplitComposer({
                 placeholder="Add @username or 0x..."
                 autoComplete="off"
                 spellCheck={false}
-                className="min-w-0 flex-1 border-0 bg-transparent text-[14px] text-[#F1F5F9] placeholder:text-[#647087] focus:outline-none"
+                className="min-w-0 flex-1 border-0 bg-transparent text-[14px] text-[#F1F5F9] placeholder:text-[#7D8CA3] focus:outline-none"
               />
               <button
                 type="button"
@@ -753,19 +752,11 @@ export function V3SplitComposer({
                 ))}
               </ul>
             ) : (
-              <div className="space-y-1">
+              perSeatPreview ? (
                 <p className="text-[12px] tabular-nums text-[#94A3B8]">
-                  {perSeatPreview ?? "Each seat is checked silently with TandaHBS before escrow locks."}
+                  {perSeatPreview}
                 </p>
-                {permit2Subline ? (
-                  <p
-                    data-testid="create-permit2-subline"
-                    className="break-words text-[12px] leading-[17px] tabular-nums text-[#94A3B8]"
-                  >
-                    {permit2Subline}
-                  </p>
-                ) : null}
-              </div>
+              ) : null
             )}
           </div>
         ) : (
@@ -843,19 +834,11 @@ export function V3SplitComposer({
                     <p className="text-[12px] font-semibold text-[#F1F5F9]">
                       Open Table QR Ready ({openTableSeats} seats)
                     </p>
-                    <p className="break-all font-mono text-[11px] leading-[15px] text-[#94A3B8]">
-                      {openTableUrl}
+                    <p className="text-[11px] leading-[15px] text-[#94A3B8]">
+                      Scan to claim a seat ($0.00 fee)
                     </p>
                   </div>
                 </div>
-              ) : null}
-              {permit2Subline ? (
-                <p
-                  data-testid="create-permit2-subline"
-                  className="break-words text-[12px] leading-[17px] tabular-nums text-[#94A3B8]"
-                >
-                  {permit2Subline}
-                </p>
               ) : null}
             </div>
           </div>
@@ -882,18 +865,6 @@ export function V3SplitComposer({
               ? "Create TandaBill Split"
               : "Sign In for TandaBill Split"}
       </PrimaryButton>
-
-      <div className="-mt-2 flex items-center justify-center text-[12px] text-[#94A3B8]">
-        <a
-          href="https://worldscan.org/address/0x720febe8D0856AC74f2c191e4a3Ee6130fAea0b6#code"
-          target="_blank"
-          rel="noopener noreferrer"
-          data-testid="create-router-worldscan-link"
-          className="font-mono text-[12px] text-[#94A3B8] hover:text-[#F1F5F9] hover:underline"
-        >
-          Verified TandaRouter 0x720f...a0b6 on Worldscan ↗
-        </a>
-      </div>
 
       {txError ? (
         <p role="status" className="text-center text-[12px] text-[#F7931A]">

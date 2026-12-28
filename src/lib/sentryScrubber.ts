@@ -54,6 +54,7 @@ export function scrubText(text: string, secrets: readonly string[] = []): string
   }
   out = out.replace(ADDRESS_RX, REDACTED);
   out = out.replace(HANDLE_RX, REDACTED);
+  out = scrubTokenFallback(out);
   return out;
 }
 
@@ -122,6 +123,44 @@ export function parseSentryDsn(dsn: string): SentryDsnParts | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * Builds the Sentry Relay X-Sentry-Auth header from a runtime DSN.
+ * Returns null if the DSN lacks a public key, host, or project id.
+ */
+export function buildSentryAuthHeader(dsn: string): string | null {
+  try {
+    const u = new URL(dsn);
+    const publicKey = decodeURIComponent(u.username || "").trim();
+    const projectId = u.pathname.replace(/^\/+/, "").split("/")[0];
+    if (!publicKey || !u.host || !projectId) return null;
+    return `Sentry sentry_version=7, sentry_key=${publicKey}, sentry_client=tanda-monitoring-tunnel/1.0`;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Restamps the validated runtime DSN onto line 1 of a scrubbed envelope so
+ * headerless client crash envelopes authenticate and org hosts are never
+ * corrupted by HANDLE_RX.
+ */
+export function stampEnvelopeDsn(scrubbed: string, runtimeDsn: string): string {
+  const cleanDsn = String(runtimeDsn ?? "").trim();
+  if (!parseSentryDsn(cleanDsn)) return scrubbed;
+  const nlIdx = scrubbed.indexOf("\n");
+  const firstLine = nlIdx === -1 ? scrubbed : scrubbed.slice(0, nlIdx);
+  const rest = nlIdx === -1 ? "" : scrubbed.slice(nlIdx);
+  try {
+    const parsed: unknown = JSON.parse(firstLine.trim());
+    if (parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)) {
+      return `${JSON.stringify({ ...(parsed as Record<string, unknown>), dsn: cleanDsn })}${rest}`;
+    }
+  } catch {
+    // Non-JSON first line passes through unchanged.
+  }
+  return scrubbed;
 }
 
 /** Returns the `dsn` field from the envelope's first line (header), if any. */

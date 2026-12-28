@@ -23,6 +23,7 @@ export const V52_ECONOMIC_SCORE = 50.0;
  * The balance argument is accepted for interface parity and never read.
  */
 export function d1EconomicScore(_balanceUsdc: number): number {
+  void _balanceUsdc;
   return V52_ECONOMIC_SCORE;
 }
 

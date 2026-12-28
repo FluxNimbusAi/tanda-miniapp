@@ -1,0 +1,15 @@
+#!/bin/sh
+# pre-push hook: block direct pushes to refs/heads/main
+# This prevents accidental main branch updates in worktrees
+
+protected_ref="refs/heads/main"
+
+while read local_ref local_sha remote_ref remote_sha; do
+  if [ "$remote_ref" = "$protected_ref" ]; then
+    echo "ERROR: Direct push to $protected_ref is blocked." >&2
+    echo "Use feature branches and pull requests instead." >&2
+    exit 1
+  fi
+done
+
+exit 0

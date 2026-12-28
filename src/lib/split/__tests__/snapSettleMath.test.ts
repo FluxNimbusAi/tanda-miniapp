@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeSnapSettleQuote, formatAtomicToken } from "@/lib/split/snapSettleMath";
+import { computeSnapSettleQuote, formatAtomicToken, formatExactAtomicUnits, formatEqualSplitSummary } from "@/lib/split/snapSettleMath";
 
 describe("snapSettleMath (pure BigInt integer accounting)", () => {
   it("deduplicates seatIds and rejects empty roster or negative amounts", () => {
@@ -63,4 +63,105 @@ describe("snapSettleMath (pure BigInt integer accounting)", () => {
     expect(formatAtomicToken(BigInt(10_000_001), 6)).toBe("10.000001");
     expect(formatAtomicToken(BigInt(500_000_000_000_000_000), 18)).toBe("0.50");
   });
+
+describe('snapSettleMath (expanded coverage)', () => {
+  it('distributes odd-cent remainder exactly for all seat counts 3 through 12', () => {
+    // USDC: 10_000_001n atomic units (6 decimals)
+    const usdcTotal = BigInt(10_000_001);
+    // WLD: 10**18n + 7n atomic units (18 decimals)
+    const wldTotal = BigInt(10)**BigInt(18) + BigInt(7);
+
+    for (let n = 3; n <= 12; n++) {
+      const seats = Array.from({ length: n }, (_, i) => `seat${i}`);
+      
+      // Test USDC
+      const qUsdc = computeSnapSettleQuote(
+        seats,
+        [{ id: 'item', label: 'Test', amountAtomic: usdcTotal, claimedBySeatIds: seats }],
+        BigInt(0)
+      );
+      
+      const sumUsdc = qUsdc.seats.reduce((acc, s) => acc + s.permit2ExactAmountAtomic, BigInt(0));
+      expect(sumUsdc).toBe(qUsdc.grandTotalAtomic);
+      expect(sumUsdc).toBe(usdcTotal); // Zero drift!
+      
+      // Remainder distribution: lowest-index seats get +1
+      const base = usdcTotal / BigInt(n);
+      const rem = usdcTotal % BigInt(n);
+      for (let i = 0; i < n; i++) {
+        const expected = base + (BigInt(i) < rem ? BigInt(1) : BigInt(0));
+        expect(qUsdc.seats[i].permit2ExactAmountAtomic).toBe(expected);
+      }
+      
+      // formatEqualSplitSummary shows 0-unit drift
+      const summaryUsdc = formatEqualSplitSummary(qUsdc, 6, 'USDC');
+      expect(summaryUsdc.permit2Subline).toContain('0-unit drift');
+      
+      // WLD test
+      const qWld = computeSnapSettleQuote(
+        seats,
+        [{ id: 'item', label: 'Test', amountAtomic: wldTotal, claimedBySeatIds: seats }],
+        BigInt(0)
+      );
+      
+      const sumWld = qWld.seats.reduce((acc, s) => acc + s.permit2ExactAmountAtomic, BigInt(0));
+      expect(sumWld).toBe(qWld.grandTotalAtomic);
+      expect(sumWld).toBe(wldTotal);
+      
+      const baseWld = wldTotal / BigInt(n);
+      const remWld = wldTotal % BigInt(n);
+      for (let i = 0; i < n; i++) {
+        const expected = baseWld + (BigInt(i) < remWld ? BigInt(1) : BigInt(0));
+        expect(qWld.seats[i].permit2ExactAmountAtomic).toBe(expected);
+      }
+      
+      const summaryWld = formatEqualSplitSummary(qWld, 18, 'WLD');
+      expect(summaryWld.permit2Subline).toContain('0-unit drift');
+    }
+  });
+
+  it('handles 6-decimal USDC vs 18-decimal WLD scaling parity with $100 @ $1.50 fallback', () => {
+    // $100 @ $1.50 = 66.666... repeating
+    // In USDC (6 dec): 100_000_000n / 1_500_000n * 10_000_000n = 666_666_666_666n (truncated)
+    // But we need exact mulDivUp: ceil(100_000_000n * 10^18n / 1_500_000n) = 66666666666666666667n wei
+    
+    const hundredUsdc = BigInt(100_000_000); // $100 in USDC atomic
+    const oneFifty = BigInt(1_500_000); // $1.50 in USDC atomic
+    const tenPow18 = BigInt(10)**BigInt(18);
+    
+    // mulDivUp(100_000_000n, 10^18n, 1_500_000n) = ceil(100e6 * 1e18 / 1.5e6)
+    const numerator = hundredUsdc * tenPow18;
+    const wldWei = (numerator + oneFifty - BigInt(1)) / oneFifty; // ceiling division
+    
+    expect(wldWei).toBe(BigInt('66666666666666666667'));
+    
+    // Verify this is correct by checking formatExactAtomicUnits
+    const formatted = formatExactAtomicUnits(wldWei, 18);
+    expect(formatted).toBe('66.666666666666666667');
+  });
+
+  it('maintains $0.00 (0 bps) fee invariant: sum of permit2ExactAmountAtomic equals grandTotalAtomic', () => {
+    const seats = ['s1', 's2', 's3'];
+    const items = [
+      { id: 'a', label: 'Item A', amountAtomic: BigInt(5_000_000), claimedBySeatIds: ['s1'] },
+      { id: 'b', label: 'Item B', amountAtomic: BigInt(3_000_000), claimedBySeatIds: ['s2', 's3'] },
+      { id: 'c', label: 'Shared', amountAtomic: BigInt(2_000_001), claimedBySeatIds: [] },
+    ];
+    
+    // Zero tax and tip (0 bps fee)
+    const q = computeSnapSettleQuote(seats, items, BigInt(0));
+    
+    const sumPermit2 = q.seats.reduce((acc, s) => acc + s.permit2ExactAmountAtomic, BigInt(0));
+    expect(sumPermit2).toBe(q.grandTotalAtomic);
+    
+    // Grand total should be sum of all items (no protocol fee deduction)
+    const expectedTotal = BigInt(5_000_000) + BigInt(3_000_000) + BigInt(2_000_001);
+    expect(q.grandTotalAtomic).toBe(expectedTotal);
+    
+    // Verify no fee was deducted
+    const summary = formatEqualSplitSummary(q, 6, 'USDC');
+    expect(summary.permit2Subline).toContain('= 10.000001 USDC');
+  });
+});
+
 });

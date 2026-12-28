@@ -130,7 +130,7 @@ export function TryDinnerTableHero({
             className="space-y-1.5 border-0 pb-2 text-[12px] leading-[18px] text-[#94A3B8]"
           >
             <p>
-              TandaNomics v3.1: 40% Kaizen, 35% Diverse Escrow, and 25% TandaSave off-chain recognition.
+              TandaNomics v3.3: 40% Kaizen, 35% Diverse Escrow, and 25% Active Stewardship off-chain recognition.
               Phase 2 $TANDA remains unlaunched and held under human review, $0 transferable token today.
             </p>
             <p>

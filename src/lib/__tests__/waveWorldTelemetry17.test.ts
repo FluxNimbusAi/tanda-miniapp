@@ -101,7 +101,7 @@ describe("WAVE_WORLD_TELEMETRY_17 Surface 1: Entrypoint Allowlist and Permit2 Au
     expect(createWld.ops).not.toBeNull();
     for (const op of createWld.ops ?? []) allOps.push({ label: "createBill:WLD", ...op });
 
-    // MiniKit v2 inWorldApp deposit uses Permit2 Allowance Transfer (expiration = 0, skipTokenApprove = true)
+    // MiniKit v2 inWorldApp deposit uses 120s Permit2 TTL (avoiding ZeroFuseRejected) + trailing SC2 clear, no raw ERC20 approve
     const depMini = laneDeposit({
       bill: FLUX_BILL,
       token: USDC_480,
@@ -111,11 +111,18 @@ describe("WAVE_WORLD_TELEMETRY_17 Surface 1: Entrypoint Allowlist and Permit2 Au
       billRouter: TANDA_ROUTER_480,
       inWorldApp: true,
     });
-    expect(depMini.ops.length).toBe(2);
+    expect(depMini.lane).toBe("router");
+    expect(depMini.ops.length).toBe(3);
     expect(depMini.ops[0].to.toLowerCase()).toBe(PERMIT2_ADDR.toLowerCase());
     expect(depMini.ops[0].data.slice(0, 10)).toBe(PERMIT2_APPROVE_SEL);
-    // expiration uint48 is the final 32-byte word of PERMIT2.approve
-    expect(BigInt(`0x${depMini.ops[0].data.slice(-64)}`)).toBe(BigInt(0));
+    // expiration uint48 is the final 32-byte word of PERMIT2.approve: nowSec + 120
+    expect(BigInt(`0x${depMini.ops[0].data.slice(-64)}`)).toBe(BigInt(1797660120));
+    expect(depMini.ops[1].to.toLowerCase()).toBe(TANDA_ROUTER_480.toLowerCase());
+    expect(depMini.ops[2].to.toLowerCase()).toBe(PERMIT2_ADDR.toLowerCase());
+    expect(depMini.ops[2].data.slice(0, 10)).toBe(PERMIT2_APPROVE_SEL);
+    // SC2 clear leg: amount = 0 and expiration = 0
+    expect(BigInt(`0x${depMini.ops[2].data.slice(-128, -64)}`)).toBe(BigInt(0));
+    expect(BigInt(`0x${depMini.ops[2].data.slice(-64)}`)).toBe(BigInt(0));
     for (const op of depMini.ops) allOps.push({ label: "deposit:minikit", ...op });
 
     // Browser EOA deposit includes bounded TTL and targets static contracts (except ERC20 approve when allowance is 0)

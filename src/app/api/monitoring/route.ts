@@ -29,10 +29,12 @@ import {
   RATE_LIMIT,
   RATE_WINDOW_MS,
   RateLimiter,
+  buildSentryAuthHeader,
   envelopeHeaderDsn,
   ipKey,
   parseSentryDsn,
   scrubEnvelope,
+  stampEnvelopeDsn,
 } from "@/lib/sentryScrubber";
 
 // Best-effort per-instance fixed-window limiter. Serverless instances are
@@ -85,9 +87,12 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const scrubbed = scrubEnvelope(body, serverSecrets());
+  const forwardBody = stampEnvelopeDsn(scrubbed, dsnRaw);
   const target = `${envDsn.origin}/api/${envDsn.projectId}/envelope/`;
+  const sentryAuth = buildSentryAuthHeader(dsnRaw);
   const headers = new Headers({
     "content-type": request.headers.get("content-type") ?? "application/x-sentry-envelope",
+    ...(sentryAuth ? { "x-sentry-auth": sentryAuth } : {}),
   });
   // Minimal header set: Cookie / Authorization / X-Forwarded-For are never
   // copied through, so stripping is structural, not best-effort.
@@ -96,7 +101,7 @@ export async function POST(request: Request): Promise<Response> {
     const upstream = await fetch(target, {
       method: "POST",
       headers,
-      body: scrubbed,
+      body: forwardBody,
       signal: AbortSignal.timeout(FORWARD_TIMEOUT_MS),
     });
     const text = await upstream.text().catch(() => "");

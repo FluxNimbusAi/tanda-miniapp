@@ -120,7 +120,7 @@ export function evaluateWashGuard(
         amountUsdc: s.amountUsdc,
         epoch: epochBucket(s.settledAt),
       });
-    } else {
+    } else if (s.payer === w || s.payee === w) {
       const pairKey = [s.payer, s.payee].sort().join(">");
       const key = `${pairKey}|${epochBucket(s.settledAt) ?? "unknown"}`;
       dustCredits.set(key, (dustCredits.get(key) ?? 0) + 1);
@@ -240,10 +240,11 @@ export function evaluateWashGuard(
     cycleCancelledUsdc += cycle.length === 2 ? minAmt : minAmt * cycle.length;
   }
 
-  // 4) Surviving volume -> qualifying bills, epochs, Hill-weighted peers.
+  // 4) Surviving volume -> qualifying bills, epochs, Hill-weighted peers (subject-incident only after full-graph cycle strip).
   let survivingFull = 0;
   const survivingEpochs = new Set<number>();
   for (const f of fullBills) {
+    if (f.payer !== w && f.payee !== w) continue;
     const residual = billResidual.get(f.billId) ?? 0;
     if (residual > RESIDUAL_EPSILON_USDC) {
       survivingFull += 1;
@@ -281,6 +282,134 @@ export function evaluateWashGuard(
     netVolumeUsdc: Math.round(netVolumeUsdc * 100) / 100,
     fractionalCredits,
   };
+}
+
+/**
+ * Full-graph 4-epoch directed cycle strip (supports k >= 3 triangles/polygons
+ * across closing chords). Returns surviving subject-agnostic residuals so
+ * callers slice to 1-hop subject edges strictly AFTER cycle cancellation.
+ */
+export function stripDirectedCycles(
+  settlements: readonly WashSettlement[],
+): { surviving: WashSettlement[]; cycleCancelledUsdc: number } {
+  const byBill = new Map<string, WashSettlement>();
+  for (const s of settlements) {
+    const id = String(s.billId ?? "").toLowerCase();
+    const amt = Number.isFinite(s.amountUsdc) ? s.amountUsdc : 0;
+    if (!id || amt <= 0) continue;
+    const payer = String(s.payer ?? "").toLowerCase();
+    const payee = String(s.payee ?? "").toLowerCase();
+    if (!payer || !payee || payer === payee) continue;
+    const prev = byBill.get(id);
+    if (!prev || amt > prev.amountUsdc || (amt === prev.amountUsdc && prev.settledAt === null && s.settledAt !== null)) {
+      byBill.set(id, { billId: id, payer, payee, amountUsdc: amt, settledAt: s.settledAt ?? null });
+    }
+  }
+  const billResidual = new Map<string, number>();
+  const edges = new Map<string, ResidualEdge>();
+  for (const s of byBill.values()) {
+    if (s.amountUsdc < MIN_QUALIFYING_SETTLEMENT_USDC) {
+      billResidual.set(s.billId, s.amountUsdc);
+      continue;
+    }
+    billResidual.set(s.billId, s.amountUsdc);
+    const key = `${s.payer}>${s.payee}`;
+    let e = edges.get(key);
+    if (!e) {
+      e = { amount: 0, epochs: new Set(), hasUnknownEpoch: false, bills: new Map() };
+      edges.set(key, e);
+    }
+    e.amount += s.amountUsdc;
+    e.bills.set(s.billId, (e.bills.get(s.billId) ?? 0) + s.amountUsdc);
+    const ep = epochBucket(s.settledAt);
+    if (ep === null) e.hasUnknownEpoch = true;
+    else e.epochs.add(ep);
+  }
+  const spanOk = (keys: readonly string[]): boolean => {
+    let min = Number.POSITIVE_INFINITY;
+    let max = Number.NEGATIVE_INFINITY;
+    for (const k of keys) {
+      const e = edges.get(k);
+      if (!e) return false;
+      if (e.epochs.size === 0) {
+        if (keys.length > 2) return false;
+        continue;
+      }
+      for (const ep of e.epochs) {
+        if (ep < min) min = ep;
+        if (ep > max) max = ep;
+      }
+    }
+    if (!Number.isFinite(min)) return true;
+    return max - min <= CYCLE_CANCELLATION_MAX_EPOCH_SPAN - 1;
+  };
+  const findCycle = (): string[] | null => {
+    const adj = new Map<string, Array<{ to: string; key: string }>>();
+    for (const [key, e] of edges) {
+      if (e.amount <= RESIDUAL_EPSILON_USDC) continue;
+      const gt = key.indexOf(">");
+      const from = key.slice(0, gt);
+      const to = key.slice(gt + 1);
+      if (!adj.has(from)) adj.set(from, []);
+      adj.get(from)!.push({ to, key });
+    }
+    const dfs = (node: string, start: string, pathKeys: string[], visited: Set<string>): string[] | null => {
+      if (pathKeys.length >= CYCLE_MAX_EDGES) return null;
+      for (const { to, key } of adj.get(node) ?? []) {
+        const e = edges.get(key);
+        if (!e || e.amount <= RESIDUAL_EPSILON_USDC) continue;
+        if (to === start && pathKeys.length >= 1) {
+          const cand = [...pathKeys, key];
+          if (spanOk(cand)) return cand;
+          continue;
+        }
+        if (visited.has(to)) continue;
+        visited.add(to);
+        const res = dfs(to, start, [...pathKeys, key], visited);
+        visited.delete(to);
+        if (res) return res;
+      }
+      return null;
+    };
+    for (const start of adj.keys()) {
+      const res = dfs(start, start, [], new Set<string>([start]));
+      if (res) return res;
+    }
+    return null;
+  };
+  let cancelled = 0;
+  for (let iter = 0; iter < CANCELLATION_ITERATION_CAP; iter += 1) {
+    const cycle = findCycle();
+    if (!cycle) break;
+    let minAmt = Number.POSITIVE_INFINITY;
+    for (const k of cycle) {
+      const e = edges.get(k);
+      if (e && e.amount < minAmt) minAmt = e.amount;
+    }
+    if (!Number.isFinite(minAmt) || minAmt <= RESIDUAL_EPSILON_USDC) break;
+    for (const k of cycle) {
+      const e = edges.get(k);
+      if (!e) continue;
+      e.amount -= minAmt;
+      let rem = minAmt;
+      for (const [bid, contrib] of [...e.bills.entries()]) {
+        if (rem <= RESIDUAL_EPSILON_USDC) break;
+        const share = Math.min(contrib, rem);
+        billResidual.set(bid, Math.max(0, (billResidual.get(bid) ?? 0) - share));
+        e.bills.set(bid, contrib - share);
+        rem -= share;
+      }
+    }
+    cancelled += cycle.length === 2 ? minAmt : minAmt * cycle.length;
+  }
+  const surviving: WashSettlement[] = [];
+  for (const s of byBill.values()) {
+    const res = billResidual.get(s.billId) ?? 0;
+    if (res > RESIDUAL_EPSILON_USDC) {
+      surviving.push({ ...s, amountUsdc: s.amountUsdc < MIN_QUALIFYING_SETTLEMENT_USDC ? s.amountUsdc : res });
+    }
+  }
+  return { surviving, cycleCancelledUsdc: Math.round(cancelled * 100) / 100 };
 }
 // ---------------------------------------------------------------------------
 // HBS_Pass3.12 (card t_9d121395, HBS_Pass3.01 Sections 3.1 to 3.3 + Amendment
@@ -329,6 +458,8 @@ export interface PnccFault {
 export interface PnccOptions {
   /** Counterparties verified human server side (lowercase 0x). */
   verifiedCounterparties?: ReadonlySet<string>;
+  /** Optional mapping from lowercase 0x counterparty to PoH nullifier commitment for Sybil grouping. */
+  counterpartyNullifiers?: ReadonlyMap<string, string>;
   /** Counterparty to band order (B1 = 1 ... B5 = 5) for the endorser gate. */
   endorserBandOrders?: ReadonlyMap<string, number>;
   /** Subject faults (stall, default, model swap); the latest drives A1 rehab. */
@@ -417,10 +548,17 @@ export function evaluatePnccStanding(
     }
   }
 
-  // 2) Accumulate per pair (capped per bill) plus dust per pair per epoch.
+  // 2) Accumulate per identity key (PoH nullifier when provided, else lowercase wallet).
+  const nullifiers = opts.counterpartyNullifiers ?? new Map<string, string>();
+  const identityOf = (cp: string): string => {
+    const n = nullifiers.get(cp);
+    return n && n.trim().length > 0 ? `nullifier:${n.trim().toLowerCase()}` : cp;
+  };
+  const verifiedKeys = new Set<string>();
+  for (const v of verifiedSet) verifiedKeys.add(identityOf(v.toLowerCase()));
   const pairs = new Map<string, PairAccumulator>();
   for (const b of byBill.values()) {
-    const other = b.payer === w ? b.payee : b.payer;
+    const other = identityOf(b.payer === w ? b.payee : b.payer);
     let acc = pairs.get(other);
     if (!acc) {
       acc = { volume: 0, epochs: new Set(), bills: [], dust: new Map() };
@@ -474,7 +612,7 @@ export function evaluatePnccStanding(
     let role: PnccPairRole = "excluded";
     let counted = 0;
     if (!voided && acc.volume > 0) {
-      if (verifiedSet.has(cp) && dwell >= PNCC_MIN_DWELL_EPOCHS) {
+      if ((verifiedSet.has(cp) || verifiedKeys.has(cp)) && dwell >= PNCC_MIN_DWELL_EPOCHS) {
         role = "verified";
         counted = acc.volume;
         verifiedPairs += 1;
@@ -535,14 +673,35 @@ export function evaluatePnccStanding(
     }
   }
   // Dust never rehabilitates an active fault (A1: $0.50 splits earn zero).
+  // Shared concave guest-pool credit: pool all guest volume before applying
+  // v0 * ln(1 + V_guest / v0) so k unverified Sybils can never beat 1 honest pair.
+  const guestEntries = out.filter((p) => p.role === "guest" && p.countedUsdc > 0);
+  if (guestEntries.length > 1) {
+    const totalGuestVol = Math.min(
+      PNCC_GUEST_TOTAL_CAP_USDC,
+      guestEntries.reduce((s, p) => s + p.countedUsdc, 0),
+    );
+    const pooledCredit = Math.round(pnccPairCredit(totalGuestVol) * 100) / 100;
+    let assigned = 0;
+    guestEntries.forEach((p, idx) => {
+      if (idx === guestEntries.length - 1) {
+        p.credit = Math.max(0, Math.round((pooledCredit - assigned) * 100) / 100);
+      } else {
+        const share = Math.round(pooledCredit * (p.countedUsdc / totalGuestVol) * 100) / 100;
+        p.credit = share;
+        assigned += share;
+      }
+    });
+  }
   const dustUnits = faultActive ? 0 : FRACTIONAL_CREDIT_BILL_UNITS * dustCredits;
   const standingUsdc = out.reduce((sum, p) => sum + p.credit, 0);
+  const countedGuestDiversity = guestPairs > 0 ? 1 : 0;
 
   return {
     standingUsdc: Math.round(standingUsdc * 100) / 100,
     qualifyingSettledBills: Math.floor(billUnits + dustUnits + 1e-9),
     cleanEpochs: epochs.size,
-    countedCounterparties: verifiedPairs + guestPairs,
+    countedCounterparties: verifiedPairs + countedGuestDiversity,
     verifiedPairs,
     guestPairs,
     endorserGateOpen: maxEndorserOrder >= PNCC_ENDORSER_MIN_BAND_ORDER,

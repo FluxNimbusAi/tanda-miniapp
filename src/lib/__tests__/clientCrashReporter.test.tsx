@@ -95,6 +95,10 @@ describe("client error boundary monitoring hook (TBv3.2_Pass2.12b)", () => {
       expect(upstreamFetch).toHaveBeenCalledTimes(1);
       const [target, fwdInit] = upstreamFetch.mock.calls[0] as unknown as [string, RequestInit];
       expect(target).toBe("https://ingest.example.com/api/42/envelope/");
+      expect(JSON.parse(String(fwdInit.body).split("\n")[0] as string).dsn).toBe(
+        "https://public@ingest.example.com/42",
+      );
+      expect(new Headers(fwdInit.headers).get("x-sentry-auth")).toContain("sentry_key=public");
       expect(String(fwdInit.body)).not.toContain("0xdeadbeef");
     } finally {
       consoleSpy.mockRestore();

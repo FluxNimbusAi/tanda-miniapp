@@ -51,7 +51,7 @@ const PILLARS = [
     takeaways: [
       "Trust is scored from settlement history across 6 networks.",
       "Bands B1 to B5 set your escrow ceiling: clean settles lift it.",
-      "Human-backed mandates unlock bigger circles.",
+      "Verified World ID enables higher split caps.",
     ],
     proof: "6 networks scored · bands B1 to B5 set $25 to $15,000 caps",
     deepDive: "https://tandabill.world/trust/",
@@ -66,7 +66,7 @@ const PILLARS = [
     appLabel: "Open Save",
     takeaways: [
       "Spare balance sweeps into a Morpho reserve vault on World Chain.",
-      "Rewards grow while escrow priority stays intact.",
+      "Vault shares stay non-custodial in your wallet with 1-tap exit.",
       "Withdraw anytime: the bill never waits on the vault.",
     ],
     proof: "Morpho vault live on World Chain · reserves stay liquid while priority holds",

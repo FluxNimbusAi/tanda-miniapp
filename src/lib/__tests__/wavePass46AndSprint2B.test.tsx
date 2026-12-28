@@ -123,7 +123,7 @@ describe("Wave Pass 46 Polish & Sprint 2B", () => {
 
     fireEvent.click(screen.getByTestId("try-glass-box-toggle"));
     const glass = screen.getByTestId("try-glass-box-panel");
-    expect(glass).toHaveTextContent("40% Kaizen, 35% Diverse Escrow, and 25% TandaSave");
+    expect(glass).toHaveTextContent("40% Kaizen, 35% Diverse Escrow, and 25% Active Stewardship");
     expect(glass).toHaveTextContent("unlaunched and held under human review, $0 transferable token today");
     expect(glass).toHaveTextContent("5-minute (300s) exact-share Permit2 authorization");
     expect(hero.textContent ?? "").not.toContain("PAUSED_NO_GO");

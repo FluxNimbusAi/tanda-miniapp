@@ -41,18 +41,10 @@ export const metadata: Metadata = {
   },
 };
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
-export default async function LearnPage({
-  searchParams,
-}: {
-  searchParams?: Promise<Record<string, string | string[] | undefined>>;
-}) {
-  const sp = (searchParams ? await searchParams : {}) ?? {};
-  const rawPersona = (Array.isArray(sp.persona) ? undefined : sp.persona)
-    ?.trim()
-    .toLowerCase();
-  const isAgentPersona = rawPersona === "agent";
+export default function LearnPage() {
+  const isAgentPersona = false;
 
   return (
     <AppTabShell

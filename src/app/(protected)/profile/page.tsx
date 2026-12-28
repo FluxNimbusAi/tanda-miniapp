@@ -289,7 +289,7 @@ function ProfilePageInner() {
           </span>
         </div>
 
-        <div className="mt-3 flex items-baseline justify-between gap-3">
+        <div className="mt-2 flex items-baseline justify-between gap-3">
           <MetricDisplay
             value={String(score)}
             suffix="/ 100"
@@ -300,7 +300,7 @@ function ProfilePageInner() {
           </span>
         </div>
 
-        <div className="mt-3 aspect-[380/88] w-full overflow-hidden rounded-[14px] bg-[#171E2C]">
+        <div className="mt-2 aspect-[380/88] w-full overflow-hidden rounded-[14px] bg-[#171E2C]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={badgeSrc}
@@ -321,9 +321,9 @@ function ProfilePageInner() {
         {/* 3-Row Auth & Humanity Matrix */}
         <dl
           data-testid="profile-auth-matrix"
-          className="mt-3 divide-y divide-white/[0.06] text-[13px]"
+          className="mt-2 divide-y divide-white/[0.06] text-[13px]"
         >
-          <div className="flex items-center justify-between gap-2 py-2">
+          <div className="flex items-center justify-between gap-2 py-1.5">
             <dt className="text-[#94A3B8]">1. Wallet Session</dt>
             <dd className="inline-flex items-center gap-1.5 font-medium text-[#FFFFFF]">
               <span
@@ -333,7 +333,7 @@ function ProfilePageInner() {
               {walletAuthed ? `EVM SIWE · ${shortAddr(validWallet)}` : "EVM SIWE or World App"}
             </dd>
           </div>
-          <div className="flex items-center justify-between gap-2 py-2">
+          <div className="flex items-center justify-between gap-2 py-1.5">
             <dt className="text-[#94A3B8]">2. World ID Link</dt>
             <dd className="inline-flex items-center gap-1.5 font-medium text-[#FFFFFF]">
               <span
@@ -343,7 +343,7 @@ function ProfilePageInner() {
               <span data-testid="profile-worldid-link-state">{worldIdVerified ? "Linked" : walletAuthed ? "Link in World App" : "Sign in to link"}</span>
             </dd>
           </div>
-          <div className="flex items-center justify-between gap-2 py-2">
+          <div className="flex items-center justify-between gap-2 py-1.5">
             <dt className="text-[#94A3B8]">3. Proof of Humanity</dt>
             <dd className="inline-flex items-center gap-1.5 font-medium tabular-nums text-[#FFFFFF]">
               <span
@@ -355,7 +355,7 @@ function ProfilePageInner() {
           </div>
         </dl>
 
-        <div className="mt-3 grid grid-cols-2 gap-2">
+        <div className="mt-2 grid grid-cols-2 gap-2">
           <button
             type="button"
             data-tap-tight="true"
@@ -380,7 +380,7 @@ function ProfilePageInner() {
           </button>
         </div>
 
-        <div className="mt-2.5 flex flex-col gap-2">
+        <div className="mt-2 flex flex-col gap-1.5">
           {session.status !== "authenticated" ? <AuthButton /> : <UserInfo />}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <UnifiedAuthDock variant="inline" redirectPath="/profile" compact />
@@ -423,7 +423,7 @@ function ProfilePageInner() {
 
         <details
           data-testid="profile-earned-steward-drawer"
-          className="v3-well mt-3 rounded-xl px-3 py-2 text-[12px]"
+          className="v3-well mt-2 rounded-xl px-3 py-1.5 text-[12px]"
         >
           <summary className="cursor-pointer font-semibold text-[#F1F5F9]">
             Earned Steward · Verified Work
@@ -449,7 +449,7 @@ function ProfilePageInner() {
         testId="profile-split-ledger"
         ariaLabel="TandaBill active splits and receipts"
       >
-        <div className="mb-2 flex items-center justify-between gap-2">
+        <div className="mb-1.5 flex items-center justify-between gap-2">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#EC4899]">
               TandaBill · Active Splits &amp; Receipts
@@ -502,7 +502,7 @@ function ProfilePageInner() {
             })}
           </ul>
         ) : (
-          <div className="v3-well flex items-center justify-between gap-2 px-3 py-2.5 text-[12px]">
+          <div className="v3-well flex items-center justify-between gap-2 px-3 py-2 text-[12px]">
             <span className="text-[#94A3B8]">
               {walletAuthed
                 ? "No personal splits yet · Chain-480 ledger live"
@@ -514,7 +514,7 @@ function ProfilePageInner() {
           </div>
         )}
 
-        <div className="mt-3 grid grid-cols-2 gap-2">
+        <div className="mt-2 grid grid-cols-2 gap-2">
           <Link
             href="/create"
             data-pillar="tandabill"
@@ -555,8 +555,8 @@ function ProfilePageInner() {
           </span>
         </div>
 
-        <dl className="mt-2 divide-y divide-white/[0.06] text-[13px]">
-          <div className="flex items-center justify-between gap-2 py-1.5">
+        <dl className="mt-1.5 divide-y divide-white/[0.06] text-[13px]">
+          <div className="flex items-center justify-between gap-2 py-1">
             <dt className="text-[#94A3B8]">USDC Re7 Vault</dt>
             <dd className="font-semibold tabular-nums text-[#FFFFFF]">
               {positions
@@ -566,7 +566,7 @@ function ProfilePageInner() {
                   : "Sign in to load"}
             </dd>
           </div>
-          <div className="flex items-center justify-between gap-2 py-1.5">
+          <div className="flex items-center justify-between gap-2 py-1">
             <dt className="text-[#94A3B8]">WLD Re7 Vault</dt>
             <dd className="font-semibold tabular-nums text-[#FFFFFF]">
               {positions
@@ -576,7 +576,7 @@ function ProfilePageInner() {
                   : "Sign in to load"}
             </dd>
           </div>
-          <div className="flex items-center justify-between gap-2 py-1.5">
+          <div className="flex items-center justify-between gap-2 py-1">
             <dt className="text-[#94A3B8]">Community River</dt>
             <dd className="flex items-center gap-2">
               <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#F7931A]">
@@ -615,7 +615,7 @@ function ProfilePageInner() {
           </button>
         </div>
 
-        <div className="v3-divider mt-2 flex flex-wrap items-center justify-between gap-2 pt-1.5">
+        <div className="v3-divider mt-1.5 flex flex-wrap items-center justify-between gap-2 pt-1">
           <button
             type="button"
             data-testid="profile-companion-pill"
@@ -631,7 +631,7 @@ function ProfilePageInner() {
       <nav
         aria-label="Legal and support"
         data-testid="profile-legal-row"
-        className="-mt-2 flex items-center justify-center gap-2 text-[12px] leading-[16px] text-[#94A3B8]"
+        className="-mt-3 flex items-center justify-center gap-2 text-[12px] leading-[16px] text-[#94A3B8]"
       >
         <Link href="/privacy" className="hover:text-[#F1F5F9] hover:underline">
           Privacy
@@ -846,7 +846,7 @@ function ProfilePageInner() {
               </span>
             </div>
             <p className="text-[12px] leading-[17px] text-[#94A3B8]">
-              Verified split settlements and accepted contributions accrue Phase-1 off-chain receipts today. $TANDA has a 33,000,000 fixed cap, FounderExcluded() enforces 0 $TANDA for founder wallets, and pools split 40% Kaizen / 35% Diverse Escrow / 25% TandaSave.
+              Verified split settlements and accepted contributions accrue Phase-1 off-chain receipts today. $TANDA has a 33,000,000 fixed cap, FounderExcluded() enforces 0 $TANDA for founder wallets, and pools split 40% Kaizen / 35% Diverse Escrow / 25% Active Stewardship (idle balances earn 0 $TANDA).
             </p>
           </div>
 

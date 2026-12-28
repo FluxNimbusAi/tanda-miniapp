@@ -1770,7 +1770,7 @@ const WLD_USD_REFERENCE = 0.4;
                   data-testid="create-verify-cta"
                   className="mt-1 block text-[11px] font-semibold text-sky-300 underline decoration-sky-400/60"
                 >
-                  Verified Human · World ID (PoH) → unlocks $50 Verified B1 to $15,000 split caps ($25 to $500 Guest)
+                  Verified Human · World ID (PoH) → enables $50 Verified B1 to $15,000 split caps ($25 to $500 Guest)
                 </a>
               )}
             </div>

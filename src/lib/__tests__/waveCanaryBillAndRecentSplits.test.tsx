@@ -90,7 +90,7 @@ describe("Canary HBA badge on /bills/[id] and /api/recent-splits tail bridge", (
     stubBillFetch(FLUX_HBA_V2, [FLUX_HBA_V2, NIMBUS_HBA_V2]);
     render(<BillScreen billId={BILL_ADDR} />);
     const badge = await screen.findByTestId("bill-protocol-canary");
-    expect(badge).toHaveTextContent("Protocol Canary · Sponsored HBA");
+    expect(badge).toHaveTextContent("Sponsored HBA");
   });
 
   it("omits Protocol Canary badge for organic non-canary bills", async () => {

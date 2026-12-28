@@ -110,7 +110,7 @@ export function TandaRiverShowcase({ address }: { address?: string | null }) {
             <li>• Pull-claims re-verify TandaHBS at claim time.</li>
             <li>• Deflationary: unclaimed and forfeited allocations burn.</li>
             <li>• Asymmetric Anti-Gaming Shield: positive contributions grow standing; wash loops, spam or exploit attempts instantly drop proprietary TandaHBS reward benefits.</li>
-            <li>• Fixed cap 33,000,000 $TANDA. PoC pools: 40% Kaizen / 35% Diverse Escrow / 25% TandaSave.</li>
+            <li>• Fixed cap 33,000,000 $TANDA. PoC pools: 40% Kaizen / 35% Diverse Escrow / 25% Active Stewardship.</li>
             <li>• $TANDA never buys or affects TandaHBS standing.</li>
           </ul>
         )}

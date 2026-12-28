@@ -262,16 +262,18 @@ describe("World App permit_deadline_too_long fix & consumer P2P UX upgrades", ()
 
       fireEvent.click(screen.getByTestId("action-fund"));
       const eip712 = await screen.findByTestId("guardian-eip712");
-      expect(eip712.textContent).toContain("Same-transaction only (0s replay window)");
-      expect(eip712.textContent).toContain(billId);
+      expect(screen.getByRole("dialog").textContent).toContain(billId.slice(0, 10));
+      expect(eip712.textContent).not.toContain("Same-transaction only");
+      expect(eip712.textContent).toContain(DEPLOY_STATE_480.router);
 
       fireEvent.click(screen.getByRole("button", { name: /Looks right — sign/i }));
 
       await waitFor(() => expect(sendOpsMock).toHaveBeenCalledTimes(1));
       const ops = sendOpsMock.mock.calls[0]?.[0] ?? [];
-      expect(ops).toHaveLength(2);
+      expect(ops).toHaveLength(3);
       expect(ops[0].to.toLowerCase()).toBe(DEPLOY_STATE_480.permit2.toLowerCase());
       expect(ops[1].to.toLowerCase()).toBe(DEPLOY_STATE_480.router.toLowerCase());
+      expect(ops[2].to.toLowerCase()).toBe(DEPLOY_STATE_480.permit2.toLowerCase());
 
       const decoded = decodeFunctionData({
         abi: PERMIT2_APPROVE_ABI,
@@ -280,7 +282,18 @@ describe("World App permit_deadline_too_long fix & consumer P2P UX upgrades", ()
       expect(decoded.functionName).toBe("approve");
       expect((decoded.args?.[0] as string).toLowerCase()).toBe(USDC_480.toLowerCase());
       expect((decoded.args?.[1] as string).toLowerCase()).toBe(DEPLOY_STATE_480.router.toLowerCase());
-      expect(Number(decoded.args?.[3])).toBe(0);
+      expect(Number(decoded.args?.[2])).toBe(100000);
+      expect(Number(decoded.args?.[3])).toBeGreaterThan(0);
+
+      const decodedClear = decodeFunctionData({
+        abi: PERMIT2_APPROVE_ABI,
+        data: ops[2].data as `0x${string}`,
+      });
+      expect(decodedClear.functionName).toBe("approve");
+      expect((decodedClear.args?.[0] as string).toLowerCase()).toBe(USDC_480.toLowerCase());
+      expect((decodedClear.args?.[1] as string).toLowerCase()).toBe(DEPLOY_STATE_480.router.toLowerCase());
+      expect(Number(decodedClear.args?.[2])).toBe(0);
+      expect(Number(decodedClear.args?.[3])).toBe(0);
     }
   });
 

@@ -167,7 +167,7 @@ export function billActionData(bill: Address, fn: LiveFn, arg?: bigint): WriteOp
 export function fundEscrowBatch(
   bill: Address,
   amount: bigint,
-  opts: { skipTokenApprove?: boolean; expiration?: number; nowSec?: number; token?: Address } = {},
+  opts: { skipTokenApprove?: boolean; expiration?: number; nowSec?: number; token?: Address; includeClearLeg?: boolean } = {},
 ): WriteOp[] {
   // S29B-3-FIX (P0-1): a zero-amount fund batch is ALWAYS a bug — Permit2 leg 2
   // grants nothing and fundEscrowFromPermit2(0) reverts EscrowEmpty. The pre-fix
@@ -209,6 +209,12 @@ export function fundEscrowBatch(
     });
   } else {
     legs.push(callBillData(bill, inner("fundEscrowFromPermit2(uint256)", uintArg(amount))));
+  }
+  if (opts.includeClearLeg) {
+    legs.push({
+      to: PERMIT2,
+      data: `${PERMIT2_APPROVE}${addrArg(tok)}${addrArg(spender)}${uintArg(BigInt(0))}${uintArg(0)}` as `0x${string}`,
+    });
   }
   return legs;
 }

@@ -100,16 +100,32 @@ export function laneDeposit(args: {
   ttlSeconds?: number;
   /** Clone's bound bill.router() address, if known from bill-status oracle. */
   billRouter?: string | null;
-  /** True when executing inside World App MiniKit (enforces expiration=0 + auto ERC20 approve). */
+  /** True when executing inside World App MiniKit (120s Permit2 TTL + trailing SC2 clear, no raw ERC20 approve). */
   inWorldApp?: boolean;
 }): { lane: Lane; ops: WriteOp[] } {
   if (args.inWorldApp) {
+    const ttl = args.ttlSeconds ?? DEFAULT_DEPOSIT_TTL;
+    const nowFloor = Math.floor(args.nowSec);
+    if (TANDA_ROUTER && cloneUsesRouter(args.billRouter)) {
+      const bundle = buildDepositBundle({
+        router: TANDA_ROUTER,
+        bill: args.bill,
+        token: args.token,
+        amount: args.amount,
+        needsTokenApprove: false,
+        ttlSeconds: ttl,
+        nowSec: nowFloor,
+      });
+      return { lane: 'router', ops: bundle.legs };
+    }
     return {
       lane: 'factory',
       ops: fundEscrowBatch(args.bill, args.amount, {
         token: args.token,
-        expiration: 0,
+        expiration: nowFloor + ttl,
+        nowSec: nowFloor,
         skipTokenApprove: true,
+        includeClearLeg: true,
       }),
     };
   }

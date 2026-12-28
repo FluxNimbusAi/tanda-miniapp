@@ -986,12 +986,8 @@ export function BillScreen({
             (activeTok && addr.toLowerCase() === activeTok.toLowerCase()
               ? sym
               : undefined);
-          const inWorldApp = isWorldAppRuntime();
-          const spenderAddr = inWorldApp
-            ? isAddress(billId)
-              ? getAddress(billId)
-              : DEPLOY_STATE.factory
-            : cloneUsesRouter(status?.bill_router) && TANDA_ROUTER
+          const spenderAddr =
+            (CHAIN.isMainnet || cloneUsesRouter(status?.bill_router)) && TANDA_ROUTER
               ? TANDA_ROUTER
               : isAddress(billId)
                 ? getAddress(billId)
@@ -1009,19 +1005,12 @@ export function BillScreen({
                   windowEndSec,
                 }
               : null,
-            inWorldApp
-              ? {
-                  token: billTokenAddr,
-                  amountMinor: amtMinor ?? undefined,
-                  sameTxOnly: true,
-                  spender: spenderAddr,
-                }
-              : {
-                  token: billTokenAddr,
-                  amountMinor: amtMinor ?? undefined,
-                  expirationSec: nowSec + DEFAULT_DEPOSIT_TTL,
-                  spender: spenderAddr,
-                },
+            {
+              token: billTokenAddr,
+              amountMinor: amtMinor ?? undefined,
+              expirationSec: nowSec + DEFAULT_DEPOSIT_TTL,
+              spender: spenderAddr,
+            },
             nowSec,
             symbolFor,
           );
@@ -1103,13 +1092,24 @@ export function BillScreen({
               data-testid="bill-protocol-canary"
               className="text-[12px] font-medium text-[#EC4899]"
             >
-              Protocol Canary · Sponsored HBA
+              Sponsored HBA
             </span>
           )}
         </div>
         <details className="mt-0.5" data-testid="bill-address-details">
           <summary className="inline-flex min-h-[36px] cursor-pointer items-center text-[12px] font-mono text-[#94A0B8]">{billId.slice(0, 10)}…{billId.slice(-6)}</summary>
           <p className="break-all pt-1 font-mono text-[11px] text-[#94A0B8]" data-testid="bill-address-full">{billId}</p>
+          {!status?.missing && (
+            <p data-testid="bill-source-badge" className="mt-2 text-[12px] text-[#94A0B8]">
+              {!status
+                ? "Reading chain. The first answer can take a few seconds."
+                : degraded
+                  ? "Chain read degraded. Retry on refresh."
+                  : status.source === "snapshot"
+                    ? `Snapshot receipt · ${CHAIN.shortLabel} block ${String(status.as_of_block ?? "")}`
+                    : `Live readback · ${CHAIN.shortLabel} · just now`}
+            </p>
+          )}
           {isAddress(billId) && (
             <div className="mt-2 flex flex-wrap gap-2">
               <button
@@ -1182,22 +1182,6 @@ export function BillScreen({
             )}
           </p>
         )}
-        {!status?.missing && (
-          <p data-testid="bill-source-badge" className="mt-2 text-[12px] text-[#94A0B8]">
-            {!status
-              ? "Reading chain. The first answer can take a few seconds."
-              : degraded
-                ? "Chain read degraded. Retry on refresh."
-                : status.source === "snapshot"
-                  ? `Snapshot receipt · ${CHAIN.shortLabel} block ${String(status.as_of_block ?? "")}`
-                  : `Live readback · ${CHAIN.shortLabel} · just now`}
-          </p>
-        )}
-        {!status?.missing && signedOut && (
-          <p data-testid="bill-readonly-status" className="v3-well mt-2 border-0 bg-[#171E2C] px-3 py-2 text-[12px] text-[#94A0B8]">
-            Read-only view: this bill is shown for transparency. Sign in to fund, confirm or claim.
-          </p>
-        )}
         {!signedOut && myWallet && !closed && !dead && (
           <div className="mt-2 flex justify-start">
             <WalletRailStatus sessionWallet={myWallet} testId="bill-wallet-rail" />
@@ -1213,7 +1197,7 @@ export function BillScreen({
               return (
                 <div key={s.key} role="listitem" className="flex flex-1 flex-col items-center gap-1" data-testid={`stage-${s.key}`} data-done={s.done ? "yes" : "no"}>
                   <div className={"h-1.5 w-full rounded-full " + (visualDone ? "bg-[#EC4899]" : "bg-[#242E42]")} />
-                  <span className={"text-[0.6rem] font-semibold uppercase tracking-wide " + (visualDone ? "text-[#EC4899]" : "text-[#647087]")}>{s.label}</span>
+                  <span className={"text-[0.6rem] font-semibold uppercase tracking-wide " + (visualDone ? "text-[#EC4899]" : "text-[#7D8CA3]")}>{s.label}</span>
                 </div>
               );
             })}
@@ -1270,8 +1254,8 @@ export function BillScreen({
                   const spec = ACTIONS.find((a) => a.id === targetId);
                   if (spec) click(spec);
                 }}
-                className={`min-h-[44px] rounded-xl px-3.5 py-2 text-xs font-bold disabled:opacity-40 ${
-                  signedOut ? "bg-neutral-800 text-neutral-500" : "bg-rose-500 hover:bg-rose-600 text-[#0a0b10]"
+                className={`min-h-[48px] rounded-xl px-4 py-2 text-xs font-bold disabled:opacity-40 ${
+                  signedOut ? "bg-[#171E2C] text-[#7D8CA3]" : "bg-[#EC4899] hover:brightness-105 text-[#070A10]"
                 }`}
               >
                 {pending === 'refund' || pending === 'refundExpired' ? 'Confirming…' : 'Refund now'}

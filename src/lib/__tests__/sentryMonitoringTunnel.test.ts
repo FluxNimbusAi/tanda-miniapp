@@ -11,11 +11,13 @@ import {
   REDACTED,
   RateLimiter,
   TOKEN_FIELDS,
+  buildSentryAuthHeader,
   envelopeHeaderDsn,
   ipKey,
   parseSentryDsn,
   scrubEnvelope,
   scrubText,
+  stampEnvelopeDsn,
 } from "@/lib/sentryScrubber";
 
 const ADDR = "0x1234567890abcdef1234567890abcdef12345678";
@@ -130,6 +132,28 @@ describe("parseSentryDsn / envelopeHeaderDsn", () => {
     expect(envelopeHeaderDsn(JSON.stringify({ event_id: "x" }))).toBeNull();
     expect(envelopeHeaderDsn("garbage")).toBeNull();
   });
+
+  it("builds X-Sentry-Auth and preserves org-subdomain DSN across scrubEnvelope", () => {
+    const orgDsn = "https://pubkey123@o999999.ingest.us.sentry.io/42";
+    expect(buildSentryAuthHeader(orgDsn)).toBe(
+      "Sentry sentry_version=7, sentry_key=pubkey123, sentry_client=tanda-monitoring-tunnel/1.0",
+    );
+    expect(buildSentryAuthHeader("not-a-dsn")).toBeNull();
+    expect(buildSentryAuthHeader("https://ingest.example.com/42")).toBeNull();
+
+    const raw = [
+      JSON.stringify({ event_id: "e1", dsn: orgDsn }),
+      JSON.stringify({ type: "event" }),
+      JSON.stringify({ message: `err ${ADDR} @mallory` }),
+    ].join("\n");
+    const scrubbed = scrubEnvelope(raw);
+    expect(JSON.parse(scrubbed.split("\n")[0] as string).dsn).toContain(REDACTED);
+    const stamped = stampEnvelopeDsn(scrubbed, orgDsn);
+    expect(JSON.parse(stamped.split("\n")[0] as string).dsn).toBe(orgDsn);
+    expect(stamped).not.toContain(ADDR);
+    expect(stamped).not.toContain("@mallory");
+    expect(stampEnvelopeDsn("not-json", orgDsn)).toBe("not-json");
+  });
 });
 
 describe("ipKey / RateLimiter", () => {
@@ -231,10 +255,14 @@ describe("POST /api/monitoring route contract", () => {
     const [target, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(target).toBe("https://ingest.example.com/api/42/envelope/");
     const forwarded = String(init.body);
+    expect(JSON.parse(forwarded.split("\n")[0] as string).dsn).toBe(ENV_DSN);
     expect(forwarded).not.toContain("n0nce");
     expect(forwarded).not.toContain(ADDR);
     expect(forwarded).toContain(REDACTED);
     const fwdHeaders = new Headers(init.headers);
+    expect(fwdHeaders.get("x-sentry-auth")).toBe(
+      "Sentry sentry_version=7, sentry_key=public, sentry_client=tanda-monitoring-tunnel/1.0",
+    );
     expect(fwdHeaders.get("cookie")).toBeNull();
     expect(fwdHeaders.get("authorization")).toBeNull();
     expect(fwdHeaders.get("x-forwarded-for")).toBeNull();

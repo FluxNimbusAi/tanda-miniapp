@@ -479,7 +479,7 @@ export function V3HomeView({
             placeholder="Scan @username, .eth, or 0x..."
             autoComplete="off"
             spellCheck={false}
-            className="min-w-0 flex-1 border-0 bg-transparent text-[14px] text-[#F1F5F9] placeholder:text-[#647087] focus:outline-none"
+            className="min-w-0 flex-1 border-0 bg-transparent text-[14px] text-[#F1F5F9] placeholder:text-[#7D8CA3] focus:outline-none"
           />
           <button
             type="submit"
