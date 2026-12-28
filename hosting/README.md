@@ -108,3 +108,16 @@ World-App suitability notes.
 5. **Portal step (the gated one):** snapshot `get_app_config`, swap
    `integration_url` to the staging/live origin. Rollback = restore snapshot
    value. Everything above is reversible without touching the portal.
+
+## 6. Production Rollback Pin (v3.6.1)
+
+Immutable pre-promotion rollback tag: store-pin-27531c223af8.
+Commit: 27531c223af8295cab2c0d0ec6b77fb480c2eecd. Never move or delete this tag.
+
+Post-promotion lineage:
+* PR #569: 14060604191d, Chain-480 Permit2 3-leg and 120s TTL.
+* PR #570: de8b53587970, live Epoch-1 attester and release parity.
+* PR #571: suite_version 3.6.1 and Law S0 ssot-parity copy scanner.
+
+Instant rollback procedure:
+Promote tag store-pin-27531c223af8 to the Vercel Production deployment without mutating git history.

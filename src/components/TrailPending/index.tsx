@@ -3,7 +3,7 @@
 // UX-AUDIT-MOBILE (t_0adaff46) P1: the public /bill/[address] page used to
 // sit on "loading trail from the indexer…" forever when the indexer was
 // cold. Now: skeleton rhythm first, honest timeout copy + retry after 8s.
-// Pure display component — zero coupling to src/lib/world or TxLane; the
+// Pure display component: zero coupling to src/lib/world or TxLane; the
 // P0 indexer health fix stays in Nimbus's infra lane.
 import { useEffect, useState } from "react";
 
@@ -14,7 +14,7 @@ export function TrailPending({ onRetry, resolved = false }: { onRetry?: () => vo
 
   useEffect(() => {
     // #269: once the trail data has rendered (bill settled/indexed), this
-    // component must never paint skeleton again — eternal skeleton law.
+    // component must never paint skeleton again: eternal skeleton law.
     if (resolved) return;
     const t = setTimeout(() => setTimedOut(true), TIMEOUT_MS);
     return () => clearTimeout(t);
@@ -35,7 +35,7 @@ export function TrailPending({ onRetry, resolved = false }: { onRetry?: () => vo
 
   return (
     <div className="flex flex-wrap items-center gap-2" role="alert">
-      <p className="text-sm opacity-70" data-testid="trail-timeout">trail unavailable — retry</p>
+      <p className="text-sm opacity-70" data-testid="trail-timeout">trail unavailable: retry</p>
       <button
         type="button"
         data-testid="trail-retry"

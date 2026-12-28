@@ -2,14 +2,14 @@
 
 // KAIZEN-5 (t_86b44100): the pull-claim sweep surface. Multi-bill unclaimed
 // view (H4 accrual framing) with per-bill checkboxes (H5 selection), mounted
-// on (protected)/home — NOT on /bill pages (KAIZEN-1/2 collision law).
+// on (protected)/home: NOT on /bill pages (KAIZEN-1/2 collision law).
 // Feed = GET /api/claims?address=<session wallet>; empty/degraded feed renders
 // NOTHING (fail-soft, the home never blanks or nags on an offline index).
 //
 // Phantom-class preview-before-sign discipline (VISUAL-B): the batched userOp
 // is only built and sent after an explicit ConfirmPreview. The sweep is ONE
 // signature over N factory.callBill(claimSettlement) wrappers (MiniKit takes a
-// transactions array; clones are never targets — audit correction #1).
+// transactions array; clones are never targets: audit correction #1).
 import { sendOps } from "@/components/TxLane";
 import { TxFlightStrip } from "@/components/TxFlightStrip";
 import { deadEndLine } from "@/lib/deadEnds";

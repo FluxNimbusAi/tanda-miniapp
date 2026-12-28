@@ -1,5 +1,5 @@
 // P1.1b render lane (t_p11b_nudge_render): golden markup for the countdown
-// chip (node env, renderToString — same lane shape as the P0.3 SeatBadge
+// chip (node env, renderToString: same lane shape as the P0.3 SeatBadge
 // goldens). Pins aria contract + the exact landing copy per state.
 // KAIZEN-2 LAW CHANGE (H2/H3, recon ledger bridge/KAIZEN_RECON_BASE_SOLANA_20261127.md):
 // copy moved from engine-mirror strings to phase-honest door language —
@@ -17,23 +17,23 @@ const H = 3600;
 const GOLDEN: Array<{ st: NudgeStatus; usdc?: string; text: string; tone: string }> = [
   {
     st: { kind: 'refund-countdown', remainingSec: 52 * H },
-    text: 'Confirm now — cancel-early returns the escrow in full until the refund door opens in 52h',
+    text: 'Confirm now: cancel-early returns the escrow in full until the refund door opens in 52h',
     tone: 'amber',
   },
   {
     st: { kind: 'refund-horizon', remainingSec: 0 },
     usdc: '3.75',
-    text: 'Last call: the refund door is open — 3.75 USDC returns to the funder in full and anyone can call it. Seats can still settle.',
+    text: 'Last call: the refund door is open: 3.75 USDC returns to the funder in full and anyone can call it. Seats can still settle.',
     tone: 'amber',
   },
   {
     st: { kind: 'execute-countdown', remainingSec: 55 * 60 },
-    text: 'All seats signed — settlement unlocks in ~55m, then anyone can execute',
+    text: 'All seats signed: settlement unlocks in ~55m, then anyone can execute',
     tone: 'emerald',
   },
   {
     st: { kind: 'executable', remainingSec: null },
-    text: 'Settlement is unlocked — one tap executes. Payouts split per the signed vector.',
+    text: 'Settlement is unlocked: one tap executes. Payouts split per the signed vector.',
     tone: 'emerald',
   },
 ];

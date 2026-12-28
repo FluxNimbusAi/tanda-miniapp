@@ -296,7 +296,7 @@ export function ScientificSplitDrawer({
             <div className="rounded-xl border border-neutral-800 bg-neutral-950/70 p-2.5">
               {simplifiedTransfers.length === 0 ? (
                 <p className="text-xs font-semibold text-emerald-300">
-                  Circle is already at equilibrium — 0 transfers needed.
+                  Circle is already at equilibrium: 0 transfers needed.
                 </p>
               ) : (
                 <ul className="flex flex-col gap-1">

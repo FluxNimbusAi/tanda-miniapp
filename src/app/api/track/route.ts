@@ -1,5 +1,5 @@
 // G2G-6 product half: keyed proxy to the indexer track lane. The BROWSER
-// sends only {kind, source} (no wallet, no bill needed for opens) — this
+// sends only {kind, source} (no wallet, no bill needed for opens): this
 // route validates shape, attaches INDEX_WRITE_KEY server-side (verify-proof
 // pattern), and forwards. Analytics must NEVER break the app: every failure
 // degrades to 202-with-note, never a user-visible error.

@@ -1,4 +1,4 @@
-// KAIZEN-5 (t_86b44100): GET /api/claims?address=0x<wallet> — the wallet's
+// KAIZEN-5 (t_86b44100): GET /api/claims?address=0x<wallet>: the wallet's
 // unclaimed pull-claim pool across ALL indexed bills. House posture = the
 // seat-grants pattern: READ-ONLY node:sqlite view onto the indexer DB (the
 // Python indexer is the single writer, audit correction #4); missing table or
@@ -9,7 +9,7 @@
 //             AND settlements row settled_at NOT NULL, refunded = 0,
 //                 pool (total_amount - claimed_amount) > 0
 //             AND NO seat_claims row for (bill, settlement, wallet).
-// The emitted figure is the BILL-LEVEL unclaimed pool only — per-seat payout
+// The emitted figure is the BILL-LEVEL unclaimed pool only: per-seat payout
 // is never fabricated from the partial index (claimablePayout is chain-side).
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -29,7 +29,7 @@ const DEFAULT_DB =
 
 const ADDRESS_RE = /^0x[a-fA-F0-9]{40}$/;
 
-// S29B-4 rank 15 (t_64696f38): PROXY-FIRST parity with seat-grants — on the
+// S29B-4 rank 15 (t_64696f38): PROXY-FIRST parity with seat-grants: on the
 // hosted/Vercel lane there is NO local sqlite, so when BILL_INDEX_URL is set
 // the indexer's address-keyed /api/claims answers; any failure (unreachable,
 // non-200, timeout, malformed body) falls through to the read-only local lane
@@ -47,15 +47,15 @@ export async function GET(req: NextRequest) {
   }
 
   // S29E chain-fallback rung (Flux directive 2026-11-30): snapshot lane after
-  // proxy, before the local sqlite attempt — same shape as bills-for via:"chain".
+  // proxy, before the local sqlite attempt: same shape as bills-for via:"chain".
   // When BILL_INDEX_URL is unset on Vercel and no local DB exists, the snapshot
   // answers honestly (indexed:false, via:"chain") instead of "index db unavailable".
   // Local sqlite lane first when the DB EXISTS (dev-lane membership math and
-  // not-built note preserved). Only when no local DB exists — the hosted/Vercel
-  // case — does the snapshot answer honestly, so a runtime error string from a
+  // not-built note preserved). Only when no local DB exists: the hosted/Vercel
+  // case: does the snapshot answer honestly, so a runtime error string from a
   // failed DatabaseSync open can never leak into the payload (t_c0534205).
   // S29E reconciled (handoff 2026-12-01): ONE snapshot rung serves both
-  // the no-DB hosted path and the dead-proxy catch below — hoisted to
+  // the no-DB hosted path and the dead-proxy catch below: hoisted to
   // function scope so neither block shadows the other (TS2304 fix).
   let snap: Awaited<ReturnType<typeof loadSnapshot>> | null = null;
   const dbExists = (() => { try { return existsSync(DEFAULT_DB); } catch { return false; } })();
@@ -157,7 +157,7 @@ export async function GET(req: NextRequest) {
     }
   } catch {
     // S29E chain-fallback rung (t_c0534205): the proxy was configured AND is
-    // dead, and the local DB is unavailable — decode honestly through the
+    // dead, and the local DB is unavailable: decode honestly through the
     // snapshot instead of leaking "index db unavailable" on served prod.
     if (INDEX_URL && (snap ??= await loadSnapshot())) {
       const claims = claimsForPayee(snap, address);

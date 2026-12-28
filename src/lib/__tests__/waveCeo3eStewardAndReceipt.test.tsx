@@ -7,18 +7,18 @@ import { describe, expect, it } from "vitest";
 const ROOT = path.resolve(__dirname, "../../..");
 
 describe("Wave CEO-3E/3F Store-safe Earned Steward seal & Living Receipt hook", () => {
-  it("keeps release manifest synced to v3.6.0 / HBS v5.4.1 / 12 MCP tools", () => {
+  it("keeps release manifest synced to v3.6.1 / HBS v5.4.1 / 12 MCP tools", () => {
     const manifest = JSON.parse(
       fs.readFileSync(path.join(ROOT, "public/.well-known/tanda-release.json"), "utf8"),
     ) as { suite_version: string; hbs_engine_version: string; mcp_tool_count: number };
-    expect(manifest.suite_version).toBe("3.6.0");
+    expect(manifest.suite_version).toBe("3.6.1");
     expect(manifest.hbs_engine_version).toBe("5.4.1");
     expect(manifest.mcp_tool_count).toBe(12);
     const footerSrc = fs.readFileSync(
       path.join(ROOT, "src/components/PageLayout/PageSignatureFooter.tsx"),
       "utf8",
     );
-    expect(footerSrc).toContain("v3.6.0 · HBS v5.4");
+    expect(footerSrc).toContain("v3.6.1 · HBS v5.4");
     const learnSrc = fs.readFileSync(
       path.join(ROOT, "src/components/LearnHub/V3LearnCatchAll.tsx"),
       "utf8",

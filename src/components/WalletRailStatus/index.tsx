@@ -248,7 +248,7 @@ export function WalletRailStatus({
           data-testid="wallet-rail-account-drift"
           className="rounded-lg border border-amber-500/35 bg-amber-950/30 px-2.5 py-1 text-center text-[0.7rem] text-amber-200"
         >
-          {`Active wallet ${shortAddress(liveAccounts[0])} differs from signed-in ${shortAddress(sessionWallet)} — switch account in ${walletLabel} before signing.`}
+          {`Active wallet ${shortAddress(liveAccounts[0])} differs from signed-in ${shortAddress(sessionWallet)}: switch account in ${walletLabel} before signing.`}
         </p>
       )}
     </div>

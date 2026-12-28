@@ -35,7 +35,7 @@ const BANNED_UI_CHAIN_JARGON_PATTERNS: ReadonlyArray<{
  */
 export function sanitizeInvisibleChainLeak(raw: string): string {
   if (!raw || raw.trim().length === 0) {
-    return "please refresh the bill and try again — nothing was sent";
+    return "please refresh the bill and try again: nothing was sent";
   }
 
   const cleaned = raw
@@ -60,7 +60,7 @@ export function sanitizeInvisibleChainLeak(raw: string): string {
     .trim();
 
   if (cleaned.length === 0 || !/[a-zA-Z0-9]{2,}/.test(cleaned)) {
-    return "please refresh the bill and try again — nothing was sent";
+    return "please refresh the bill and try again: nothing was sent";
   }
 
   return cleaned.slice(0, 140);

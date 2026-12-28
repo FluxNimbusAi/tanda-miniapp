@@ -1,17 +1,17 @@
-// W2.5-5 — same-origin proxy for the MiniKit transaction-status endpoint.
+// W2.5-5: same-origin proxy for the MiniKit transaction-status endpoint.
 // The client hook polls EXACTLY the contract path
 //   GET /api/v2/minikit/transaction/{userOpHash}
 // and this route forwards to World's public status API (docs: status ∈
 // pending | completed | failed, nested under `transaction`). Chosen shape:
 //  - no CORS surprises inside the World App webview;
 //  - upstream body forwarded VERBATIM (the hook normalizes both documented
-//    shapes — nested worldcoin.org `transaction` and flat userop status);
+//    shapes: nested worldcoin.org `transaction` and flat userop status);
 //  - upstream codes passed through so the poller's budget (not silence)
 //    decides eternal pending; transport failure -> 502 (poller keeps
 //    polling within budget).
 // S-29B-2 D2 (2026-11-29, live probes): the old default
 // worldcoin.org/api/v2/minikit/transaction/{h} serves an HTML 404 portal page
-// — every prod poll died at 'upstream non-json', so no userOp could EVER
+//: every prod poll died at 'upstream non-json', so no userOp could EVER
 // reach 'mined'. developer.world.org/api/v2/minikit/userop/{h} answers 200
 // with the FLAT shape ({status, transaction_hash}) that normalizeRelayerPoll
 // already handles, verified against a real userOpHash.

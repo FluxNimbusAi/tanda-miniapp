@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-// W2.5-4 (t_edd4a5e9) — InvitePanel share lanes.
+// W2.5-4 (t_edd4a5e9): InvitePanel share lanes.
 // M6-QR-AND-1TAP-SHARE (t_b6e1d2f4) G7: the old MiniKit-`fallback` contract is
-// RETIRED — an SDK-internal fallback ran the clipboard leg even after the user
+// RETIRED: an SDK-internal fallback ran the clipboard leg even after the user
 // CANCELLED the native sheet (sheet-then-toast stacking). The lane now probes
 // capability once (lib/capability), shares natively when present, treats
 // AbortError as terminal, and only then falls to clipboard+toast / input reveal.
@@ -121,7 +121,7 @@ describe("InvitePanel", () => {
     const opts = shareMock.mock.calls[0][0];
     expect(opts.url).toBe(GOLDEN_URL);
     expect(opts.title).toBe("Join my Tanda bill");
-    // G7 law: no SDK-internal fallback — a cancelled sheet must not silently
+    // G7 law: no SDK-internal fallback: a cancelled sheet must not silently
     // run the clipboard leg.
     expect(opts.fallback).toBeUndefined();
     expect(writeText).not.toHaveBeenCalled();
@@ -184,7 +184,7 @@ describe("InvitePanel", () => {
     panel();
     fireEvent.click(screen.getByText("Share invite"));
     expect(await screen.findByTestId("invite-status")).toHaveTextContent(
-      "share failed — copy the link instead",
+      "share failed: copy the link instead",
     );
     const input = screen.getByTestId("share-url") as HTMLInputElement;
     await waitFor(() => expect(document.activeElement).toBe(input));

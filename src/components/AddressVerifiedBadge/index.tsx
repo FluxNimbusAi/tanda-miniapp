@@ -3,7 +3,7 @@
 // WAVE V1-B (owner directive 2026-12-14, card t_9d121046, slice 3-2):
 // passive Chain-480 AddressBook human-standing badge. Reads
 // addressVerifiedUntil(wallet) on the World ID AddressBook
-// (0x57b930D551e677CC36e2fA036Ae2fe8FdaE0330D — live eth_getCode bytecode
+// (0x57b930D551e677CC36e2fA036Ae2fe8FdaE0330D: live eth_getCode bytecode
 // verified on-chain 2026-12-14) through the same-origin read-only
 // /api/chain-read proxy, so the read survives World App WebView CSP limits.
 //
@@ -11,7 +11,7 @@
 // function, proxy outage, or ANY error renders nothing and NEVER blocks,
 // gates checkout, or gates claims. Enrichment only. The selector is computed
 // from the function signature via viem (never a hardcoded guess), and the
-// underlying verification truth stays the portal-derived verify-proof lane —
+// underlying verification truth stays the portal-derived verify-proof lane:
 // this badge is a passive on-chain read, never an attestation source.
 import { useEffect, useState } from "react";
 import { encodeFunctionData, isAddress } from "viem";

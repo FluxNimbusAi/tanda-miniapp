@@ -1,8 +1,8 @@
-// KAIZEN-2 (H2/H3) — golden matrix for the canonical bill phase machine.
+// KAIZEN-2 (H2/H3): golden matrix for the canonical bill phase machine.
 // One noun per phase, money rule stated BEFORE the next action, and honest
 // deadlines only: legacy-era snaps get null timers (never a fake tick),
 // terminal phases prompt nothing, and NO derived copy may promise automatic
-// movement (services grep proved zero auto-callers — doors open, nobody pushes).
+// movement (services grep proved zero auto-callers: doors open, nobody pushes).
 import { describe, it, expect } from 'vitest';
 import {
   billPhase,
@@ -13,7 +13,7 @@ import {
 } from '../billPhase';
 
 const H = 3600;
-const T = 1_700_000_000; // fixed nowSec — pure arithmetic, no Date reads.
+const T = 1_700_000_000; // fixed nowSec: pure arithmetic, no Date reads.
 
 const snap = (over: Partial<PhaseSnap> = {}): PhaseSnap => ({
   era: 'factory-v2',
@@ -92,7 +92,7 @@ describe('billPhase — settlement window & executability', () => {
       fullyConfirmedAt: BigInt(T - 30 * 60),
     }), T);
     expect(p.phase).toBe('window');
-    expect(p.label).toBe('All signed — window');
+    expect(p.label).toBe('All signed: window');
     expect(p.remainingSec).toBe(30 * 60);
     expect(p.moneyRule).toContain('splits stay per terms');
     expect(p.nextLegalAction).toContain('Execution unlocks in ~30m');

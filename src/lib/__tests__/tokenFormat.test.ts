@@ -99,13 +99,13 @@ describe('fail-closed hygiene', () => {
     expect(asUnits(null)).toBeNull();
     expect(asUnits(undefined)).toBeNull();
     expect(asUnits('')).toBeNull();
-    expect(asUnits('—')).toBeNull();
+    expect(asUnits('-')).toBeNull();
     expect(asUnits(NaN)).toBeNull();
   });
   it('null/unknown rows render the fallback, never NaN', () => {
     expect(fixedAmount(null, 6, 2, '0.00')).toBe('0.00');
-    expect(fixedAmount('junk', 6, 2)).toBe('—');
-    expect(trimmedAmount(null)).toBe('—');
+    expect(fixedAmount('junk', 6, 2)).toBe('-');
+    expect(trimmedAmount(null)).toBe('-');
     expect(tokenValue('junk')).toBeNull();
   });
   it('large WLD sums stay exact past 2^53 (the old Number()/1e6 class of loss)', () => {

@@ -143,8 +143,8 @@ describe("Crown Jewel B: GuardianVision EIP-712 witness fields + fail-closed ref
     const forbiddenLabel = "Approve" + " Witness";
     const buttons = Array.from(document.querySelectorAll("button")).map((b) => b.textContent ?? "");
     expect(buttons.some((t) => t.includes(forbiddenLabel))).toBe(false);
-    expect(buttons).toContain("Looks right — sign");
-    const signBtn = screen.getByText("Looks right — sign");
+    expect(buttons).toContain("Looks right, sign");
+    const signBtn = screen.getByText("Looks right, sign");
     expect(signBtn.getAttribute("data-cta")).not.toBeNull();
   });
 
@@ -172,7 +172,7 @@ describe("Crown Jewel B: GuardianVision EIP-712 witness fields + fail-closed ref
     expect(card.block).toContain("expired");
     render(<GuardianVisionCard card={card} onSign={vi.fn()} onDismiss={vi.fn()} />);
     expect(screen.getByTestId("guardian-refusal").textContent).toContain("expired");
-    expect(screen.queryByText("Looks right — sign")).toBeNull();
+    expect(screen.queryByText("Looks right, sign")).toBeNull();
   });
 });
 
@@ -363,7 +363,7 @@ describe("V3Guru Post-Freeze Wiring: WLD 18-dec + Mounted Crown Jewels", () => {
       expect(screen.getByTestId("guardian-eip712")).toBeTruthy();
     });
     expect(screen.getByTestId("guardian-eip712").textContent).toContain("25.00");
-    expect(screen.getByText("Looks right — sign")).toBeTruthy();
+    expect(screen.getByText("Looks right, sign")).toBeTruthy();
   });
 
   it("BillScreen renders hold-countdown open & dispatches laneRefundExpired via refund-1tap on expired uninitiated bill", async () => {

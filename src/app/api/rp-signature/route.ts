@@ -3,7 +3,7 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { auth } from '@/auth';
 // Owner directive 12-14 (World ID V4): the RP-context signer comes from
 // @worldcoin/idkit-core/signing (signRequest re-export; SignRequestParams
-// { signingKeyHex, action, ttl } is identical — idkit-server re-exports it).
+// { signingKeyHex, action, ttl } is identical: idkit-server re-exports it).
 import { signRequest } from '@worldcoin/idkit-core/signing';
 import { NextResponse } from 'next/server';
 
@@ -25,11 +25,11 @@ export const runtime = 'nodejs';
 //
 // PORTAL-RECON (t_70306450, Flux ruling 4): default flipped from
 // rp_e87d44dbb7b76d91 (no portal record) to the portal-recorded anchor.
-// Single source @/lib/portalAnchors — never re-literal this value.
+// Single source @/lib/portalAnchors: never re-literal this value.
 const DEFAULT_RP_ID = PORTAL_RP_ID;
 
 // C1 (Flux COMMAND 57839, signing-oracle close): the action enum was the ONLY
-// gate — 12/12 unauthenticated POSTs minted live signatures on production.
+// gate: 12/12 unauthenticated POSTs minted live signatures on production.
 // Same house auth law as /api/notify (session OR internal bearer), separate
 // key by least-privilege. RP_INTERNAL_KEY unset = fail-closed (503), never
 // "no key configured means allow all".
@@ -100,10 +100,10 @@ function isCrossOriginSessionPost(req: Request): boolean {
 
 // C1 limiter: see isRateLimited in @/lib/rpSignatureGuard (moved out of this
 // route module: Next route files may only export handlers/config, an extra
-// export broke `next build` type validation — PR #54 CI fix).
+// export broke `next build` type validation: PR #54 CI fix).
 
 // C2 (voided-anchor coercion): production env carries rp_a779c304e4f624ce,
-// an id VOIDED by ADR-0011/0012 — the env layer overrode a correct code
+// an id VOIDED by ADR-0011/0012: the env layer overrode a correct code
 // default. A-voided (blocklist) keeps unknown/test anchors usable while
 // making DEAD ids runtime-unreachable: they coerce to canonical + warn.
 const VOIDED_RP_IDS = new Set(['rp_a779c304e4f624ce', 'rp_e87d44dbb7b76d91']);
@@ -118,7 +118,7 @@ function resolveRpId(): string {
 
 /**
  * W2-F2: server-side action allowlist. This endpoint holds the RP signing
- * key — it must sign ONLY the TandaBill protocol actions (`bill:confirm`,
+ * key: it must sign ONLY the TandaBill protocol actions (`bill:confirm`,
  * `bill:execute`, `bill:rotate`, `tanda_bill_settlement`). Anything else is
  * a 4xx with a logged + counted rejection (Harley SR-002 finding F2: the old
  * route signed ANY string → open signing oracle). ACTION-FLIP (t_7f0f9775,
@@ -132,7 +132,7 @@ export async function POST(req: Request) {
 
   if (!process.env.RP_INTERNAL_KEY) {
     return NextResponse.json(
-      { error: 'RP_INTERNAL_KEY not configured - signing endpoint fail-closed' },
+      { error: 'RP_INTERNAL_KEY not configured: signing endpoint fail-closed' },
       { status: 503 },
     );
   }

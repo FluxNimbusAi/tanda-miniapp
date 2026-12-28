@@ -1,4 +1,4 @@
-// P1.1b render lane (t_p11b_nudge_render) — presentational countdown chip for
+// P1.1b render lane (t_p11b_nudge_render): presentational countdown chip for
 // the cadence-nudge landing state on /home. Kept dependency-pure (no MiniKit,
 // no viem, no hooks) so it renderToString-goldens in the node test env, the
 // same lane shape as SeatBadge/SeatBadgeFromFlag (P0.3).

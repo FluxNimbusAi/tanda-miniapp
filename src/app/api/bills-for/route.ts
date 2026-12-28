@@ -3,20 +3,20 @@
 // House posture (settlements/route.ts + seat-grants): READ-ONLY node:sqlite,
 // single-writer invariant (Python indexer owns the file), degradation =
 // empty list at 200, never an error state. No wallet/nullifier internals
-// cross the wire: bill_id, status, amounts, tx hashes only — everything the
+// cross the wire: bill_id, status, amounts, tx hashes only: everything the
 // chain already exposes, re-cut for humans.
 //
-// S29B-4 rank 15 (t_64696f38) — two trapped-state fixes:
+// S29B-4 rank 15 (t_64696f38): two trapped-state fixes:
 //  (1) PROXY-FIRST parity with seat-grants: on Vercel TANDA_INDEX_DB is simply
 //      absent, so when BILL_INDEX_URL is set the indexer's address-keyed
 //      /api/bills-for answers; any failure falls through to the local lane.
 //  (2) The local SQL never actually worked against the LIVE schema: it joined
 //      seat_grants.bill_id and read settlements.amount_units, but the real
-//      tables carry seat_grants.bill_address and settlements.total_amount —
+//      tables carry seat_grants.bill_address and settlements.total_amount:
 //      every query threw and the catch returned an empty 200 FOREVER, dev
 //      lane included. Columns fixed, and fresh states are listed now:
 //      BillCreated rows (bill_index creator) join the answer as 'created',
-//      granted-but-unsettled bills as 'joined' — before, a created/funded
+//      granted-but-unsettled bills as 'joined': before, a created/funded
 //      bill with no settlement row could never appear on the dashboard.
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -93,19 +93,19 @@ function statusOf(r: Row): string {
   return "initiated";
 }
 
-// O3-N1b: bounded Chain-480 Factory fallback — the LAST rung. When every
+// O3-N1b: bounded Chain-480 Factory fallback: the LAST rung. When every
 // prior lane answered empty (serverless Vercel: no TANDA_INDEX_DB, indexer
 // unreachable, snapshot stale for this wallet), scan the most recent
 // <= 2,000 blocks of Factory BillCreated logs for fresh creates. Chain RPC
-// only — the frozen :8096 indexer lane is never touched. RPC failure
+// only: the frozen :8096 indexer lane is never touched. RPC failure
 // degrades to the honest empty list (house posture), never an error state.
-// O3-N1b: bounded Chain-480 Factory fallback scan — ROUTE-LOCAL on purpose.
+// O3-N1b: bounded Chain-480 Factory fallback scan: ROUTE-LOCAL on purpose.
 // snapshot.ts stays in the bill-scoped BillInitialized lane; snapshot.golden
 // pins out the factory BillCreated topic0 there (issue #152 law). The
 // factory-scoped scan belongs HERE: the Factory emits BillCreated at bill
 // creation, so a creator-keyed eth_getLogs window over DEPLOY_STATE.factory
 // answers fresh creates when every prior rung is empty. Topic0 single-sourced
-// from lib/chainBillCreated.ts (viem-computed, pinned by its test — never
+// from lib/chainBillCreated.ts (viem-computed, pinned by its test: never
 // hand-typed). null = RPC unavailable (honest degrade); [] = clean window.
 const FALLBACK_MAX_BLOCKS = 2000;
 const fallbackRpcUrl = (): string => process.env.WORLDCHAIN_RPC_URL ?? CHAIN.rpcUrl;
@@ -199,13 +199,13 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "address must be 0x + 40 hex" }, { status: 400 });
   }
   const want = address.toLowerCase();
-  // W3 task 1 (owner 12-03): authenticated Home passes live=1 — the indexer
+  // W3 task 1 (owner 12-03): authenticated Home passes live=1: the indexer
   // rung answers FIRST for that caller; snapshot keeps its C4 priority for
   // everyone else and as the explicit fallback when the indexer is unreachable.
   const live = req.nextUrl.searchParams.get("live") === "1";
 
   // T-003 rung mount (Flux directive 2026-11-29): snapshot-view chain rung,
-  // wired as the LAST lane — proxy-first and local sqlite keep their order and
+  // wired as the LAST lane: proxy-first and local sqlite keep their order and
   // shapes; a pure snapshot hit returns via:"chain" instead of via:"none".
   if (live && INDEX_URL) {
     try {
@@ -301,11 +301,11 @@ export async function GET(req: NextRequest) {
         });
       }
     } catch {
-      /* settlements/seat_grants absent (pre-bootstrap dev DB) — fresh
+      /* settlements/seat_grants absent (pre-bootstrap dev DB): fresh
          states below still answer; never trap the dashboard on a throw */
     }
     try {
-      // fresh created states (BillCreated landed, no settlement yet) — the
+      // fresh created states (BillCreated landed, no settlement yet): the
       // old JOIN-only query made these invisible forever
       const created = db
         .prepare(
@@ -320,7 +320,7 @@ export async function GET(req: NextRequest) {
         bills.push({ bill_id: c.bill_id, status: "created", amount_units: null, tx_hash: null });
       }
     } catch {
-      /* bill_index absent — seat_grants below still answers */
+      /* bill_index absent: seat_grants below still answers */
     }
     try {
       const joined = db
@@ -335,7 +335,7 @@ export async function GET(req: NextRequest) {
         bills.push({ bill_id: c.bill_id, status: "joined", amount_units: null, tx_hash: null });
       }
     } catch {
-      /* seat_grants absent — empty list at 200 stays the house posture */
+      /* seat_grants absent: empty list at 200 stays the house posture */
     }
     db.close();
     if (bills.length === 0) {
@@ -351,7 +351,7 @@ export async function GET(req: NextRequest) {
     }
     return NextResponse.json({ address: want, bills, count: bills.length, via: "local" });
   } catch {
-    // DB unreadable but snapshot loaded — decode through the rung
+    // DB unreadable but snapshot loaded: decode through the rung
     const bills = snap ? billsForUser(snap, want) : [];
     if (bills.length === 0) {
       const fb = await factoryFallbackRows(want);

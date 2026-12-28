@@ -52,12 +52,12 @@ function narrateRpSignatureHttpError(status: number): string {
     return 'Sign in with your wallet first, then tap Verify with World ID.';
   }
   if (status === 429) {
-    return 'Too many verification attempts right now — wait a minute and try again.';
+    return 'Too many verification attempts right now: wait a minute and try again.';
   }
   if (status === 503) {
-    return 'World ID signing is temporarily paused — escrow funding and settlement still work normally.';
+    return 'World ID signing is temporarily paused: escrow funding and settlement still work normally.';
   }
-  return 'World ID verification is unavailable right now — escrow funding and settlement still work normally without it.';
+  return 'World ID verification is unavailable right now: escrow funding and settlement still work normally without it.';
 }
 
 function narrateWidgetError(errorCode: IDKitErrorCodes | string): {
@@ -73,24 +73,24 @@ function narrateWidgetError(errorCode: IDKitErrorCodes | string): {
   }
   if (/max_verifications/i.test(code)) {
     return {
-      note: 'Your World ID verification is already recorded for this action — refreshing standing.',
+      note: 'Your World ID verification is already recorded for this action: refreshing standing.',
       allowLegacyRetry: false,
     };
   }
   if (/credential_unavailable|failed_by_host_app/i.test(code)) {
     return {
-      note: 'World ID 4.0 credential did not complete on your phone — retry in Compatibility Mode below if you verified on an Orb earlier.',
+      note: 'World ID 4.0 credential did not complete on your phone: retry in Compatibility Mode below if you verified on an Orb earlier.',
       allowLegacyRetry: true,
     };
   }
   if (/timeout|connection_failed|network/i.test(code)) {
     return {
-      note: 'World App did not finish scanning the QR code — tap Verify with World ID to generate a fresh QR code.',
+      note: 'World App did not finish scanning the QR code: tap Verify with World ID to generate a fresh QR code.',
       allowLegacyRetry: true,
     };
   }
   return {
-    note: 'World ID check did not finish in World App (optional — never blocks funding or settlement). If World ID 4.0 is still syncing, retry in Compatibility Mode below.',
+    note: 'World ID check did not finish in World App (optional: never blocks funding or settlement). If World ID 4.0 is still syncing, retry in Compatibility Mode below.',
     allowLegacyRetry: true,
   };
 }
@@ -118,7 +118,7 @@ export const Verify = ({
   action: string;
   seat?: SeatContext;
   /** Fired after any seat-join attempt settles (granted true OR false) so the
-   *  host panel can refresh badges — a 409 duplicate means the grant already
+   *  host panel can refresh badges: a 409 duplicate means the grant already
    *  exists and the badge, not the button, is the source of truth. */
   onVerified?: (granted: boolean) => void;
   compact?: boolean;
@@ -251,14 +251,14 @@ export const Verify = ({
           : orbLegacy({ signal: '' }),
       );
 
-      // U7A (owner 12-14): pollUntilCompletion has no timeout — bound it to 90s.
+      // U7A (owner 12-14): pollUntilCompletion has no timeout: bound it to 90s.
       let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
       const timeoutGuard = new Promise<never>((_, reject) => {
         timeoutHandle = setTimeout(
           () =>
             reject(
               new Error(
-                'The World App portal took too long to respond — tap Try Again. Nothing was charged.',
+                'The World App portal took too long to respond: tap Try Again. Nothing was charged.',
               ),
             ),
           90_000,
@@ -281,7 +281,7 @@ export const Verify = ({
           setShowLegacyFallback(false);
         } else {
           setErrorNote(
-            'World ID check did not finish in World App (optional — never blocks funding or settlement). If World ID 4.0 is still syncing, retry in Compatibility Mode below.',
+            'World ID check did not finish in World App (optional: never blocks funding or settlement). If World ID 4.0 is still syncing, retry in Compatibility Mode below.',
           );
           setShowLegacyFallback(Boolean(seat));
         }
@@ -311,7 +311,7 @@ export const Verify = ({
     } catch {
       setButtonState('failed');
       setErrorNote(
-        'World ID verification is unavailable right now — escrow funding and settlement still work normally without it.',
+        'World ID verification is unavailable right now: escrow funding and settlement still work normally without it.',
       );
       setTimeout(() => setButtonState(undefined), 2000);
       onVerified?.(false);

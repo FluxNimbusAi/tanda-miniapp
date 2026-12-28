@@ -1,5 +1,5 @@
 "use client";
-// "Ping unfunded seat" — Crown Jewel A row. Label/tooltip/disabled reason all
+// "Ping unfunded seat": Crown Jewel A row. Label/tooltip/disabled reason all
 // come from the pure canPingSeat predicate (pinned matrix in the golden lane).
 // Dispatches strictly server-side via POST /api/notify, tracks optimistic sent
 // cooldown locally, and offers a share-sheet / copy fallback if notifications
@@ -56,16 +56,16 @@ export function PingUnfundedSeat({
             setStatusNote(`Nudge sent to ${seatLabel}`);
           } else {
             setShowShareFallback(true);
-            setStatusNote(`Push queued — tap Share link if ${seatLabel} muted alerts`);
+            setStatusNote(`Push queued: tap Share link if ${seatLabel} muted alerts`);
           }
         } else {
           setShowShareFallback(true);
-          setStatusNote("Direct World App push isn't enabled for this seat yet — tap Share link to send the invite directly.");
+          setStatusNote("Direct World App push isn't enabled for this seat yet: tap Share link to send the invite directly.");
         }
       }
     } catch {
       setShowShareFallback(true);
-      setStatusNote("Direct World App push isn't enabled for this seat yet — tap Share link to send the invite directly.");
+      setStatusNote("Direct World App push isn't enabled for this seat yet: tap Share link to send the invite directly.");
     } finally {
       setSending(false);
     }
@@ -118,7 +118,7 @@ export function PingUnfundedSeat({
             type="button"
             disabled={!v.allowed || sending}
             onClick={() => void handleClick()}
-            title={v.allowed ? "One tap — they get a nudge in World App" : v.reason}
+            title={v.allowed ? "One tap: they get a nudge in World App" : v.reason}
             className="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-xl border border-neutral-700 bg-neutral-950/70 px-3.5 text-xs font-semibold text-neutral-100 disabled:opacity-50"
             data-testid="ping-seat"
           >

@@ -99,7 +99,7 @@ describe('formatUSDC — pure bigint 6-decimal rendering, no float', () => {
 describe('accrualCopy — H4 pileup framing (exact strings)', () => {
   it('zero state is all-clear', () => {
     expect(accrualCopy(0, BigInt(0))).toBe(
-      'Nothing waiting — every settled bill is claimed.',
+      'Nothing waiting: every settled bill is claimed.',
     );
   });
   it('one bill is a single-claim nudge, not a pileup', () => {

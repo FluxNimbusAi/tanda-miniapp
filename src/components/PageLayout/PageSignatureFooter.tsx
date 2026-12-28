@@ -37,7 +37,7 @@ export function PageSignatureFooter({
           data-testid="page-release-stamp"
           className="text-slate-400 underline-offset-2 transition hover:text-sky-300 hover:underline"
         >
-          v3.6.0 · HBS v5.4 · Stage 2 (2→1→0)
+          v3.6.1 · HBS v5.4 · Stage 2 (2→1→0)
         </a>
       </span>
     </div>

@@ -1,8 +1,8 @@
 "use client";
 
-// W2.5-4 (t_edd4a5e9) — one-tap invite share panel for a live bill.
+// W2.5-4 (t_edd4a5e9): one-tap invite share panel for a live bill.
 // M6-QR-AND-1TAP-SHARE (t_b6e1d2f4) rework, card-verbatim gates:
-//   G1: QR and copy-link encode BYTE-IDENTICAL canonical HTTPS URLs —
+//   G1: QR and copy-link encode BYTE-IDENTICAL canonical HTTPS URLs:
 //       lib/shareCanonical is the single builder; the old world.org universal
 //       deep link STAYS (World App users), but QR + Copy carry the canonical
 //       https://<host>/bills/<EIP-55>?invite=<token> string.
@@ -15,15 +15,15 @@
 //       promise settles.
 // M6-MINIKIT-HAPTICS (t_e914a5c7): one decoration fireHaptic('success') on a
 // completed native share, capability-gated no-op everywhere else.
-// Pure UI/read lane — no bill writes, fully reversible; the invite token is
+// Pure UI/read lane: no bill writes, fully reversible; the invite token is
 // presentation-only (issuance/revocation lives server-side, /api/seat-grants).
 // P2A-DEVICE-1 (owner phone catch 12-15): the live World App webview showed an
-// UNSCANNABLE solid-black square — the wrapper's `[&_path]:fill-black` CSS
+// UNSCANNABLE solid-black square: the wrapper's `[&_path]:fill-black` CSS
 // overrode the encoder's white background <path fill="#ffffff"> (CSS beats
 // presentation attributes), painting the whole svg black. Now: explicit
 // dark/light colors at the encoder + a SOLID WHITE quiet-zone wrapper
 // (bg-white p-3 rounded-xl), zero path-level fill overrides. And the panel
-// displays exactly ONE canonical link — the second (universal deep-link)
+// displays exactly ONE canonical link: the second (universal deep-link)
 // input was a competing URL on screen; the deep link stays as the MiniKit
 // share payload, never as visible text.
 import {
@@ -48,10 +48,10 @@ const STATUS_NOTE: Record<ShareRoute, string> = {
   minikit: "invite shared via World App ✓",
   "web-share": "invite shared via system sheet ✓",
   clipboard: "invite link copied to clipboard",
-  failed: "share failed — copy the link instead",
+  failed: "share failed: copy the link instead",
 };
 
-/** G7 discriminator: DOMException AbortError (and any error shaped like it —
+/** G7 discriminator: DOMException AbortError (and any error shaped like it:
  *  test stubs may not carry the DOMException brand) means the user CANCELLED
  *  the native sheet. Cancel => no clipboard write, no toast, no reveal. */
 export const isAbortError = (e: unknown): boolean =>
@@ -85,7 +85,7 @@ export const InvitePanel = ({
     // KAIZEN-1 (H1): the shared link carries the deal context - inviter
     // handle, escrow amount, safe internal redirect - so the invitee lands
     // already knowing who/what, before any indexer round-trip.
-    // S-29B-2 (D6): invites land on /bills/[id] — the in-app detail route,
+    // S-29B-2 (D6): invites land on /bills/[id]: the in-app detail route,
     // public-renderable (protected layout redirect is inert) so a signed-out
     // recipient keeps the deep link, and walletAuth now returns them there
     // after mid-invite sign-in.
@@ -100,7 +100,7 @@ export const InvitePanel = ({
   }
 
   // G1: the ONE canonical string for QR + copy-link (byte-identical by
-  // construction — both lanes read this same value, never a second builder).
+  // construction: both lanes read this same value, never a second builder).
   let canonical: string | null = null;
   try {
     canonical = canonicalShareUrl({ host: shareHost, bill, inviteToken });
@@ -109,7 +109,7 @@ export const InvitePanel = ({
   }
 
   // G2: client-render only. useEffect never runs on the server; the string
-  // handed to the encoder is `qrSource` — the exact copy-link value. Hook
+  // handed to the encoder is `qrSource`: the exact copy-link value. Hook
   // sits BEFORE the early return (rules-of-hooks).
   const qrSource = buildError === null && url !== null ? canonical ?? url : null;
   useEffect(() => {
@@ -119,7 +119,7 @@ export const InvitePanel = ({
     QRCode.toString(qrSource, {
       type: "svg",
       errorCorrectionLevel: "M",
-      // P2A-DEVICE-1: dark-on-white is a contract, not a default — pin it at
+      // P2A-DEVICE-1: dark-on-white is a contract, not a default: pin it at
       // the encoder so no theme/CSS layer can invert the quiet zone.
       color: { dark: "#000000", light: "#FFFFFF" },
     })
@@ -137,7 +137,7 @@ export const InvitePanel = ({
   if (buildError !== null || url === null)
     return (
       <p className="text-xs opacity-60" data-testid="invite-unavailable">
-        Invite links unavailable — {buildError ?? "set NEXT_PUBLIC_APP_ID"}.
+        Invite links unavailable: {buildError ?? "set NEXT_PUBLIC_APP_ID"}.
       </p>
     );
   const link = url;
@@ -150,7 +150,7 @@ export const InvitePanel = ({
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {
-      setShareNote("clipboard blocked — long-press the link to copy");
+      setShareNote("clipboard blocked: long-press the link to copy");
     }
   };
 
@@ -223,7 +223,7 @@ export const InvitePanel = ({
         </div>
       )}
       {/* P2A-DEVICE-1: the duplicate `invite-url` input (world.org deep link)
-          is GONE — one canonical link on screen. `link` stays the MiniKit
+          is GONE: one canonical link on screen. `link` stays the MiniKit
           share payload above (rank-14 wire law, untouched). */}
       <div className="flex gap-1">
         <Button onClick={() => void doCopy()} variant="tertiary" size="sm">

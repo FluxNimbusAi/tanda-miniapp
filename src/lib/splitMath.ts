@@ -90,12 +90,12 @@ export function splitPreviewLine(
   if (dec === 6) {
     const first = formatUnits6(p.payouts[0]);
     if (p.exact)
-      return `each of the ${p.seats} seats is paid ${first} USDC — exact split, nothing left over`;
+      return `each of the ${p.seats} seats is paid ${first} USDC: exact split, nothing left over`;
     const last = formatUnits6(p.payouts[p.payouts.length - 1]);
     const r = Number(p.remainder);
     return (
       `the first ${r} seat${r === 1 ? "" : "s"} ${r === 1 ? "is" : "are"} paid ` +
-      `${first} USDC and the other ${p.seats - r} are paid ${last} USDC — ` +
+      `${first} USDC and the other ${p.seats - r} are paid ${last} USDC: ` +
       `leftover micro units go to the earliest seats`
     );
   }
@@ -106,12 +106,12 @@ export function splitPreviewLine(
   };
   const first = at(p.payouts[0]);
   if (p.exact)
-    return `each of the ${p.seats} seats is paid ${first} ${label} — exact split, nothing left over`;
+    return `each of the ${p.seats} seats is paid ${first} ${label}: exact split, nothing left over`;
   const last = at(p.payouts[p.payouts.length - 1]);
   const r = Number(p.remainder);
   return (
     `the first ${r} seat${r === 1 ? "" : "s"} ${r === 1 ? "is" : "are"} paid ` +
-    `${first} ${label} and the other ${p.seats - r} are paid ${last} ${label} — ` +
+    `${first} ${label} and the other ${p.seats - r} are paid ${last} ${label}: ` +
     `leftover base units go to the earliest seats`
   );
 }

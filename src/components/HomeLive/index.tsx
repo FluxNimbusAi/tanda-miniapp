@@ -4,7 +4,7 @@
    0 bills (or signed out) -> one compact live proof bar from the newest REAL
                      settlement (amount + Paid out ✓ -> /proofs). No rows, no bar.
    Data: the app's own snapshot lane (lib/snapshot + snapshot-view), the same
-   source /bills reads — never fixtures, never fabricated dollars. */
+   source /bills reads: never fixtures, never fabricated dollars. */
 import { HomeLiveClient } from "./client";
 import { auth } from "@/auth";
 
@@ -14,7 +14,7 @@ export const HomeLive = async () => {
 
   // W3 launch-prep task 1: authenticated Home reads the LIVE per-user route
   // (client component: /api/bills-for proxy-first chain/indexer, refetch on
-  // focus/visibility + 20s poll) — a bill funded on a phone shows seconds after
+  // focus/visibility + 20s poll): a bill funded on a phone shows seconds after
   // confirmation instead of waiting on walker-cadence snapshots.
   if (!address) return null; // signed-out: hero + HomeProofBar (page-mounted) carry Home
   return <HomeLiveClient address={address} />;

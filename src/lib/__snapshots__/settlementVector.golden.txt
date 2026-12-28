@@ -2,7 +2,7 @@ SETTLEMENT #0
 total: 0 units (0.000000 USDC, scale 6)
 components: 0
 expense trace: none provided
-rows: none — settlement has no expected seats
+rows: none: settlement has no expected seats
 =====
 SETTLEMENT #0
 total: 10000000 units (10.000000 USDC, scale 6)

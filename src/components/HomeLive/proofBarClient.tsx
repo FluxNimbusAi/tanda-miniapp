@@ -1,12 +1,12 @@
 "use client";
 /* Client-safe proof bar for the ModeGate browser lane (P0 2026-12-03): the
-   async server HomeProofBar must not be imported into a client boundary —
+   async server HomeProofBar must not be imported into a client boundary:
    that mount pinned the whole signed-out home to the loading fallback on
    prod. Same copy, same omission law (no data -> render nothing), fetched
    from /api/latest-settled after mount. */
 import Link from "next/link";
 import { useEffect, useState } from "react";
-// PHASE 2A §3.5: canonical formatter — formatUnits(amt, bill.decimals), no /1e6.
+// PHASE 2A §3.5: canonical formatter: formatUnits(amt, bill.decimals), no /1e6.
 import { billDecimals, billTokenLabel, fixedAmount } from "@/lib/tokenFormat";
 
 export const ProofBarClient = () => {
@@ -20,7 +20,7 @@ export const ProofBarClient = () => {
       .then((d) => {
         setAmt(typeof d?.top?.amount_units === "number" ? d.top.amount_units : null);
         setToken(typeof d?.top?.token === "string" ? d.top.token : null);
-        // #321 truth law (t_3922e413): fail-closed — anything but an explicit
+        // #321 truth law (t_3922e413): fail-closed: anything but an explicit
         // paid_out:true reads 'Escrow Executed ✓' (route owns the claim state).
         setPaidOut(d?.top?.paid_out === true);
       })

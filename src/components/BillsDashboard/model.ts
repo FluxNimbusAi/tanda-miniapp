@@ -1,9 +1,9 @@
-// dp2 (#89): pure view-model for BillsDashboard — grouping + stat summary live
+// dp2 (#89): pure view-model for BillsDashboard: grouping + stat summary live
 // here (no React) so both the dashboard and StatChips derive one truth and the
 // totals are unit-goldenable in the node env too. PHASE 2A §3.5: amount math
 // stays Number-based for SUMMING (repo TS target rejects BigInt literals) but
 // the DISPLAY routes through the single canonical formatUnits formatter at
-// bill.decimals — never a hardcoded /1e6. Cross-token totals are a deferred
+// bill.decimals: never a hardcoded /1e6. Cross-token totals are a deferred
 // money claim (zero fiat-oracle law §3.5): rows share one decimal space today.
 import { getAddress, isAddress } from 'viem';
 import { billDecimals, fixedAmount } from '@/lib/tokenFormat';
@@ -59,7 +59,7 @@ export function humanStatusLabel(
   if ((s === "joined" || s === "created" || s === "open") && !hasAmt) {
     return "Waiting on funding";
   }
-  return status ?? "—";
+  return status ?? "-";
 }
 
 export function short(addr: string): string {

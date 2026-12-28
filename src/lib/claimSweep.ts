@@ -135,7 +135,7 @@ export function formatUSDC(units: bigint, decimals = 6): string {
  * golden tests — no randomness, no clock reads.
  */
 export function accrualCopy(n: number, totalUnits: bigint): string {
-  if (n <= 0) return 'Nothing waiting — every settled bill is claimed.';
+  if (n <= 0) return 'Nothing waiting: every settled bill is claimed.';
   const usdc = formatUSDC(totalUnits);
   if (n === 1)
     return `${usdc} USDC is still waiting in 1 settled bill. One tap to pull it.`;

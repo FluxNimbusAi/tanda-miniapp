@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // M6-QR-AND-1TAP-SHARE (t_b6e1d2f4) close bar.
-// RECEIPT TRIPLE — Route: /bills/[id] (this panel is mounted inside BillScreen;
+// RECEIPT TRIPLE: Route: /bills/[id] (this panel is mounted inside BillScreen;
 // m6SplitAgain.golden pins the surface render) · Viewport: jsdom 1024×768,
 // mobile-first utility classes untouched · Element identity:
 // [data-testid="share-url"] + [data-testid="invite-qr"] +
@@ -147,7 +147,7 @@ describe("t_b6e1d2f4 G7 — share order state machine", () => {
     expect(input.readOnly).toBe(true);
     expect(input.selectionEnd).toBe(CANONICAL.length);
     expect(screen.getByTestId("invite-status")).toHaveTextContent(
-      "share failed — copy the link instead",
+      "share failed: copy the link instead",
     );
   });
 });

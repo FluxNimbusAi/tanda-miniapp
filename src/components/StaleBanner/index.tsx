@@ -1,11 +1,11 @@
 // PHASE 1C (thread 52402): the fail-closed freshness surface. Consumes the
 // trust envelope ({chainId, blockNumber, indexedAt}) a payload carries and
-// says, honestly, that the live chain plane is degraded — money actions are
+// says, honestly, that the live chain plane is degraded: money actions are
 // disabled while this banner is up. Presentational + dependency-pure (no
 // hooks, no fetch) so it renderToString-goldens like NudgeCountdown.
 const TEXT: Record<'stale' | 'degraded', string> = {
-  stale: 'Live data is stale — showing the last verified chain read. Refresh before you act.',
-  degraded: 'Chain plane unavailable — this bill state could not be verified right now. Nothing is safe to sign.',
+  stale: 'Live data is stale: showing the last verified chain read. Refresh before you act.',
+  degraded: 'Chain plane unavailable: this bill state could not be verified right now. Nothing is safe to sign.',
 };
 
 export const StaleBanner = ({

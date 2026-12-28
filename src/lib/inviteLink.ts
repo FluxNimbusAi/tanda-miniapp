@@ -153,7 +153,7 @@ export function buildInviteShareText(
   const amt = opts.usdc ? ` (${opts.usdc} USDC in escrow)` : "";
   return (
     `${who}is inviting you to Tanda bill ${shortBill(bill)}${amt}. ` +
-    `Funds sit in escrow from day one — when everyone confirms, money moves. ` +
+    `Funds sit in escrow from day one: when everyone confirms, money moves. ` +
     `Take your seat:`
   );
 }

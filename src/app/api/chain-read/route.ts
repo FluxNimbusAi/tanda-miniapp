@@ -6,7 +6,7 @@
 // batch/range/size caps, and fail-closed rejection of every write method
 // (eth_sendRawTransaction, eth_accounts, personal_sign*, admin_*, …) before
 // any upstream call. The upstream URL is PINNED to the configured lane's
-// rpcUrl from config/chainProfile.ts — arbitrary hosts can never be reached.
+// rpcUrl from config/chainProfile.ts: arbitrary hosts can never be reached.
 //
 // Fail-closed statuses: 403 method_not_allowed / params_not_array /
 // lane_not_configured · 400 malformed params/ranges · 413 oversize payload ·
@@ -285,7 +285,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "rate_limited" }, { status: 429, headers: NO_STORE });
   }
 
-  // Lane guard — fail closed when the configured lane is not valid.
+  // Lane guard: fail closed when the configured lane is not valid.
   if (!CHAIN_SUPPORTED) {
     return NextResponse.json(
       { error: "lane_not_configured" },

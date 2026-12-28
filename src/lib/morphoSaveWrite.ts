@@ -965,7 +965,7 @@ export async function readSaveVaultPositions(
   if (!anySucceeded) {
     return {
       ok: false,
-      error: 'Unable to reach World Chain vault state right now — tap Retry.',
+      error: 'Unable to reach World Chain vault state right now: tap Retry.',
     };
   }
 
@@ -975,7 +975,7 @@ export async function readSaveVaultPositions(
   if (usdcShares === null && wldShares === null) {
     return {
       ok: false,
-      error: 'Vault share balance readback failed — tap Retry before withdrawing.',
+      error: 'Vault share balance readback failed: tap Retry before withdrawing.',
     };
   }
 
@@ -1068,7 +1068,7 @@ export async function readSaveVaultPositions(
   if (!usdc || !wld) {
     return {
       ok: false,
-      error: 'Partial vault position readback failed — tap Retry.',
+      error: 'Partial vault position readback failed: tap Retry.',
     };
   }
 
@@ -1158,7 +1158,7 @@ export async function resolveBrowserWalletAccount(): Promise<BrowserWalletAccoun
       ok: false,
       reason: "no_browser_wallet",
       detail:
-        "No EIP-1193 browser wallet detected — open TandaBill inside World App or use a desktop browser wallet.",
+        "No EIP-1193 browser wallet detected: open TandaBill inside World App or use a desktop browser wallet.",
     };
   }
   try {

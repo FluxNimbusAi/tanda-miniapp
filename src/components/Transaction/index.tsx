@@ -11,8 +11,8 @@ import { encodeFunctionData } from 'viem';
 /**
  * W26-FIX (CoS dual-preservation ruling, PR #26): this file SURVIVES the
  * OPP-001 purge. Deleting it wholesale (fold head 01062e2) would revert the
- * landed #28 useUserOpStatus wiring — re-introducing the eternal-pending
- * defect (OPP-003 dead-end #1) — so the lifecycle import + hook state below
+ * landed #28 useUserOpStatus wiring: re-introducing the eternal-pending
+ * defect (OPP-003 dead-end #1): so the lifecycle import + hook state below
  * are byte-pinned against main and the templateResidue golden now PINS that
  * fact instead of asserting deletion. The demo USDC transfer lane to the
  * template's demo recipient IS purged (store-review residue). The component
@@ -24,18 +24,18 @@ import { encodeFunctionData } from 'viem';
  * 1. Trigger the transaction
  * 2. Track the userOp through the golden path: pending -> mined.
  *    This demo has no :8096 indexer lane, so `mined` IS the honest terminal
- *    (indexedNa) — never a faked "indexed" tick.
- * 3. Handle success/failure — failures NAME the stuck stage + retry control
+ *    (indexedNa): never a faked "indexed" tick.
+ * 3. Handle success/failure: failures NAME the stuck stage + retry control
  */
 export const Transaction = () => {
   // BATON-6 (t_b6000001): the tx anchor resolves through CONFIG.chains.explorerTxBase
-  // (profile-pinned chain explorer, golden-checked) — never a hardcoded explorer host.
+  // (profile-pinned chain explorer, golden-checked): never a hardcoded explorer host.
   // See the code for this contract on the explorer at the deployed bill factory address.
   const myContractToken = '0xF0882554ee924278806d708396F1a7975b732522';
   const [buttonState, setButtonState] = useState<
     'pending' | 'success' | 'failed' | undefined
   >(undefined);
-  // W2.5-5 — same class as TandaBill: ONE lifecycle machine (the pure
+  // W2.5-5: same class as TandaBill: ONE lifecycle machine (the pure
   // golden path in @/lib/userOpStatus), indexStatusPath null opts the
   // indexed stage out because demo-contract txs have nothing to index.
   const lifecycle = useUserOpStatus({ indexStatusPath: null });
@@ -108,7 +108,7 @@ export const Transaction = () => {
           Get Token
         </Button>
       </LiveFeedback>
-      {/* W2.5-5 — stage visibility + named-stage retry, same class as
+      {/* W2.5-5: stage visibility + named-stage retry, same class as
           TandaBill: eternal pending is shown AS a defect with a name. */}
       {lifecycle.isTracking && (
         <p className="text-xs opacity-60" data-testid="demo-lifecycle-stage">

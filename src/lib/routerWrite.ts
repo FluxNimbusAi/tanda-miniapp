@@ -59,7 +59,7 @@ export function laneCreateBill(
       // dev jargon in a shipped string (L2 forbidden-string gate). A
       // mainnet-480 build never reaches this branch: the router lane is live
       // there and WLD rides it immediately.
-      error: 'WLD bills settle on World Chain mainnet — USDC works here.',
+      error: 'WLD bills settle on World Chain mainnet: USDC works here.',
     };
   }
   return { lane: 'factory', ops: [createBillData(seats[0], seats)] };

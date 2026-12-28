@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * M6B (t_9d4e6a12): the app's toast placement law — fixed TOP-CENTER.
+ * M6B (t_9d4e6a12): the app's toast placement law: fixed TOP-CENTER.
  * Inside the World App iOS webview the bottom of the viewport belongs to the
  * nav strip AND to the keyboard (BottomStrip rides above both); a bottom
  * toast lands under them. Top-center is always visible. role=status keeps it

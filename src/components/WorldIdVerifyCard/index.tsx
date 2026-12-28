@@ -7,7 +7,7 @@ import { probeCapability } from "@/lib/capability";
 /**
  * Owner directive 12-14 (World ID V4, item 1c-i): the one-tap
  * "Verify Human with World ID" upgrade card, mounted at the TOP of the
- * signed-in /profile Passport — the place where verification unlocks value.
+ * signed-in /profile Passport: the place where verification unlocks value.
  *
  * Account-level one-time verification: the portal + server ledger are the
  * source of truth (verify-proof now tolerates duplicate/nullifier-reuse
@@ -27,7 +27,7 @@ export function WorldIdVerifyCard() {
     try {
       if (localStorage.getItem(LS_KEY) === "1") setVerified(true);
     } catch {
-      // private mode / SSR — badge starts unverified, flow still works
+      // private mode / SSR: badge starts unverified, flow still works
     }
   }, []);
 

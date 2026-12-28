@@ -146,10 +146,10 @@ export type { Address };
 export function walletErrorCopy(err: unknown): string {
   const msg = err instanceof Error ? err.message : String(err ?? "");
   if (/4001|user rejected|rejected|denied|cancel/i.test(msg))
-    return "You dismissed the wallet prompt — nothing happened. Tap the wallet again when ready.";
+    return "You dismissed the wallet prompt: nothing happened. Tap the wallet again when ready.";
   if (/4902|unknown chain|unsupported chain/i.test(msg))
-    return `Your wallet is missing ${TARGET_CHAIN.name} — approve the prompt to add it.`;
+    return `Your wallet is missing ${TARGET_CHAIN.name}: approve the prompt to add it.`;
   if (/fetch|network|timeout|HttpError|could not resolve/i.test(msg))
-    return "We couldn\u2019t reach the chain just now — your funds are untouched. Try again in a moment.";
-  return "Something went wrong talking to your wallet — nothing was signed or sent. Try again.";
+    return "We couldn\u2019t reach the chain just now: your funds are untouched. Try again in a moment.";
+  return "Something went wrong talking to your wallet: nothing was signed or sent. Try again.";
 }

@@ -1,5 +1,5 @@
 "use client";
-// Crown Jewel C receipt strip — renders canonical IntentDraft from
+// Crown Jewel C receipt strip: renders canonical IntentDraft from
 // src/lib/intentParser.ts ("one parser, one witness card, one PR").
 import type { IntentDraft } from "@/lib/intentParser.types";
 
@@ -25,7 +25,7 @@ export function LiveReceipt({
   return (
     <section
       data-testid="live-receipt"
-      aria-label="You said — We did receipt"
+      aria-label="You said: We did receipt"
       className="flex flex-col gap-2 rounded-[14px] border border-white/10 border-l-[3px] border-l-[#56CCF2] bg-[#171a25] p-4 text-[#e8eaf2]"
     >
       <div className="flex items-center justify-between gap-2">

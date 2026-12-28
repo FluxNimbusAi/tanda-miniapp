@@ -61,8 +61,8 @@ const PERSONA_META: Record<
   everyday: {
     classTag: "ROLE 01 · HUMAN & GUEST",
     title: "Everyday Split",
-    subtitle: "Friends, dinner, cat food · $0.02–$50 USDC",
-    statLine: "Caps $50–$15k · Guest $25–$500",
+    subtitle: "Friends, dinner, cat food · $0.02 to $50 USDC",
+    statLine: "Caps $50 to $15k · Guest $25 to $500",
     shieldBar: 96,
     sampleTotal: "0.02 USDC starter (or $24 dinner)",
     perSeat: "0.01 USDC per seat",
@@ -175,7 +175,7 @@ const PERSONA_META: Record<
       },
     ],
     rescueCopy:
-      "72h Bot Failsafe: Stalled autonomous jobs never lock capital forever — either counterparty triggers the automatic refund after 72h for 100% principal return.",
+      "72h Bot Failsafe: Stalled autonomous jobs never lock capital forever: either counterparty triggers the automatic refund after 72h for 100% principal return.",
     bossGuardResult:
       "SHIELD DEFLECTED · 0 HBS GAINED: Unscreened feedback inputs are filtered at Gate-0 (HTTP 422), raw bot clicks earn 0 score, and circular agent transfers net to 0.",
     bossHonestResult:
@@ -256,7 +256,7 @@ const EPIC_CHAPTERS: Array<{
     headline: "Why TandaBill refuses unlimited wallet approvals",
     body: "Traditional apps request infinite ERC-20 spending caps that stay open forever. Every TandaBill escrow uses a strict Permit2 single-bill signature expiring in 5 minutes.",
     personaTakeaway: {
-      everyday: "Approve $0.01 or $24 once — your savings balance is never exposed.",
+      everyday: "Approve $0.01 or $24 once: your savings balance is never exposed.",
       venture: "Run $1,500+ milestone escrows from a working wallet without infinite risk.",
       agent: "Bounding bot permissions per bill defeats prompt-injection wallet drains.",
     },
@@ -276,7 +276,7 @@ const EPIC_CHAPTERS: Array<{
     headline: "Stalled circles unlock 100% principal with zero penalty",
     body: "If someone forgets or disappears, waiting past 72 hours lets any participant trigger the 72h automatic refund directly on the network. Victims pay zero TandaHBS standing penalty.",
     personaTakeaway: {
-      everyday: "Proven live on Mainnet Bill D1 — stranded USDC came straight back home.",
+      everyday: "Proven live on Mainnet Bill D1: stranded USDC came straight back home.",
       venture: "Unconfirmed deals never sit stuck waiting for support tickets.",
       agent: "Timed-out bot workflows recover working capital deterministically.",
     },
@@ -304,7 +304,7 @@ const EPIC_CHAPTERS: Array<{
 ];
 
 const REACTION_OPTIONS: Array<{ id: FeedbackReaction; label: string; tag: string }> = [
-  { id: "clear", label: "Crystal clear — ready to try", tag: "positive" },
+  { id: "clear", label: "Crystal clear: ready to try", tag: "positive" },
   { id: "simpler", label: "Make a step simpler", tag: "ux-friction" },
   { id: "idea", label: "Feature or scenario idea", tag: "idea" },
   { id: "bot", label: "Bot / Agent integration need", tag: "agent-sdk" },
@@ -331,11 +331,11 @@ const LOCALE_META: Record<
     bridgeLine:
       "Split dinner, tickets, or group bills in 3 quick screens. Zero custody (TandaBill holds $0), exact 5-min share approval, and 72h 100% refund exit if someone ghosts.",
     stepPrompt:
-      "Pick a role, test a split, and practice 72h self-rescue — zero wallet needed.",
+      "Pick a role, test a split, and practice 72h self-rescue: zero wallet needed.",
     quickTabLabel: "I'm Interested · Show Me More",
     epicTabLabel: "Epic Journey (5 Chapters)",
     stepLabels: ["1 · Character", "2 · Mission", "3 · Play & Pulse"],
-    guidePillLabel: "Cultural guide — watch your cap grow",
+    guidePillLabel: "Cultural guide: watch your cap grow",
   },
   es: {
     code: "ES",
@@ -344,11 +344,11 @@ const LOCALE_META: Record<
     bridgeLine:
       "Divide cenas, boletos o tandas en 3 pasos claros. Cero custodia (TandaBill retiene $0), aprobacion exacta de 5 min y salida 100% en 72h si alguien falla.",
     stepPrompt:
-      "Elige un rol, prueba una cuenta y practica el rescate de 72h — sin wallet.",
+      "Elige un rol, prueba una cuenta y practica el rescate de 72h: sin wallet.",
     quickTabLabel: "Explorar en 60s · 3 Pasos",
     epicTabLabel: "Guia Completa (5 Capitulos)",
     stepLabels: ["1 · Perfil", "2 · Mision", "3 · Simular"],
-    guidePillLabel: "Guía cultural — mira crecer tu tope",
+    guidePillLabel: "Guía cultural: mira crecer tu tope",
   },
   pt: {
     code: "PT",
@@ -357,11 +357,11 @@ const LOCALE_META: Record<
     bridgeLine:
       "Divida jantares, ingressos ou vaquinhas em 3 telas simples. Zero custodia (TandaBill guarda $0), aprovacao exata de 5 min e resgate 100% em 72h se alguem sumir.",
     stepPrompt:
-      "Escolha um perfil, simule uma divisão e teste o resgate em 72h — sem carteira.",
+      "Escolha um perfil, simule uma divisão e teste o resgate em 72h: sem carteira.",
     quickTabLabel: "Explorar em 60s · 3 Passos",
     epicTabLabel: "Guia Completo (5 Capitulos)",
     stepLabels: ["1 · Perfil", "2 · Missao", "3 · Simular"],
-    guidePillLabel: "Guia cultural — veja seu limite crescer",
+    guidePillLabel: "Guia cultural: veja seu limite crescer",
   },
   id: {
     code: "ID",
@@ -370,11 +370,11 @@ const LOCALE_META: Record<
     bridgeLine:
       "Bagi tagihan makan, tiket, atau arisan dalam 3 layar ringkas. Nol kustodi (TandaBill pegang $0), izin tepat 5 menit, dan refund 100% setelah 72 jam jika ada yang menghilang.",
     stepPrompt:
-      "Pilih peran, coba patungan, dan latih refund 72 jam — tanpa dompet.",
+      "Pilih peran, coba patungan, dan latih refund 72 jam: tanpa dompet.",
     quickTabLabel: "Jelajahi 60d · 3 Langkah",
     epicTabLabel: "Panduan Lengkap (5 Bab)",
     stepLabels: ["1 · Peran", "2 · Misi", "3 · Simulasi"],
-    guidePillLabel: "Panduan budaya — lihat batas Anda tumbuh",
+    guidePillLabel: "Panduan budaya: lihat batas Anda tumbuh",
   },
 };
 
@@ -416,9 +416,9 @@ function formatSandboxPerSeat(total: number, seats: number): string {
   const r = Number(preview.remainder);
   const hi = formatSandboxUnits6(preview.payouts[0]);
   const lo = formatSandboxUnits6(preview.payouts[preview.payouts.length - 1]);
-  const firstSeats = r === 1 ? "Seat 1" : `Seats 1–${r}`;
+  const firstSeats = r === 1 ? "Seat 1" : `Seats 1 to ${r}`;
   const restCount = seats - r;
-  const restSeats = restCount === 1 ? `Seat ${seats}` : `Seats ${r + 1}–${seats}`;
+  const restSeats = restCount === 1 ? `Seat ${seats}` : `Seats ${r + 1} to ${seats}`;
   return `${firstSeats}: ${hi} · ${restSeats}: ${lo} USDC`;
 }
 
@@ -591,13 +591,13 @@ export function AdventureJourney({
     }
   }, []);
 
-  // i18n (t_de9af756): keep <html lang> in sync with the active guide locale —
+  // i18n (t_de9af756): keep <html lang> in sync with the active guide locale:
   // the URL ?lang= pre-set (initialLocale) or an in-page locale pill tap.
   useEffect(() => {
     try {
       document.documentElement.lang = locale;
     } catch {
-      /* SSR or torn-down document — nothing to sync */
+      /* SSR or torn-down document: nothing to sync */
     }
   }, [locale]);
 
@@ -641,7 +641,7 @@ export function AdventureJourney({
       `- Radial Signal: ${reactionLabel}`,
       ...(frictionTopic ? [`- Topic Focus: ${frictionTopic}`] : []),
       `- Responder World @username or Wallet: ${cleanHandle}`,
-      `- Insight / Suggestion: ${cleanNote || "(Quick radial signal — no extra text)"}`,
+      `- Insight / Suggestion: ${cleanNote || "(Quick radial signal: no extra text)"}`,
       "",
       "Note: Raw pulse clicks earn 0 score to block click-farming. Verified feedback that ships as a TandaBill improvement qualifies for TandaHBS Community & Ecosystem Value standing.",
     ].join("\n");
@@ -883,7 +883,7 @@ export function AdventureJourney({
             </span>
           </div>
           <p className="text-xs leading-snug text-neutral-300">
-            Pick a role to practice a split, test the 72-hour automatic refund, and share feedback — no wallet needed.
+            Pick a role to practice a split, test the 72-hour automatic refund, and share feedback: no wallet needed.
           </p>
         </header>
         <div className="mt-2.5 grid grid-cols-3 gap-1.5">
@@ -1972,7 +1972,7 @@ export function AdventureJourney({
           </div>
 
           <label className="flex flex-col gap-1 text-[11px] font-medium text-neutral-300">
-            World @username or 0x wallet (optional — links credit if shipped)
+            World @username or 0x wallet (optional: links credit if shipped)
             <input
               type="text"
               data-testid="kaizen-handle-input"

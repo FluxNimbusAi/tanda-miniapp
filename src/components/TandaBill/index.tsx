@@ -1,6 +1,6 @@
 "use client";
 
-// Tanda W8 shell — STAGED CONTRACT LANE (rehearsal, zero real money).
+// Tanda W8 shell: STAGED CONTRACT LANE (rehearsal, zero real money).
 // Provenance: tanda-sync @6c48e48; binding rules from
 // HARLEY_W8_FRONTEND_DELTA_20261116 (courier lane):
 //  - settlements() is a 7-POSITIONAL-OUTPUT tuple (V1 3-output arity = stale-binding trap)
@@ -9,7 +9,7 @@
 //  - factory surface: createBill / implementation / isBill
 //  - refundSettlement(id) is the bounded escape hatch
 //  - two eras: factory clones (isBill true) vs legacy direct (e.g. W5 0x8644…b12)
-// W10 slice: ALL bill writes route through factory.callBill (billAction helper) —
+// W10 slice: ALL bill writes route through factory.callBill (billAction helper):
 // clones are never targets (MiniKit invalid_contract gate). P0.3 badge feed reads
 // /api/seat-grants (read-only indexer view; absent table = neutral chips).
 // P0.3 badge UI slice (t_d1c1cf68): per-seat <SeatBadge> with three visually
@@ -110,12 +110,12 @@ const ZERO: Address = "0x0000000000000000000000000000000000000000";
 
 
 const publicClient = createPublicClient({
-  // #241: the wallet-facing chain object follows the profile — mainnet chain
+  // #241: the wallet-facing chain object follows the profile: mainnet chain
   // metadata on 480 builds, rehearsal otherwise. Never silent, never stale.
   // #247 BUNDLE-CLEAN: VIEM_CHAIN resolves the lane through a compile-FOLDABLE
   // env test inside config/chainProfile.ts. The old inline ternary keyed on
   // CHAIN.isMainnet was a runtime property read (no dead-code elimination), so
-  // viem's inactive chain record — its rpc URL, id and flag set — shipped in
+  // viem's inactive chain record: its rpc URL, id and flag set: shipped in
   // every env=480 chunk. Same profile values, foldable selection.
   chain: VIEM_CHAIN,
   // WAVE V1-B (slice 3-1): browser reads shielded behind the same-origin
@@ -148,9 +148,9 @@ type BillSnapshot = {
 
 /**
  * Bill status probe with era detection (MANDATORY branch, per Harley W8 delta
- * + Flux directive): factory clone (isBill true) binds V2 ABI — settlements()
+ * + Flux directive): factory clone (isBill true) binds V2 ABI: settlements()
  * 7-tuple + per-seat settlementPayouts(); legacy W5 direct (isBill false) binds
- * V1 ABI — settlements() 3-output (totalAmount, settledAt, initiatedAt), NO
+ * V1 ABI: settlements() 3-output (totalAmount, settledAt, initiatedAt), NO
  * MAX_HOLD/settlementPayouts on that lineage. WINDOW anchor is era-dependent
  * (source-verified @275f116): V2 execute gates on fullyConfirmedAt+WINDOW
  * (TandaBillV2.sol L260) with initiatedAt+MAX_HOLD as refund escape (L288);
@@ -265,7 +265,7 @@ async function probeBill(bill: Address): Promise<BillSnapshot> {
       /* no settlements yet */
     }
   } else {
-    // W5 era: 3 outputs only — payouts never existed, MAX_HOLD absent (escape
+    // W5 era: 3 outputs only: payouts never existed, MAX_HOLD absent (escape
     // hatch is V2-only). V1 execute gate = initiatedAt + WINDOW (no fullyConfirmedAt).
     try {
       const s = await read<[bigint, bigint, bigint]>("settlements", [0]);
@@ -280,7 +280,7 @@ async function probeBill(bill: Address): Promise<BillSnapshot> {
 }
 
 /** P0.3 badge layer: fold /api/seat-grants state into seat rows. Any feed
- *  failure (down route, bad JSON, missing table) leaves rows neutral —
+ *  failure (down route, bad JSON, missing table) leaves rows neutral:
  *  never blanks or crashes the roster (resolveSeatVerification can't throw). */
 async function loadBadges(bill: Address, rows: SeatRow[]): Promise<SeatRow[]> {
   try {
@@ -444,17 +444,17 @@ export const TandaBill = ({
   const [status, setStatus] = useState<string>("");
   const [rawDebug, setRawDebug] = useState("");
   const [billAddr, setBillAddr] = useState<Address | null>(null);
-  // BS-4.1: empty-state gate — a brand-new user sees the pull-to-first-value
+  // BS-4.1: empty-state gate: a brand-new user sees the pull-to-first-value
   // screen; one tap reveals the create form (spec §5: create in ≤3 taps).
   const [createRevealed, setCreateRevealed] = useState(false);
   // WORLD-CLASS AUDIT (owner 12-04): /bill/[address] is a public receipt page.
-  // The create/probe console is engineering scaffolding — it renders only when
+  // The create/probe console is engineering scaffolding: it renders only when
   // the URL carries ?dev (client-revealed, SSR-safe conservative default).
   const [devMode, setDevMode] = useState(false);
   useEffect(() => {
     setDevMode(new URLSearchParams(window.location.search).has("dev"));
   }, []);
-  // APP-1: the New tab lands on /home?intent=create — reveal the form at once
+  // APP-1: the New tab lands on /home?intent=create: reveal the form at once
   // (spec §5 create-in-<=3-taps; from a tab tap it is now ONE).
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("intent") === "create")
@@ -466,7 +466,7 @@ export const TandaBill = ({
   const [grantFeed, setGrantFeed] = useState<GrantFeed | null>(null);
   // KAIZEN-9 (t_5dbc6910) display law: pending-burn rows are authenticated
   // humans (seat_grants feed). Resolve their @handles fail-soft: undefined
-  // until the first lookup lands, service-down keeps short addresses — the
+  // until the first lookup lands, service-down keeps short addresses: the
   // burn list NEVER blanks and NEVER gates on the username service.
   const [burnNames, setBurnNames] = useState<NamesByWallet | undefined>(
     undefined,
@@ -506,8 +506,8 @@ export const TandaBill = ({
   const [nowSec, setNowSec] = useState(0);
   const [expenseAmt, setExpenseAmt] = useState("");
   const [fundAmt, setFundAmt] = useState("");
-  // VISUAL-B — pending signature awaiting explicit preview confirmation.
-  // S29B-3-FIX (P1): an intent is a LIST of ops — the fund lane ships the
+  // VISUAL-B: pending signature awaiting explicit preview confirmation.
+  // S29B-3-FIX (P1): an intent is a LIST of ops: the fund lane ships the
   // whole 3-leg Permit2 batch as ONE userOp sheet (PR #236 doctrine; the
   // legacy two-op approve chain is retired along with its parked amount).
   const [intent, setIntent] = useState<{
@@ -550,7 +550,7 @@ export const TandaBill = ({
         /* best-effort decode; the verb line still describes the intent */
       }
       if (amount === undefined) {
-        // PHASE 2A router lane: a fund intent ships as a Permit2 bundle —
+        // PHASE 2A router lane: a fund intent ships as a Permit2 bundle:
         // find the router.fundFrom leg and name its exact amount.
         for (const o of i.ops) {
           try {
@@ -566,7 +566,7 @@ export const TandaBill = ({
               }
             }
           } catch {
-            /* not a router verb — next leg */
+            /* not a router verb: next leg */
           }
         }
       }
@@ -655,7 +655,7 @@ export const TandaBill = ({
     return p;
   };
 
-  // P0.3: badge-only refresh — refetches /api/seat-grants for the probed
+  // P0.3: badge-only refresh: refetches /api/seat-grants for the probed
   // bill without re-reading chain state; used to flip badges live after a
   // World ID verification lands in the grant index.
   const doRefreshBadges = async () => {
@@ -673,7 +673,7 @@ export const TandaBill = ({
   const didDeepLink = useRef(false);
   useEffect(() => {
     // W2.5-4: invite-landing auto-probe. Single-shot (StrictMode-safe),
-    // read-only lane — every write still requires the normal in-app gates.
+    // read-only lane: every write still requires the normal in-app gates.
     if (!initialBill || didDeepLink.current) return;
     didDeepLink.current = true;
     setBillAddr(initialBill);
@@ -696,24 +696,24 @@ export const TandaBill = ({
         }
         setStatus(
           probed.refunded
-            ? "Closed via 72h self-rescue ✓ — every funded share returned in full."
+            ? "Closed via 72h self-rescue ✓: every funded share returned in full."
             : settled
-              ? "Settled — payouts released on-chain"
+              ? "Settled: payouts released on-chain"
               : "",
         );
       } catch (e) {
         setStatus(
-          "This invite link did not open — the bill may live on another network, or the link is off. Nothing was sent.",
+          "This invite link did not open: the bill may live on another network, or the link is off. Nothing was sent.",
         );
         setRawDebug((e as Error).message.slice(0, 400));
       }
     })();
   }, [initialBill]);
 
-  // W2.5-5 — lifecycle terminal handler: applies each completed op EXACTLY
+  // W2.5-5: lifecycle terminal handler: applies each completed op EXACTLY
   // once (handledSeqRef gates on snapshot.seq so retry() re-applies only when
   // the re-run NEWLY terminates). Failure text always NAMES the stuck stage
-  // (relayer|indexer) — eternal pending is a defect with a name, never an
+  // (relayer|indexer): eternal pending is a defect with a name, never an
   // endless spinner.
   useEffect(() => {
     const s = lifecycle.snapshot;
@@ -724,7 +724,7 @@ export const TandaBill = ({
       setStatus(stuckMessage(s));
       return;
     }
-    // `indexed`, or `mined` with no indexer lane (approve class) — success.
+    // `indexed`, or `mined` with no indexer lane (approve class): success.
     setState("success");
     setStatus(successCaption(actionLabel));
     if (s.billAddress) {
@@ -742,7 +742,7 @@ export const TandaBill = ({
 
   // W2.5-4: seats may be 0x addresses OR @handles (World usernames). Handles
   // resolve through the read-only username service into checksummed wallets
-  // BEFORE the createBill userOp is built — the contract still only ever
+  // BEFORE the createBill userOp is built: the contract still only ever
   // receives valid addresses; the state machine is untouched.
   const resolveSeats = async (): Promise<Address[]> => {
     const { addresses, handles, invalid } = parseSeatTokens(seatInput);
@@ -764,7 +764,7 @@ export const TandaBill = ({
     return [...addresses, ...handles.map((h) => byHandle.get(h)!.address)];
   };
 
-  // VISUAL-B (t_d3455bc6) — Phantom-class preview-before-sign gate. EVERY
+  // VISUAL-B (t_d3455bc6): Phantom-class preview-before-sign gate. EVERY
   // money-path signature (incl. the S29B-3 3-leg fund batch, which rides ONE
   // userOp) surfaces a ConfirmPreview first; ops are only ever built and
   // sent on explicit confirm. Cancel sends nothing.
@@ -822,7 +822,7 @@ export const TandaBill = ({
     // Factory lane (today): the USDC-only singleton, same bytes as before.
     // Router lane (after the deploy stamp): TandaRouter.createBill(token, seats)
     // on the static entrypoint. The chain env (NEXT_PUBLIC_TANDA_CHAIN_ID) and
-    // the router stamp flip together — W9 cutover law.
+    // the router stamp flip together: W9 cutover law.
     const built = laneCreateBill(
       tokensForChain(TANDA.chainId)[0].address,
       seatsList,
@@ -842,7 +842,7 @@ export const TandaBill = ({
       }
       // No `bill` yet BY DESIGN: the createBill address ARRIVES via the
       // indexed snapshot (by-userop lane -> bill_address), applied in the
-      // terminal handler above — no separate decode dead-end.
+      // terminal handler above: no separate decode dead-end.
       lifecycle.track(r.hash);
     } catch (err) {
       console.error(err);
@@ -860,12 +860,12 @@ export const TandaBill = ({
     try {
       const p = await refresh(billInput as Address);
       setBillAddr(billInput as Address);
-      // PHASE 2A §3.5: escrow line formats at the bill's own decimals —
+      // PHASE 2A §3.5: escrow line formats at the bill's own decimals:
       // probeBill already names the token, no more blind /1e6 (WLD 18).
       const pDec = billDecimals({ token: p.token });
       setStatus(
-        `Bill is live on World Chain — ${Number(p.seatCount)} seat${Number(p.seatCount) === 1 ? "" : "s"} · ` +
-          `${fixedAmount(p.escrow, pDec, 2, "—")} ${billTokenLabel({ token: p.token })} in escrow · ` +
+        `Bill is live on World Chain: ${Number(p.seatCount)} seat${Number(p.seatCount) === 1 ? "" : "s"} · ` +
+          `${fixedAmount(p.escrow, pDec, 2, "-")} ${billTokenLabel({ token: p.token })} in escrow · ` +
           `confirmations close ${Math.round(Number(p.window) / 3600)}h after the last one.`,
       );
       setRawDebug(
@@ -874,7 +874,7 @@ export const TandaBill = ({
       );
     } catch (e) {
       setStatus(
-        "We could not find a TandaBill at that address — check the link, or the network it was created on.",
+        "We could not find a TandaBill at that address: check the link, or the network it was created on.",
       );
       setRawDebug((e as Error).message.slice(0, 400));
     }
@@ -901,7 +901,7 @@ export const TandaBill = ({
     nowSec < Number(snap.initiatedAt + snap.maxHold);
 
   // P1.1b render lane (t_p11b_nudge_render): derive the nudge landing state
-  // (refund/execute countdown — the exact moments N2b/N2c/N3a push about)
+  // (refund/execute countdown: the exact moments N2b/N2c/N3a push about)
   // from the same probed snapshot the gates above read. No new RPC, no new
   // state, pure derivation; nowSec is 0 until the first probe lands a block
   // timestamp, so nothing renders on a cold mount.
@@ -915,7 +915,7 @@ export const TandaBill = ({
           .replace(/(\.\d*?)0+$/, "$1")
           .replace(/\.$/, "")
       : undefined;
-  // P1.4b: settlement payout vector (factory era only — legacy never populates
+  // P1.4b: settlement payout vector (factory era only: legacy never populates
   // settlementTotal/expectedMask, so it stays null there). A build throw means
   // inputs cannot be explained faithfully -> render nothing, never a partial
   // table (contract-builder doctrine). rotationAnomaly omitted: the UI has no
@@ -930,7 +930,7 @@ export const TandaBill = ({
         seats: seats.map((s) => ({ seatId: s.seatId, wallet: s.wallet })),
       });
     } catch {
-      /* unfaithful inputs — omit the vector table */
+      /* unfaithful inputs: omit the vector table */
     }
   }
 
@@ -1005,7 +1005,7 @@ export const TandaBill = ({
     myWallet !== undefined &&
     snap.owner.toLowerCase() === myWallet.toLowerCase();
   const parseAmt = (s: string): bigint | null => {
-    // PHASE 2A §3.5: parse at the BILL's decimals — bill.decimals is the
+    // PHASE 2A §3.5: parse at the BILL's decimals: bill.decimals is the
     // truth (USDC 6 / WLD 18 on the dual-token rail). The retired comment
     // "canonical token is 6-decimal USDC (frozen)" died with the picker.
     const v = parseTokenAmount(s, billDecimals(snap));
@@ -1037,7 +1037,7 @@ export const TandaBill = ({
         // The pre-check reads ERC-20 allowance(wallet -> PERMIT2) on-chain;
         // an unreadable allowance fails closed toward including leg 1.
         // Factory lane (lane dark until the stamp) keeps shipping the
-        // byte-identical fundEscrowBatch — PR #236 doctrine intact.
+        // byte-identical fundEscrowBatch: PR #236 doctrine intact.
         const billToken =
           snap && snap.token !== ZERO ? snap.token : (TANDA.usdc as Address);
         let permit2Allowance: bigint | null = null;
@@ -1124,7 +1124,7 @@ export const TandaBill = ({
   // BS-4.1 / UX3-#9: empty state never shows once a bill exists or is in
   // flight (spec §5 state-gate); it collapses the dev-grade control block.
   if (state === "idle" && !billAddr && !snap && !createRevealed) {
-    // owner phone catch 12-03: dropped Tailwind default `border` on the hero wrapper —
+    // owner phone catch 12-03: dropped Tailwind default `border` on the hero wrapper:
     // it painted a near-white outline redundant with the shield-rim gradient edge.
     return (
       <div className="grid w-full gap-4 rounded-xl p-4">
@@ -1140,7 +1140,7 @@ export const TandaBill = ({
           <p className="text-lg font-semibold">Tanda Bill · {CHAIN.displayName}</p>
           <p className="text-xs opacity-70">
             Funded means funded. USDC sits in escrow from day one. When
-            everyone confirms, money moves — nobody can ghost your
+            everyone confirms, money moves: nobody can ghost your
             payout.
           </p>
         </>
@@ -1196,7 +1196,7 @@ export const TandaBill = ({
           <pre className="break-all whitespace-pre-wrap pt-1">{rawDebug}</pre>
         </details>
       )}
-      {/* W2.5-5 — the user always sees WHICH stage the pipeline is at. A
+      {/* W2.5-5: the user always sees WHICH stage the pipeline is at. A
           stuck op NAMES the stage (relayer|indexer) and offers retry:
           eternal pending is a defect, never an endless spinner. */}
       {lifecycle.isTracking && (
@@ -1225,10 +1225,10 @@ export const TandaBill = ({
               {snap.settledAt > BigInt(0) ? (
                 `${confirmedCount}/${seats.length} seats paid out`
               ) : snap.refunded ? (
-                `Bill refunded — ${confirmedCount}/${seats.length} had confirmed`
+                `Bill refunded: ${confirmedCount}/${seats.length} had confirmed`
               ) : (
                 <>
-                  Roster — {verifiedCount} World ID verified · {unverifiedCount}{" "}
+                  Roster: {verifiedCount} World ID verified · {unverifiedCount}{" "}
                   unverified
                   {unknownCount > 0 ? ` · ${unknownCount} unknown` : ""} ·{" "}
                   {confirmedCount}/{seats.length} confirmed
@@ -1256,7 +1256,7 @@ export const TandaBill = ({
             ))}
           </div>
 
-          {/* W2-F1 (t_92a43849): the REAL seat join — proofOfHuman bound to
+          {/* W2-F1 (t_92a43849): the REAL seat join: proofOfHuman bound to
               bill:wallet; verify-proof enforces the keccak binding and writes
               seat_grants through the indexer. onVerified refreshes badges so
               the seat flips verified the moment the grant lands. */}
@@ -1268,7 +1268,7 @@ export const TandaBill = ({
             />
           ) : myWallet ? (
             <p className="text-xs text-neutral-500" data-testid="verify-honest-label">
-              World ID verification opens inside World App with your wallet connected — here we show the roster status only.
+              World ID verification opens inside World App with your wallet connected: here we show the roster status only.
             </p>
           ) : null}
 
@@ -1277,7 +1277,7 @@ export const TandaBill = ({
               placeholders excluded by shape) not yet active seats.
               Same sendAction choke point -> ConfirmPreview -> MiniKit.
               APP-2 (t_e723c7f3): registerSeat now rides the billAction
-              callBill wrapper like every other write — the old direct-clone
+              callBill wrapper like every other write: the old direct-clone
               target (to=billAddr) failed MiniKit's invalid_contract gate
               (only factory + USDC are portal entrypoints); the V2 forwarder
               resolves the owner via _caller() (contract L222), so the
@@ -1285,7 +1285,7 @@ export const TandaBill = ({
           {isOwner && SEAT_BURN_ENABLED && pendingBurns.length > 0 && burnSurface === "ready" && (
             <div className="grid gap-1" data-testid="pending-seat-burns">
               <p className="text-xs font-semibold opacity-80">
-                Verified humans awaiting their seat —
+                Verified humans awaiting their seat:
                 <span className="font-mono [font-variant-numeric:tabular-nums]">
                   {pendingBurns.length}
                 </span>
@@ -1302,12 +1302,12 @@ export const TandaBill = ({
                     type="button"
                     className="rounded px-3 py-1 text-xs font-semibold"
                     onClick={() => {
-                      // APP-2: to is ALWAYS the static factory — billAction
+                      // APP-2: to is ALWAYS the static factory: billAction
                       // wraps registerSeat(clone) in factory.callBill so the
                       // userOp passes the portal entrypoint gate. signal is
                       // the canonical UTF-8 string; viem bytes params need
                       // stringToHex (toBytes yields Uint8Array and throws
-                      // inside encodeAbiParameters — BRIDGE-2 latent bug the
+                      // inside encodeAbiParameters: BRIDGE-2 latent bug the
                       // golden now pins).
                       const a = billAction(
                         billAddr,
@@ -1333,7 +1333,7 @@ export const TandaBill = ({
                 className="text-xs opacity-60"
                 data-testid="seat-burn-gated"
               >
-                On-chain seat burn unlocks with the next contract upgrade — the
+                On-chain seat burn unlocks with the next contract upgrade: the
                 deployed implementation predates registerSeat. Portal grants
                 stay queued; nothing was lost.
               </p>
@@ -1382,7 +1382,7 @@ export const TandaBill = ({
             <div className="grid gap-1">
               <p className="text-xs opacity-70">
                 Your share is already in the contract. Confirming just says yes
-                — it can&apos;t be un-funded.
+               : it can&apos;t be un-funded.
               </p>
               <Button
                 onClick={doConfirm}
@@ -1430,9 +1430,9 @@ export const TandaBill = ({
             );
             const rotateError = parsedRotate && !parsedRotate.ok
               ? parsedRotate.reason === "bad_checksum"
-                ? "That address has a capitalization typo — paste an exact EIP-55 checksum or all-lowercase address."
+                ? "That address has a capitalization typo: paste an exact EIP-55 checksum or all-lowercase address."
                 : parsedRotate.reason === "wrong_chain"
-                  ? `That address prefix belongs to another network — use a ${CHAIN.chipName} (${CHAIN.chainId}) address.`
+                  ? `That address prefix belongs to another network: use a ${CHAIN.chipName} (${CHAIN.chainId}) address.`
                   : `Enter a valid ${CHAIN.chipName} 0x address, wld: prefix, or wallet QR URI.`
               : rotateSelf
                 ? "That is already your current seat wallet."
@@ -1512,7 +1512,7 @@ export const TandaBill = ({
               </div>
               {snap.escrow > BigInt(0) && (
                 <p className="text-xs opacity-70">
-                  Escrow locked — the math is done, the money&apos;s already
+                  Escrow locked: the math is done, the money&apos;s already
                   here.
                 </p>
               )}
@@ -1548,13 +1548,13 @@ export const TandaBill = ({
           )}
           {snap.era === "legacy" && (
             <p className="text-xs opacity-60">
-              This bill uses an older contract version — everything here is
+              This bill uses an older contract version: everything here is
               read-only, and its payouts stay protected by the original terms.
             </p>
           )}
           {snap.era === "factory-v2" && (
             <p className="text-xs opacity-60">
-              Pre-forwarder V2 clone — rotation unavailable on this lineage.
+              Pre-forwarder V2 clone: rotation unavailable on this lineage.
             </p>
           )}
         </div>

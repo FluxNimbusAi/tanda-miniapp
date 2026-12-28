@@ -266,7 +266,7 @@ describe("World App permit_deadline_too_long fix & consumer P2P UX upgrades", ()
       expect(eip712.textContent).not.toContain("Same-transaction only");
       expect(eip712.textContent).toContain(DEPLOY_STATE_480.router);
 
-      fireEvent.click(screen.getByRole("button", { name: /Looks right — sign/i }));
+      fireEvent.click(screen.getByRole("button", { name: /Looks right, sign/i }));
 
       await waitFor(() => expect(sendOpsMock).toHaveBeenCalledTimes(1));
       const ops = sendOpsMock.mock.calls[0]?.[0] ?? [];
@@ -318,7 +318,7 @@ describe("World App permit_deadline_too_long fix & consumer P2P UX upgrades", ()
     expect(screen.queryByTestId("bill-legacy-rail-upgrade")).toBeNull();
 
     fireEvent.click(screen.getByTestId("action-fund"));
-    fireEvent.click(await screen.findByRole("button", { name: /Looks right — sign/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /Looks right, sign/i }));
 
     const upgradeCard = await screen.findByTestId("bill-legacy-rail-upgrade");
     expect(upgradeCard).toBeInTheDocument();

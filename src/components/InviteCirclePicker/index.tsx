@@ -2,7 +2,7 @@
 
 // M6B-WORLD-NATIVE-POLISH (t_9d4e6a12): the 1-tap World App circle invite on
 // /create. Renders ONLY when the ONE capability probe (lib/capability) says
-// 'worldapp' — NO_DEAD_BUTTONS law: a plain browser sees nothing it could
+// 'worldapp': NO_DEAD_BUTTONS law: a plain browser sees nothing it could
 // tap into a void; the manual @handle chip stays the only circle lane there.
 // Lanes: shareContacts -> the parent's circle array (the on-chain wire,
 // 1 tap, multi-select); chat -> DM invite to the just-picked @handles.
@@ -52,7 +52,7 @@ export const InviteCirclePicker = ({
     setBusy(false);
     if (outcome.status === "cancelled") return; // cancel = no toast, no write
     if (outcome.status === "failed") {
-      setToast("Couldn\u2019t open the World App friend picker — add them by hand.");
+      setToast("Couldn\u2019t open the World App friend picker: add them by hand.");
       return;
     }
     setPicked(outcome.contacts);
@@ -75,7 +75,7 @@ export const InviteCirclePicker = ({
     setBusy(false);
     if (outcome.status === "cancelled") return;
     if (outcome.status === "failed") {
-      setToast("World App chat didn\u2019t confirm — your circle is still set.");
+      setToast("World App chat didn\u2019t confirm: your circle is still set.");
       return;
     }
     setToast(

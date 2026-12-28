@@ -98,7 +98,7 @@ export async function POST(req: NextRequest) {
   const outcome = evaluateCeKaizenSubmission(body, { callerKey });
 
   // Lane-2 intake (t_b35e8415, Gate A condition b): forward ONLY fresh VALID
-  // verdicts — never rejected/garbage, never deduped re-sends (amplification
+  // verdicts: never rejected/garbage, never deduped re-sends (amplification
   // guard). Send failure never 500s the drawer (condition c): the helper
   // swallows + logs, and the additive `intake` field reports it honestly.
   let intake: CeKaizenIntakeStatus | undefined;

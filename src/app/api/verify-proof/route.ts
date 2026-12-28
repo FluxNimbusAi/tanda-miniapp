@@ -15,7 +15,7 @@ import { seatJoinFieldSignalHash } from '@/lib/seatJoin';
  * (audit correction #2): signal must equal `${bill}:${wallet}` and the proof's
  * signal_hash must equal hashToField(signal) or keccak256(signal). Ledger
  * writes go through the Python indexer (single-writer invariant, correction #4)
- * — this process never touches bill_index.db for writes.
+ *: this process never touches bill_index.db for writes.
  * @see https://docs.world.org/world-id/idkit/integrate#step-5-verify-the-proof-in-your-backend
  */
 const INDEXER = process.env.BILL_INDEX_URL ?? 'http://127.0.0.1:8096';
@@ -74,7 +74,7 @@ export async function POST(req: NextRequest) {
     payload = await req.json();
   } catch {
     // t_c0534205 hygiene (S29E-verify): a runtime error string must never leak
-    // into the served payload — malformed JSON is a client fault answered as 400.
+    // into the served payload: malformed JSON is a client fault answered as 400.
     return NextResponse.json({ error: 'invalid JSON body' }, { status: 400 });
   }
   if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) {
@@ -145,13 +145,13 @@ export async function POST(req: NextRequest) {
   try {
     portalJson = portalBody ? (JSON.parse(portalBody) as Record<string, unknown>) : {};
   } catch {
-    // non-JSON body — the status check below handles it
+    // non-JSON body: the status check below handles it
   }
 
   // CSO-P0-02a: FAIL CLOSED on any portal rejection. The legacy duplicate-regex
   // bypass (alreadyVerified = true on !ok) is removed: a returning user's
   // duplicate proof surfaces through the indexer 409 grant-readback path, which
-  // requires a verified SIWE session matching the wallet — never a silent 200.
+  // requires a verified SIWE session matching the wallet: never a silent 200.
   if (!response.ok) {
     return NextResponse.json(
       { error: 'Verification failed' },
@@ -160,7 +160,7 @@ export async function POST(req: NextRequest) {
   }
 
   // Passive World Chain address-verification hook (owner 12-14): persist
-  // addressVerifiedUntil when the portal returns it — never fabricate it.
+  // addressVerifiedUntil when the portal returns it: never fabricate it.
   const addressVerifiedUntil =
     typeof portalJson.addressVerifiedUntil === 'string'
       ? portalJson.addressVerifiedUntil
@@ -186,7 +186,7 @@ export async function POST(req: NextRequest) {
   if (!p.nonce || !r0?.nullifier) {
     return NextResponse.json({
       success: true, granted: false,
-      note: 'proof payload lacks nonce/nullifier — not ledgered',
+      note: 'proof payload lacks nonce/nullifier: not ledgered',
     });
   }
 

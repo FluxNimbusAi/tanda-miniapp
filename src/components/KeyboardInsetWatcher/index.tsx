@@ -10,7 +10,7 @@
 import { useEffect } from "react";
 
 /** A viewport shrink SMALLER than this is browser chrome sliding away, not a
- *  keyboard — the inset must not fire for it (iOS Safari resize noise). */
+ *  keyboard: the inset must not fire for it (iOS Safari resize noise). */
 export const CHROME_THRESHOLD = 90;
 
 export function KeyboardInsetWatcher() {

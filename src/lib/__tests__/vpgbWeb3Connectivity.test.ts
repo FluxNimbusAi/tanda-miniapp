@@ -1013,7 +1013,7 @@ describe("VPGB Wave-4: Live wallet rail health, account-drift shield & multi-ste
         }),
       );
       expect(screen.getByTestId("guardian-human-pills")).toHaveTextContent("Approval expires in 2s");
-      expect(screen.getByRole("button", { name: "Looks right — sign" })).toBeEnabled();
+      expect(screen.getByRole("button", { name: "Looks right, sign" })).toBeEnabled();
 
       act(() => {
         vi.advanceTimersByTime(2000);
@@ -1021,7 +1021,7 @@ describe("VPGB Wave-4: Live wallet rail health, account-drift shield & multi-ste
       expect(screen.getByTestId("guardian-refusal")).toHaveTextContent(
         "Approval window expired while open",
       );
-      expect(screen.queryByRole("button", { name: "Looks right — sign" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Looks right, sign" })).toBeNull();
     } finally {
       vi.useRealTimers();
       cleanup();

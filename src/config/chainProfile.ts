@@ -1,18 +1,18 @@
 /* W3 LAUNCH-PREP (owner directive 12-03): ONE chain-config source for every
    user-facing chain string + RPC + explorer. Flipping NEXT_PUBLIC_TANDA_CHAIN_ID
-   to 480 makes the entire app mainnet-clean — zero manual find-and-replace, and
+   to 480 makes the entire app mainnet-clean: zero manual find-and-replace, and
    the C6 gate (scripts/c6_testnet_string_gate.py) allowlists ONLY this file as
    the sole place testnet strings may exist, because selection is by env at
    runtime, not by source edits at cutover.
    #247 BUNDLE-CLEAN LAW (owner 12-03, Flux command): "selection by env" must
    also be selection by env IN THE EMITTED CHUNKS. Both lane objects live in
    this file (the one allowlisted home), but every branch below is a DIRECT
-   string comparison against process.env.NEXT_PUBLIC_TANDA_CHAIN_ID — the form
+   string comparison against process.env.NEXT_PUBLIC_TANDA_CHAIN_ID: the form
    Next.js inlines at compile time and webpack/Terser fold to a constant. An
    env=480 production build therefore ships ONLY the mainnet lane: the 4801
    profile object, its testnet copy, and the viem worldchainSepolia record are
    dead branches, stripped before emit. Do NOT refactor these comparisons into
-   Number()/parseInt()/map-lookup indirections — non-foldable env reads would
+   Number()/parseInt()/map-lookup indirections: non-foldable env reads would
    put every testnet string back into the 480 bundle (C6 bundle gate).
    The 4801 dev lane (env unset or 4801) keeps byte-identical values. */
 import type { Chain } from "viem";
@@ -54,7 +54,7 @@ const P480: ChainProfile = {
   termsLine: "TandaBill is a production app deployed on World Chain (chain 480) with real funds.",
   privacyLine: "TandaBill runs on World Chain (480) with real funds.",
   balanceBullet: "Balances are real money; the same consumer-protection terms apply as any payment app.",
-  guideMoneyAnswer: "Yes - this is World Chain mainnet with real USDC. Every path was proven on real phones first.",
+  guideMoneyAnswer: "Yes: this is World Chain mainnet with real USDC. Every path was proven on real phones first.",
 };
 
 const P4801: ChainProfile = {
@@ -70,13 +70,13 @@ const P4801: ChainProfile = {
   termsLine: "TandaBill is a production app deployed on World Chain Sepolia (chain 4801) with mainnet GA planned; testnet transactions carry no real funds.",
   privacyLine: "TandaBill runs on World Chain Sepolia (4801); mainnet GA is planned. Testnet transactions carry no real funds.",
   balanceBullet: "Testnet balances are not money. Mainnet GA terms will be published before any real-funds launch.",
-  guideMoneyAnswer: "No - it runs on the World Chain Sepolia test network with test USDC while every path is proven on real phones. Real-money mainnet comes only after that, and this page will change the day it does.",
+  guideMoneyAnswer: "No: it runs on the World Chain Sepolia test network with test USDC while every path is proven on real phones. Real-money mainnet comes only after that, and this page will change the day it does.",
 };
 
 // env-direct (no import of ./tanda: tanda.ts consumes THIS module for its rpc
-// default — importing back would cycle). Mirrors DEPLOY_STATE.chainId default.
+// default: importing back would cycle). Mirrors DEPLOY_STATE.chainId default.
 // W9 switch-posture law (chainConstants.switch.test.ts): garbage chainId must
-// fail LOUD-SAFE — module load succeeds, NaN propagates to readers, and any
+// fail LOUD-SAFE: module load succeeds, NaN propagates to readers, and any
 // ACTUAL use of the profile throws. A hard throw at import would regress the
 // pre-existing contract; a silent 4801 default would be "silently wrong".
 export const CHAIN_SUPPORTED = IS_MAINNET_BUILD || IS_REHEARSAL_BUILD;
@@ -94,12 +94,12 @@ export const CHAIN: ChainProfile = IS_MAINNET_BUILD
 
 // #247: the wallet-facing viem chain object. The old
 // `CHAIN.isMainnet ? worldchain : worldchainSepolia` ternary was a runtime
-// property read — no dead-code elimination — and dragged viem's whole
+// property read: no dead-code elimination: and dragged viem's whole
 // "World Chain Sepolia" chain record into the env=480 chunk graph. Even the
 // folded import kept pulling viem's op-stack chainConfig (which embeds a
 // literal `testnet:` key on MAINNET chains too). So BOTH lanes are now
 // hand-pinned metadata mirrors of viem/chains/definitions (docs.world.org +
-// viem source, byte-pinned 12-03 — same id/name/rpc/explorer values viem
+// viem source, byte-pinned 12-03: same id/name/rpc/explorer values viem
 // ships): zero viem/chains module in the app's own graph, and the rehearsal
 // literals fold away in a 480 build exactly like the profile objects above.
 // Unsupported lanes never resolve a chain: CHAIN itself throws loud first.

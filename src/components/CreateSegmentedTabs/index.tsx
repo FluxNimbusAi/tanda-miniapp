@@ -3,7 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 
 /**
- * U5-P0b (owner directive 2026-12-13): the New tab's segmented control —
+ * U5-P0b (owner directive 2026-12-13): the New tab's segmented control:
  * "Create | My Splits | Live Receipts". One route (/create) with a ?view=
  * discriminator; each segment is 36px (h-9 + data-tap-tight, owner V1-C 12-14).
  * Reviewer-safe: pure client-side routing, zero fetch on mount.

@@ -1,7 +1,7 @@
 // W2.5-3 (t_14b21fee): thin AUTH-FREE proxy onto the :8096 indexer /health,
 // powering the browser Live Explorer status strip. Same posture as
 // /api/settlements (M4-2 #22): validation-free read, indexer unavailable
-// degrades to {indexed:false} at 200 — the Explorer never sees an error state.
+// degrades to {indexed:false} at 200: the Explorer never sees an error state.
 //
 // KAIZEN-8 (t_59d90ce4) LAST-KNOWN-GOOD: from the public (Vercel) deploy the
 // indexer is loopback-only, so an unreachable /health used to print
@@ -9,7 +9,7 @@
 // HEALTHY snapshot and replays it tagged {indexed:false, source:'cache',
 // stale:true, as_of} on upstream failure; the Explorer renders it timestamped
 // instead of offline. Self-hosted lanes with BILL_INDEX_URL pointing at a
-// reachable indexer refresh the live path exactly as before — zero behavior
+// reachable indexer refresh the live path exactly as before: zero behavior
 // change when healthy. A reachable-but-degraded /health (status != 'ok') is
 // an honest passthrough, never masked by the cache.
 export const runtime = 'nodejs';
@@ -36,18 +36,18 @@ function sleep(ms: number): Promise<void> {
 
 // Module-level last-known-good. Serverless instances are ephemeral, so this is
 // only ONE rung: the Explorer browser snapshot covers cold instances. Never a
-// standalone freshness claim — every replay is tagged + timestamped.
+// standalone freshness claim: every replay is tagged + timestamped.
 let lkg: { body: Record<string, unknown>; asOf: number } | null = null;
 const CHAIN_MEMO_TTL_MS = 20_000;
 let chainMemo: { ts: number; body: Record<string, unknown> } | null = null;
 
 // AUDIENCE-1 RUNG (t_3db7e863 / card P0): indexer unreachable AND warm cache
-// cold — the state every fresh Vercel instance serves to public visitors —
+// cold: the state every fresh Vercel instance serves to public visitors:
 // read the chain DIRECTLY from the public chain RPC (profile-derived). The chain IS the public
 // read layer: no tunnel, no hosted index required. Only fields this lane can
 // prove honestly are filled (chain_id + bills in the queried window); the rest
-// render '—' per the existing degraded contract. 4s abort cap; any RPC failure
-// falls through to the old honest 'offline' shape — degrade, never error.
+// render ': ' per the existing degraded contract. 4s abort cap; any RPC failure
+// falls through to the old honest 'offline' shape: degrade, never error.
 const MAINNET_FALLBACK_RPCS = [
   'https://worldchain-mainnet.g.alchemy.com/public',
   'https://worldchain.drpc.org',
@@ -68,11 +68,11 @@ function resolveRpcs(): string[] {
   return Array.from(new Set(candidates.filter(Boolean)));
 }
 
-// #241: profile-resolved from the deployState SSOT — rehearsal pair by
+// #241: profile-resolved from the deployState SSOT: rehearsal pair by
 // default (byte-identical), the LIVE mainnet factory on 480 builds. Same
 // source the UI writes against; never a per-route literal.
 // (CHAIN_FACTORY removed with the hotfix: bills are found chain-wide by BillInitialized, never factory-addressed.)
-// LIVE-480 HOTFIX (2026-12-04, walker-audit thread): the 480 stack is TandaBillV2 —
+// LIVE-480 HOTFIX (2026-12-04, walker-audit thread): the 480 stack is TandaBillV2:
 // the factory emits NO event per bill; each clone fires BillInitialized(address,address)
 // from its OWN address (live census @480: 5/5 clones chain-wide, 0 at the factory
 // address, and factory-addressed scans read 0). Pinned keccak of the clone ABI sig
@@ -134,7 +134,7 @@ async function chainProbe(): Promise<{ tip: number; count: number | undefined; r
     const from = tip > CHAIN_WINDOW_BLOCKS ? tip - CHAIN_WINDOW_BLOCKS : BigInt(0);
     // LIVE-480 HOTFIX: chain-wide clone-scoped scan in 100-block chunks (public-RPC
     // width cap; a single 10k-wide call is HTTP 400-rejected). Bills dedupe by
-    // emitting address — one BillInitialized per clone, factory never emits it.
+    // emitting address: one BillInitialized per clone, factory never emits it.
     const seen = new Set<string>();
     const resolvedSet = new Set<string>();
     let errored = false;
@@ -266,7 +266,7 @@ export async function GET(req: NextRequest) {
   }
   const nowSec = Math.floor(Date.now() / 1000);
   // OWNER REGRESSION LAW (thread 52402, 2026-12-04): the rolling ~10k-block log
-  // window is a TIP DELTA, not a census — once bills age out of it the count
+  // window is a TIP DELTA, not a census: once bills age out of it the count
   // drops to 0 while the ledger still holds them ('showing 5 of 0 bills'). The
   // authoritative cumulative total is the walker snapshot; the chain scan may
   // only ever RAISE it (fresh tip delta), never lower it.
@@ -278,7 +278,7 @@ export async function GET(req: NextRequest) {
       .map((b) => b.bill_address.toLowerCase()),
   );
   // PRIMARY rung: direct chain read, envelope-stamped. The PC indexer only
-  // enriches (attached as indexer_live) — its absence changes nothing.
+  // enriches (attached as indexer_live): its absence changes nothing.
   let chain = await chainProbe();
   if (minBlock !== null && chain !== null) {
     for (
@@ -330,7 +330,7 @@ export async function GET(req: NextRequest) {
         }
       }
     } catch {
-      /* loopback-only in production — the expected shape */
+      /* loopback-only in production: the expected shape */
     }
     if (base.indexed) chainMemo = { ts: Date.now(), body: base };
     return NextResponse.json({ ...base, ...minBlockFields }, { status: 200 });

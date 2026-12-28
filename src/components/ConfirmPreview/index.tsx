@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * VISUAL-B (t_d3455bc6) — Phantom-class preview-before-sign panel.
+ * VISUAL-B (t_d3455bc6): Phantom-class preview-before-sign panel.
  * Any MiniKit signature in the product lane passes through the sendAction
  * gate in TandaBill; this panel is the ONE surface that summarizes what the
  * user is about to sign. Night Ledger tokens (design/design.css is the

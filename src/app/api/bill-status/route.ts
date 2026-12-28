@@ -1,11 +1,11 @@
-// S29B-3-FIX (P0-3) — chain-status oracle for one bill: GET /api/bill-status?bill=0x…
-// This is the URL BillScreen has fetched since day one — with no route handler
+// S29B-3-FIX (P0-3): chain-status oracle for one bill: GET /api/bill-status?bill=0x…
+// This is the URL BillScreen has fetched since day one: with no route handler
 // it 404'd, and Tab 3 rendered "Checking the chain…" forever while claiming
 // actions were "sent". Composes readChainBill (pure chain read, no DB needed)
 // with the block clock to answer the exact questions the action gates ask:
 //   state | settlement_id | initiated | executable | refundable | claimable.
 // Contract-is-truth doctrine (house posture, /api/settlements): on an
-// unreachable RPC the route answers 503 with the narratable error — the UI
+// unreachable RPC the route answers 503 with the narratable error: the UI
 // degrades to the honest missing state, never a fabricated one.
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -42,7 +42,7 @@ async function loadSnapshotBounded(timeoutMs = 1200) {
   }
 }
 
-// O3-N1b: terminal-receipt cache — settled ("Paid out") and refunded
+// O3-N1b: terminal-receipt cache: settled ("Paid out") and refunded
 // ("72h Rescued") receipts are contract-terminal: the state can never
 // regress, so a 60s in-memory memo + edge Cache-Control answers repeat
 // loads of a settled /bills/[id] without the ~2s chain-read stall.
@@ -123,7 +123,7 @@ export async function GET(req: NextRequest) {
   }
   const addr = bill.toLowerCase() as Address;
   // O3-N1b: PHASE 2A §3.5 owner read moved up so the terminal memo key can
-  // carry it — per-caller allowance answers never cross-wire through cache.
+  // carry it: per-caller allowance answers never cross-wire through cache.
   const owner = req.nextUrl.searchParams.get('owner') ?? '';
   const memoHit = terminalMemoGet(`${addr}|${owner}`);
   if (memoHit) {
@@ -278,7 +278,7 @@ export async function GET(req: NextRequest) {
         escrow_balance: chain.core.escrow_balance,
         initiated, fullyConfirmed, executable, settled, refunded,
       }),
-      // TRUST-LANE: a drained (settled) bill's live escrow is 0 — the headline
+      // TRUST-LANE: a drained (settled) bill's live escrow is 0: the headline
       // money figure must be what the bill MOVED, not what it still holds.
       // settled_units = sum of settled settlement totals; amount_units stays
       // the raw live escrow so nothing downstream silently changes meaning.
@@ -309,14 +309,14 @@ export async function GET(req: NextRequest) {
           ? (last as { fully_confirmed_at: number }).fully_confirmed_at
           : null,
       executable,
-      // Bounded escape hatch (V2 refundSettlement) — owner-side, live while a
+      // Bounded escape hatch (V2 refundSettlement): owner-side, live while a
       // settlement is in flight and unresolved. Contract still gatekeeps.
       refundable: initiated && !settled && !refunded,
       // Pull claim is only meaningful once payouts exist; seat-level claim
-      // masks live per wallet — the action itself stays user-initiated.
+      // masks live per wallet: the action itself stays user-initiated.
       claimable: settled && !refunded,
       // M6-G3/G4 (t_c7f2e3a5/t_d803f4b6): on-chain participant truth on the
-      // same oracle response — split-math denominators and split-again drafts
+      // same oracle response: split-math denominators and split-again drafts
       // count SEATS, never local chips. readChainBill already decodes both.
       active_seats: chain.core.active_seats,
       seat_wallets: chain.seats.filter((s) => s.active).map((s) => s.wallet),
@@ -338,7 +338,7 @@ export async function GET(req: NextRequest) {
       }),
     };
     // O3-N1b: terminal receipts ("Paid out" / "72h Rescued") are immutable
-    // by contract — memoize + edge-cache them; every other state stays
+    // by contract: memoize + edge-cache them; every other state stays
     // uncached so action gates always read live truth.
     if (payload.state === 'executed' || payload.state === 'refunded') {
       terminalMemoSet(`${addr}|${owner}`, payload);
@@ -354,7 +354,7 @@ export async function GET(req: NextRequest) {
         source: 'chain',
       });
     }
-    // PHASE 1C fail-closed: 503 (plane degraded) — the UI banners honestly
+    // PHASE 1C fail-closed: 503 (plane degraded): the UI banners honestly
     // instead of gating actions on a stale read.
     return NextResponse.json(
       { error: sanitizeRpcError(err), plane: 'degraded' },

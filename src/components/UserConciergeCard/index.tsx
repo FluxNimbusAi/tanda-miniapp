@@ -446,7 +446,7 @@ export function UserConciergeCard({
         | null;
       if (!res.ok || !data?.ok || !data.record) {
         setFeedbackError(
-          data?.error ?? `Unable to log right now — email ${CONFIG.social.email} anytime.`,
+          data?.error ?? `Unable to log right now: email ${CONFIG.social.email} anytime.`,
         );
         return;
       }
@@ -467,7 +467,7 @@ export function UserConciergeCard({
       );
     } catch {
       setFeedbackError(
-        `Network hiccup while submitting — write to ${CONFIG.social.email} anytime.`,
+        `Network hiccup while submitting: write to ${CONFIG.social.email} anytime.`,
       );
     } finally {
       setSubmittingFeedback(false);

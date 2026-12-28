@@ -93,8 +93,8 @@ function fmtWindow(sec: number, nowSec: number): string {
   const time = dt.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
   const past = nowSec >= sec;
   return past
-    ? `window already closed — after it, you can always pull your full share back`
-    : `fully refundable until ${day}, ${time} — after that you can always pull your full share back`;
+    ? `window already closed: after it, you can always pull your full share back`
+    : `fully refundable until ${day}, ${time}: after that you can always pull your full share back`;
 }
 
 /** Pure derivation of the witness card. symbolFor maps asset address -> label. */
@@ -108,7 +108,7 @@ export function deriveWitnessCard(
   if (!ev || (!ev.intentHash && ev.shareMinor === undefined)) {
     return {
       what: "", window: "", scope: "", guard: "", eip712: null,
-      block: "Nothing verified from the chain yet — refusing to show a signature prompt.",
+      block: "Nothing verified from the chain yet: refusing to show a signature prompt.",
     };
   }
   const sym = ev.asset ? (symbolFor?.(ev.asset) ?? null) : null;
@@ -116,16 +116,16 @@ export function deriveWitnessCard(
 
   // Asset mix-up defense (wCOP ≠ wCO): unknown symbol or mismatch = refuse.
   if (ev.asset && !sym) {
-    return { what: "", window: "", scope: "", guard: "", eip712: null, block: "Bill names a token we cannot identify — refusing." };
+    return { what: "", window: "", scope: "", guard: "", eip712: null, block: "Bill names a token we cannot identify: refusing." };
   }
   if (pk?.token && ev.asset && pk.token.toLowerCase() !== ev.asset.toLowerCase()) {
-    return { what: "", window: "", scope: "", guard: "", eip712: null, block: "The signature would move a DIFFERENT token than this bill's — refusing." };
+    return { what: "", window: "", scope: "", guard: "", eip712: null, block: "The signature would move a DIFFERENT token than this bill's: refusing." };
   }
   if (pkSym && sym && pkSym !== sym) {
-    return { what: "", window: "", scope: "", guard: "", eip712: null, block: `Token mismatch (${pkSym} ≠ ${sym}) — refusing.` };
+    return { what: "", window: "", scope: "", guard: "", eip712: null, block: `Token mismatch (${pkSym} ≠ ${sym}): refusing.` };
   }
   if (pk?.expirationSec !== undefined && pk.expirationSec <= nowSec) {
-    return { what: "", window: "", scope: "", guard: "", eip712: null, block: "Permit2 signature already expired — refusing." };
+    return { what: "", window: "", scope: "", guard: "", eip712: null, block: "Permit2 signature already expired: refusing." };
   }
 
   const addrKey = (pk?.token ?? ev.asset ?? "").toLowerCase();
@@ -137,7 +137,7 @@ export function deriveWitnessCard(
   const shareRaw = parseMinorBigInt(ev.shareMinor);
   const pkRaw = parseMinorBigInt(pk?.amountMinor);
   if (shareRaw !== null && pkRaw !== null && pkRaw > shareRaw) {
-    return { what: "", window: "", scope: "", guard: "", eip712: null, block: "The signature asks for MORE than your exact share — refusing." };
+    return { what: "", window: "", scope: "", guard: "", eip712: null, block: "The signature asks for MORE than your exact share: refusing." };
   }
 
   const amt = knownDecimals !== null ? fmtMinor(ev.shareMinor, knownDecimals) : null;
@@ -152,17 +152,17 @@ export function deriveWitnessCard(
 
   const what = displayAmt
     ? `Fund ${displayAmt} ${sym ?? "TOKEN"}${unknownBadge ? " (?)" : ""} into this bill${ev.billId ? ` (${ev.billId.slice(0, 10)}…)` : ""}`
-    : `Join this bill — amount set by the split`;
+    : `Join this bill: amount set by the split`;
   const window = ev.windowEndSec
     ? fmtWindow(ev.windowEndSec, nowSec)
-    : "window not pinned on-chain — refusing";
+    : "window not pinned on-chain: refusing";
   if (!ev.windowEndSec) {
-    return { what: "", window: "", scope: "", guard: "", eip712: null, block: "No self-rescue window on the bill — refusing to sign without one." };
+    return { what: "", window: "", scope: "", guard: "", eip712: null, block: "No self-rescue window on the bill: refusing to sign without one." };
   }
   const scope = ev.mOfN && ev.payers
-    ? `Releases only when ${ev.mOfN} of ${ev.payers} agree${ev.cadenceEpochDays ? ` · repeats every ${ev.cadenceEpochDays}d until you stop it` : ""}. The app cannot move this money by itself — no admin key exists.`
-    : `Releases only when everyone confirms. The app cannot move this money by itself — no admin key exists.`;
-  const guard = `Card derived from the on-chain bill record (${ev.intentHash ? ev.intentHash.slice(0, 12) + "…" : "hash pending"}) + this exact signature — not from anything anyone typed.`;
+    ? `Releases only when ${ev.mOfN} of ${ev.payers} agree${ev.cadenceEpochDays ? ` · repeats every ${ev.cadenceEpochDays}d until you stop it` : ""}. The app cannot move this money by itself: no admin key exists.`
+    : `Releases only when everyone confirms. The app cannot move this money by itself: no admin key exists.`;
+  const guard = `Card derived from the on-chain bill record (${ev.intentHash ? ev.intentHash.slice(0, 12) + "…" : "hash pending"}) + this exact signature: not from anything anyone typed.`;
 
   const ttlSec = pk?.sameTxOnly
     ? null

@@ -3,17 +3,17 @@
 // Tab 2 form: one counterparty + amount + note -> factory.createBill via the
 // allowlisted singleton. S-29B-2 (t_24d85b74) made the tx leg REAL end-to-end:
 //   - @handles resolve through lib/worldUsernames (live usernames.worldcoin.org
-//     client, TTL cache, typed errors) — the old /api/v2/user proxy never
+//     client, TTL cache, typed errors): the old /api/v2/user proxy never
 //     existed, so every handle ended in a red error (rank 8);
 //   - createBillData encodes token=USDC, seats=[payee] per the factory ABI
-//     (rank 5) — payee-as-token minted un-fundable EOA-token bills;
+//     (rank 5): payee-as-token minted un-fundable EOA-token bills;
 //   - sendOps returns the MiniKit 2.0.3 userOpHash (rank 6), which is then
 //     polled through the W2.5-5 golden lifecycle (useUserOpStatus -> relayer
 //     proxy -> bill-status chain rung) until the REAL BillCreated address
-//     lands (rank 7) — the dead /api/v2/create-bill POST fallback is gone;
+//     lands (rank 7): the dead /api/v2/create-bill POST fallback is gone;
 //   - the invite is the canonical universal link built by buildBillInviteUrl
 //     for the DEPLOYED bill with route:"bills", so the recipient's
-//     /bills/[id] deep link survives a signed-out open (rank 14) — never the
+//     /bills/[id] deep link survives a signed-out open (rank 14): never the
 //     old hand-rolled /bill/<payee>?intent=seat shell.
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -87,14 +87,14 @@ type ResolveErr = 'invalid' | 'checksum' | 'wrong_chain' | 'notfound' | 'network
 // rank-8 UX law: a dead service must never masquerade as a bad handle.
 const RESOLVE_ERR_COPY: Record<Exclude<ResolveErr, null>, string> = {
   invalid: 'Enter a World @username or a valid 0x address.',
-  checksum: 'That 0x address has a checksum typo — double-check capitalization or re-copy it.',
-  wrong_chain: `That address prefix targets another network — paste a ${CHAIN.displayName} address so smart-wallet funds are never stranded.`,
-  notfound: 'No World username matches that handle — ask for their 0x address.',
-  network: 'Could not reach the World username service — try again, or paste a 0x address.',
+  checksum: 'That 0x address has a checksum typo: double-check capitalization or re-copy it.',
+  wrong_chain: `That address prefix targets another network: paste a ${CHAIN.displayName} address so smart-wallet funds are never stranded.`,
+  notfound: 'No World username matches that handle: ask for their 0x address.',
+  network: 'Could not reach the World username service: try again, or paste a 0x address.',
 };
 
 export function CreateBillForm() {
-  // M4 CONTRACT TRUTH: initialize(token, creator, initialSeats[]) — the creator joins
+  // M4 CONTRACT TRUTH: initialize(token, creator, initialSeats[]): the creator joins
   // the on-chain roster ONLY if we wire their wallet as seat 0 (FastTandaBillV2 L148;
   // factory passes seats verbatim). Session wallet is the signer's address.
   const session = useSession();
@@ -124,20 +124,20 @@ export function CreateBillForm() {
   // PHASE 2A §3.5 token selector: USDC default, WLD opt-in. The available
   // pair is chain-frozen (config/router2a): the rehearsal chain carries NO
   // WLD pin, so the
-  // option renders disabled with honest copy — never a dead button.
+  // option renders disabled with honest copy: never a dead button.
   const [tokenSym, setTokenSym] = useState<TokenSymbol>('USDC');
   const availableTokens = tokensForChain(CHAIN.chainId);
   const tokenInfo = availableTokens.find((t) => t.symbol === tokenSym) ?? availableTokens[0];
   const tDec = tokenInfo.decimals;
   const wldAvailable = availableTokens.some((t) => t.symbol === 'WLD');
   // #241 CHAIN-AWARE STAMP (Flux tightening 12-03): the hold/refund wording
-  // resolves by the NUMERIC connected chainId carried in state — 480 renders
+  // resolves by the NUMERIC connected chainId carried in state: 480 renders
   // the TandaBillV2 truth ("1-hour safety window", "after 72 hours"), the
   // rehearsal twin keeps 60 s / 120 s. Never a hand-written duration literal.
   const safetyWindow = safetyWindowCopyFor(CHAIN.chainId);
   const refundAfter = refundAfterCopyFor(CHAIN.chainId);
   const [walletUnreachable, setWalletUnreachable] = useState(false);
-  // UX-TRUST §5: one sign-in truth for the CTA — an established session OR a
+  // UX-TRUST §5: one sign-in truth for the CTA: an established session OR a
   // landed session wallet. Signed-out taps run the intent prompt, never a dead
   // submit, and the muted label says exactly what the tap will do.
   const signedIn = session.status === "authenticated" || !!myWallet;
@@ -160,7 +160,7 @@ export function CreateBillForm() {
     setRailCap(cap);
   }, []);
   // M6-REPEAT-GROUP-SPLIT-AGAIN (t_d803f4b6) G4: a `?draft=` hand-off from a
-  // settled receipt pre-fills THIS form only — amount + circle state, never a
+  // settled receipt pre-fills THIS form only: amount + circle state, never a
   // submit, never a signature. Draft is untrusted URL input: every field is
   // validated fail-closed (same gates as the manual lane).
   const [draftLoaded, setDraftLoaded] = useState(false);
@@ -169,7 +169,7 @@ export function CreateBillForm() {
   // limit / unreachable), never the old single generic collapse.
   const [deadEnd, setDeadEnd] = useState<string | null>(null);
   // U7A P0 (owner 12-14): browser-wallet create lane state. sendBrowserOps
-  // returns a REAL EVM txHash — the MiniKit relayer lifecycle never knows it,
+  // returns a REAL EVM txHash: the MiniKit relayer lifecycle never knows it,
   // so the browser path decodes the chain receipt itself and promotes the
   // bill address into the same created channel the result UI reads.
   const [browserCreated, setBrowserCreated] = useState<Address | null>(null);
@@ -187,10 +187,10 @@ export function CreateBillForm() {
       : null);
   const stuck = snapshot.stage === 'failed' && snapshot.terminal;
 
-  // t_fb046b3a (Wave-2): a resolved handle is a LIVE CHIP — tap-to-select.
+  // t_fb046b3a (Wave-2): a resolved handle is a LIVE CHIP: tap-to-select.
   // Pure selection UI: clicking the chip arms/disarms it; submit() reads the
   // active state, never the other way around. Multi-seat add (up to 5) is
-  // 5 friends is a PRODUCT cap (contract MAX_SEATS=256) — V2 already
+  // 5 friends is a PRODUCT cap (contract MAX_SEATS=256): V2 already
   // ships equal-split settlement. This lane lands the true multi-seat wire.
   const [chipActive, setChipActive] = useState(false);
   useEffect(() => { setChipActive(false); }, [payee]);
@@ -199,7 +199,7 @@ export function CreateBillForm() {
   // M4 TRUE MULTI-SEAT CIRCLES (t_fb046b3a Part 2, owner directive 2026-12-02):
   // the resolved chip is now ADDABLE to a roster of up to 5 seats. Contract
   // truth (FastTandaBillV2 initialize(token, creator, initialSeats[])): the
-  // signer is the creator, seats[] is the circle — so this array IS the wire.
+  // signer is the creator, seats[] is the circle: so this array IS the wire.
   const [circle, setCircle] = useState<NonNullable<Resolved>[]>([]);
   // S3-F1 §2(4) (owner decree gm_20261216_flux_0347): Group Check's
   // "Include me in split (+1 seat)" toggle rides the deep link as
@@ -213,7 +213,7 @@ export function CreateBillForm() {
   const configuredOpenTableRef = useRef<string | null>(null);
   const MAX_SEATS = 5;
 // Sprint (owner 12-14, CROWN JEWEL): unified USD-equivalent comfort caps for
-// WLD — parity with worldCommunityPulse.ts WLD_REFERENCE_USD so a 250 WLD
+// WLD: parity with worldCommunityPulse.ts WLD_REFERENCE_USD so a 250 WLD
 // bill can no longer sail past the band ceiling with zero warning.
 const WLD_USD_REFERENCE = 0.4;
   const alreadyIn = (r: NonNullable<Resolved>) => circle.some((c) => c.address.toLowerCase() === r.address.toLowerCase());
@@ -221,7 +221,7 @@ const WLD_USD_REFERENCE = 0.4;
     if (!resolved?.address || circle.length >= MAX_SEATS) return;
     if (alreadyIn(resolved)) { setPayee(''); setChipActive(false); return; }
     // Circle mode: creator = seat 0 in seatAddrs, so adding your own wallet
-    // twice would revert (FastTandaBillV2 DuplicateSeat L155) — no-op + clear.
+    // twice would revert (FastTandaBillV2 DuplicateSeat L155): no-op + clear.
     // Single-payee bills seat the PAYEE ONLY; the creator is not on-chain there.
     if (myWallet && resolved.address.toLowerCase() === myWallet.toLowerCase()) { setPayee(''); setChipActive(false); return; }
     setCircle((cs) => [...cs, resolved]);
@@ -249,7 +249,7 @@ const WLD_USD_REFERENCE = 0.4;
   // On-chain roster = EXACTLY this array: circle bills seat the creator + every friend;
   // a single-payee bill seats the payee alone. No phantom seats, ever (spec §3).
   // P2A-DEVICE-4 (owner phone catch 12-15): a resolved payee that IS the
-  // signer's own wallet never reaches the wire — self-split is a no-op seat
+  // signer's own wallet never reaches the wire: self-split is a no-op seat
   // list (and FastTandaBillV2 would DuplicateSeat-revert anyway).
   const isSelfPayee =
     !!myWallet && !!resolved?.address && resolved.address.toLowerCase() === myWallet.toLowerCase();
@@ -273,7 +273,7 @@ const WLD_USD_REFERENCE = 0.4;
     if (timer.current) clearTimeout(timer.current);
     // Generation guard (live prod repro 2026-11-29): every exit below must be
     // terminal, and any in-flight fetch from an EARLIER keystroke must not be
-    // able to apply state after a newer input arrived — a stale 'Resolving…'
+    // able to apply state after a newer input arrived: a stale 'Resolving…'
     // with no terminal branch was pinned forever on invalid strings typed
     // after a valid 1-char prefix started a lookup.
     const gen = ++resolveGen.current;
@@ -314,7 +314,7 @@ const WLD_USD_REFERENCE = 0.4;
     setAddrFormat(null);
     setChecksumSuggestion(null);
     // U5-P0d (owner directive 2026-12-14): .eth names resolve through the
-    // benchmark-handle map BEFORE normalizeHandle — its [a-z0-9-] guard
+    // benchmark-handle map BEFORE normalizeHandle: its [a-z0-9-] guard
     // rejects the dot, so "@vitalik.eth" used to die as a red 'invalid'.
     const bench = resolveBenchmarkHandle(payee);
     if (bench) {
@@ -344,7 +344,7 @@ const WLD_USD_REFERENCE = 0.4;
 
   // M4-8 note (M6): the creator is seat 0 in seatAddrs, so a wallet that
   // landed AFTER a draft seeded their own address must not leave a duplicate
-  // seat (FastTandaBillV2 DuplicateSeat L155) — prune when the truth arrives.
+  // seat (FastTandaBillV2 DuplicateSeat L155): prune when the truth arrives.
   useEffect(() => {
     if (!myWallet) return;
     setCircle((cs) => {
@@ -354,7 +354,7 @@ const WLD_USD_REFERENCE = 0.4;
   }, [myWallet]);
 
   // G4 draft, Trust->Create (?to=&?amount=), & practice micro-bill prefill lane (reads
-  // window.location directly — NO useSearchParams, so /create stays static-prerender-safe).
+  // window.location directly: NO useSearchParams, so /create stays static-prerender-safe).
   const draftApplied = useRef(false);
   useEffect(() => {
     if (draftApplied.current) return;
@@ -374,7 +374,7 @@ const WLD_USD_REFERENCE = 0.4;
       if (prefill.includeMe === false) setGroupIncludeMe(false);
       // Phase 1.5-F group handoff (decree gm_20261216_flux_0012): a Group
       // Check /create?to=w1,w2&amount=25 link carries EVERY seat. Land the
-      // full roster in the circle with Seat Mode armed — never silently
+      // full roster in the circle with Seat Mode armed: never silently
       // collapse a group handoff into a single payee chip.
       if (prefill.toAll && prefill.toAll.length >= 2) {
         setSeatMode(true);
@@ -453,7 +453,7 @@ const WLD_USD_REFERENCE = 0.4;
       let applied = false;
       // PHASE 2A §3.5: a draft names its token; WLD only arms the picker when
       // the chain actually carries the frozen WLD pin (rehearsal has none). The
-      // pin check re-derives from the module constant (mount-once effect —
+      // pin check re-derives from the module constant (mount-once effect:
       // adding render-scoped arrays to deps would churn the exhaustive-deps law).
       const draftWld = j.token === 'WLD' && tokensForChain(CHAIN.chainId).some((t) => t.symbol === 'WLD');
       const draftDec = draftWld ? 18 : 6;
@@ -684,11 +684,11 @@ const WLD_USD_REFERENCE = 0.4;
     };
   }, [note, tokenInfo.label, resolvedChips, amountOk, amount, hasValidCounterparty, seatsView]);
 
-  // VIRAL SPRINT-1 (owner ruling 2026-12-01): live Split Evenly calculator —
+  // VIRAL SPRINT-1 (owner ruling 2026-12-01): live Split Evenly calculator:
   // Total ÷ People = Per-seat USDC. Pure display math on the raw string input,
   // never mutates state, only shows when both sides are valid (>0).
   // Legacy name: perSeatUsdc holds the bill TOTAL (what you front). Per-seat share is
-  // derived — payouts are total ÷ seats (L299-306), never a multiplied total.
+  // derived: payouts are total ÷ seats (L299-306), never a multiplied total.
   const perSeatUsdc = amountOk ? Number(amount) : null;
   const formattedTotalAmount =
     perSeatUsdc !== null
@@ -696,11 +696,11 @@ const WLD_USD_REFERENCE = 0.4;
         ? `$${perSeatUsdc.toFixed(2)} ${tokenInfo.label}`
         : `${amount} ${tokenInfo.label}`
       : '';
-  // Circle-only state: the payee input was cleared on add — the label must read the
+  // Circle-only state: the payee input was cleared on add: the label must read the
   // LAST added member's truth from `resolved` while it survives, never lie when null.
   const payeeLabel = resolved?.username ? `@${resolved.username}` : resolved?.address ? `${resolved.address.slice(0, 6)}…` : 'a friend';
   // M6-CREATE-QUICK-CHIPS-SPLIT-MATH (t_c7f2e3a5) G3: the split-math
-  // denominator is the ON-CHAIN participant count at confirm time — the exact
+  // denominator is the ON-CHAIN participant count at confirm time: the exact
   // seat array the wire sends (seatAddrs), never the local chip display
   // count. A chip toggled OFF or a not-yet-landed creator seat cannot move
   // this number. splitEvenly mirrors the frozen TandaBillV2 initiateSettlement
@@ -905,7 +905,7 @@ const WLD_USD_REFERENCE = 0.4;
     );
   }, [signedIn, liveUsdcTotal]);
 
-  // rank-14/D6: the invite exists ONLY for a deployed bill — the universal
+  // rank-14/D6: the invite exists ONLY for a deployed bill: the universal
   // World App link, real bill address baked in, /bills/[id] landing route,
   // deal context riding the path query (KAIZEN-1 wire contract).
   const invite = useMemo(() => {
@@ -930,7 +930,7 @@ const WLD_USD_REFERENCE = 0.4;
 
 
   // U7A P0 (owner 12-14): the browser wallet lane returns a real EVM
-  // txHash — feeding it to lifecycle.track() made useUserOpStatus poll the
+  // txHash: feeding it to lifecycle.track() made useUserOpStatus poll the
   // MiniKit relayer for a hash it never saw, pinning "2. On World" forever
   // (the 5 WLD / 1 WLD test bills). Poll the chain receipt instead: decode
   // BillCreated, promote the address into the created channel, and drop the
@@ -966,7 +966,7 @@ const WLD_USD_REFERENCE = 0.4;
           return;
         }
         if (decoded.status === "no_event") {
-          setDeadEnd("The wallet confirmed, but no bill was minted on-chain. Nothing was charged — try again.");
+          setDeadEnd("The wallet confirmed, but no bill was minted on-chain. Nothing was charged: try again.");
           return;
         }
         await new Promise((res) => setTimeout(res, 2000));
@@ -995,7 +995,7 @@ const WLD_USD_REFERENCE = 0.4;
     setWalletUnreachable(false);
     reset();
     const seats = seatAddrs;
-    // PHASE 2A §3.5: create rides the lane facade — factory lane encodes the
+    // PHASE 2A §3.5: create rides the lane facade: factory lane encodes the
     // byte-identical USDC createBillData(seats[0], seats); router lane targets
     // the static TandaRouter with the PICKED token (USDC/WLD).
     const built = laneCreateBill(tokenInfo.address, seats);
@@ -1006,7 +1006,7 @@ const WLD_USD_REFERENCE = 0.4;
     const r = await sendOps(built.ops);
     if (r.ok && r.hash) {
       if (r.lane === "eip1193") {
-        // U7A P0: real EVM txHash — never feed it to the MiniKit relayer poll.
+        // U7A P0: real EVM txHash: never feed it to the MiniKit relayer poll.
         void trackBrowserCreate(r.hash, seatAddrs, amount);
         return;
       }
@@ -1014,7 +1014,7 @@ const WLD_USD_REFERENCE = 0.4;
       return;
     }
     // S29B-4 rank 11: a user cancel, a wrong chain, a daily cap or a dry
-    // wallet are DECISIONS/FACTS, not a generic collapse — show the honest
+    // wallet are DECISIONS/FACTS, not a generic collapse: show the honest
     // per-reason line and keep the form. Only a wallet we truly can't reach
     // (or an ok-with-no-hash payload) additionally raises the World App note;
     // recovery rides the useUserOpStatus lifecycle (track/retry), so the old
@@ -1204,7 +1204,7 @@ const WLD_USD_REFERENCE = 0.4;
               </span>
             )}
           </div>
-          {/* P2A-DEVICE-4: naming yourself is a fact, not a seat — say so and
+          {/* P2A-DEVICE-4: naming yourself is a fact, not a seat: say so and
               keep the button honestly asleep (seatAddrs drops a self payee). */}
           {isSelfPayee && (
             <span data-testid="create-self-blocked" className="text-xs text-red-400">
@@ -1244,7 +1244,7 @@ const WLD_USD_REFERENCE = 0.4;
               </div>
               {(peerTrust.classification === 'risky_caution' || peerTrust.cautionLabel) && (
                 <p data-testid="create-counterparty-caution" className="font-semibold text-rose-200">
-                  Caution: {peerTrust.cautionLabel ?? 'Risk indicators detected'} — keep first split bounded inside non-custodial escrow.
+                  Caution: {peerTrust.cautionLabel ?? 'Risk indicators detected'}: keep first split bounded inside non-custodial escrow.
                 </p>
               )}
             </div>
@@ -1252,7 +1252,7 @@ const WLD_USD_REFERENCE = 0.4;
           </>
         )}
         {/* GLASS-CAUGHT (prod :3118 run): the roster must survive the payee-input
-            clear — it is the circle's own surface, not the chip's child. */}
+            clear: it is the circle's own surface, not the chip's child. */}
         {circle.length > 0 && (
           <div data-testid="create-circle-roster" className="flex flex-wrap gap-2" role="list" aria-label="Split circle">
             {circle.map((c, i) => {
@@ -1374,7 +1374,7 @@ const WLD_USD_REFERENCE = 0.4;
         </div>
       )}
 
-      {/* M6B: 1-tap shareContacts circle + chat() invite — renders ONLY in
+      {/* M6B: 1-tap shareContacts circle + chat() invite: renders ONLY in
           World App (zero-dead-button law), invisible everywhere else. */}
       <InviteCirclePicker onAdd={addPickerContacts} />
       {/* Consolidated 2-way toggle (Slot 2 Section 6.4): Standard Seats | Open Table (Claim by Link) */}
@@ -1656,7 +1656,7 @@ const WLD_USD_REFERENCE = 0.4;
           </div>
         )}
         {/* Owner V1-C 12-14: 6 symmetric chips $5/$25/$50/$100/$200/$500
-            spanning $5-$500 in a deterministic 3x2 grid — zero orphan wraps.
+            spanning $5-$500 in a deterministic 3x2 grid: zero orphan wraps.
             ($85 scenario chip deleted per decree; 34px data-tap-tight.) */}
         <div data-testid="create-quick-chips" className="grid grid-cols-3 gap-1.5 pb-1">
           {[5, 25, 50, 100, 200, 500].map((q) => (
