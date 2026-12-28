@@ -1,8 +1,8 @@
-// S29B-4 (t_64696f38) ZERO DEAD-END STATES — classifier golden.
+// S29B-4 (t_64696f38) ZERO DEAD-END STATES: classifier golden.
 // Pins the 13-code SDK vocabulary (read from minikit-js 2.0.3
 // build/chunk-AH3WTRZY.js SendTransactionErrorCodes2), the UI reason mapping,
 // and the copy law: every terminal failure has a headline, an honest money
-// state, and a next action — and no banned marketing register.
+// state, and a next action: and no banned marketing register.
 import { describe, expect, it } from "vitest";
 import {
   DEAD_END_COPY,
@@ -41,7 +41,7 @@ describe("deadEnds — SDK code vocabulary", () => {
     expect(reasonFromCode("simulation_failed")).toBe("simulation_failed");
     expect(reasonFromCode("permitted_amount_exceeds_slippage")).toBe("simulation_failed");
     expect(reasonFromCode("permitted_amount_not_found")).toBe("simulation_failed");
-    // every remaining code must still land somewhere — never undefined
+    // every remaining code must still land somewhere: never undefined
     for (const c of ["input_error", "transaction_failed", "generic_error",
       "disallowed_operation", "validation_error", "malicious_operation",
       "invalid_operation"]) {
@@ -126,7 +126,7 @@ describe("deadEnds — not-signed-in honesty [t_9c0a71ee]", () => {
     const c = classifySendOpsError(e);
     expect(c.reason).toBe("not_signed_in");
     expect(c.code).toBe("provider_4100");
-    expect(c.headline).toBe("Sign in to split — nothing was sent.");
+    expect(c.headline).toBe("Sign in to split: nothing was sent.");
     expect(c.headline).not.toMatch(/didn't go through/);
     expect(c.nextAction).toMatch(/nothing can be charged/i);
   });

@@ -142,7 +142,7 @@ export async function runUserOpLifecycle(
     try {
       p = await d.pollTx(d.userOpHash);
     } catch {
-      p = { relayer: 'pending' }; // transient — keep polling; budget decides
+      p = { relayer: 'pending' }; // transient: keep polling; budget decides
     }
     if (d.shouldAbort?.()) return abort();
     s = { ...s, polls: s.polls + 1 };
@@ -194,7 +194,7 @@ export async function runUserOpLifecycle(
     try {
       q = await d.probeIndex(d.userOpHash, s.txHash);
     } catch {
-      q = { index: 'pending' }; // transient — same discipline as phase 1
+      q = { index: 'pending' }; // transient: same discipline as phase 1
     }
     if (d.shouldAbort?.()) return abort();
     s = { ...s, polls: s.polls + 1 };
@@ -326,9 +326,9 @@ export function normalizeIndexProbe(body: unknown): IndexProbe {
 export function stuckMessage(s: LifecycleSnapshot): string {
   if (s.stage !== 'failed') return '';
   if (s.stuckAt === 'indexer')
-    return 'Stuck just after the chain. Your transaction is on World Chain, only the receipt list has not caught up. Retry tracking — nothing was lost.';
+    return 'Stuck just after the chain. Your transaction is on World Chain, only the receipt list has not caught up. Retry tracking: nothing was lost.';
   if (s.stuckAt === 'relayer')
-    return 'Stuck before the chain. World confirmed no completion for this request. Retry tracking, or sign it again — nothing partial was sent.';
+    return 'Stuck before the chain. World confirmed no completion for this request. Retry tracking, or sign it again: nothing partial was sent.';
   return `Stuck: ${s.reason ?? 'no reason recorded'}`;
 }
 

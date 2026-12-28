@@ -1,6 +1,6 @@
 "use client";
 
-// Wave U2 (owner dispatch 2026-12-13): /create "Recent Verified Splits" —
+// Wave U2 (owner dispatch 2026-12-13): /create "Recent Verified Splits":
 // real, on-chain-verified settlements from /api/recent-splits. Fail-open by
 // design: a fetch error or an empty ledger renders NOTHING, so the form
 // above stays the only call to action and no stub ever impersonates data.

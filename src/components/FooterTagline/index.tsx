@@ -5,14 +5,14 @@ import { probeCapability } from "@/lib/capability";
 
 /**
  * M5 (owner directive 2026-12-02): global tagline on every page, centered
- * inside the bottom-nav strip so it can NEVER be clipped by the nav — it
+ * inside the bottom-nav strip so it can NEVER be clipped by the nav: it
  * rides above the tab cluster within the same fixed-safe container.
  * NOT a footer element: DEF-4 (World mini-app rule) bans the footer tag.
  * Zumba blue (WCAG AA contrast): #00AEEF @ 86%.
  */
 export const FooterTagline = () => {
   // M6B (t_9d4e6a12): inside the World App webview the strip tagline
-  // self-suppresses (store compliance) — ONE probeCapability() read after
+  // self-suppresses (store compliance): ONE probeCapability() read after
   // mount, SSR stays visible (no hydration race), plain browsers unchanged.
   // The credit relocates to /profile via components/CreditLine.
   const [suppressed, setSuppressed] = useState(false);

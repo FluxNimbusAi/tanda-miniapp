@@ -67,25 +67,25 @@ export function reasonFromCode(code: string): OpsFailReason {
  */
 export const DEAD_END_COPY: Record<OpsFailReason, DeadEndCopy> = {
   user_reject: {
-    headline: "You cancelled in World App — nothing was sent.",
+    headline: "You cancelled in World App: nothing was sent.",
     nextAction: "Take your time; tap the same action again whenever you're ready.",
   },
   insufficient_balance: {
     headline: "Not enough USDC in the connected wallet.",
     nextAction:
-      `Add USDC on ${CHAIN.displayName} to this wallet, then tap again — nothing was sent.`,
+      `Add USDC on ${CHAIN.displayName} to this wallet, then tap again: nothing was sent.`,
   },
   wrong_network: {
     headline: "Your wallet is on a different network.",
     nextAction:
-      `Switch it to ${CHAIN.shortLabel} and retry — nothing was sent.`,
+      `Switch it to ${CHAIN.shortLabel} and retry: nothing was sent.`,
   },
   daily_limit: {
-    headline: "World App allows 100 transactions per day — today's are used up.",
+    headline: "World App allows 100 transactions per day: today's are used up.",
     nextAction: "Nothing was lost. The bill waits for you until the daily reset.",
   },
   contract_not_allowed: {
-    headline: "World App blocked this contract — it isn't allowlisted for the app yet.",
+    headline: "World App blocked this contract: it isn't allowlisted for the app yet.",
     nextAction:
       "Nothing was sent. If a deploy just landed, give the portal allowlist a moment to sync, then retry.",
   },
@@ -100,7 +100,7 @@ export const DEAD_END_COPY: Record<OpsFailReason, DeadEndCopy> = {
       "Open TandaBill inside the World App, or connect a browser wallet, then tap again. Your invite link still works.",
   },
   not_signed_in: {
-    headline: "Sign in to split — nothing was sent.",
+    headline: "Sign in to split: nothing was sent.",
     nextAction:
       "Connect your World App wallet, then tap the same action again. Nothing was sent, nothing can be charged.",
   },

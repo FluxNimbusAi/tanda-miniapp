@@ -16,7 +16,7 @@ const SNAPSHOT_URL = process.env.TANDA_SNAPSHOT_URL ?? "https://raw.githubuserco
 // #241: read plane follows the profile (single-source chainProfile + deployState)
 // — rehearsal values byte-identical by default, LIVE mainnet on 480 builds.
 const RPC_URL = process.env.WORLDCHAIN_RPC_URL ?? CHAIN.rpcUrl;
-const TOPIC0 = "24dc5ada2b726791fa145e2059c857f0f3aa97c5e7664e54cb7b9e3400e49bb4"; // Keccak-256("BillInitialized(address,address)") — canonical ABI (src/abi/TandaBillV2.json, PR #151); pinned by __tests__/snapshot.golden.test.ts. Old b6216d64 = BillCreated(...) was the FACTORY event and never fired on the bill-scoped scan (issue #152).
+const TOPIC0 = "24dc5ada2b726791fa145e2059c857f0f3aa97c5e7664e54cb7b9e3400e49bb4"; // Keccak-256("BillInitialized(address,address)"): canonical ABI (src/abi/TandaBillV2.json, PR #151); pinned by __tests__/snapshot.golden.test.ts. Old b6216d64 = BillCreated(...) was the FACTORY event and never fired on the bill-scoped scan (issue #152).
 const MAX_CHUNKS = 5; // bounded for serverless time, ~2 RPC calls per chunk
 const CHUNK_SIZE = 100;
 

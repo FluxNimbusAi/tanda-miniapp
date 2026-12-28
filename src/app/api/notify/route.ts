@@ -1,12 +1,12 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { auth } from '@/auth';
 
-// W10 slice 2 — server-side notification dispatcher (P1.1 trigger engine leg).
+// W10 slice 2: server-side notification dispatcher (P1.1 trigger engine leg).
 // Holds the Developer Portal API key server-side ONLY (never shipped to client).
 // Upstream: POST https://developer.worldcoin.org/api/v2/minikit/send-notification
 // (docs.world.org /mini-apps/commands/how-to-send-notifications.md, byte-verified
 // 2026-11-16). Requires: portal Advanced-setting grant + user MiniKit permission
-// (see NotificationConsent) — unverified apps are capped at 40 notif / 4 h.
+// (see NotificationConsent): unverified apps are capped at 40 notif / 4 h.
 //
 // Callers: in-app flows (session-authed) or the indexer/cron job (internal key).
 export const runtime = 'nodejs';
@@ -18,7 +18,7 @@ const UPSTREAM =
 const ADDRESS_RE = /^0x[a-fA-F0-9]{40}$/;
 const LANG_RE = /^[a-z]{2}(-[A-Z]{2})?$/;
 const EXTERNAL_URL_RE = /https?:\/\//i;
-const MAX_WALLETS = 200; // conservative; portal form allows 1000 — start tight, 40/4h cap governs anyway
+const MAX_WALLETS = 200; // conservative; portal form allows 1000: start tight, 40/4h cap governs anyway
 const MAX_SESSION_WALLETS = 10;
 
 type Localisation = { language: string; title: string; message: string };

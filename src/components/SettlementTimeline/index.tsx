@@ -9,13 +9,13 @@ import {
 
 /**
  * DAY-SHIFT DESIGN-PASS (dp1, brief dayshift_DESIGN-PASS_20261128_0915):
- * the weakest screen in the product surface was this timeline — a bare <ol>
+ * the weakest screen in the product surface was this timeline: a bare <ol>
  * of dots on an ad-hoc grid, no card rhythm. Redesign to ui-kit cadence of
  * the listed apps (AgentBank / WLD Pay bar): one card shell (rounded-2xl,
  * border, px-4 py-3), header row + progress meter built from the SAME pure
  * function as the steps (zero new state), step rows at 44px touch rhythm with
  * chevron affordance, and the next-action CTA promoted from prose to a real
- * bar. Night Ledger law tokens only — no raw hex, no new palette.
+ * bar. Night Ledger law tokens only: no raw hex, no new palette.
  * Behavior contract unchanged: pure function of /api/settlements?bill= reads
  * (W8), honest loading state, role="status", data-testids preserved
  * (settlement-timeline, timeline-cta-note) + one additive golden anchor

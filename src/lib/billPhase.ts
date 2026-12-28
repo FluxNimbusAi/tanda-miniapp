@@ -104,7 +104,7 @@ export function billPhase(
     return {
       phase: 'refunded',
       label: 'Refunded',
-      moneyRule: `${cap(esc)} went back to the funder in full — the on-chain event is the receipt.`,
+      moneyRule: `${cap(esc)} went back to the funder in full: the on-chain event is the receipt.`,
       nextLegalAction: '',
       remainingSec: null,
       refundDoorOpen: false,
@@ -114,7 +114,7 @@ export function billPhase(
     return {
       phase: 'settled',
       label: 'Executed',
-      moneyRule: `Split per the signed vector — every payout pulls its own share; the on-chain event is the receipt.`,
+      moneyRule: `Split per the signed vector: every payout pulls its own share; the on-chain event is the receipt.`,
       nextLegalAction: '',
       remainingSec: null,
       refundDoorOpen: false,
@@ -127,7 +127,7 @@ export function billPhase(
       return {
         phase: 'funded',
         label: 'Funded',
-        moneyRule: `${cap(esc)} is locked in escrow — it moves only per the settlement terms, never by app action.`,
+        moneyRule: `${cap(esc)} is locked in escrow: it moves only per the settlement terms, never by app action.`,
         nextLegalAction: 'Initiate settlement',
         remainingSec: null,
         refundDoorOpen: false,
@@ -136,7 +136,7 @@ export function billPhase(
     return {
       phase: 'draft',
       label: 'Draft',
-      moneyRule: 'Nothing has moved yet — funding parks the USDC in escrow before anyone works.',
+      moneyRule: 'Nothing has moved yet: funding parks the USDC in escrow before anyone works.',
       nextLegalAction: 'Fund escrow',
       remainingSec: null,
       refundDoorOpen: false,
@@ -150,9 +150,9 @@ export function billPhase(
     if (remaining > 0) {
       return {
         phase: 'window',
-        label: 'All signed — window',
-        moneyRule: `The vector is locked: splits stay per terms — mid-term nothing changes, ${esc} is committed.`,
-        nextLegalAction: `Execution unlocks in ~${formatNudgeDuration(remaining)} — then anyone can settle`,
+        label: 'All signed: window',
+        moneyRule: `The vector is locked: splits stay per terms: mid-term nothing changes, ${esc} is committed.`,
+        nextLegalAction: `Execution unlocks in ~${formatNudgeDuration(remaining)}: then anyone can settle`,
         remainingSec: remaining,
         refundDoorOpen: false,
       };
@@ -160,7 +160,7 @@ export function billPhase(
     return {
       phase: 'executable',
       label: 'Executable',
-      moneyRule: `Settlement is unlocked — anyone can execute; payouts split per the signed vector.`,
+      moneyRule: `Settlement is unlocked: anyone can execute; payouts split per the signed vector.`,
       nextLegalAction: 'Settle now (permissionless)',
       remainingSec: null,
       refundDoorOpen: false,
@@ -173,7 +173,7 @@ export function billPhase(
     return {
       phase: 'initiated',
       label: 'Awaiting signatures',
-      moneyRule: `Cancel-early returns ${esc} in full — refund terms per contract: nothing moves unless someone calls it.`,
+      moneyRule: `Cancel-early returns ${esc} in full: refund terms per contract: nothing moves unless someone calls it.`,
       nextLegalAction: 'Confirm my seat',
       remainingSec: null,
       refundDoorOpen: false,
@@ -185,7 +185,7 @@ export function billPhase(
     return {
       phase: 'initiated',
       label: 'Awaiting signatures',
-      moneyRule: `Refund door opens in ${formatNudgeDuration(remaining)} — until then cancel-early returns ${esc} in full.`,
+      moneyRule: `Refund door opens in ${formatNudgeDuration(remaining)}: until then cancel-early returns ${esc} in full.`,
       nextLegalAction: 'Confirm my seat',
       remainingSec: remaining,
       refundDoorOpen: false,
@@ -194,7 +194,7 @@ export function billPhase(
   return {
     phase: 'initiated',
     label: 'Refund door open',
-    moneyRule: `Last call: the refund door is open — ${esc} returns to the funder in full, and anyone can call the refund.`,
+    moneyRule: `Last call: the refund door is open: ${esc} returns to the funder in full, and anyone can call the refund.`,
     nextLegalAction: 'Refund settlement (permissionless)',
     remainingSec: 0,
     refundDoorOpen: true,

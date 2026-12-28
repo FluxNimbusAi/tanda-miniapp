@@ -1,4 +1,4 @@
-// M6B-WORLD-NATIVE-POLISH (t_9d4e6a12): the World App invite lane — shareContacts
+// M6B-WORLD-NATIVE-POLISH (t_9d4e6a12): the World App invite lane: shareContacts
 // (one-tap friend picker) and chat (DM invite) behind the ONE capability gate.
 // Precedent: lib/haptics.ts fireHaptic (merged #235): plain/eip1193 browsers do
 // ZERO SDK work here; nothing in this file ever throws, ever writes console
@@ -21,7 +21,7 @@ export type InvitedContact = { username: string; walletAddress: string };
  *  rank-14 law forbids a fake bill link at create time (the invite with the
  *  real address baked in ships from InvitePanel once the bill is on-chain). */
 export const DEFAULT_CONTACT_INVITE_MESSAGE =
-  "Let\u2019s settle bills together on TandaBill \u2014 tap to open it in World App.";
+  "Let\u2019s settle bills together on TandaBill: tap to open it in World App.";
 
 export type PickOutcome =
   | { status: "picked"; contacts: InvitedContact[] }
@@ -49,7 +49,7 @@ function cleanContacts(raw: unknown): InvitedContact[] {
 }
 
 /** The 2.0.3 envelope is {executedWith, data}; error payloads carry
- *  error_code, success payloads carry status — read BOTH generically so a
+ *  error_code, success payloads carry status: read BOTH generically so a
  *  future field shuffle fails closed, never crashes. */
 function readData(res: unknown): Record<string, unknown> {
   return ((res as { data?: unknown } | undefined)?.data ?? {}) as Record<string, unknown>;

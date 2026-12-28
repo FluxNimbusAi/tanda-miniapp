@@ -1,4 +1,4 @@
-// P1.4 — accessible settlement vector table for the Track A confirm screen.
+// P1.4: accessible settlement vector table for the Track A confirm screen.
 // Pure presentational component: every string comes from the builder, so the
 // DOM is deterministic for a given vector. Captioned table + scoped headers +
 // per-row aria-describedby onto the "Why" cell + a full sr-only text rendering
@@ -16,7 +16,7 @@ export const SettlementVectorTable = ({
 }: {
   vector: SettlementVector;
   // KAIZEN-9 display law: wallet -> username map for the identity cells.
-  // Absent (undefined) keeps every byte of the legacy short-address render —
+  // Absent (undefined) keeps every byte of the legacy short-address render:
   // the committed golden is the fail-soft regression pin.
   names?: NamesByWallet;
 }) => {
@@ -27,12 +27,12 @@ export const SettlementVectorTable = ({
       className="grid gap-1 border-t border-dashed pt-2"
     >
       <p id="sv-heading" className="text-xs font-semibold opacity-80">
-        Settlement #{vector.settlementId.toString()} — who receives what
+        Settlement #{vector.settlementId.toString()}: who receives what
       </p>
       <table className="w-full text-xs">
         <caption className="text-left tabular-nums opacity-70">
           {n} seat{n === 1 ? "" : "s"} share{" "}
-          {formatUnits6(vector.totalAmount)} USDC equally — the smallest
+          {formatUnits6(vector.totalAmount)} USDC equally: the smallest
           leftover amounts go to the first seats in line.
         </caption>
         <thead>
@@ -55,7 +55,7 @@ export const SettlementVectorTable = ({
           {n === 0 && (
             <tr>
               <td colSpan={4} className="opacity-60">
-                No expected seats — nothing to settle.
+                No expected seats: nothing to settle.
               </td>
             </tr>
           )}

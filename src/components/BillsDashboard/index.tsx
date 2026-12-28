@@ -1,11 +1,11 @@
 "use client";
 
 // Tab 1 body: Active / Pending / Claimable groups from /api/bills-for?address=…
-// (event-driven listing; never a direct billList() call — per-bill clones are
+// (event-driven listing; never a direct billList() call: per-bill clones are
 // an implementation detail of the factory registry). World usernames render
 // first; raw addresses only as fallback text. No wallet session => connect
 // prompt, never a blank screen.
-// dp2 (#89): stat chips + skeleton loading + Night Ledger token law —
+// dp2 (#89): stat chips + skeleton loading + Night Ledger token law:
 // no raw-hex utilities (bg-white/text-black exiled), named type scale from
 // globals.css @theme, money figures sky-500 tabular-nums, 44px tap targets.
 import { useEffect, useMemo, useState } from "react";
@@ -16,7 +16,7 @@ import { isAddress, type Address } from "viem";
 import { BillCardSkeleton } from "./BillCardSkeleton";
 import { StatChips } from "./StatChips";
 import { groupOf, humanStatusLabel, short, type BillRow } from "./model";
-// PHASE 2A §3.5: canonical formatter at bill.decimals — no /1e6 left on the lane.
+// PHASE 2A §3.5: canonical formatter at bill.decimals: no /1e6 left on the lane.
 import { billDecimals, billTokenLabel, fixedAmount } from "@/lib/tokenFormat";
 import { lookupUsernamesForWallets } from "@/lib/worldUsernames";
 import { mergeRecentBills } from "@/lib/recentBills";
@@ -178,11 +178,11 @@ export function BillsDashboard({ address }: { address: string | null }) {
         className="rounded-2xl border border-line bg-surface p-4"
       >
         <p className="text-body font-medium text-foreground">
-          No bills yet — create your first
+          No bills yet: create your first
         </p>
         <p className="mt-1 text-label text-slate-500">
           {failed
-            ? "Live trail unreachable right now — it will appear here as soon as the indexer catches the chain."
+            ? "Live trail unreachable right now: it will appear here as soon as the indexer catches the chain."
             : "Tap \"New\" in the bar below to create your first bill."}
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-3">
@@ -194,7 +194,7 @@ export function BillsDashboard({ address }: { address: string | null }) {
           >
             Create your first →
           </a>
-          {/* A2 (owner 12-13): bills-empty-wa launch anchor REMOVED —
+          {/* A2 (owner 12-13): bills-empty-wa launch anchor REMOVED:
               world.org is off the 5-domain allowlist. The relative
               "Create your first →" CTA above stays (allowlist-safe). */}
         </div>
@@ -352,7 +352,7 @@ export function BillsDashboard({ address }: { address: string | null }) {
       )}
       {failed && (
         <p data-testid="bills-stale-note" className="text-label text-amber-400">
-          Showing last known state — live trail unreachable.
+          Showing last known state: live trail unreachable.
         </p>
       )}
       {!anyVisibleRows && (

@@ -34,11 +34,11 @@ describe('nudgeStatus — landing mirrors the push clock (spec §3)', () => {
     const st = nudgeStatus(snap({ initiatedAt: BigInt(T - 20 * H) }), T)!;
     expect(st).toEqual({ kind: 'refund-countdown', remainingSec: 52 * H });
     // KAIZEN-2 phase-honest copy: door language + money rule first.
-    // (Engine push-string mirror rides a separate tanda branch — deliberate
+    // (Engine push-string mirror rides a separate tanda branch: deliberate
     // divergence from the old "escrow auto-refunds" sentence, which lied:
     // nothing auto-runs; the refund door merely opens.)
     expect(nudgeLabel(st)).toBe(
-      'Confirm now — cancel-early returns the escrow in full until the refund door opens in 52h',
+      'Confirm now: cancel-early returns the escrow in full until the refund door opens in 52h',
     );
   });
 
@@ -69,7 +69,7 @@ describe('nudgeStatus — landing mirrors the push clock (spec §3)', () => {
       fullyConfirmedAt: BigInt(T - 30 * 60),
     }), T)!;
     expect(st).toEqual({ kind: 'execute-countdown', remainingSec: 30 * 60 });
-    expect(nudgeLabel(st)).toBe('All seats signed — settlement unlocks in ~30m, then anyone can execute');
+    expect(nudgeLabel(st)).toBe('All seats signed: settlement unlocks in ~30m, then anyone can execute');
   });
 
   it('window elapsed → executable with the verbatim N3a push copy', () => {
@@ -79,7 +79,7 @@ describe('nudgeStatus — landing mirrors the push clock (spec §3)', () => {
     }), T)!;
     expect(st).toEqual({ kind: 'executable', remainingSec: null });
     expect(nudgeLabel(st)).toBe(
-      'Settlement is unlocked — one tap executes. Payouts split per the signed vector.',
+      'Settlement is unlocked: one tap executes. Payouts split per the signed vector.',
     );
   });
 
@@ -88,13 +88,13 @@ describe('nudgeStatus — landing mirrors the push clock (spec §3)', () => {
     // Services grep proved zero auto-callers, so chip copy is banned from
     // will/auto language and from the retired "confirmed" noun.
     const kinds: Array<[NudgeStatusKind, number | null, string]> = [
-      ['refund-countdown', 52 * H, 'Confirm now — cancel-early returns the escrow in full until the refund door opens in 52h'],
-      ['refund-horizon', 0, 'Last call: the refund door is open — the escrow returns to the funder in full and anyone can call it. Seats can still settle.'],
-      ['execute-countdown', 30 * 60, 'All seats signed — settlement unlocks in ~30m, then anyone can execute'],
-      ['executable', null, 'Settlement is unlocked — one tap executes. Payouts split per the signed vector.'],
+      ['refund-countdown', 52 * H, 'Confirm now: cancel-early returns the escrow in full until the refund door opens in 52h'],
+      ['refund-horizon', 0, 'Last call: the refund door is open: the escrow returns to the funder in full and anyone can call it. Seats can still settle.'],
+      ['execute-countdown', 30 * 60, 'All seats signed: settlement unlocks in ~30m, then anyone can execute'],
+      ['executable', null, 'Settlement is unlocked: one tap executes. Payouts split per the signed vector.'],
     ];
     for (const [kind, remainingSec, expected] of kinds) {
-      // Canonical form (no usdc passed) — escrow renders as 'the escrow'.
+      // Canonical form (no usdc passed): escrow renders as 'the escrow'.
       const label = nudgeLabel({ kind, remainingSec });
       expect(label).toBe(expected);
       expect(label).not.toMatch(/auto/i);

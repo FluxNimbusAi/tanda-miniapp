@@ -1,4 +1,4 @@
-// dp2 (#89): skeleton loading for the bills list — ui-kit card rhythm (same
+// dp2 (#89): skeleton loading for the bills list: ui-kit card rhythm (same
 // shell geometry as a real bill row) pulsing in place so the layout never
 // jumps when data lands. Decorative: aria-hidden rows inside the parent
 // role="status" region; the honest "Loading your bills…" copy stays sr-only.

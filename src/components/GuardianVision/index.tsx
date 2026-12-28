@@ -1,5 +1,5 @@
 "use client";
-// Guardian Vision modal — Crown Jewel B surface. Presentational ONLY:
+// Guardian Vision modal: Crown Jewel B surface. Presentational ONLY:
 // every word comes from deriveWitnessCard(); it cannot render a fact the
 // chain didn't state, and it cannot offer a sign button while card.block
 // is set. Wiring into the pre-signature intercept lands post-Gate-A.
@@ -36,11 +36,11 @@ export function GuardianVisionCard({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Before you sign — what this does"
+      aria-label="Before you sign: what this does"
       className="flex min-w-0 flex-col gap-3 overflow-hidden rounded-2xl border border-card-edge/40 bg-neutral-900/95 p-4 text-neutral-100 shadow-lg"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm font-semibold text-neutral-100">Before you sign — in plain words</p>
+        <p className="text-sm font-semibold text-neutral-100">Before you sign: in plain words</p>
         {!blocked && (
           <span
             data-testid="guardian-plain-ttl"
@@ -52,7 +52,7 @@ export function GuardianVisionCard({
       </div>
       {blocked ? (
         <p className="text-sm font-medium text-red-400" data-testid="guardian-refusal">
-          {card.block ?? "Approval window expired while open — close and tap Sign again for a fresh window."}
+          {card.block ?? "Approval window expired while open: close and tap Sign again for a fresh window."}
         </p>
       ) : (
         <>
@@ -112,8 +112,8 @@ export function GuardianVisionCard({
           return (
             <HoldToConfirmButton
               testId="guardian-sign"
-              label="Looks right — sign"
-              holdLabel="Hold 1.2s · Looks right — sign ($0.00 fee)"
+              label="Looks right: sign"
+              holdLabel="Hold 1.2s · Looks right: sign ($0.00 fee)"
               requiresHold={friction.requiresHold}
               holdDurationMs={friction.holdDurationMs}
               protocolFeeDisplay={friction.protocolFeeDisplay}

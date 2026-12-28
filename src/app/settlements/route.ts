@@ -1,5 +1,5 @@
 // t_76fdc0c4 / Flux ruling D3 11-19 [SETTLE-READ-ENDPOINT]: client-facing
-// GET /settlements — READ-ONLY route over the :8096 canonical indexer DB
+// GET /settlements: READ-ONLY route over the :8096 canonical indexer DB
 // (tanda-sync services/bill_index.py `settlements` summary table).
 //
 // Contract is pinned test-first by src/app/settlements/__tests__/settlements.
@@ -7,7 +7,7 @@
 // amount?, tx_hash?, status}], count }; no indexer-internal columns, no
 // wallet/nullifier material ever crosses the wire.
 //
-// Lane posture: direct readOnly node:sqlite open — same single-writer
+// Lane posture: direct readOnly node:sqlite open: same single-writer
 // invariant and degradation semantics as /api/seat-grants (the Python
 // indexer OWNS this file; this route never writes). Distinct from the
 // merged /api/settlements proxy (PR #22): that lane is the bill-scoped,
@@ -71,7 +71,7 @@ export async function GET(req: NextRequest) {
     const { DatabaseSync } = reqMod('node:sqlite');
     const db = new DatabaseSync(DEFAULT_DB, { readOnly: true });
     try {
-      // Explicit column list only — SELECT * could ever leak internal cols.
+      // Explicit column list only: SELECT * could ever leak internal cols.
       // CAST(total_amount AS TEXT): int64 amounts (e.g. > 2^53) must never
       // transit float64. lower(): bill/tx identity keys normalized like
       // seat-grants. settlement_id orders rows but never crosses the wire.

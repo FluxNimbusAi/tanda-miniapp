@@ -1,9 +1,9 @@
 'use client';
 
-// W10 slice 1 (P1.1 prereq) — notifications consent banner.
+// W10 slice 1 (P1.1 prereq): notifications consent banner.
 // Gate for the server-side send-notification lane: World's API can only reach
 // users who granted the permission via MiniKit. One-time prompt, honors the
-// platform error codes (already_requested => user declined; don't nag again —
+// platform error codes (already_requested => user declined; don't nag again:
 // guidelines compliance protects the capability; docs.world.org
 // /mini-apps/guidelines/features-and-guidelines.md).
 import { Button, ListItem } from '@worldcoin/mini-apps-ui-kit-react';
@@ -57,7 +57,7 @@ const NotificationConsentInner = () => {
         return;
       }
     } catch (err) {
-      // MiniKit throws structured errors — user_rejected / already_requested mean
+      // MiniKit throws structured errors: user_rejected / already_requested mean
       // "stop prompting this install", already_granted means we're actually fine.
       const code = (err as { error?: string })?.error ?? '';
       if (code === 'already_granted') {
@@ -90,7 +90,7 @@ const NotificationConsentInner = () => {
       <p className="text-sm font-semibold">Never chase a friend for money again</p>
       <p className="text-xs opacity-70">
         Get a nudge when a bill needs your confirm or is about to settle. Only
-        for bills you&apos;re in — zero marketing.
+        for bills you&apos;re in: zero marketing.
       </p>
       <Button onClick={onClickEnable} size="lg" className="w-full">
         Enable reminders

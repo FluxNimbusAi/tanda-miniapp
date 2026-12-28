@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 // tandabill_recent_bills_v1 client-side and pings this endpoint
 // best-effort. Where a bill_index.db EXISTS (local node), the row is
 // inserted so /api/bills-for serves it without the client lane. Where it
-// does not, the answer is an honest indexed:false — the client lane still
+// does not, the answer is an honest indexed:false: the client lane still
 // carries the bill. Never fabricates, never throws.
 
 const ADDR_RE = /^0x[0-9a-fA-F]{40}$/;

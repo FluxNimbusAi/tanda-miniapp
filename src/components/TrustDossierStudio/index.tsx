@@ -157,7 +157,7 @@ const TRUST_UI: Record<TrustLocale, TrustUiStrings> = {
     kicker: "TandaHBS Wallet Trust Scan · Digital Receipt Standard",
     heading: "Historic Dossier & Circle Pre-Check",
     zeroFeeBadge: "$0.00 Protocol Fee · Non-Punitive",
-    lead: "Check any World @username or 0x wallet across 6 blockchains before you split or pay — see activity history, caution flags, circle comfort, and verified receipts.",
+    lead: "Check any World @username or 0x wallet across 6 blockchains before you split or pay: see activity history, caution flags, circle comfort, and verified receipts.",
     tablistLabel: "TandaHBS Trust Studio sections",
     tabs: {
       dossier: "Historic Dossier",
@@ -196,8 +196,8 @@ const TRUST_UI: Record<TrustLocale, TrustUiStrings> = {
     verifiedTxsWord: "verified txs",
     cadence480Label: "World Chain 480 Activity Horizons",
     horizon1y: "Prior 1y+",
-    horizon90_365: "90d–1y",
-    horizon30_90: "30d–90d",
+    horizon90_365: "90d to 1y",
+    horizon30_90: "30d to 90d",
     horizon0_30: "Last 30d",
     narrativeHeading: "Historic Narrative & Permit2 Hygiene",
     fairnessHeading: "Fairness Guarantees",
@@ -211,7 +211,7 @@ const TRUST_UI: Record<TrustLocale, TrustUiStrings> = {
     copiedMsg: "Copied",
     linkCopiedMsg: "Link copied",
     copyFailedMsg: "Copy failed",
-    circleSeatsLabel: "Circle participant seats (2–8 addresses or @usernames, one per line)",
+    circleSeatsLabel: "Circle participant seats (2 to 8 addresses or @usernames, one per line)",
     circleSeatsHelp: "Evaluates weakest-link trust cap, independent seat diversity, and milestone tranches.",
     billTotalLabel: "Bill total (USDC)",
     evalCircleIdle: "Evaluate Circle Standing",
@@ -264,7 +264,7 @@ const TRUST_UI: Record<TrustLocale, TrustUiStrings> = {
     kicker: "Escaneo TandaHBS · Estándar de Recibo Digital",
     heading: "Expediente Histórico y Pre-Chequeo de Círculo",
     zeroFeeBadge: "Tarifa $0.00 · No Punitivo",
-    lead: "Revisa cualquier @usuario de World o cartera 0x en 6 blockchains antes de dividir o pagar — historial real, señales de precaución, límites del círculo y recibos verificados.",
+    lead: "Revisa cualquier @usuario de World o cartera 0x en 6 blockchains antes de dividir o pagar: historial real, señales de precaución, límites del círculo y recibos verificados.",
     tablistLabel: "Secciones del Estudio TandaHBS Trust",
     tabs: {
       dossier: "Expediente Histórico",
@@ -303,8 +303,8 @@ const TRUST_UI: Record<TrustLocale, TrustUiStrings> = {
     verifiedTxsWord: "txs verificadas",
     cadence480Label: "Horizontes de Actividad en World Chain 480",
     horizon1y: "Más de 1a",
-    horizon90_365: "90d–1a",
-    horizon30_90: "30d–90d",
+    horizon90_365: "90d to 1a",
+    horizon30_90: "30d to 90d",
     horizon0_30: "Últimos 30d",
     narrativeHeading: "Narrativa Histórica e Higiene Permit2",
     fairnessHeading: "Protecciones de Equidad",
@@ -371,7 +371,7 @@ const TRUST_UI: Record<TrustLocale, TrustUiStrings> = {
     kicker: "Análise TandaHBS · Padrão de Recibo Digital",
     heading: "Dossiê Histórico e Pré-Checagem de Círculo",
     zeroFeeBadge: "Taxa $0.00 · Não Punitivo",
-    lead: "Verifique qualquer @usuário World ou carteira 0x em 6 blockchains antes de dividir ou pagar — histórico real, sinais de cautela, limites do círculo e recibos verificados.",
+    lead: "Verifique qualquer @usuário World ou carteira 0x em 6 blockchains antes de dividir ou pagar: histórico real, sinais de cautela, limites do círculo e recibos verificados.",
     tablistLabel: "Seções do Estúdio TandaHBS Trust",
     tabs: {
       dossier: "Dossiê Histórico",
@@ -410,8 +410,8 @@ const TRUST_UI: Record<TrustLocale, TrustUiStrings> = {
     verifiedTxsWord: "txs verificadas",
     cadence480Label: "Horizontes de Atividade na World Chain 480",
     horizon1y: "Mais de 1a",
-    horizon90_365: "90d–1a",
-    horizon30_90: "30d–90d",
+    horizon90_365: "90d to 1a",
+    horizon30_90: "30d to 90d",
     horizon0_30: "Últimos 30d",
     narrativeHeading: "Narrativa Histórica e Higiene Permit2",
     fairnessHeading: "Proteções de Equidade",
@@ -478,7 +478,7 @@ const TRUST_UI: Record<TrustLocale, TrustUiStrings> = {
     kicker: "Pindai Dompet TandaHBS · Standar Tanda Terima Digital",
     heading: "Dosir Historis & Pra-Periksa Lingkaran",
     zeroFeeBadge: "Biaya $0.00 · Non-Punitif",
-    lead: "Periksa @username World atau dompet 0x mana pun di 6 blockchain sebelum patungan atau membayar — riwayat asli, tanda kewaspadaan, batas lingkaran, dan resi terverifikasi.",
+    lead: "Periksa @username World atau dompet 0x mana pun di 6 blockchain sebelum patungan atau membayar: riwayat asli, tanda kewaspadaan, batas lingkaran, dan resi terverifikasi.",
     tablistLabel: "Bagian Studio TandaHBS Trust",
     tabs: {
       dossier: "Dosir Historis",
@@ -517,8 +517,8 @@ const TRUST_UI: Record<TrustLocale, TrustUiStrings> = {
     verifiedTxsWord: "tx terverifikasi",
     cadence480Label: "Horizon Aktivitas World Chain 480",
     horizon1y: "Lebih 1th",
-    horizon90_365: "90h–1th",
-    horizon30_90: "30h–90h",
+    horizon90_365: "90h to 1th",
+    horizon30_90: "30h to 90h",
     horizon0_30: "30h Terakhir",
     narrativeHeading: "Narasi Historis & Kebersihan Permit2",
     fairnessHeading: "Perlindungan Keadilan",
@@ -532,7 +532,7 @@ const TRUST_UI: Record<TrustLocale, TrustUiStrings> = {
     copiedMsg: "Disalin",
     linkCopiedMsg: "Tautan disalin",
     copyFailedMsg: "Gagal menyalin",
-    circleSeatsLabel: "Kursi peserta lingkaran (2–8 alamat atau @username, satu per baris)",
+    circleSeatsLabel: "Kursi peserta lingkaran (2 to 8 alamat atau @username, satu per baris)",
     circleSeatsHelp: "Menilai batas aman kepercayaan kursi terendah, kemandirian kursi, dan rencana bertahap.",
     billTotalLabel: "Total tagihan (USDC)",
     evalCircleIdle: "Evaluasi Kesiapan Lingkaran",
@@ -629,10 +629,10 @@ type DossierStandingResponse = {
 const VITALIK_CAUTION_ADDRESS = "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045";
 
 const EMPTY_TRUST_PROMPT: Record<TrustLocale, string> = {
-  en: "Enter any World @username or 0x wallet above — or tap @samaltman or vitalik.eth — to run a free 6-chain trust scan.",
-  es: "Ingresa cualquier @usuario de World o cartera 0x arriba — o toca @samaltman o vitalik.eth — para escanear gratis en 6 redes.",
-  pt: "Digite qualquer @usuário World ou carteira 0x acima — ou toque em @samaltman ou vitalik.eth — para escanear grátis em 6 redes.",
-  id: "Masukkan @username World ou dompet 0x di atas — ou ketuk @samaltman atau vitalik.eth — untuk pindai gratis di 6 jaringan.",
+  en: "Enter any World @username or 0x wallet above: or tap @samaltman or vitalik.eth: to run a free 6-chain trust scan.",
+  es: "Ingresa cualquier @usuario de World o cartera 0x arriba: o toca @samaltman o vitalik.eth: para escanear gratis en 6 redes.",
+  pt: "Digite qualquer @usuário World ou carteira 0x acima: ou toque em @samaltman ou vitalik.eth: para escanear grátis em 6 redes.",
+  id: "Masukkan @username World ou dompet 0x di atas: ou ketuk @samaltman atau vitalik.eth: untuk pindai gratis di 6 jaringan.",
 };
 
 const EXAMPLE_WALLETS = [
@@ -1093,7 +1093,7 @@ export function TrustDossierStudio({
       : null;
   const clampedScorePct =
     scoreValue !== null ? Math.max(0, Math.min(100, Math.round(scoreValue))) : 0;
-  // Wave U1 (#415, Card D1): registry veto — a resolved score of 0 is
+  // Wave U1 (#415, Card D1): registry veto: a resolved score of 0 is
   // "Quarantined · Registry Veto ($0 Cap)"; the score, classification and
   // cap trio must not imply spend access at zero.
   const vetoZero = scoreValue === 0;
@@ -1721,7 +1721,7 @@ export function TrustDossierStudio({
             </button>
 
             {/* U4 dispatch law: a registry-vetoed (score 0) wallet gets no
-                split CTA — do not imply spend access at zero.
+                split CTA: do not imply spend access at zero.
                 Wave U4.5b item 1: a quarantined seat in the CIRCLE ROSTER also
                 disables the prefilled split until the wallet is removed. */}
             {!vetoZero && !circleVetoed && (
@@ -1737,7 +1737,7 @@ export function TrustDossierStudio({
 
             {circleVetoed && (
               <p className="text-label font-semibold text-rose-400">
-                Split is disabled while a quarantined wallet is in the circle — remove it to continue.
+                Split is disabled while a quarantined wallet is in the circle: remove it to continue.
               </p>
             )}
 

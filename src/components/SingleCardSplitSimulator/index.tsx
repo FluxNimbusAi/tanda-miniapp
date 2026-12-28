@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 
 /**
- * U5-P0 (owner directive 2026-12-13): the Single-Card 30s Split Simulator —
+ * U5-P0 (owner directive 2026-12-13): the Single-Card 30s Split Simulator:
  * the Learn tab's core. One card, one amount, N seats; the four escrow steps
  * animate without a wallet, a chain, or any fetch. Copy is mechanism-only
  * (no product claims beyond the shipped 72h auto-refund + whole-circle
@@ -47,7 +47,7 @@ export function SingleCardSplitSimulator() {
           Single-Card Split Simulator
         </h1>
         <p className="text-sm text-slate-400">
-          See a split move in 30 seconds — one card, seats, escrow, settle. No wallet needed.
+          See a split move in 30 seconds: one card, seats, escrow, settle. No wallet needed.
         </p>
       </div>
 
@@ -172,7 +172,7 @@ export function SingleCardSplitSimulator() {
           data-testid="sim-rescue-note"
           className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-2xs text-amber-200"
         >
-          Self-rescue armed: if a seat stalls, the 72h clock refunds it automatically — escrow never strands money.
+          Self-rescue armed: if a seat stalls, the 72h clock refunds it automatically: escrow never strands money.
         </p>
       )}
 
@@ -198,7 +198,7 @@ export function SingleCardSplitSimulator() {
         <div className="mt-2 flex flex-col gap-2 text-2xs text-slate-400">
           <p>
             Every bill is checked against your TandaHBS band&apos;s USD-equivalent comfort cap
-            before escrow locks — a ceiling that keeps splits small, safe, and inside your trust band.
+            before escrow locks: a ceiling that keeps splits small, safe, and inside your trust band.
           </p>
           <p>
             The cap shows live on /create before you fund. New wallets start calm (Band 1)
@@ -211,7 +211,7 @@ export function SingleCardSplitSimulator() {
         <div className="mt-2 flex flex-col gap-2 text-2xs text-slate-400">
           <p>
             <strong className="text-slate-200">What if a seat doesn&apos;t pay?</strong>{" "}
-            The 72h clock auto-refunds a stalled seat — escrow never strands money.
+            The 72h clock auto-refunds a stalled seat: escrow never strands money.
           </p>
           <p>
             <strong className="text-slate-200">Can anyone move my share?</strong>{" "}
@@ -219,7 +219,7 @@ export function SingleCardSplitSimulator() {
           </p>
           <p>
             <strong className="text-slate-200">USDC or WLD?</strong>{" "}
-            Checkout settles in USDC or WLD — your pick, under one USD-equivalent cap.
+            Checkout settles in USDC or WLD: your pick, under one USD-equivalent cap.
           </p>
         </div>
       </details>

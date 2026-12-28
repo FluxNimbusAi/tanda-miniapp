@@ -45,7 +45,7 @@ const key = process.env.AGENTMAIL_KEY_KZN || process.env.AGENTMAIL_API_KEY;
     `Track: ${record.track} · Persona: ${record.persona} · Reaction: ${record.reaction} · FocusStep: ${record.focusStep}`,
     `FrictionTopic: ${record.frictionTopic ?? "(none)"} · Locale: ${record.locale}`,
     `Handle: ${record.handle}`,
-    `Note: ${record.note || "(quick radial signal — no extra text)"}`,
+    `Note: ${record.note || "(quick radial signal: no extra text)"}`,
     `Telemetry: steps=${record.interaction.stepsVisited} chapters=${record.interaction.chaptersVisited} rescue=${record.interaction.testedRescue} boss=${record.interaction.testedBoss ?? false} peer=${record.interaction.checkedPeer ?? false} hbsSim=${record.interaction.simulatedHbsGrowth ?? false} personaSwitches=${record.interaction.personaSwitches} dwell=${record.interaction.dwellBucket}`,
     `Created: ${record.createdAtIso}`,
     "untrustedDataOnly=true · immediateHbsPoints=0 (credit gated post-Gate-B)",

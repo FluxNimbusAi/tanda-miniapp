@@ -78,7 +78,7 @@ export function parseIntent(raw: string, opts: ParseOpts = {}): IntentDraft {
   if (m) {
     hadExplicitMofN = true;
     payers = WORD_NUM[m[2]] ?? Number(m[2]);
-    ambiguities.push("explicit M-of-N consensus deferred — co-signer/institutional tiers confirm in the form (v1 is Tier 1-2 only)");
+    ambiguities.push("explicit M-of-N consensus deferred: co-signer/institutional tiers confirm in the form (v1 is Tier 1-2 only)");
   }
 
   // Cadence words make it a recurring circle -> Tier 2
@@ -88,7 +88,7 @@ export function parseIntent(raw: string, opts: ParseOpts = {}): IntentDraft {
 
   // Tier 3/4 language: flag, never draft (adjudication t_c0bc0ff9).
   if (/\bco-?sign\w*|guarantee|grandma|family keys?\b|\bboard\b|signers?\b|institutional|role-?weighted/.test(t)) {
-    ambiguities.push("co-signer/institutional language — Tier 3/4 not drafted by v1 parser (adjudication t_c0bc0ff9); complete in the form");
+    ambiguities.push("co-signer/institutional language: Tier 3/4 not drafted by v1 parser (adjudication t_c0bc0ff9); complete in the form");
   }
   // v1 output domain: Tier 1-2 only; cadence is the sole tier signal.
   if (tier !== 2) tier = 1;
@@ -106,13 +106,13 @@ export function parseIntent(raw: string, opts: ParseOpts = {}): IntentDraft {
   }
   if (!assetHint && perShareMinor !== null) {
     assetHint = opts.defaultAsset ?? "USDC";
-    ambiguities.push(`currency not named — defaulted to ${assetHint}`);
+    ambiguities.push(`currency not named: defaulted to ${assetHint}`);
   }
   if (BANNED_OUTPUT.test(t)) {
-    ambiguities.push("appreciation token never settles — excluded from the draft");
+    ambiguities.push("appreciation token never settles: excluded from the draft");
   }
   if (perShareMinor === null) ambiguities.push("amount not stated");
-  if (payers === null) ambiguities.push("who is splitting — names/count not stated");
+  if (payers === null) ambiguities.push("who is splitting: names/count not stated");
 
   // Window: "until june", "by friday"
   const by = t.match(/\buntil\s+(january|february|march|april|may|june|july|august|september|october|november|december)\b/);
@@ -126,7 +126,7 @@ export function parseIntent(raw: string, opts: ParseOpts = {}): IntentDraft {
   const saidWhat = perShareMinor !== null && assetHint
     ? `Each share: ${(perShareMinor / 100).toFixed(2)} ${assetHint}${n ? ` · split ${n} ways` : ""}`
     : n ? `Split ${n} ways (amount to confirm)` : "Split to confirm";
-  const saidWindow = `Self-rescue window: ${windowDays} day${windowDays === 1 ? "" : "s"} — after that, funders pull 100% back`;
+  const saidWindow = `Self-rescue window: ${windowDays} day${windowDays === 1 ? "" : "s"}: after that, funders pull 100% back`;
   const saidScope = mOfN !== null && n > 0
     ? `Needs ${mOfN} of ${n} to settle`
     : "Needs everyone to confirm before money moves";

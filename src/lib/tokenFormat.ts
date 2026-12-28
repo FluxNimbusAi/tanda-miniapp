@@ -83,7 +83,7 @@ export function fixedAmount(
   fallback?: string,
 ): string {
   const n = tokenValue(v, decimals);
-  if (n === null) return fallback ?? '—';
+  if (n === null) return fallback ?? '-';
   return n.toFixed(dp);
 }
 
@@ -92,7 +92,7 @@ export function fixedAmount(
 export function trimmedAmount(
   v: unknown,
   decimals: number = DEFAULT_DECIMALS,
-  fallback = '—',
+  fallback = '-',
 ): string {
   const raw = tokenAmount(v, decimals);
   if (raw === null) return fallback;

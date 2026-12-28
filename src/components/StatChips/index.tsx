@@ -1,7 +1,7 @@
 "use client";
 
 // dp2 (#89): ledger summary chips for Tab 1. Signal law: blue = money only,
-// counts stay neutral; every figure is tabular-nums. Pure presentational —
+// counts stay neutral; every figure is tabular-nums. Pure presentational:
 // the dashboard derives the numbers so the chips never invent semantics.
 export type StatChipsProps = {
   open: number;

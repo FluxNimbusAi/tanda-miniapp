@@ -1,7 +1,7 @@
 "use client";
 // G2G-6 open beacon: fires ONE /api/track {kind:"open", source} per browser
 // session. source = ?src=<n1..n3b|share> when present (notification or share
-// arrival), else organic. sessionStorage dedup — reloads don't inflate the
+// arrival), else organic. sessionStorage dedup: reloads don't inflate the
 // open-rate that feeds the official >=15% badge bar. No PII in the payload.
 import { useEffect } from "react";
 

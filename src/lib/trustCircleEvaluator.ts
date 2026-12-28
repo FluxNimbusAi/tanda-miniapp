@@ -766,7 +766,7 @@ export function evaluateCircleStandingRoster(
   }
   if (ringDensity >= 0.5) {
     recommendations.push(
-      `Circular transfer concentration flagged: ${effectiveIndependentSeats.toFixed(2)} of ${nSeats} seats are independent — closed loops between the same wallets do not build trust standing.`,
+      `Circular transfer concentration flagged: ${effectiveIndependentSeats.toFixed(2)} of ${nSeats} seats are independent: closed loops between the same wallets do not build trust standing.`,
     );
   }
   if (cautionSeatCount > 0) {

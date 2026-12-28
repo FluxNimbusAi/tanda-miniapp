@@ -18,7 +18,7 @@ export interface TrustAttestation {
   asOf: number;            // unix seconds of the standing snapshot
   lcb90: number;           // the q floor (public bound, not the raw formula)
   safeSplitCapUsdc: number;// capped split ceiling in USDC
-  reason: ReasonCode;      // plain code — never the formula that produced it
+  reason: ReasonCode;      // plain code: never the formula that produced it
 }
 
 export interface VelocitySample {

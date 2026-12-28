@@ -1,10 +1,10 @@
 "use client";
 
 /* W3 launch-prep task 1 (owner 12-03): the authenticated Home status bar must
-   reflect REALITY seconds after a tx confirms — the server snapshot lane is
+   reflect REALITY seconds after a tx confirms: the server snapshot lane is
    walker-cadence fresh at best, and :8096 is loopback-only in prod. This client
    body hits the app's own /api/bills-for route (proxy-first: live indexer when
-   reachable, snapshot fallback otherwise — the route's own degradation law),
+   reachable, snapshot fallback otherwise: the route's own degradation law),
    refetches on mount, on tab focus, and every 20s while visible. Renders a
    neutral skeleton first, so there is no hydration contract with the server. */
 import Link from "next/link";
@@ -38,7 +38,7 @@ export const HomeLiveClient = ({ address }: { address: string }) => {
     return () => { clearInterval(iv); window.removeEventListener("focus", onFocus); document.removeEventListener("visibilitychange", onFocus); };
   }, [load]);
 
-  // UX-TRUST §6 handle lane (hoisted above every early return — React hook
+  // UX-TRUST §6 handle lane (hoisted above every early return: React hook
   // order law): resolve visible cards' counterparty wallets to @handles,
   // fail-soft. A service miss keeps short addresses; the card NEVER blanks.
   const [handles, setHandles] = useState<Map<string, string>>(new Map());
@@ -97,7 +97,7 @@ export const HomeLiveClient = ({ address }: { address: string }) => {
             <span className="truncate text-slate-200">{(() => {
               const cp = b.counterparty_name ?? (b.counterparty ? handles.get(b.counterparty.toLowerCase()) : undefined);
               const amt = fixedAmount(b.amount_units, billDecimals(b), 2);
-              const tail = amt === "—" ? "" : ` · $${amt} ${billTokenLabel(b)}`;
+              const tail = amt === "-" ? "" : ` · $${amt} ${billTokenLabel(b)}`;
               const base = cp
                 ? `with @${cp}`
                 : b.counterparty

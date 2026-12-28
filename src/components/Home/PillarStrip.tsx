@@ -1,15 +1,15 @@
 import Link from "next/link";
 
 // Founding-CTO leap (owner 2026-12-13): signed-out strangers see ALL FOUR pillars
-// above the fold on home — Q1 of the stranger walkthrough failed with TandaSave and
+// above the fold on home: Q1 of the stranger walkthrough failed with TandaSave and
 // $TANDA invisible to brand-new visitors. Natural human English, no dev jargon,
 // honest mechanics only (no invented numbers).
-// U3 (owner CIC GURU 2026-12-13): 4-Pillar Bento — 2x2 on every viewport,
+// U3 (owner CIC GURU 2026-12-13): 4-Pillar Bento: 2x2 on every viewport,
 // World spacing 16px gap/pad; first pillar sky-rimmed for hierarchy.
 const PILLARS = [
   {
     name: "TandaBill escrow",
-    line: "Split the bill and keep the money in escrow until every seat is paid — or auto-refunded after 72 hours.",
+    line: "Split the bill and keep the money in escrow until every seat is paid: or auto-refunded after 72 hours.",
     cta: "Create a split",
     href: "/create",
   },
@@ -21,13 +21,13 @@ const PILLARS = [
   },
   {
     name: "TandaSave reserves",
-    line: "Set aside USDC or WLD in non-custodial Morpho vaults — variable protocol rewards, always in your control, never a game.",
+    line: "Set aside USDC or WLD in non-custodial Morpho vaults: variable protocol rewards, always in your control, never a game.",
     cta: "See reserves",
     href: "/save",
   },
   {
     name: "$TANDA Proof-of-Contribution credit",
-    line: "Found a bug or a UX pain? Ship the fix note and earn $TANDA Proof-of-Contribution credit — never a checkout fee.",
+    line: "Found a bug or a UX pain? Ship the fix note and earn $TANDA Proof-of-Contribution credit: never a checkout fee.",
     cta: "Contribution hub",
     href: "/profile",
   },
@@ -35,7 +35,7 @@ const PILLARS = [
 
 // Order gm_20261215_flux_2123 (P1-F2): the 4 bento cards carry inline suite
 // identity borders (escrow / HBS / save / $TANDA); inline style wins any
-// unlayered utility rule — same palette law as LearnHub P1-F1.
+// unlayered utility rule: same palette law as LearnHub P1-F1.
 const PILLAR_ACCENTS = ["#FF3B9A", "#38BDF8", "#F7931A", "#10B981"];
 
 export function PillarStrip() {

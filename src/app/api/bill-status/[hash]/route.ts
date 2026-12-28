@@ -1,16 +1,16 @@
-// W2.5-5 — INDEXED oracle: the one URL the hook (and the P-A runner) poll
+// W2.5-5: INDEXED oracle: the one URL the hook (and the P-A runner) poll
 // to prove the :8096 bill indexer has landed a mined tx. Composes two
 // auth-free indexer lanes (posture precedent: /api/settlements, t_m4_p01a):
-//   1. GET :8096 /bills/by-userop/{h}  — canonical BillCreated lane; the
+//   1. GET :8096 /bills/by-userop/{h} : canonical BillCreated lane; the
 //      GET itself lazy-kicks resolve_userop server-side (W8 design).
-//   2. GET :8096 /settlements/{bill}   — settlement_events ledger. Used
+//   2. GET :8096 /settlements/{bill}  : settlement_events ledger. Used
 //      when the by-userop row says no_event (bill-scoped ops like
 //      confirm/initiate/fund carry no BillCreated) and the caller supplied
 //      ?tx= (from the relayer's completed poll) + ?bill=. A matching
 //      event tx_hash IS the indexed proof for that class.
 // Status vocabulary returned to the client (normalizeIndexProbe consumer):
 //   success | pending | failed | timeout | error | no_event | absent
-// Indexer unreachable -> 200 {status:'absent'} — never a 5xx into the UI
+// Indexer unreachable -> 200 {status:'absent'}: never a 5xx into the UI
 // poll loop: the indexed budget turns silence into the named defect.
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -25,10 +25,10 @@ const INDEXER = (
   process.env.BILL_INDEX_URL ?? 'http://127.0.0.1:8096'
 ).replace(/\/+$/, '');
 
-// S-29B-2 D3 — serverless chain rung: on Vercel BILL_INDEX_URL is absent and
+// S-29B-2 D3: serverless chain rung: on Vercel BILL_INDEX_URL is absent and
 // lane 1 always says 'absent', so the /create poll could never land the real
 // bill address. When the relayer already handed us the tx (?tx=), read the
-// BillCreated event straight from the receipt — same vocabulary the client
+// BillCreated event straight from the receipt: same vocabulary the client
 // normalizer speaks, never an invented success.
 const RPC = process.env.WORLDCHAIN_RPC_URL ?? CHAIN.rpcUrl;
 
@@ -90,7 +90,7 @@ export async function GET(
   const haveEventsLane = HEX64.test(tx) && ADDR_RE.test(bill);
 
   // PHASE 1C INVERSION (thread 52402): when the relayer handed us a tx hash,
-  // the CHAIN RECEIPT is the indexed proof — answered BEFORE any :8096 lane so
+  // the CHAIN RECEIPT is the indexed proof: answered BEFORE any :8096 lane so
   // the app never waits on the residential PC. A found receipt is terminal
   // (success/failed, same vocabulary); an unfound one falls through to the
   // warm indexer lanes, which keep their pending-no-fabrication semantics.
@@ -123,7 +123,7 @@ export async function GET(
   // Lane 2 EXCLUSIVELY when we know tx+bill (bill-scoped ops: confirm /
   // initiate / execute / refund / rotate): settlement_events membership is
   // the only indexed truth for those classes. We must NOT fall through to
-  // lane 1 here — its BillCreated-decode would answer `no_event` seconds
+  // lane 1 here: its BillCreated-decode would answer `no_event` seconds
   // before the 5s scan pass lands the actual event, and no_event terminates
   // the lifecycle (indexedNa). Pending is the honest answer until the
   // ledger shows the tx; the indexed budget turns a real stall into a named

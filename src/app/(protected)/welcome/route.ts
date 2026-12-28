@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 // permanently into /learn ("30s Interactive Demo"). 308 (permanent) so old
 // invite links, OG share cards and discovery URLs keep resolving forever;
 // query params (door / who / lang) ride along on the redirect target.
-// U6-C (owner 12-14): the demo moved from /try into /learn — target follows.
+// U6-C (owner 12-14): the demo moved from /try into /learn: target follows.
 export async function GET(req: Request) {
   const url = new URL(req.url);
   url.pathname = "/learn";

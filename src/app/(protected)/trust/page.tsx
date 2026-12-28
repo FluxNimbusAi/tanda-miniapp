@@ -7,7 +7,7 @@ const first = (v: string | string[] | undefined): string | null => {
   return typeof s === "string" && s.trim().length > 0 ? s.trim() : null;
 };
 
-// U6-C (owner 12-14, card t_9d121030): Trust Studio eliminated — the Trust
+// U6-C (owner 12-14, card t_9d121030): Trust Studio eliminated: the Trust
 // Scan lives on Home at #wallet-trust-showcase. /trust 308s there; when a
 // subject rides along (?q= / ?handle= / ?username= / ?address= / ?inspect=)
 // it maps onto the scanner's ?scan= deep-link law so copied share links

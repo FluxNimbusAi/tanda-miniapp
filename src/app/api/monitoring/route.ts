@@ -1,10 +1,10 @@
 /**
- * V1-D F3b — Sentry monitoring tunnel (server-side egress proxy).
+ * V1-D F3b: Sentry monitoring tunnel (server-side egress proxy).
  *
  * The World App WebView CSP (never relaxed, owner decree) forbids client
  * egress to *.ingest.sentry.io. The app POSTs Sentry envelopes here; we
  * scrub them (see @/lib/sentryScrubber) and forward server-side to the
- * ingest endpoint derived ONLY from the server's SENTRY_DSN — client input
+ * ingest endpoint derived ONLY from the server's SENTRY_DSN: client input
  * never determines the egress target (anti-SSRF by construction, plus the
  * envelope-header DSN check below).
  *
@@ -18,7 +18,7 @@
  *   Cookie / Authorization / X-Forwarded-For never forwarded
  *   Forward with a 5s timeout
  *
- * No SENTRY_DSN literal ever appears in this file — the DSN lives only in
+ * No SENTRY_DSN literal ever appears in this file: the DSN lives only in
  * runtime server env (owner rule).
  */
 

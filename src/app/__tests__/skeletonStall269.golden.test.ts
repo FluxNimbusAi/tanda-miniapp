@@ -27,9 +27,9 @@ test("#269 bill page passes resolved truth", () => {
 
 test("#269 settled/refunded rosters state payout truth in words", () => {
   assert.match(tb, /seats paid out/);
-  assert.match(tb, /Bill refunded —/);
+  assert.match(tb, /Bill refunded:/);
   // census jargon must be inside the live-bill branch only
   const settledIdx = tb.indexOf("seats paid out");
-  const rosterIdx = tb.indexOf("Roster — {verifiedCount}");
+  const rosterIdx = tb.indexOf("Roster: {verifiedCount}");
   assert.ok(settledIdx > -1 && rosterIdx > settledIdx, "payout words must precede live census branch");
 });

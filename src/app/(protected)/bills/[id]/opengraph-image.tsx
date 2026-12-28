@@ -2,8 +2,8 @@ import { ImageResponse } from 'next/og';
 
 // VIRAL SPRINT-1 (owner ruling 2026-12-01): Dynamic OG share card for the bill
 // deep link /bills/[id]. Share is the loop: every bill page open hands the group
-// a 1200x630 card with the deal facts baked in — title, total USDC, seat count,
-// "Pay with World App" — in the brand palette (neon pink #FF3B9A primary CTA,
+// a 1200x630 card with the deal facts baked in: title, total USDC, seat count,
+// "Pay with World App": in the brand palette (neon pink #FF3B9A primary CTA,
 // blue info accent, dark canvas; globals.css Baton-C tokens).
 // Read-only data lane: same snapshot source as /api/bills-for (lib/snapshot),
 // no chain RPC, no writes. Degradation = generic brand card at 200, never an
@@ -11,7 +11,7 @@ import { ImageResponse } from 'next/og';
 
 import { loadSnapshot, type Snapshot } from '@/lib/snapshot';
 import { resolveCanonicalBillAlias } from '@/lib/canonicalBills';
-// PHASE 2A §3.5: ONE canonical formatter — formatUnits at bill.decimals, no
+// PHASE 2A §3.5: ONE canonical formatter: formatUnits at bill.decimals, no
 // hardcoded /1e6 anywhere (USDC 6 stays byte-identical, WLD 18 now exact).
 import { billDecimals, billTokenLabel, tokenValue } from '@/lib/tokenFormat';
 
@@ -29,11 +29,11 @@ export const contentType = 'image/png';
 
 function fmtAmount(units: number | null, decimals: number): string {
   const v = tokenValue(units, decimals);
-  if (v === null) return '—';
+  if (v === null) return ': ';
   return Number.isInteger(v) ? `$${v}` : `$${v.toFixed(2)}`;
 }
 
-// Snapshot schema has no note field — the deal title comes from the first leg
+// Snapshot schema has no note field: the deal title comes from the first leg
 // (the creator's intent line), else the brand fallback.
 function dealTitle(bill: BillRow): string {
   const created = bill.legs?.find((l) => l.what === 'created');

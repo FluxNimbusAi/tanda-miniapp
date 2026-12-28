@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-// QUALITY WAVE 1 (I2): PWA manifest — completes the World review checklist
+// QUALITY WAVE 1 (I2): PWA manifest: completes the World review checklist
 // gap (app icon discoverable in-repo, not only via portal upload) and gives
 // install/OG crawlers a canonical identity. Colors match the live dark shell.
 export default function manifest(): MetadataRoute.Manifest {

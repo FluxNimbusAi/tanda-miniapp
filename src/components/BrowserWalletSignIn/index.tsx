@@ -1,5 +1,5 @@
 "use client";
-// U6-A (owner 12-14, item 4): PROFILE desktop browser-wallet sign-in — the
+// U6-A (owner 12-14, item 4): PROFILE desktop browser-wallet sign-in: the
 // EIP-6963 MULTI-wallet picker. AuthButton's single "Sign in with browser
 // wallet" leg resolves ONE preferred wallet; this panel lists every announced
 // provider so a user holding several extensions picks which one signs.
@@ -10,7 +10,7 @@
 // -> personal_sign -> credentials signIn. Chain switching to TARGET_CHAIN
 // (0x1e0) is best-effort inside browserWalletAuth (off-chain SIWE never
 // hard-depends on the wallet's chain). Every failure surfaces inline via
-// role="alert" — no dead text, no silent dead-ends.
+// role="alert": no dead text, no silent dead-ends.
 import { useEffect, useState } from "react";
 import { browserWalletAuth } from "@/auth/wallet/browser";
 import {
@@ -61,7 +61,7 @@ export function BrowserWalletSignIn({ redirectTo }: { redirectTo?: string }) {
   // While probing, render nothing (identical SSR/client first paint).
   if (!probed) return null;
 
-  // No EIP-6963 announcements AND no injected shim: dead end — say so and
+  // No EIP-6963 announcements AND no injected shim: dead end: say so and
   // offer the World App lane (the install fallback), never a silent void.
   if (providers.length === 0 && !hasInjected) {
     return (

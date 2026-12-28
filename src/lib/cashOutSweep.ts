@@ -539,7 +539,7 @@ export async function scanCashOutSweep(params: {
             status: 'ready',
             billAddress: b.bill,
             op,
-            summary: `Expired bill holds ${trimmedAmount(b.escrowBalance, tokenDec)} ${tokenSym} — unconditional refundExpired() ready`,
+            summary: `Expired bill holds ${trimmedAmount(b.escrowBalance, tokenDec)} ${tokenSym}: unconditional refundExpired() ready`,
           });
         } else {
           legs.push({
@@ -585,7 +585,7 @@ export async function scanCashOutSweep(params: {
                 status: 'ready',
                 billAddress: b.bill,
                 op: act.ops[0],
-                summary: `MAX_HOLD elapsed with unconfirmed seats — refundSettlement() ready`,
+                summary: `MAX_HOLD elapsed with unconfirmed seats: refundSettlement() ready`,
               });
             }
           } else if (remaining > 0) {
@@ -702,7 +702,7 @@ export async function scanCashOutSweep(params: {
       title: `Permit2.lockdown (${permit2Grants.length} active grant${permit2Grants.length === 1 ? '' : 's'})`,
       status: 'ready',
       op: lockOp,
-      summary: `Revokes ${permit2Grants.length} active Permit2 AllowanceTransfer grant(s) via lockdown((token,spender)[]) — does not affect legacy ERC-20 allowances.`,
+      summary: `Revokes ${permit2Grants.length} active Permit2 AllowanceTransfer grant(s) via lockdown((token,spender)[]): does not affect legacy ERC-20 allowances.`,
     });
   } else {
     legs.push({

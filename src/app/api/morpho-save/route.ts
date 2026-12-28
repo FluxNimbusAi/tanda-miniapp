@@ -3,7 +3,7 @@ import { CHAIN } from "@/config/chainProfile";
 import type { UpstreamDegradationId } from "@/lib/multichainTrustEngine";
 import { buildFreshnessWatermark } from "@/lib/server/trustAttestationSigner";
 
-// api/morpho-save — server-side proxy to LIVE chain-480 (World Chain) Re7 USDC/WLD
+// api/morpho-save: server-side proxy to LIVE chain-480 (World Chain) Re7 USDC/WLD
 // ERC-4626 vault rates + Merkl rewards, enriched with CSO freshnessWatermark
 // (`maxReorgDepthBlocks: 64`) and explicit `degradedUpstream` tracking.
 //

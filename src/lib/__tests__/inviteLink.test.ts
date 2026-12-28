@@ -1,4 +1,4 @@
-// W2.5-4 (t_edd4a5e9) — golden pins for the per-bill invite deep link.
+// W2.5-4 (t_edd4a5e9): golden pins for the per-bill invite deep link.
 // CHECKSUM literals were computed with an INDEPENDENT implementation
 // (python eth_utils.to_checksum_address) on 2026-11-19, not viem, so these
 // asserts cross-check getAddress() rather than echoing it.
@@ -83,13 +83,13 @@ describe("inviteLink golden wire", () => {
       }),
     ).toBe(
       "@walters is inviting you to Tanda bill 0xd8dA…6045 (12.5 USDC in escrow). " +
-        "Funds sit in escrow from day one — when everyone confirms, money moves. " +
+        "Funds sit in escrow from day one: when everyone confirms, money moves. " +
         "Take your seat:",
     );
     // anonymous + no amount (P0.2: market the GUARANTEE, never "split a bill")
     expect(buildInviteShareText(VITALIK_EIP55 as `0x${string}`)).toBe(
       "A friend is inviting you to Tanda bill 0xd8dA…6045. " +
-        "Funds sit in escrow from day one — when everyone confirms, money moves. " +
+        "Funds sit in escrow from day one: when everyone confirms, money moves. " +
         "Take your seat:",
     );
   });

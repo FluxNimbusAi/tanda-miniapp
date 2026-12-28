@@ -31,9 +31,9 @@ export type { PhaseSnap } from './billPhase';
 
 export type NudgeStatusKind =
   | 'refund-countdown' // initiated, signatures outstanding, inside MAX_HOLD
-  | 'refund-horizon' // past initiatedAt+MAX_HOLD, nobody refunded yet — last call
+  | 'refund-horizon' // past initiatedAt+MAX_HOLD, nobody refunded yet: last call
   | 'execute-countdown' // all seats signed, settlement window still pending
-  | 'executable'; // all seats signed + window elapsed — settle now
+  | 'executable'; // all seats signed + window elapsed: settle now
 
 export type NudgeStatus = {
   kind: NudgeStatusKind;
@@ -77,14 +77,14 @@ export function nudgeLabel(st: NudgeStatus, usdc?: string): string {
   switch (st.kind) {
     case 'refund-countdown':
       // Door not open yet: cancel-early is a full return; nothing moves by itself.
-      return `Confirm now — cancel-early returns${escrow} in full until the refund door opens in ${formatNudgeDuration(st.remainingSec ?? 0)}`;
+      return `Confirm now: cancel-early returns${escrow} in full until the refund door opens in ${formatNudgeDuration(st.remainingSec ?? 0)}`;
     case 'refund-horizon':
       // Door is OPEN: permissive, not automatic. Anyone may call the refund.
-      return `Last call: the refund door is open —${escrow} returns to the funder in full and anyone can call it. Seats can still settle.`;
+      return `Last call: the refund door is open:${escrow} returns to the funder in full and anyone can call it. Seats can still settle.`;
     case 'execute-countdown':
       // Seats SIGN (H3 vocab); execution unlocks, never "executes by itself".
-      return `All seats signed — settlement unlocks in ~${formatNudgeDuration(st.remainingSec ?? 0)}, then anyone can execute`;
+      return `All seats signed: settlement unlocks in ~${formatNudgeDuration(st.remainingSec ?? 0)}, then anyone can execute`;
     case 'executable':
-      return 'Settlement is unlocked — one tap executes. Payouts split per the signed vector.';
+      return 'Settlement is unlocked: one tap executes. Payouts split per the signed vector.';
   }
 }

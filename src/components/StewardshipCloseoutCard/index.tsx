@@ -22,7 +22,7 @@ export const CHAIN_480_STEWARDSHIP_WATCH: StewardshipCandidate[] = [
   {
     address: "0xcdcf3689dcd5ec478967a757e48945f38ae2d733",
     label: "Bill 0xcdcf…d733",
-    subtitle: "Escrowed deposit past 72h hold — 100% return to original funder",
+    subtitle: "Escrowed deposit past 72h hold: 100% return to original funder",
   },
   {
     address: "0x409553ad09660a2b500be7bef563158e0d714f7f",
@@ -148,7 +148,7 @@ function classifyBill(
       badge: "Expired $0.00 Draft · Zero Funds At Risk",
       cta: "View Draft →",
       description:
-        "72h window closed with 0.00 USDC escrowed. Zero wallet action needed from you — Swarm keepers close expired router records cleanly in the background.",
+        "72h window closed with 0.00 USDC escrowed. Zero wallet action needed from you: Swarm keepers close expired router records cleanly in the background.",
       href: `/bills/${addr}`,
       tone: "slate",
     };
@@ -182,7 +182,7 @@ export function StewardshipCloseoutCard({
   useEffect(() => {
     let alive = true;
     const nowSec = Math.floor(Date.now() / 1000);
-    // U7A (owner 12-14): bound the probe fan-out — a hung /api/bill-status
+    // U7A (owner 12-14): bound the probe fan-out: a hung /api/bill-status
     // used to pin "Checking..." forever with no timeout and no escape.
     const watchdog = setTimeout(() => {
       if (!alive) return;
@@ -240,7 +240,7 @@ export function StewardshipCloseoutCard({
         </span>
       </summary>
       <p className="mt-2 text-xs leading-relaxed text-slate-400">
-        Permissionless closeouts never move funds to a stranger — executed payouts go strictly to confirmed seats via{" "}
+        Permissionless closeouts never move funds to a stranger: executed payouts go strictly to confirmed seats via{" "}
         one-tap claim and 72h rescues return 100% to the original funder. Only confirmed on-chain closeouts earn Stewardship recognition; unconfirmed clicks do not change standing.
       </p>
 
@@ -251,8 +251,8 @@ export function StewardshipCloseoutCard({
       ) : items.length === 0 ? (
         <p className="mt-3 text-xs text-slate-400">
           {degraded
-            ? "Live World Chain status unavailable — retrying; not treating this as all-clear."
-            : "All funded escrows are clear — no closeout action needed right now."}
+            ? "Live World Chain status unavailable: retrying; not treating this as all-clear."
+            : "All funded escrows are clear: no closeout action needed right now."}
         </p>
       ) : (
         <div className="mt-3 flex flex-col gap-2.5">

@@ -1,4 +1,4 @@
-// GET /api/chain-direct — returns the full bill trail (historical + fresh).
+// GET /api/chain-direct: returns the full bill trail (historical + fresh).
 // The historical part comes from the cron-walker snapshot on `snapshots` branch;
 // fresh bills are bridged from as_of_block+1 to head in bounded chunks.
 export const runtime = "nodejs";
@@ -31,7 +31,7 @@ function decodeBill(log: LogEntry) {
     bill_id: billId,
     creator,
     amount_units: parseInt((log.data ?? "").slice(2), 16) || 0,
-    legs: [{ who: creator, role: "creator" as const }], // decoded from event topic — never fabricated
+    legs: [{ who: creator, role: "creator" as const }], // decoded from event topic: never fabricated
   };
 }
 

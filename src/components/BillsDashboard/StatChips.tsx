@@ -1,4 +1,4 @@
-// dp2 (#89): stat chips — at-a-glance portfolio summary above the bill groups.
+// dp2 (#89): stat chips: at-a-glance portfolio summary above the bill groups.
 // Signal law: money figure (USDC total) is the one blue accent (sky-500) with
 // tabular-nums; count chips stay muted slate. Chip strings render as single
 // template literals (testing-library getByText fails on split JSX nodes).

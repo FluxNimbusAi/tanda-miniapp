@@ -153,10 +153,10 @@ describe("/api/usernames batch GET route & TandaBill closed-receipt truth", () =
     render(<TandaBill initialBill={BILL_D1} hidePromo />);
 
     await waitFor(() => {
-      expect(screen.getByText(/Bill refunded — 0\/2 had confirmed/i)).toBeTruthy();
+      expect(screen.getByText(/Bill refunded: 0\/2 had confirmed/i)).toBeTruthy();
     });
     expect(
-      screen.getByText(/Closed via 72h self-rescue ✓ — every funded share returned in full\./i),
+      screen.getByText(/Closed via 72h self-rescue ✓: every funded share returned in full\./i),
     ).toBeTruthy();
     expect(screen.queryByText(/Invite your bill/i)).toBeNull();
     const linkCard = screen.getByTestId("bill-terminal-receipt-link");

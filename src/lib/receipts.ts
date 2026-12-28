@@ -61,7 +61,7 @@ export function receiptCopy(
         message:
           "${username}, settlement of " +
           (ctx.usdc ? `${ctx.usdc} USDC` : "the bill") +
-          " executed on-chain. Payouts are ready for each seat to claim — open your bill to see the vector.",
+          " executed on-chain. Payouts are ready for each seat to claim: open your bill to see the vector.",
       };
     case "refundSettlement":
       return {

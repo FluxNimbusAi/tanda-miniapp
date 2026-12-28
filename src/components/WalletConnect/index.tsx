@@ -1,9 +1,9 @@
 "use client";
 
-// ENGINE-81a (t_7399f9ce): wallet-connect panel — connect, wrong-network
+// ENGINE-81a (t_7399f9ce): wallet-connect panel: connect, wrong-network
 // guard, read-only address/balance. NO signing legs (Flux ruling: write path
 // first proves on the pre-launch chain; golden pins the no-sign posture). viem
-// publicClient reads come straight from the profile RPC (CHAIN.rpcUrl) — Direct-Truth posture
+// publicClient reads come straight from the profile RPC (CHAIN.rpcUrl): Direct-Truth posture
 // of chainBill.ts applied to the connected account.
 import { MiniKit } from "@worldcoin/minikit-js";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -45,7 +45,7 @@ export function WalletConnect(props: { connected?: boolean }) {
 
   // ENGINE-81a bill-state leg: wallet-keyed read via the EXISTING
   // /api/bills-for path (indexer + house degradation: empty list, never an
-  // error state). The panel itself stays read-only — zero chain writes.
+  // error state). The panel itself stays read-only: zero chain writes.
   const loadBills = useCallback(async (addr: string) => {
     try {
       const res = await fetch(`/api/bills-for?address=${encodeURIComponent(addr)}`);
@@ -74,7 +74,7 @@ export function WalletConnect(props: { connected?: boolean }) {
       setAddress(accounts[0]);
       const chain = await ensureTargetChain(chosen.provider);
       setChainId(chain);
-      try { // M5: balance is decorative — a failed read must never lose a good connect
+      try { // M5: balance is decorative: a failed read must never lose a good connect
         const wei = await client.getBalance({ address: accounts[0] as `0x${string}` });
         setBalance(formatEth(wei));
       } catch (err) { console.warn("[wallet] balance read failed", err); setBalance(null); }
@@ -117,7 +117,7 @@ export function WalletConnect(props: { connected?: boolean }) {
   const wrong = isWrongNetwork(chainId);
 
   // BATON-4 gap 4 (Flux): environment gate. Inside World App the panel is
-  // World Wallet ONLY — MiniKit.walletAuth() is the single action leg (no
+  // World Wallet ONLY: MiniKit.walletAuth() is the single action leg (no
   // EIP-6963 provider hunting inside the app shell). Outside World App the
   // primary CTA is neon-pink "Open in World App" via the proven worldapp://
   // deeplink, and EIP-6963 browser wallets render underneath as a secondary
@@ -127,7 +127,7 @@ export function WalletConnect(props: { connected?: boolean }) {
     return (
       <section data-testid="wallet-connect" className="overflow-hidden rounded-2xl border border-card-edge bg-neutral-900 p-4">
         {/* P2A-DEVICE-2 (owner phone catch 12-15): at 360-390px the header row
-            mashed the "Connect wallet" label into the chain chip — allow the
+            mashed the "Connect wallet" label into the chain chip: allow the
             row to wrap and truncate the label instead of overlapping. */}
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 overflow-hidden">
           <span className="min-w-0 truncate text-sm font-medium text-neutral-200">Connect wallet</span>
@@ -190,8 +190,8 @@ export function WalletConnect(props: { connected?: boolean }) {
   }
 
   // P2A-DEVICE-2 (owner phone catch 12-15): a session-connected user with no
-  // live wallet read must NOT get the ghost card — the old render painted an
-  // empty dark bar with a "—" address and a "reading balance…" line that
+  // live wallet read must NOT get the ghost card: the old render painted an
+  // empty dark bar with a "-" address and a "reading balance…" line that
   // never fills (no local connect happened; the session lives server-side).
   // BATON-D law extended: session users see no placeholder bar at all; the
   // panel reappears only once it has REAL wallet truth to show.
@@ -200,7 +200,7 @@ export function WalletConnect(props: { connected?: boolean }) {
   return (
     <section data-testid="wallet-connect" className="overflow-hidden rounded-2xl border border-card-edge bg-neutral-900 p-4">
       <div className="flex min-w-0 items-center justify-between overflow-hidden">
-        <span data-testid="wallet-address" className="font-mono text-sm text-neutral-100">{address ? shortAddress(address) : "—"}</span>
+        <span data-testid="wallet-address" className="font-mono text-sm text-neutral-100">{address ? shortAddress(address) : "-"}</span>
         <button type="button" data-testid="wallet-disconnect" onClick={disconnect} className="text-xs text-neutral-500 underline underline-offset-2">
           Disconnect
         </button>
@@ -209,7 +209,7 @@ export function WalletConnect(props: { connected?: boolean }) {
       {wrong && (
         <div data-testid="wallet-network-guard" role="alert" className="mt-3 rounded-xl border border-amber-600/60 bg-amber-950/40 p-3">
           <p className="text-xs text-amber-300">
-            Wallet is on chain {chainId} — TandaBill runs on {TARGET_CHAIN.name} ({TARGET_CHAIN.id}).
+            Wallet is on chain {chainId}: TandaBill runs on {TARGET_CHAIN.name} ({TARGET_CHAIN.id}).
           </p>
           <button type="button" data-testid="wallet-switch" onClick={() => void switchBack()} className="mt-2 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-semibold text-black">
             Switch to {TARGET_CHAIN.shortName}

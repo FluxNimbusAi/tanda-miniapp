@@ -118,7 +118,7 @@ export const AuthButton = ({ redirectTo }: { redirectTo?: string }) => {
 
   return (
     <div className="w-full" data-testid="auth-plain">
-      {/* A2 (owner 12-13): world.org launch anchor REMOVED from plain mode —
+      {/* A2 (owner 12-13): world.org launch anchor REMOVED from plain mode:
           off the 5-domain allowlist. Inside WA this component self-hid anyway
           (MiniKit.isInWorldApp); the in-WA MiniKit branch above is untouched. */}
       <p

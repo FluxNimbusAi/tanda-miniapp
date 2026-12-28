@@ -1,11 +1,11 @@
-// Tanda shell config — chain-resolved targets: the rehearsal pair by default
+// Tanda shell config: chain-resolved targets: the rehearsal pair by default
 // (dev lane), the LIVE stamped mainnet coordinates (#241) on World Chain builds.
 // UGLY-3 re-freeze (Flux ruling 2026-11-24, DIRECTOR'S AUDIT ①): defaults now
-// single-sourced from ./deployState.ts — the canonical V3 hardened pair that
+// single-sourced from ./deployState.ts: the canonical V3 hardened pair that
 // docs/DEPLOY_STATE.json (tanda repo) and tandabill.world both cite.
 // The old W10 pair (0x96B6…/0xD33A…) stays registered in knownFactories as a
 // HISTORICAL era: bills minted there predate pull-claim (no claimSettlement
-// selector — live-probed 2026-11-24) and must keep decoding correctly.
+// selector: live-probed 2026-11-24) and must keep decoding correctly.
 // W9 cutover (#241): the 480 profile is CODE-STAMPED from DEPLOY_STATE_480;
 // Vercel flips NEXT_PUBLIC_TANDA_CHAIN_ID=480 and the optional *_480 env
 // overrides still win when present.
@@ -29,7 +29,7 @@ export const TANDA = {
   rpcUrl: process.env.NEXT_PUBLIC_TANDA_RPC_URL ?? (CHAIN_SUPPORTED ? CHAIN.rpcUrl : ''),
   // V3 canonical pair (DEPLOY_STATE single source): forwarder factory
   // (callBill) + pull-claim + rotate-capable impl. ALL new bill writes
-  // target this factory — clones are never client targets (MiniKit
+  // target this factory: clones are never client targets (MiniKit
   // invalid_contract entrypoint gate, audit correction #1).
   factory: addr(
     process.env.NEXT_PUBLIC_TANDA_FACTORY ??
@@ -54,12 +54,12 @@ export const TANDA = {
     '0x65Ba0bB4959c2b6121d9e4Da822452aEEC6e61e6',
     '0x70A5dC7Ea69D19618335D89d84a32c2a605c2Ac6',
   ] as Address[],
-  // Chain-native settlement USDC (#241 rename from usdcSepolia — canonical
+  // Chain-native settlement USDC (#241 rename from usdcSepolia: canonical
   // mainnet USDC on 480 builds, frozen rehearsal twin otherwise). approve
   // stays a DIRECT client call (spender is the clone; USDC is the second
   // portal entrypoint).
   usdc: addr(process.env.NEXT_PUBLIC_TANDA_USDC, BASE.usdc),
-  // W5-era direct deploy (non-factory). Legacy bills stay live — shell must
+  // W5-era direct deploy (non-factory). Legacy bills stay live: shell must
   // support both eras: isBill()==false + getCode non-empty => legacy binding.
   legacyBill: addr(process.env.NEXT_PUBLIC_TANDA_LEGACY_BILL,
     '0x8644095B9722a41281314158006d194C59ab9b12'),

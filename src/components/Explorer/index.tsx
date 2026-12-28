@@ -7,7 +7,7 @@
 //   GET /api/bills-for?address=      -> public settlement trail for a wallet
 //   GET usernames.worldcoin.org/api/v1/{handle_or_address} (via resolveHandle)
 // HARD INVARIANTS:
-//   1. Zero wallet or signing dependencies — strictly read-only UI.
+//   1. Zero wallet or signing dependencies: strictly read-only UI.
 //   2. GET-only network: this component never issues a mutating request.
 //   3. Degrade, never error: offline / cache fallback + friendly copy.
 import Link from "next/link";

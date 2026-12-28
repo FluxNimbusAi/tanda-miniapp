@@ -1,6 +1,6 @@
 "use client";
 
-// TandaRiverShowcase — the 4th Pillar: $TANDA · TandaRiver community token.
+// TandaRiverShowcase: the 4th Pillar: $TANDA · TandaRiver community token.
 // AI-designed, AI-governed, non-crypto-bro. TFH Store Review safe: zero presale/ICO,
 // zero paid score boosts, $0 checkout fee. Same Obsidian Black / Neon Pink (#FF3B9A) /
 // Baby Blue (#38BDF8) / Bitcoin Orange (#F7931A) card language as TandaSave · Earn.

@@ -29,7 +29,7 @@ import {
   type NamesByWallet,
 } from "./identityDisplay.ts";
 
-export const TOKEN_SCALE = 6; // USDC 6 decimals — frozen canonical token
+export const TOKEN_SCALE = 6; // USDC 6 decimals: frozen canonical token
 
 /** Exact sentence fragment appended to an anomalous component's explanation. */
 export const ANOMALY_MARK = "⚠ post-confirm rotation anomaly";
@@ -409,7 +409,7 @@ export function renderSettlementVectorText(
     lines.push("expense trace: none provided");
   }
   if (v.components.length === 0) {
-    lines.push("rows: none — settlement has no expected seats");
+    lines.push("rows: none: settlement has no expected seats");
   } else {
     lines.push("rows:");
     for (const c of v.components) {
