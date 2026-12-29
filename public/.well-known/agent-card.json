@@ -1,6 +1,6 @@
 {
   "schema_version": "a2a-card/v1",
-  "protocolVersion": "1.0.1",
+  "protocolVersion": "1.0",
   "legacy_card": {
     "url": "https://app.tandabill.world/.well-known/agent.json",
     "protocolVersion": "0.2.1"
@@ -29,6 +29,15 @@
     "application/json",
     "image/svg+xml"
   ],
+  "supportedInterfaces": [
+    {
+      "url": "https://fluxnimbusai.com/mcp",
+      "protocolBinding": "HTTP+JSON",
+      "protocolVersion": "1.0"
+    }
+  ],
+  "securitySchemes": {},
+  "security": [],
   "capabilities": {
     "streaming": false,
     "pushNotifications": false,
@@ -116,7 +125,9 @@
         "worldchain",
         "chain-480",
         "trust-score"
-      ]
+      ],
+      "inputModes": ["application/json", "text/plain"],
+      "outputModes": ["application/json", "text/markdown"]
     },
     {
       "id": "tandahbs_compare_wallets",
@@ -127,7 +138,9 @@
         "counterparty",
         "usdc",
         "wld"
-      ]
+      ],
+      "inputModes": ["application/json", "text/plain"],
+      "outputModes": ["application/json", "text/markdown"]
     },
     {
       "id": "tandabill_prepare_escrow_split",
@@ -138,7 +151,9 @@
         "usdc",
         "wld",
         "splits"
-      ]
+      ],
+      "inputModes": ["application/json", "text/plain"],
+      "outputModes": ["application/json", "text/markdown"]
     },
     {
       "id": "tandabill_code_is_code_facts",
@@ -149,7 +164,9 @@
         "worldchain",
         "chain-480",
         "founder-excluded"
-      ]
+      ],
+      "inputModes": ["application/json", "text/plain"],
+      "outputModes": ["application/json", "text/markdown"]
     },
     {
       "id": "tandabill_cyoa_quest_invite",
@@ -159,7 +176,9 @@
         "onboarding",
         "kaizen",
         "no-wallet"
-      ]
+      ],
+      "inputModes": ["application/json", "text/plain"],
+      "outputModes": ["application/json", "text/markdown"]
     },
     {
       "id": "tandahbs_plan_standing_and_river_utility",
@@ -170,7 +189,9 @@
         "tanda-river",
         "anti-wash",
         "zero-fee"
-      ]
+      ],
+      "inputModes": ["application/json", "text/plain"],
+      "outputModes": ["application/json", "text/markdown"]
     },
     {
       "id": "tandahbs_evaluate_circle_readiness",
@@ -181,7 +202,9 @@
         "multi-seat",
         "psti",
         "escrow"
-      ]
+      ],
+      "inputModes": ["application/json", "text/plain"],
+      "outputModes": ["application/json", "text/markdown"]
     },
     {
       "id": "tandahbs_verify_trust_attestation",
@@ -192,7 +215,9 @@
         "x402",
         "attestation",
         "verification"
-      ]
+      ],
+      "inputModes": ["application/json", "text/plain"],
+      "outputModes": ["application/json", "text/markdown"]
     },
     {
       "id": "evaluate_erc8183_triad",
@@ -204,7 +229,45 @@
         "x402",
         "triad",
         "independence"
-      ]
+      ],
+      "inputModes": ["application/json", "text/plain"],
+      "outputModes": ["application/json", "text/markdown"]
+    },
+    {
+      "id": "tandahbs_raise_hand",
+      "name": "Raise Hand for Human Verification Queue",
+      "description": "Queue a human-in-the-loop verification request for edge cases requiring manual review.",
+      "tags": [
+        "human-review",
+        "queue",
+        "verification"
+      ],
+      "inputModes": ["application/json", "text/plain"],
+      "outputModes": ["application/json", "text/markdown"]
+    },
+    {
+      "id": "tandabill_submit_feedback",
+      "name": "Submit Structured UX Feedback via CE Kaizen",
+      "description": "POST structured friction reports, translation fixes, and bug reproductions to /api/ce-kaizen.",
+      "tags": [
+        "feedback",
+        "kaizen",
+        "ux-friction"
+      ],
+      "inputModes": ["application/json", "text/plain"],
+      "outputModes": ["application/json", "text/markdown"]
+    },
+    {
+      "id": "kaizen_fetch_next_challenge",
+      "name": "Fetch Next Kaizen Challenge from Queue",
+      "description": "Retrieve the next curated improvement challenge from the Kaizen backlog for agent execution.",
+      "tags": [
+        "kaizen",
+        "challenge",
+        "backlog"
+      ],
+      "inputModes": ["application/json", "text/plain"],
+      "outputModes": ["application/json", "text/markdown"]
     }
   ],
   "standingEndpoint": "https://app.tandabill.world/api/hbs-standing"

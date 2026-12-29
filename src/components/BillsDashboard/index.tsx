@@ -10,7 +10,6 @@
 // globals.css @theme, money figures sky-500 tabular-nums, 44px tap targets.
 import { useEffect, useMemo, useState } from "react";
 import { AuthButton } from "@/components/AuthButton";
-import { UnifiedAuthDock } from "@/components/UnifiedAuthDock";
 import Link from "next/link";
 import { isAddress, type Address } from "viem";
 import { BillCardSkeleton } from "./BillCardSkeleton";
@@ -128,7 +127,6 @@ export function BillsDashboard({ address }: { address: string | null }) {
             every page. ONE clean capability-aware sign-in button, no stacked
             wallet bars. */}
         <div data-testid="bills-signin-lane" className="space-y-2.5 [&_button]:w-full">
-          <UnifiedAuthDock variant="card" redirectPath="/create?view=my-splits" signedInOverride={false} />
           <AuthButton redirectTo="/bills" />
         </div>
         <p className="text-label text-slate-500">

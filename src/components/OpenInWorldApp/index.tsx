@@ -11,8 +11,8 @@
 // page when not: see lib/worldAppLaunch.ts header for the schema citation
 // and why the worldapp:// scheme form is not the button href. app_id is
 // resolved from config (NEXT_PUBLIC_APP_ID env when well-formed, else the
-// canonical PORTAL_APP_ID): never a hardcoded literal (the app_e691f6
-// RETIRED vs app_d3f03e8b conflict stays resolved at the single source).
+// canonical PORTAL_APP_ID): never a hardcoded literal (the retired ID
+// conflict stays resolved at the single source).
 //
 // Tap-target law (C-3/C-4/C-5 geometry floor): the component OWNS the box:
 // C-17 (t_c16e6a05) proved that a caller-declared min-h-[44px] is a no-op on

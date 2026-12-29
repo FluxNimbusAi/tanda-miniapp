@@ -7,7 +7,6 @@ import { signOut, useSession } from "next-auth/react";
 import { formatUnits, getAddress } from "viem";
 import { UserInfo } from "@/components/UserInfo";
 import { OpenInWorldApp } from "@/components/OpenInWorldApp";
-import { UnifiedAuthDock } from "@/components/UnifiedAuthDock";
 import { SignInModal } from "@/components/UnifiedAuthDock";
 import { Verify } from "@/components/Verify";
 import { CreditLine } from "@/components/CreditLine";
@@ -412,7 +411,6 @@ const [localPohVerified, setLocalPohVerified] = useState(false);
             <UserInfo />
           )}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <UnifiedAuthDock variant="inline" redirectPath="/profile" compact />
             <OpenInWorldApp
               path="/profile"
               testId="profile-open-in-wa"

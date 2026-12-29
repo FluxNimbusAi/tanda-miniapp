@@ -41,6 +41,13 @@ export function resolveLaunchAppId(
   env?: Record<string, string | undefined>,
 ): `app_${string}` {
   const raw = env ? env.NEXT_PUBLIC_APP_ID : process.env.NEXT_PUBLIC_APP_ID;
+  // Explicit poison guard (WAVE 572): the retired app_d3f03e8b id is
+  // well-formed per WORLD_APP_ID_RE, so the regex alone cannot reject it.
+  // A poisoned NEXT_PUBLIC_APP_ID must fall back to PORTAL_APP_ID, never
+  // through the single-source anchor.
+  if (typeof raw === "string" && raw.startsWith("app_d3f03e8b")) {
+    return PORTAL_APP_ID;
+  }
   return typeof raw === "string" && WORLD_APP_ID_RE.test(raw)
     ? (raw as `app_${string}`)
     : PORTAL_APP_ID;
