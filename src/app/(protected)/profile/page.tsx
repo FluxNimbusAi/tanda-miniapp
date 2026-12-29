@@ -581,7 +581,7 @@ const [localPohVerified, setLocalPohVerified] = useState(false);
         <div className="flex items-start justify-between gap-2">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#38BDF8]">
-              TandaSave\u00A0\u00B7\u00A0Reserves &amp; River
+              TandaSave · Reserves &amp; River
             </p>
             <h2 className="mt-0.5 text-[16px] font-semibold text-[#FFFFFF]">
               Vault Balances
