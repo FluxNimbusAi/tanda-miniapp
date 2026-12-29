@@ -1,4 +1,4 @@
-# TandaBill Mini-App (app.tandabill.world) — Agent Reference
+# TandaBill Mini-App (app.tandabill.world): Agent Reference
 
 > Non-custodial group bill splitting and milestone escrow on World Chain Mainnet (chainId: 480) powered by TandaHBS and the FluxNimbusAi AI Swarm.
 

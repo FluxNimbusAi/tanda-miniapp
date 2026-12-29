@@ -72,6 +72,7 @@ header.v3-app-header {
   border-bottom: 1px solid var(--v3-divider);
   z-index: 10;
 }
+header.v3-app-header:not([data-minikit-clearance="true"]) { padding-right: 20px; }
 
 header.v3-app-header h1[data-testid="v3-header-title"] {
   margin: 0;
@@ -283,7 +284,7 @@ dialog.v3-detail-sheet button[data-tap-tight][aria-label="Close"] {
 .v3-well {
   background-color: var(--v3-bg-well);
   border-radius: 12px;
-  border: 0;
+  border: 1px solid #64748B;
 }
 
 .v3-well input,
@@ -454,8 +455,8 @@ dialog.v3-detail-sheet .v3-well-btn:hover:not(:disabled) {
 }
 
 .v3-home-pill-pink {
-  background-color: rgba(236, 72, 153, 0.14) !important;
-  border: 1px solid rgba(236, 72, 153, 0.5) !important;
+  background-color: #F472B6 !important;
+  border: 1.5px solid #F472B6 !important;
   color: var(--v3-accent-pink) !important;
 }
 
@@ -498,8 +499,9 @@ dialog.v3-detail-sheet .v3-well-btn:hover:not(:disabled) {
 
 .v3-btn-pink-tint {
   background-color: rgba(236, 72, 153, 0.12) !important;
-  color: var(--v3-accent-pink) !important;
+  color: #F472B6 !important;
 }
+[data-testid="create-add-seat-btn"] { border: 1px solid #F472B6 !important; }
 
 .v3-btn-zima {
   background-color: var(--v3-accent-zima) !important;
@@ -523,6 +525,7 @@ dialog.v3-detail-sheet .v3-well-btn:hover:not(:disabled) {
 
 .v3-btn-hbs-tint[aria-pressed="true"] {
   background-color: rgba(247, 147, 26, 0.24) !important;
+border: 1.5px solid #F7931A !important;
 }
 
 .v3-btn-pink:hover:not(:disabled),

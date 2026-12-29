@@ -6,6 +6,7 @@ import Link from "next/link";
 import { RouteTitleSync } from "@/components/RouteTitleSync";
 import { BottomStrip } from "@/components/BottomStrip";
 import { useMiniKitWebView } from "@/lib/minikitWebView";
+import { HeaderSignInPill } from "@/components/UnifiedAuthDock";
 
 export interface AppTabShellProps {
   title: string;
@@ -54,6 +55,7 @@ export function AppTabShell({
           <h1 data-testid="v3-header-title">{title}</h1>
           <p data-testid="v3-header-subtitle">{subtitle}</p>
         </div>
+        <HeaderSignInPill />
         {inMiniKitWebView ? (
           <div
             data-testid="minikit-host-pill-clearance"
