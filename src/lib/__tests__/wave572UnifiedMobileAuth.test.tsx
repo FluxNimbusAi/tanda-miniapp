@@ -3,7 +3,7 @@ import "@testing-library/jest-dom/vitest";
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { SessionProvider } from "next-auth/react";
+import { SessionContext, SessionProvider } from "next-auth/react";
 
 const mockRuntime = vi.hoisted(() => ({
   cap: "plain" as "worldapp" | "eip1193" | "plain",
@@ -27,7 +27,7 @@ vi.mock("next/link", () => ({
 }));
 
 vi.mock("next-auth/react", () => ({
-  SessionContext: React.createContext({ status: "unauthenticated", data: null, update: vi.fn() }),
+  SessionContext: React.createContext({ status: "unauthenticated" as const, data: null, update: vi.fn() }),
   useSession: () => ({
     status: mockRuntime.sessionStatus,
     data: mockRuntime.walletAddress || mockRuntime.username
@@ -88,6 +88,7 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   vi.clearAllMocks();
+  localStorage.removeItem("tanda:worldid-verified");
 });
 
 describe("Wave 572: Unified Mobile Auth", () => {
@@ -102,7 +103,11 @@ describe("Wave 572: Unified Mobile Auth", () => {
     it("renders header-identity-btn with @handle when authenticated with username", () => {
       mockRuntime.sessionStatus = "authenticated";
       mockRuntime.username = "@builder";
-      render(<HeaderSignInPill />);
+      render(
+        <SessionContext.Provider value={{ status: "authenticated", data: { user: { name: mockRuntime.username, walletAddress: mockRuntime.walletAddress } }, update: vi.fn() } as any}>
+          <HeaderSignInPill />
+        </SessionContext.Provider>
+      );
       const btn = screen.getByTestId("header-identity-btn");
       expect(btn).toBeInTheDocument();
       expect(btn.textContent).toContain("@builder");
@@ -111,7 +116,11 @@ describe("Wave 572: Unified Mobile Auth", () => {
     it("renders header-identity-btn with short 0x address when authenticated without username", () => {
       mockRuntime.sessionStatus = "authenticated";
       mockRuntime.walletAddress = "0x1234567890123456789012345678901234567890";
-      render(<HeaderSignInPill />);
+      render(
+        <SessionContext.Provider value={{ status: "authenticated", data: { user: { name: mockRuntime.username, walletAddress: mockRuntime.walletAddress } }, update: vi.fn() } as any}>
+          <HeaderSignInPill />
+        </SessionContext.Provider>
+      );
       const btn = screen.getByTestId("header-identity-btn");
       expect(btn).toBeInTheDocument();
       expect(btn.textContent).toContain("0x1234...7890");
@@ -121,7 +130,11 @@ describe("Wave 572: Unified Mobile Auth", () => {
       mockRuntime.sessionStatus = "authenticated";
       mockRuntime.username = "@builder";
       localStorage.setItem("tanda:worldid-verified", "1");
-      render(<HeaderSignInPill />);
+      render(
+        <SessionContext.Provider value={{ status: "authenticated", data: { user: { name: mockRuntime.username, walletAddress: mockRuntime.walletAddress } }, update: vi.fn() } as any}>
+          <HeaderSignInPill />
+        </SessionContext.Provider>
+      );
       const btn = screen.getByTestId("header-identity-btn");
       expect(btn.textContent).toContain("PoH");
     });
