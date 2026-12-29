@@ -332,6 +332,12 @@ export function SignInModal({
               Connect Browser Wallet
             </button>
 
+            {webNotice && (
+              <p role="status" data-testid="in-app-auth-web-notice" className="rounded-lg bg-[#0F1419] px-3 py-2 text-xs text-[#F7931A]">
+                {webNotice}
+              </p>
+            )}
+
             <div className="flex justify-center">
               <div className="rounded-xl bg-[#F1F5F9] p-2.5">
                 <svg
@@ -350,6 +356,10 @@ export function SignInModal({
             <button
               type="button"
               onClick={() => {
+                if (!signedIn) {
+                  setWebNotice("Step 1 of 2: Connect World App or EVM Wallet above first to bind World ID to your session.");
+                  return;
+                }
                 try {
                   sessionStorage.setItem("tanda:pending-worldid", "1");
                 } catch {}
@@ -806,27 +816,33 @@ export function UnifiedAuthDock(props: UnifiedAuthDockProps) {
 
 function HeaderSignInPillInner({
   redirectPath,
+  signedIn,
+  username,
+  walletAddress,
 }: {
   redirectPath: string;
+  signedIn: boolean;
+  username?: string;
+  walletAddress?: string;
 }) {
-  const sess = NextAuthReact.useSession();
-  const user = sess?.data?.user as { name?: string; email?: string; walletAddress?: string } | undefined;
-  const signedIn = sess?.status === "authenticated" && Boolean(user);
-  const username = user?.name || user?.email;
-  const walletAddress = user?.walletAddress;
-
   const [modalOpen, setModalOpen] = useState(false);
   const [pohVerified, setPohVerified] = useState(false);
 
   useEffect(() => {
     try {
-      setPohVerified(localStorage.getItem("tanda:worldid-verified") === "1");
+      setPohVerified(
+        localStorage.getItem("tanda:worldid-verified") === "1" ||
+          document.cookie.includes("tanda_poh=1"),
+      );
     } catch {
       // ignore storage errors
     }
     const onPohUpdated = () => {
       try {
-        setPohVerified(localStorage.getItem("tanda:worldid-verified") === "1");
+        setPohVerified(
+          localStorage.getItem("tanda:worldid-verified") === "1" ||
+            document.cookie.includes("tanda_poh=1"),
+        );
       } catch {
         // ignore storage errors
       }
@@ -897,8 +913,15 @@ function HeaderSignInPillWithContext({
 }) {
   const ctx = useContext(NextAuthReact.SessionContext);
   const user = ctx?.data?.user as { name?: string; email?: string; walletAddress?: string } | undefined;
-  const signedIn = Boolean(user);
-  return <HeaderSignInPillInner redirectPath={redirectPath} />;
+  const signedIn = ctx?.status === "authenticated" && Boolean(user);
+  return (
+    <HeaderSignInPillInner
+      redirectPath={redirectPath}
+      signedIn={signedIn}
+      username={user?.name || user?.email}
+      walletAddress={user?.walletAddress}
+    />
+  );
 }
 
 function HeaderSignInPillWithHook({
@@ -908,8 +931,15 @@ function HeaderSignInPillWithHook({
 }) {
   const sess = NextAuthReact.useSession();
   const user = sess?.data?.user as { name?: string; email?: string; walletAddress?: string } | undefined;
-  const signedIn = Boolean(user);
-  return <HeaderSignInPillInner redirectPath={redirectPath} />;
+  const signedIn = sess?.status === "authenticated" && Boolean(user);
+  return (
+    <HeaderSignInPillInner
+      redirectPath={redirectPath}
+      signedIn={signedIn}
+      username={user?.name || user?.email}
+      walletAddress={user?.walletAddress}
+    />
+  );
 }
 
 export function HeaderSignInPill({
