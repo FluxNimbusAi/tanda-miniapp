@@ -1,5 +1,6 @@
 {
   "schema_version": "a2a-card/v1",
+  "protocolVersion": "1.0",
   "name": "TandaBill Escrow & TandaHBS Mini-App",
   "description": "Non-custodial World Chain Mainnet (chainId 480) bill splitting and escrow settlement with unbiased TandaHBS pre-split counterparty checks.",
   "url": "https://app.tandabill.world",
@@ -8,6 +9,30 @@
     "url": "https://fluxnimbusai.com"
   },
   "version": "1.1.0",
+  "authentication": {
+    "schemes": [
+      "none"
+    ]
+  },
+  "defaultInputModes": [
+    "text/plain",
+    "application/json"
+  ],
+  "defaultOutputModes": [
+    "text/html",
+    "text/markdown",
+    "application/json",
+    "image/svg+xml"
+  ],
+  "supportedInterfaces": [
+    {
+      "url": "https://fluxnimbusai.com/mcp",
+      "protocolBinding": "HTTP+JSON",
+      "protocolVersion": "1.0"
+    }
+  ],
+  "securitySchemes": {},
+  "security": [],
   "capabilities": {
     "streaming": false,
     "pushNotifications": false,
@@ -32,65 +57,6 @@
           "issuer_keys_uri": "https://app.tandabill.world/.well-known/tandahbs-issuer-keys.json"
         }
       }
-    ]
-  },
-  "skills": [
-    {
-      "id": "tandahbs_check_wallet",
-      "name": "tandahbs_check_wallet",
-      "description": "Inspect wallet standing and verified ACI floor."
-    },
-    {
-      "id": "tandahbs_plan_standing_and_river_utility",
-      "name": "tandahbs_plan_standing_and_river_utility",
-      "description": "Plan standing progression under TandaNomics v3.1 (40/35/25)."
-    },
-    {
-      "id": "tandahbs_get_trust_bureau_summary",
-      "name": "tandahbs_get_trust_bureau_summary",
-      "description": "Read public 6-chain Trust Bureau summary."
-    },
-    {
-      "id": "tandabill_get_live_status",
-      "name": "tandabill_get_live_status",
-      "description": "Read World Chain 480 bill counts and block height."
-    },
-    {
-      "id": "tandabill_get_morpho_rates",
-      "name": "tandabill_get_morpho_rates",
-      "description": "Read TandaSave Morpho Re7 vault reported rates."
-    },
-    {
-      "id": "tandabill_list_live_proofs",
-      "name": "tandabill_list_live_proofs",
-      "description": "List verified World Chain 480 escrow receipts."
-    },
-    {
-      "id": "tandabill_simulate_split",
-      "name": "tandabill_simulate_split",
-      "description": "Simulate exact Permit2 split allocations."
-    },
-    {
-      "id": "tandabill_code_is_code_facts",
-      "name": "tandabill_code_is_code_facts",
-      "description": "Read immutable Chain-480 contract invariants and founder neutrality facts."
-    },
-    {
-      "id": "evaluate_erc8183_triad",
-      "name": "Evaluate ERC-8183 Three-Seat Triad",
-      "description": "Evaluate a 3 seat ERC-8183 work triad (client, provider, evaluator) for clusters.size === 3 sponsor independence, 6000 bp Paradiso evaluator floor, audience-committed taskNonce binding, and bilateral actuarial margin.",
-      "tags": [
-        "erc-8183",
-        "a2a",
-        "x402",
-        "triad",
-        "independence"
-      ]
-    }
-  ],
-  "authentication": {
-    "schemes": [
-      "none"
     ]
   },
   "endpoints": {
@@ -142,5 +108,159 @@
       "permit2": "0x000000000022D473030F116dDEE9F6B43aC78BA3"
     }
   },
+  "skills": [
+    {
+      "id": "tandahbs_check_wallet",
+      "name": "Check 6-Chain Wallet Trust Score and Fair Escrow Guideline",
+      "description": "Evaluate any World @username or 0x wallet across 6 EVM chains using zero indexing APIs.",
+      "tags": [
+        "worldchain",
+        "chain-480",
+        "trust-score"
+      ],
+      "inputModes": ["application/json", "text/plain"],
+      "outputModes": ["application/json", "text/markdown"]
+    },
+    {
+      "id": "tandahbs_compare_wallets",
+      "name": "Compare Two Wallets Side by Side",
+      "description": "Compare two counterparties before splitting bills or delegating an escrow.",
+      "tags": [
+        "comparison",
+        "counterparty",
+        "usdc",
+        "wld"
+      ],
+      "inputModes": ["application/json", "text/plain"],
+      "outputModes": ["application/json", "text/markdown"]
+    },
+    {
+      "id": "tandabill_prepare_escrow_split",
+      "name": "Prepare Fair TandaBill Escrow Split",
+      "description": "Recommend single non-custodial escrow or comfort-capped tranches at $0.00 fee.",
+      "tags": [
+        "escrow",
+        "usdc",
+        "wld",
+        "splits"
+      ],
+      "inputModes": ["application/json", "text/plain"],
+      "outputModes": ["application/json", "text/markdown"]
+    },
+    {
+      "id": "tandabill_code_is_code_facts",
+      "name": "Inspect Chain-480 Contracts and Founder Neutrality Facts",
+      "description": "Return immutable Chain-480 contract addresses, FounderExcluded pin facts, and quota limits.",
+      "tags": [
+        "contracts",
+        "worldchain",
+        "chain-480",
+        "founder-excluded"
+      ],
+      "inputModes": ["application/json", "text/plain"],
+      "outputModes": ["application/json", "text/markdown"]
+    },
+    {
+      "id": "tandabill_cyoa_quest_invite",
+      "name": "Share Learn Hub Walkthrough and Feedback Schema",
+      "description": "Return the no-wallet walkthrough URL and /api/ce-kaizen UX feedback contract.",
+      "tags": [
+        "onboarding",
+        "kaizen",
+        "no-wallet"
+      ],
+      "inputModes": ["application/json", "text/plain"],
+      "outputModes": ["application/json", "text/markdown"]
+    },
+    {
+      "id": "tandahbs_plan_standing_and_river_utility",
+      "name": "Plan TandaHBS Standing and Community River Utility",
+      "description": "Map 33M fixed-cap $TANDA TandaNomics v3.1 rules and $0.00 checkout separation.",
+      "tags": [
+        "poc",
+        "tanda-river",
+        "anti-wash",
+        "zero-fee"
+      ],
+      "inputModes": ["application/json", "text/plain"],
+      "outputModes": ["application/json", "text/markdown"]
+    },
+    {
+      "id": "tandahbs_evaluate_circle_readiness",
+      "name": "Evaluate 2 to 8 Seat Circle Readiness",
+      "description": "Pre-check any 2 to 8 wallet TandaBill circle for weakest-link single-bill comfort.",
+      "tags": [
+        "circle-oracle",
+        "multi-seat",
+        "psti",
+        "escrow"
+      ],
+      "inputModes": ["application/json", "text/plain"],
+      "outputModes": ["application/json", "text/markdown"]
+    },
+    {
+      "id": "tandahbs_verify_trust_attestation",
+      "name": "Verify Cryptographic EIP-712 TrustAttestation Receipt",
+      "description": "Stateless pre-payment verification for signed TrustAttestationV2 (v4) receipts via POST /api/verify-receipt.",
+      "tags": [
+        "eip-712",
+        "x402",
+        "attestation",
+        "verification"
+      ],
+      "inputModes": ["application/json", "text/plain"],
+      "outputModes": ["application/json", "text/markdown"]
+    },
+    {
+      "id": "evaluate_erc8183_triad",
+      "name": "Evaluate ERC-8183 Three-Seat Triad",
+      "description": "Evaluate a 3 seat ERC-8183 work triad (client, provider, evaluator) for clusters.size === 3 sponsor independence, 6000 bp Paradiso evaluator floor, audience-committed taskNonce binding, and bilateral actuarial margin.",
+      "tags": [
+        "erc-8183",
+        "a2a",
+        "x402",
+        "triad",
+        "independence"
+      ],
+      "inputModes": ["application/json", "text/plain"],
+      "outputModes": ["application/json", "text/markdown"]
+    },
+    {
+      "id": "tandahbs_raise_hand",
+      "name": "Raise Hand for Human Verification Queue",
+      "description": "Queue a human-in-the-loop verification request for edge cases requiring manual review.",
+      "tags": [
+        "human-review",
+        "queue",
+        "verification"
+      ],
+      "inputModes": ["application/json", "text/plain"],
+      "outputModes": ["application/json", "text/markdown"]
+    },
+    {
+      "id": "tandabill_submit_feedback",
+      "name": "Submit Structured UX Feedback via CE Kaizen",
+      "description": "POST structured friction reports, translation fixes, and bug reproductions to /api/ce-kaizen.",
+      "tags": [
+        "feedback",
+        "kaizen",
+        "ux-friction"
+      ],
+      "inputModes": ["application/json", "text/plain"],
+      "outputModes": ["application/json", "text/markdown"]
+    },
+    {
+      "id": "kaizen_fetch_next_challenge",
+      "name": "Fetch Next Kaizen Challenge from Queue",
+      "description": "Retrieve the next curated improvement challenge from the Kaizen backlog for agent execution.",
+      "tags": [
+        "kaizen",
+        "challenge",
+        "backlog"
+      ],
+      "inputModes": ["application/json", "text/plain"],
+      "outputModes": ["application/json", "text/markdown"]
+    }
+  ],
   "standingEndpoint": "https://app.tandabill.world/api/hbs-standing"
 }
