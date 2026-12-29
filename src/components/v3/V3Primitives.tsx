@@ -181,7 +181,7 @@ export function MetricDisplay({
   return (
     <span
       data-testid={testId}
-      className={`inline-flex items-baseline gap-1.5 ${className}`}
+      className={`inline-flex items-baseline ${suffix === "%" ? "gap-0" : "gap-1.5"} ${className}`}
     >
       {prefix ? (
         <span

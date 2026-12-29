@@ -28,10 +28,10 @@ describe("Wave CEO-3E/3F Store-safe Earned Steward seal & Living Receipt hook", 
       "utf8",
     );
     expect(learnSrc).toContain('data-testid="learn-help-rescue-link"');
-    expect(learnSrc).toContain("mailto:tandabill-support@agentmail.to");
+    expect(learnSrc).toContain("https://tandabill.world/support/");
     expect(learnSrc).not.toContain("poc-intake-dialog");
     expect(profileSrc).toContain('data-testid="profile-help-rescue-link"');
-    expect(profileSrc).toContain("mailto:tandabill-support@agentmail.to");
+    expect(profileSrc).toContain("/learn?tab=faq");
     expect(profileSrc).not.toContain("poc-intake-dialog");
   });
 

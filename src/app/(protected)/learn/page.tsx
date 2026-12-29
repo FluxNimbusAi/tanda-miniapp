@@ -49,7 +49,7 @@ export default function LearnPage() {
   return (
     <AppTabShell
       title="Learn"
-      subtitle="Practice, 3 pillars, Community River, and FAQ"
+      subtitle="Practice, 3 pillars & FAQ"
       mainTestId="tab-learn"
     >
       <script

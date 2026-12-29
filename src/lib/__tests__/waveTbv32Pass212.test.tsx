@@ -317,7 +317,7 @@ describe("TBv3.2_Pass2.12 Consumer Tactility, Home Self-Score Sync & DeFi Proof"
     expect(profileSrc).toContain('data-testid="profile-legal-row"');
     expect(profileSrc).toContain('href="/privacy"');
     expect(profileSrc).toContain('href="/terms"');
-    expect(profileSrc).toContain('href="https://tandabill.world/support"');
+    expect(profileSrc).toContain('href="https://tandabill.world/support/"');
     expect(profileSrc).not.toContain("<footer");
     expect(profileSrc).not.toContain("PAUSED_NO_GO");
   });

@@ -47,7 +47,7 @@ export const CONFIG = {
     telegram: "https://t.me/TandaBill",
     email: "tandabill-support@agentmail.to",
   },
-  faqUrl: "https://tandabill.world/trust/#support",
+  faqUrl: "https://tandabill.world/support/",
   supportUrl: "https://tandabill.world/trust/#support",
   // Track C item 2 follow-up (Flux decision rule): once /tandabill/rewards
   // shipped (fluxnimbusai-web #5, live 2026-12-04), the CommunityCard guide

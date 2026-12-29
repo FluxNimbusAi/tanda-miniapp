@@ -39,6 +39,44 @@ export const SEEDED_MORPHO_SNAPSHOT: MorphoRatePayload = {
   ],
 };
 
+let cachedFetchPromise: Promise<MorphoRatePayload> | null = null;
+let cacheTimestamp = 0;
+const CACHE_TTL_MS = 30_000; // 30 seconds
+
+export function fetchMorphoRatesClient(): Promise<MorphoRatePayload> {
+  const now = Date.now();
+  
+  // In test environment, always fetch fresh (no caching)
+  if (process.env.NODE_ENV === 'test') {
+    return fetch("/api/morpho-save", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: MorphoRatePayload | null) => {
+        if (d && Array.isArray(d.vaults) && d.vaults.length > 0) {
+          return d;
+        }
+        return SEEDED_MORPHO_SNAPSHOT;
+      })
+      .catch(() => SEEDED_MORPHO_SNAPSHOT);
+  }
+  
+  if (cachedFetchPromise && now - cacheTimestamp < CACHE_TTL_MS) {
+    return cachedFetchPromise;
+  }
+  
+  cacheTimestamp = now;
+  cachedFetchPromise = fetch("/api/morpho-save", { cache: "no-store" })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((d: MorphoRatePayload | null) => {
+      if (d && Array.isArray(d.vaults) && d.vaults.length > 0) {
+        return d;
+      }
+      return SEEDED_MORPHO_SNAPSHOT;
+    })
+    .catch(() => SEEDED_MORPHO_SNAPSHOT);
+    
+  return cachedFetchPromise;
+}
+
 export function formatMorphoUtcStamp(payload?: MorphoRatePayload | null): string {
   const rawIso = payload?.asOfUtc ?? payload?.freshnessWatermark?.asOfIso ?? null;
   if (typeof rawIso === "string" && rawIso.trim().length > 0) {
@@ -55,10 +93,10 @@ export function formatMorphoUtcStamp(payload?: MorphoRatePayload | null): string
 function readOpenRate(vault?: MorphoRateVaultItem): number | null {
   if (!vault) return null;
   if (typeof vault.openApy === "number" && Number.isFinite(vault.openApy)) {
-    return vault.openApy;
+    return Math.round((vault.openApy + Number.EPSILON) * 100) / 100;
   }
   if (typeof vault.apy === "number" && Number.isFinite(vault.apy)) {
-    return vault.apy;
+    return Math.round((vault.apy + Number.EPSILON) * 100) / 100;
   }
   return null;
 }

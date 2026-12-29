@@ -102,7 +102,7 @@ export default function Terms() {
           Terms
         </Link>
         <a
-          href="https://tandabill.world/trust/#support"
+          href="https://tandabill.world/support/"
           target="_blank"
           rel="noreferrer"
           className="inline-flex min-h-[44px] items-center rounded-xl border border-line bg-surface px-3.5 text-xs font-medium text-slate-300 hover:border-sky-500/40"
