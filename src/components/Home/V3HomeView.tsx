@@ -365,7 +365,7 @@ export function V3HomeView({
         >
           <div className="min-w-0">
             <div className="text-[15px] font-semibold leading-[20px] tracking-[-0.01em] text-[#FFFFFF]">
-              TandaSave · Reserves
+              TandaSave · Reserves
             </div>
             <p className="mt-0.5 truncate text-[12px] font-semibold leading-[16px] tabular-nums text-[#38BDF8]">
               {headlineMetric}
@@ -434,7 +434,7 @@ export function V3HomeView({
             data-testid="home-preset-my-wallet"
             aria-pressed={myWalletActive}
             onClick={() => applyPreset("mine")}
-            className="v3-btn-hbs-tint min-h-[36px] rounded-full px-3 text-[12px]"
+            className="v3-btn-hbs-tint min-h-[44px] rounded-full px-3 text-[12px]"
           >
             My Wallet
           </button>
@@ -444,7 +444,7 @@ export function V3HomeView({
             data-testid="home-preset-samaltman"
             aria-pressed={samActive}
             onClick={() => applyPreset("sam")}
-            className="v3-btn-hbs-tint min-h-[36px] rounded-full px-3 text-[12px]"
+            className="v3-btn-hbs-tint min-h-[44px] rounded-full px-3 text-[12px]"
           >
             @samaltman
           </button>
@@ -454,7 +454,7 @@ export function V3HomeView({
             data-testid="home-preset-vitalik"
             aria-pressed={vitalikActive}
             onClick={() => applyPreset("vitalik")}
-            className="v3-btn-hbs-tint min-h-[36px] rounded-full px-3 text-[12px]"
+            className="v3-btn-hbs-tint min-h-[44px] rounded-full px-3 text-[12px]"
           >
             vitalik.eth
           </button>
@@ -479,14 +479,14 @@ export function V3HomeView({
             placeholder="Scan @username, .eth, or 0x..."
             autoComplete="off"
             spellCheck={false}
-            className="min-w-0 flex-1 border-0 bg-transparent text-[14px] text-[#F1F5F9] placeholder:text-[#7D8CA3] focus:outline-none"
+            className="min-w-0 flex-1 border-0 bg-transparent text-[14px] text-[#F1F5F9] placeholder:text-[#94A3B8] focus:outline-none"
           />
           <button
             type="submit"
             data-tap-tight="true"
             data-testid="home-scan-submit"
             data-pillar="tandahbs"
-            className="v3-btn-hbs h-9 min-h-[36px] shrink-0 rounded-lg px-3.5 text-[12px]"
+            className="v3-btn-hbs h-9 min-h-[44px] shrink-0 rounded-lg px-3.5 text-[12px]"
           >
             Scan
           </button>

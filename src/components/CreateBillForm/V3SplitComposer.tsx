@@ -662,7 +662,7 @@ export function V3SplitComposer({
 
         {tableMode === "usernames" ? (
           <div className="mt-4 space-y-3">
-            <div className="v3-well flex h-11 items-center gap-1 pl-3 pr-1">
+            <div className="v3-well flex min-h-[48px] py-0.5 items-center gap-1 pl-3 pr-1">
               <label htmlFor="v3-create-payee" className="sr-only">
                 Add @username or 0x wallet
               </label>
@@ -689,7 +689,7 @@ export function V3SplitComposer({
                 data-testid="create-add-seat-btn"
                 disabled={resolving || !payeeInput.trim()}
                 onClick={() => void addSeat()}
-                className="v3-btn-pink-tint inline-flex h-9 shrink-0 items-center justify-center rounded-lg px-3 text-[12px] font-semibold disabled:opacity-40"
+                className="v3-btn-pink-tint inline-flex min-h-[44px] h-10 shrink-0 items-center justify-center rounded-lg px-3 text-[12px] font-semibold disabled:opacity-40"
               >
                 {resolving ? "..." : "Add"}
               </button>
