@@ -5,10 +5,11 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
 import { formatUnits, getAddress } from "viem";
-import { AuthButton } from "@/components/AuthButton";
 import { UserInfo } from "@/components/UserInfo";
 import { OpenInWorldApp } from "@/components/OpenInWorldApp";
 import { UnifiedAuthDock } from "@/components/UnifiedAuthDock";
+import { SignInModal } from "@/components/UnifiedAuthDock";
+import { Verify } from "@/components/Verify";
 import { CreditLine } from "@/components/CreditLine";
 import snapshot480 from "@/data/bill_snapshot_480.json";
 import {
@@ -94,6 +95,8 @@ function ProfilePageInner() {
   const [pocLedgerOpen, setPocLedgerOpen] = useState(false);
   const [contractProofOpen, setContractProofOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+const [signInOpen, setSignInOpen] = useState(false);
+const [localPohVerified, setLocalPohVerified] = useState(false);
 
   useEffect(() => {
     setBadgeSrc(`/api/badge/${encodeURIComponent(badgeTarget)}`);
@@ -163,6 +166,17 @@ function ProfilePageInner() {
     return () => {
       alive = false;
     };
+  }, []);
+
+  useEffect(() => {
+    const checkPohVerified = () => {
+      const isVerified = localStorage.getItem("tanda:worldid-verified") === "1" || document.cookie.includes("tanda_poh=1");
+      setLocalPohVerified(isVerified);
+    };
+    
+    checkPohVerified();
+    window.addEventListener("tanda:poh-updated", checkPohVerified);
+    return () => window.removeEventListener("tanda:poh-updated", checkPohVerified);
   }, []);
 
   useEffect(() => {
@@ -256,7 +270,7 @@ function ProfilePageInner() {
   // Pass #59: World ID Link and PoH rows are session bound. A signed out
   // visitor never inherits a preview or cached subject's linked state.
   const worldIdVerified = walletAuthed && Boolean(effUsername || activeStanding?.worldHandle);
-  const pohVerified = walletAuthed && activeStanding?.verified === true;
+  const pohVerified = walletAuthed && (activeStanding?.verified === true || localPohVerified);
 
   return (
     <AppTabShell
@@ -381,7 +395,22 @@ function ProfilePageInner() {
         </div>
 
         <div className="mt-2 flex flex-col gap-1.5">
-          {session.status !== "authenticated" ? <AuthButton /> : <UserInfo />}
+          {session.status !== "authenticated" ? (
+            <>
+              <button
+                type="button"
+                data-testid="profile-signin-btn"
+                onClick={() => setSignInOpen(true)}
+                style={{ border: "1.5px solid #94A3B8" }}
+                className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[#171E2C] px-4 text-[13px] font-bold text-[#F8FAFC]"
+              >
+                Sign In to TandaBill
+              </button>
+              <SignInModal open={signInOpen} redirectPath="/profile" onClose={() => setSignInOpen(false)} />
+            </>
+          ) : (
+            <UserInfo />
+          )}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <UnifiedAuthDock variant="inline" redirectPath="/profile" compact />
             <OpenInWorldApp
@@ -405,6 +434,16 @@ function ProfilePageInner() {
             </button>
           ) : null}
         </div>
+
+          <div id="worldid-verify" data-testid="profile-worldid-verify-anchor" className="mt-1.5 flex items-center justify-between gap-2 text-[12px]">
+            {walletAuthed && !pohVerified ? (
+              <Verify action="tanda_bill_settlement" compact onVerified={(ok) => { if (!ok) return; try { localStorage.setItem("tanda:worldid-verified", "1"); document.cookie = "tanda_poh=1; Max-Age=2592000; Path=/; SameSite=Lax"; window.dispatchEvent(new Event("tanda:poh-updated")); } catch {} setLocalPohVerified(true); }} />
+            ) : pohVerified ? (
+              <span className="text-[#10B981]">World ID Verified</span>
+            ) : (
+              <span className="text-[#94A3B8]">World ID ready after sign in</span>
+            )}
+          </div>
 
         {isAgentPersona ? (
           <div
@@ -544,7 +583,7 @@ function ProfilePageInner() {
         <div className="flex items-start justify-between gap-2">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#38BDF8]">
-              TandaSave · Reserves &amp; River
+              TandaSave\u00A0\u00B7\u00A0Reserves &amp; River
             </p>
             <h2 className="mt-0.5 text-[16px] font-semibold text-[#FFFFFF]">
               Vault Balances

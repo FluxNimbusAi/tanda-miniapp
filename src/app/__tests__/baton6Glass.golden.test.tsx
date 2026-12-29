@@ -61,7 +61,7 @@ describe("BATON-6 glass law [t_b6000001]", () => {
     const page = src("app/(protected)/profile/page.tsx");
     expect(page).toMatch(/<(?:V3TopBar|AppTabShell)[\s\S]{0,120}title="Profile"/);
     expect(page).toMatch(/(?:data-testid|testId)="profile-passport-card"/);
-    expect(page).toContain("<AuthButton />");
+    expect(page).toMatch(/<AuthButton \/>|profile-signin-btn/);
     expect(page).toMatch(/<OpenInWorldApp\b[^>]*path=["']\/profile["']/);
     expect(page).not.toMatch(/worldapp-cta/);
   });

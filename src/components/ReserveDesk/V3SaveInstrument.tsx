@@ -202,7 +202,7 @@ export function V3SaveInstrument({
 
         <div className="v3-divider mt-4 flex items-center justify-between gap-2 pt-3 text-[12px] text-[#94A3B8]">
           <span>0% principal fee</span>
-          <span data-testid="save-asof-stamp" className="tabular-nums text-[#647087]">
+          <span data-testid="save-asof-stamp" className="tabular-nums text-[#CBD5E1]">
             {utcStamp}
           </span>
         </div>
@@ -235,7 +235,7 @@ export function V3SaveInstrument({
           className="v3-range-slider mt-2"
         />
 
-        <div className="mb-4 flex justify-between text-[12px] tabular-nums text-[#647087]">
+        <div className="mb-4 flex justify-between text-[12px] tabular-nums text-[#CBD5E1]">
           <span>{asset === "USDC" ? "$50" : "50 WLD"}</span>
           <span>{asset === "USDC" ? "$5,000" : "5,000 WLD"}</span>
         </div>

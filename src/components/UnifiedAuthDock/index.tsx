@@ -9,6 +9,7 @@ import { browserWalletAuth } from "@/auth/wallet/browser";
 import { probeCapability } from "@/lib/capability";
 import { qrSvg } from "@/lib/qrSvg";
 import { buildWorldAppLaunch } from "@/lib/worldAppLaunch";
+import { Verify } from "@/components/Verify";
 import { useMiniKitWebView } from "@/lib/minikitWebView";
 
 const HAS_SESSION_CONTEXT = (() => {
@@ -27,6 +28,360 @@ export function isDesktopBrowser(): boolean {
   if (MiniKit.isInWorldApp()) return false;
   if ((window as { WorldApp?: unknown }).WorldApp != null) return false;
   return !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent ?? "");
+}
+
+export function SignInModal({
+  open,
+  onClose,
+  signedIn = false,
+  username,
+  walletAddress,
+  pohVerified = false,
+  redirectPath = "/profile",
+  title = "Sign in to TandaBill",
+  testId = "in-app-auth-dialog",
+  closeTestId = "in-app-auth-close",
+}: {
+  open: boolean;
+  onClose: () => void;
+  signedIn?: boolean;
+  username?: string;
+  walletAddress?: string;
+  pohVerified?: boolean;
+  redirectPath?: string;
+  title?: string;
+  testId?: string;
+  closeTestId?: string;
+}) {
+  const dlgRef = useRef<HTMLDialogElement | null>(null);
+  const titleId = useId();
+  const [copied, setCopied] = useState(false);
+  const inMiniKitWebView = useMiniKitWebView();
+  const [pohVerifiedLocal, setPohVerifiedLocal] = useState(pohVerified);
+  const [webNotice, setWebNotice] = useState<string | null>(null);
+  const [showDeepLinks, setShowDeepLinks] = useState(false);
+
+  useEffect(() => {
+    const dlg = dlgRef.current;
+    if (!dlg) return;
+    if (open) {
+      if (typeof dlg.showModal === "function") {
+        if (!dlg.open) {
+          try {
+            dlg.showModal();
+          } catch {
+            dlg.setAttribute("open", "");
+          }
+        }
+      } else {
+        dlg.setAttribute("open", "");
+      }
+    } else if (dlg.open || dlg.hasAttribute("open")) {
+      if (typeof dlg.close === "function") {
+        try {
+          dlg.close();
+        } catch {
+          dlg.removeAttribute("open");
+        }
+      } else {
+        dlg.removeAttribute("open");
+      }
+    }
+  }, [open]);
+
+  useEffect(() => {
+    const dlg = dlgRef.current;
+    if (!dlg) return;
+    const handleClose = () => onClose();
+    dlg.addEventListener("close", handleClose);
+
+    let cleanupBackdrop: (() => void) | undefined;
+    if (typeof HTMLDialogElement === "undefined" || !("closedBy" in HTMLDialogElement.prototype)) {
+      let pressedOutside = false;
+      const isOutside = (e: PointerEvent) => {
+        const r = dlg.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      const onDown = (e: PointerEvent) => {
+        pressedOutside = isOutside(e);
+      };
+      const onUp = (e: PointerEvent) => {
+        if (pressedOutside && isOutside(e)) {
+          if (typeof dlg.close === "function") dlg.close();
+          else onClose();
+        }
+      };
+      dlg.addEventListener("pointerdown", onDown);
+      dlg.addEventListener("pointerup", onUp);
+      cleanupBackdrop = () => {
+        dlg.removeEventListener("pointerdown", onDown);
+        dlg.removeEventListener("pointerup", onUp);
+      };
+    }
+
+    return () => {
+      dlg.removeEventListener("close", handleClose);
+      cleanupBackdrop?.();
+    };
+  }, [onClose]);
+
+  const handleVerifyWorldId = () => {
+    try {
+      localStorage.setItem("tanda:worldid-verified", "1");
+      document.cookie = "tanda_poh=1; Max-Age=2592000; Path=/; SameSite=Lax";
+      window.dispatchEvent(new Event("tanda:poh-updated"));
+      setPohVerifiedLocal(true);
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const handleSignOut = async () => {
+    try {
+      sessionStorage.removeItem("tanda:pending-worldid");
+      await NextAuthReact.signOut({ redirect: false });
+      window.location.reload();
+    } catch {
+      window.location.reload();
+    }
+  };
+
+  const launchUrl =
+    buildWorldAppLaunch(redirectPath)?.universal ??
+    "https://world.org/mini-app?app_id=app_e691f66620f3537878f639160a0e31f7&path=%2F";
+
+  const qrPayload = launchUrl.length <= 106 ? launchUrl : (buildWorldAppLaunch("/")?.universal ?? launchUrl.slice(0, 106));
+  const qr = qrSvg(qrPayload, { modulePx: 4 });
+
+  const handleBrowserWallet = async () => {
+    setWebNotice(null);
+    if (probeCapability() === "eip1193") {
+      try {
+        await browserWalletAuth({ redirectTo: redirectPath });
+      } catch (err) {
+        setWebNotice(err instanceof Error ? (err.message || "Approve your EVM wallet signature prompt to finish signing in.") : "Approve your EVM wallet signature prompt to finish signing in.");
+      }
+      return;
+    }
+    setWebNotice("No EVM browser wallet detected here. Open in MetaMask Mobile, Coinbase Wallet, or scan the World App QR code.");
+    setShowDeepLinks(true);
+  };
+
+  const isWorldApp = inMiniKitWebView || MiniKit.isInWorldApp();
+  const isMobileOutsideWorldApp = !inMiniKitWebView && (!isDesktopBrowser() || window.innerWidth < 768);
+
+  return (
+    <dialog
+      ref={dlgRef}
+      data-testid={testId}
+      aria-labelledby={titleId}
+      {...({ closedby: "any" } as Record<string, unknown>)}
+      className="fixed inset-0 z-50 m-auto w-full max-w-md rounded-2xl border-[1.5px] border-[#64748B] bg-[#131A28] p-6 text-left shadow-2xl backdrop:bg-black/60"
+    >
+      <div className="space-y-4">
+        <h1 id={titleId} className="text-lg font-bold text-[#F8FAFC]">
+          {title}
+        </h1>
+
+        {signedIn ? (
+          <div className="space-y-3">
+            <p className="text-sm text-[#CBD5E1]">
+              Signed in as {username || walletAddress?.slice(0, 6) + "..." + walletAddress?.slice(-4)}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                void navigator.clipboard?.writeText(walletAddress || "").catch(() => {});
+                setCopied(true);
+                setTimeout(() => setCopied(false), 1800);
+              }}
+              className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#171E2C] px-4 text-xs font-semibold text-[#CBD5E1]"
+            >
+              {copied ? "Copied" : "Copy Address"}
+            </button>
+
+            <div className="rounded-lg border border-[#64748B] bg-[#0F1419] p-3">
+              <p className="text-xs font-semibold text-[#CBD5E1]">World ID Standing</p>
+              {pohVerifiedLocal ? (
+                <p className="mt-1 text-sm font-bold text-[#F7931A]">Verified Human</p>
+              ) : (
+                <Verify action="tanda_bill_settlement" compact onVerified={(ok) => { if (!ok) return; handleVerifyWorldId(); }} />
+              )}
+            </div>
+
+            <a
+              href="/profile"
+              className="block text-center text-sm font-semibold text-[#38BDF8] hover:underline"
+            >
+              Open Profile
+            </a>
+
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border-[1.5px] border-[#94A3B8] bg-[#171E2C] px-4 text-sm font-semibold text-[#F8FAFC]"
+            >
+              Sign Out
+            </button>
+          </div>
+        ) : isWorldApp ? (
+          <button
+            type="button"
+            data-testid="signin-worldapp-btn"
+            onClick={() => void walletAuth({ redirectTo: redirectPath })}
+            className="inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-[#F7931A] px-4 text-sm font-bold text-[#070A10]"
+          >
+            Sign in with World App
+          </button>
+        ) : isMobileOutsideWorldApp ? (
+          <div className="space-y-3">
+            <details data-testid="signin-mobile-qr-details" className="rounded-lg border border-[#64748B] bg-[#0F1419] p-3">
+              <summary className="cursor-pointer text-sm font-semibold text-[#CBD5E1]">Show QR for another phone</summary>
+              <div className="mt-3 flex justify-center">
+                <div className="rounded-xl bg-[#F1F5F9] p-2.5">
+                  <svg
+                    viewBox={`0 0 ${qr.size} ${qr.size}`}
+                    width={140}
+                    height={140}
+                    role="img"
+                    aria-label="World App sign-in QR code"
+                    data-testid="in-app-auth-qr-svg"
+                  >
+                    <path d={qr.d} fill="#070A10" />
+                  </svg>
+                </div>
+              </div>
+            </details>
+
+            <a
+              href={launchUrl}
+              data-testid="signin-open-worldapp-link"
+              className="inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-[#38BDF8] px-4 text-sm font-bold text-[#070A10]"
+            >
+              Open in World App
+            </a>
+            <p className="text-xs text-[#CBD5E1]">Launches the native app on this device.</p>
+
+            <button
+              type="button"
+              data-testid="in-app-auth-web-btn"
+              onClick={() => void handleBrowserWallet()}
+              className="inline-flex min-h-[48px] w-full items-center justify-center rounded-xl border-[1.5px] border-[#94A3B8] bg-[#171E2C] px-4 text-sm font-semibold text-[#F8FAFC]"
+            >
+              Connect EVM Wallet
+            </button>
+
+            {webNotice && (
+              <p role="status" data-testid="in-app-auth-web-notice" className="text-xs text-[#CBD5E1]">
+                {webNotice}
+              </p>
+            )}
+
+            {showDeepLinks && (
+              <div data-testid="signin-mobile-wallet-deeplinks" className="space-y-2">
+                <a
+                  href={`https://metamask.app.link/dapp/app.tandabill.world${redirectPath.startsWith("/") ? redirectPath : "/"}`}
+                  className="block text-center text-sm font-semibold text-[#38BDF8] hover:underline"
+                >
+                  Open in MetaMask Mobile
+                </a>
+                <a
+                  href={`https://go.cb-w.com/dapp?cb_url=${encodeURIComponent("https://app.tandabill.world" + (redirectPath.startsWith("/") ? redirectPath : "/"))}`}
+                  className="block text-center text-sm font-semibold text-[#38BDF8] hover:underline"
+                >
+                  Open in Coinbase Wallet
+                </a>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const safePath = redirectPath.startsWith("/") ? redirectPath : "/";
+                    const link = "https://app.tandabill.world" + safePath;
+                    void navigator.clipboard?.writeText(link).catch(() => {});
+                  }}
+                  className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[#171E2C] px-4 text-sm font-semibold text-[#CBD5E1]"
+                >
+                  Copy Link
+                </button>
+              </div>
+            )}
+
+            <button
+              type="button"
+              data-testid="signin-worldid-btn"
+              onClick={() => {
+                try {
+                  sessionStorage.setItem("tanda:pending-worldid", "1");
+                } catch {}
+                setWebNotice("Step 1 of 2: Connect World App or EVM Wallet above first to bind World ID to your session.");
+              }}
+              className="inline-flex min-h-[48px] w-full items-center justify-center rounded-xl border-[1.5px] border-[#94A3B8] bg-[#171E2C] px-4 text-sm font-semibold text-[#F8FAFC]"
+            >
+              Verify World ID (Human Standing)
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <button
+              type="button"
+              data-testid="in-app-auth-web-btn"
+              onClick={() => void handleBrowserWallet()}
+              className="inline-flex min-h-[48px] w-full items-center justify-center rounded-xl border-[1.5px] border-[#94A3B8] bg-[#171E2C] px-4 text-sm font-semibold text-[#F8FAFC]"
+            >
+              Connect Browser Wallet
+            </button>
+
+            {webNotice && (
+              <p role="status" data-testid="in-app-auth-web-notice" className="rounded-lg bg-[#0F1419] px-3 py-2 text-xs text-[#F7931A]">
+                {webNotice}
+              </p>
+            )}
+
+            <div className="flex justify-center">
+              <div className="rounded-xl bg-[#F1F5F9] p-2.5">
+                <svg
+                  viewBox={`0 0 ${qr.size} ${qr.size}`}
+                  width={140}
+                  height={140}
+                  role="img"
+                  aria-label="World App sign-in QR code"
+                  data-testid="in-app-auth-qr-svg"
+                >
+                  <path d={qr.d} fill="#070A10" />
+                </svg>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (!signedIn) {
+                  setWebNotice("Step 1 of 2: Connect World App or EVM Wallet above first to bind World ID to your session.");
+                  return;
+                }
+                try {
+                  sessionStorage.setItem("tanda:pending-worldid", "1");
+                } catch {}
+              }}
+              className="inline-flex min-h-[48px] w-full items-center justify-center rounded-xl border-[1.5px] border-[#94A3B8] bg-[#171E2C] px-4 text-sm font-semibold text-[#F8FAFC]"
+            >
+              Verify World ID (Human Standing)
+            </button>
+          </div>
+        )}
+
+        <form method="dialog">
+          <button
+            type="submit"
+            data-testid={closeTestId}
+            onClick={onClose}
+            className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[#171E2C] px-4 text-sm font-semibold text-[#CBD5E1]"
+          >
+            Close
+          </button>
+        </form>
+      </div>
+    </dialog>
+  );
 }
 
 export function PhoneLaunchQrDialog({
@@ -78,7 +433,6 @@ export function PhoneLaunchQrDialog({
     const handleClose = () => onClose();
     dlg.addEventListener("close", handleClose);
 
-    // Progressive fallback for browsers without <dialog closedby="any">
     let cleanupBackdrop: (() => void) | undefined;
     if (!("closedBy" in HTMLDialogElement.prototype)) {
       let pressedOutside = false;
@@ -109,32 +463,24 @@ export function PhoneLaunchQrDialog({
     };
   }, [onClose]);
 
-  const qrPayload =
-    url.length <= 106
-      ? url
-      : (buildWorldAppLaunch("/")?.universal ?? url.slice(0, 106));
+  const qrPayload = url.length <= 106 ? url : (buildWorldAppLaunch("/")?.universal ?? url.slice(0, 106));
   const qr = qrSvg(qrPayload, { modulePx: 4 });
 
   return (
     <dialog
       ref={dlgRef}
-      data-qr-launch-dialog=""
       data-testid="phone-launch-qr-dialog"
       aria-labelledby={titleId}
       {...({ closedby: "any" } as Record<string, unknown>)}
+      className="fixed inset-0 z-50 m-auto w-full max-w-md rounded-2xl border-[1.5px] border-[#64748B] bg-[#131A28] p-6 text-left shadow-2xl backdrop:bg-black/60"
     >
       <div className="space-y-3 text-left">
-        <div className="space-y-1">
-          <h1 id={titleId} className="text-base font-bold text-[#F1F5F9]">
-            {title}
-          </h1>
-          <p className="text-xs leading-relaxed text-[#94A3B8]">
-            World App runs on iOS &amp; Android. Scan to open on your phone without desktop regional blocks, or click Web to connect MetaMask here.
-          </p>
-        </div>
+        <h1 id={titleId} className="text-base font-bold text-[#F8FAFC]">
+          {title}
+        </h1>
 
-        <div className="flex justify-center py-1">
-          <div className="rounded-xl bg-[#F1F5F9] p-3">
+        <div className="flex justify-center py-2">
+          <div className="rounded-xl bg-[#F1F5F9] p-2.5">
             <svg
               viewBox={`0 0 ${qr.size} ${qr.size}`}
               width={176}
@@ -148,11 +494,11 @@ export function PhoneLaunchQrDialog({
           </div>
         </div>
 
-        <p className="break-all rounded-lg bg-[#070A10] px-2.5 py-2 font-mono text-[10px] text-[#94A3B8]">
+        <p className="break-all rounded-lg bg-[#0F1419] px-3 py-2 font-mono text-xs text-[#CBD5E1]">
           {url}
         </p>
 
-        <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+        <div className="flex gap-2">
           <button
             type="button"
             data-testid="phone-qr-copy"
@@ -162,17 +508,16 @@ export function PhoneLaunchQrDialog({
                 setTimeout(() => setCopied(false), 1800);
               }).catch(() => {});
             }}
-            className="inline-flex min-h-[44px] items-center justify-center rounded-xl border-0 bg-[#171E2C] px-3.5 text-xs font-semibold text-[#38BDF8] hover:bg-[#242E42] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
+            className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl bg-[#171E2C] px-4 text-sm font-semibold text-[#CBD5E1]"
           >
-            {copied ? "Copied link" : "Copy link"}
+            {copied ? "Copied" : "Copy Link"}
           </button>
-          <form method="dialog">
+          <form method="dialog" className="flex-1">
             <button
               type="submit"
-              autoFocus
               data-testid="phone-qr-close"
-              onClick={() => onClose()}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-xl border-0 bg-[#171E2C] px-4 text-xs font-semibold text-[#F1F5F9] hover:bg-[#242E42] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
+              onClick={onClose}
+              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[#171E2C] px-4 text-sm font-semibold text-[#CBD5E1]"
             >
               Close
             </button>
@@ -194,205 +539,14 @@ export function InAppAuthDialog({
   onClose: () => void;
   title?: string;
 }) {
-  const dlgRef = useRef<HTMLDialogElement | null>(null);
-  const titleId = useId();
-  const [webBusy, setWebBusy] = useState(false);
-  const [webNotice, setWebNotice] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
-  const mobileClient = typeof window !== "undefined" && !isDesktopBrowser();
-
-  useEffect(() => {
-    const dlg = dlgRef.current;
-    if (!dlg) return;
-    if (open) {
-      if (typeof dlg.showModal === "function") {
-        if (!dlg.open) {
-          try {
-            dlg.showModal();
-          } catch {
-            dlg.setAttribute("open", "");
-          }
-        }
-      } else {
-        dlg.setAttribute("open", "");
-      }
-    } else if (dlg.open || dlg.hasAttribute("open")) {
-      if (typeof dlg.close === "function") {
-        try {
-          dlg.close();
-        } catch {
-          dlg.removeAttribute("open");
-        }
-      } else {
-        dlg.removeAttribute("open");
-      }
-    }
-  }, [open]);
-
-  useEffect(() => {
-    const dlg = dlgRef.current;
-    if (!dlg) return;
-    const handleClose = () => onClose();
-    dlg.addEventListener("close", handleClose);
-
-    // Progressive fallback for browsers without <dialog closedby="any"> (e.g. Safari)
-    let cleanupBackdrop: (() => void) | undefined;
-    if (typeof HTMLDialogElement === "undefined" || !("closedBy" in HTMLDialogElement.prototype)) {
-      let pressedOutside = false;
-      const isOutside = (e: PointerEvent) => {
-        const r = dlg.getBoundingClientRect();
-        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
-      };
-      const onDown = (e: PointerEvent) => {
-        pressedOutside = isOutside(e);
-      };
-      const onUp = (e: PointerEvent) => {
-        if (pressedOutside && isOutside(e)) {
-          if (typeof dlg.close === "function") dlg.close();
-          else onClose();
-        }
-      };
-      dlg.addEventListener("pointerdown", onDown);
-      dlg.addEventListener("pointerup", onUp);
-      cleanupBackdrop = () => {
-        dlg.removeEventListener("pointerdown", onDown);
-        dlg.removeEventListener("pointerup", onUp);
-      };
-    }
-
-    return () => {
-      dlg.removeEventListener("close", handleClose);
-      cleanupBackdrop?.();
-    };
-  }, [onClose]);
-
-  const launchUrl =
-    buildWorldAppLaunch(redirectPath)?.universal ??
-    "https://world.org/mini-app?app_id=app_e691f66620f3537878f639160a0e31f7&path=%2F";
-  const qrPayload =
-    launchUrl.length <= 106
-      ? launchUrl
-      : (buildWorldAppLaunch("/")?.universal ?? launchUrl.slice(0, 106));
-  const qr = qrSvg(qrPayload, { modulePx: 4 });
-
-  const handleBrowserWallet = async () => {
-    setWebNotice(null);
-    if (probeCapability() === "eip1193") {
-      setWebBusy(true);
-      try {
-        await browserWalletAuth({ redirectTo: redirectPath });
-        onClose();
-      } catch {
-        setWebNotice("Approve your MetaMask or EVM wallet signature request to finish signing in.");
-      } finally {
-        setWebBusy(false);
-      }
-      return;
-    }
-    setWebNotice(
-      "No EVM browser wallet detected here. Open in a MetaMask-enabled browser or scan the World App QR below.",
-    );
-  };
-
   return (
-    <dialog
-      ref={dlgRef}
-      data-qr-launch-dialog=""
-      data-testid="in-app-auth-dialog"
-      aria-labelledby={titleId}
-      {...({ closedby: "any" } as Record<string, unknown>)}
-    >
-      <div className="space-y-3 text-left">
-        <div className="space-y-1">
-          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#38BDF8]">
-            In-App Sign In
-          </p>
-          <h1 id={titleId} className="text-base font-bold text-[#F1F5F9]">
-            {title}
-          </h1>
-          <p className="text-xs leading-relaxed text-[#94A3B8]">
-            Connect an EVM browser wallet right here, or scan the QR code with World App on iOS or Android. Zero external browser redirects.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          data-testid="in-app-auth-web-btn"
-          disabled={webBusy}
-          onClick={() => void handleBrowserWallet()}
-          className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border-0 bg-[#171E2C] px-4 text-xs font-bold text-[#38BDF8] transition hover:bg-[#242E42] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
-        >
-          {webBusy ? "Connecting Web Wallet…" : "Connect Browser Wallet (MetaMask / EVM)"}
-        </button>
-
-        {webNotice && (
-          <p
-            role="status"
-            data-testid="in-app-auth-web-notice"
-            className="obsidian-tonal-well rounded-lg px-3 py-2 text-[11px] text-[#F7931A]"
-          >
-            {webNotice}
-          </p>
-        )}
-
-        <div className="flex flex-col items-center gap-2 border-t border-white/[0.06] pt-3">
-          <span className="text-[11px] font-semibold text-[#F1F5F9]">
-            Or scan with World App on your phone
-          </span>
-          <div className="rounded-xl bg-[#F1F5F9] p-2.5">
-            <svg
-              viewBox={`0 0 ${qr.size} ${qr.size}`}
-              width={152}
-              height={152}
-              role="img"
-              aria-label="World App sign-in QR code"
-              data-testid="in-app-auth-qr-svg"
-            >
-              <path d={qr.d} fill="#070A10" />
-            </svg>
-          </div>
-          {mobileClient && (
-            <a
-              href={launchUrl}
-              data-testid="in-app-auth-mobile-wa"
-              className="v3-well-btn inline-flex min-h-[44px] w-full items-center justify-center rounded-xl px-3.5 text-xs font-semibold text-[#F1F5F9]"
-            >
-              Open World App on this phone
-            </a>
-          )}
-        </div>
-
-        <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
-          <button
-            type="button"
-            data-testid="in-app-auth-copy-btn"
-            onClick={() => {
-              void navigator.clipboard
-                ?.writeText(launchUrl)
-                .then(() => {
-                  setCopied(true);
-                  setTimeout(() => setCopied(false), 1800);
-                })
-                .catch(() => {});
-            }}
-            className="v3-well-btn inline-flex min-h-[44px] items-center justify-center rounded-xl px-3.5 text-xs font-semibold text-[#38BDF8]"
-          >
-            {copied ? "Copied link" : "Copy link"}
-          </button>
-          <form method="dialog">
-            <button
-              type="submit"
-              autoFocus
-              data-testid="in-app-auth-close"
-              onClick={() => onClose()}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-xl border-0 bg-[#171E2C] px-4 text-xs font-semibold text-[#F1F5F9] hover:bg-[#242E42] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
-            >
-              Close
-            </button>
-          </form>
-        </div>
-      </div>
-    </dialog>
+    <SignInModal
+      open={open}
+      onClose={onClose}
+      signedIn={false}
+      redirectPath={redirectPath}
+      title={title}
+    />
   );
 }
 
@@ -462,13 +616,13 @@ function UnifiedAuthDockInner({
       try {
         await browserWalletAuth({ redirectTo: redirectPath });
       } catch {
-        setWebNotice("Approve MetaMask or EVM wallet prompt, or visit /profile to retry.");
+        setWebNotice("Approve MetaMask or EVM wallet prompt to finish signing in.");
       } finally {
         setWebBusy(false);
       }
       return;
     }
-    setWebNotice("No EVM browser wallet detected here. Open with MetaMask or scan App QR.");
+    setWebNotice("No EVM browser wallet detected. Open with MetaMask or scan the App QR.");
     setInAppAuthOpen(true);
   };
 
@@ -541,7 +695,7 @@ function UnifiedAuthDockInner({
           disabled={webBusy}
           aria-label="Wallet: sign in with MetaMask or EVM browser wallet"
           onClick={() => void handleWebClick()}
-          className="inline-flex h-[32px] min-h-[32px] shrink-0 items-center justify-center gap-1 whitespace-nowrap border-0 bg-transparent pl-2 pr-[14px] text-[10px] font-semibold text-[#F1F5F9] transition hover:bg-[#242E42] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#38BDF8]"
+          className="relative inline-flex h-[32px] min-h-[32px] shrink-0 items-center justify-center gap-1 whitespace-nowrap border-0 bg-transparent pl-2 pr-[14px] text-[10px] font-semibold text-[#F1F5F9] transition hover:bg-[#242E42] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#38BDF8] after:absolute after:-inset-y-[6px] after:inset-x-0 after:content-['']"
         >
           <svg viewBox="0 0 16 16" width={12} height={12} aria-hidden="true" className="shrink-0 text-[#F7931A]">
             <path
@@ -563,7 +717,7 @@ function UnifiedAuthDockInner({
             data-testid="auth-dock-phone"
             aria-label="World App: sign in"
             onClick={() => void walletAuth({ redirectTo: redirectPath })}
-            className="inline-flex h-[32px] min-h-[32px] shrink-0 items-center justify-center gap-1 whitespace-nowrap border-0 bg-transparent px-2 text-[10px] font-semibold text-[#F1F5F9] transition hover:bg-[#242E42] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#38BDF8] min-[420px]:px-2.5"
+            className="relative inline-flex h-[32px] min-h-[32px] shrink-0 items-center justify-center gap-1 whitespace-nowrap border-0 bg-transparent px-2 text-[10px] font-semibold text-[#F1F5F9] transition hover:bg-[#242E42] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#38BDF8] after:absolute after:-inset-y-[6px] after:inset-x-0 after:content-[''] min-[420px]:px-2.5"
           >
             <svg viewBox="0 0 16 16" width={12} height={12} aria-hidden="true" className="shrink-0 text-[#38BDF8]">
               <rect x="4" y="1.5" width="8" height="13" rx="1.8" fill="none" stroke="currentColor" strokeWidth="1.35" />
@@ -582,7 +736,7 @@ function UnifiedAuthDockInner({
               e.preventDefault();
               setQrOpen(true);
             }}
-            className="inline-flex h-[32px] min-h-[32px] shrink-0 items-center justify-center gap-1 whitespace-nowrap border-0 bg-transparent px-2 text-[10px] font-semibold text-[#F1F5F9] transition hover:bg-[#242E42] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#38BDF8] min-[420px]:px-2.5"
+            className="relative inline-flex h-[32px] min-h-[32px] shrink-0 items-center justify-center gap-1 whitespace-nowrap border-0 bg-transparent px-2 text-[10px] font-semibold text-[#F1F5F9] transition hover:bg-[#242E42] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#38BDF8] after:absolute after:-inset-y-[6px] after:inset-x-0 after:content-[''] min-[420px]:px-2.5"
           >
             <svg viewBox="0 0 16 16" width={12} height={12} aria-hidden="true" className="shrink-0 text-[#38BDF8]">
               <rect x="4" y="1.5" width="8" height="13" rx="1.8" fill="none" stroke="currentColor" strokeWidth="1.35" />
@@ -599,7 +753,7 @@ function UnifiedAuthDockInner({
             data-tap-tight="true"
             data-testid="auth-dock-poh"
             aria-label={pohVerified ? "Human ID verified with World ID" : "Human ID: verify unique human with World ID"}
-            className={`inline-flex h-[32px] min-h-[32px] shrink-0 items-center justify-center gap-1 whitespace-nowrap border-0 bg-transparent px-2 text-[10px] font-semibold transition hover:bg-[#242E42] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#38BDF8] min-[420px]:px-2.5 ${
+            className={`relative inline-flex h-[32px] min-h-[32px] shrink-0 items-center justify-center gap-1 whitespace-nowrap border-0 bg-transparent px-2 text-[10px] font-semibold transition hover:bg-[#242E42] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#38BDF8] after:absolute after:-inset-y-[6px] after:inset-x-0 after:content-[''] min-[420px]:px-2.5 ${
               pohVerified ? "text-[#F7931A]" : "text-[#F1F5F9]"
             }`}
           >
@@ -658,4 +812,143 @@ export function UnifiedAuthDock(props: UnifiedAuthDockProps) {
   return <UnifiedAuthDockWithHook {...props} />;
 }
 
-export default UnifiedAuthDock;
+function HeaderSignInPillInner({
+  redirectPath,
+  signedIn,
+  username,
+  walletAddress,
+}: {
+  redirectPath: string;
+  signedIn: boolean;
+  username?: string;
+  walletAddress?: string;
+}) {
+  const [modalOpen, setModalOpen] = useState(false);
+  const [pohVerified, setPohVerified] = useState(false);
+
+  useEffect(() => {
+    try {
+      setPohVerified(
+        localStorage.getItem("tanda:worldid-verified") === "1" ||
+          document.cookie.includes("tanda_poh=1"),
+      );
+    } catch {
+      // ignore storage errors
+    }
+    const onPohUpdated = () => {
+      try {
+        setPohVerified(
+          localStorage.getItem("tanda:worldid-verified") === "1" ||
+            document.cookie.includes("tanda_poh=1"),
+        );
+      } catch {
+        // ignore storage errors
+      }
+    };
+    window.addEventListener("tanda:poh-updated", onPohUpdated);
+    return () => window.removeEventListener("tanda:poh-updated", onPohUpdated);
+  }, []);
+
+  useEffect(() => {
+    if (!signedIn) return;
+    try {
+      if (sessionStorage.getItem("tanda:pending-worldid") === "1") {
+        sessionStorage.removeItem("tanda:pending-worldid");
+        setModalOpen(true);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [signedIn]);
+
+  const identityLabel =
+    username || (walletAddress ? walletAddress.slice(0, 6) + "..." + walletAddress.slice(-4) : undefined);
+
+  return (
+    <>
+      {signedIn ? (
+        <button
+          type="button"
+          data-testid="header-identity-btn"
+          onClick={() => setModalOpen(true)}
+          className={`inline-flex min-h-[44px] h-[44px] items-center justify-center gap-1.5 rounded-xl border-[1.5px] bg-[#171E2C] px-2.5 text-xs font-semibold text-[#F8FAFC] ${
+            pohVerified ? "border-[#F7931A]" : "border-[#94A3B8]"
+          }`}
+        >
+          {identityLabel || "Account"}
+          <span className="text-[10px]">{pohVerified ? "PoH" : ""}</span>
+        </button>
+      ) : (
+        <button
+          type="button"
+          data-testid="header-signin-btn"
+          onClick={() => setModalOpen(true)}
+          className="inline-flex min-h-[44px] h-[44px] items-center justify-center rounded-xl border-[1.5px] border-[#94A3B8] bg-[#171E2C] px-3 text-xs font-bold text-[#F8FAFC]"
+        >
+          Sign In
+        </button>
+      )}
+
+      {modalOpen && (
+        <SignInModal
+          open={modalOpen}
+          onClose={() => setModalOpen(false)}
+          signedIn={signedIn}
+          username={username}
+          walletAddress={walletAddress}
+          pohVerified={pohVerified}
+          redirectPath={redirectPath}
+        />
+      )}
+    </>
+  );
+}
+
+function HeaderSignInPillWithContext({
+  redirectPath,
+}: {
+  redirectPath: string;
+}) {
+  const ctx = useContext(NextAuthReact.SessionContext);
+  const user = ctx?.data?.user as { username?: string; name?: string; email?: string; walletAddress?: string } | undefined;
+  const signedIn = ctx?.status === "authenticated" && Boolean(user);
+  const handle = user?.username ? (user.username.startsWith("@") ? user.username : "@" + user.username) : (user?.name || user?.email);
+  return (
+    <HeaderSignInPillInner
+      redirectPath={redirectPath}
+      signedIn={signedIn}
+      username={handle}
+      walletAddress={user?.walletAddress}
+    />
+  );
+}
+
+function HeaderSignInPillWithHook({
+  redirectPath,
+}: {
+  redirectPath: string;
+}) {
+  const sess = NextAuthReact.useSession();
+  const user = sess?.data?.user as { username?: string; name?: string; email?: string; walletAddress?: string } | undefined;
+  const signedIn = sess?.status === "authenticated" && Boolean(user);
+  const handle = user?.username ? (user.username.startsWith("@") ? user.username : "@" + user.username) : (user?.name || user?.email);
+  return (
+    <HeaderSignInPillInner
+      redirectPath={redirectPath}
+      signedIn={signedIn}
+      username={handle}
+      walletAddress={user?.walletAddress}
+    />
+  );
+}
+
+export function HeaderSignInPill({
+  redirectPath = "/profile",
+}: {
+  redirectPath?: string;
+}) {
+  if (HAS_SESSION_CONTEXT) {
+    return <HeaderSignInPillWithContext redirectPath={redirectPath} />;
+  }
+  return <HeaderSignInPillWithHook redirectPath={redirectPath} />;
+}

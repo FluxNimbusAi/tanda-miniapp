@@ -2,7 +2,7 @@
    authorizeWallet already verifies (server-minted nonce pair via /api/auth/nonce,
    EIP-4361 message, personal_sign, verifySiweMessage binds identity to the
    RECOVERED signer). No new authority, no new secret surface, no MiniKit inside
-   World App — AuthButton routes here only when the probe says eip1193. */
+   World App - AuthButton routes here only when the probe says eip1193. */
 import { signIn } from "next-auth/react";
 import { getAddress, stringToHex } from "viem";
 import { TARGET_CHAIN, ensureTargetChain, walletErrorCopy, type Eip1193Provider } from "@/lib/wallet";
@@ -21,7 +21,7 @@ export const browserWalletAuth = async (opts?: {
   redirectTo?: string;
   /** U6-A (owner 12-14, item 4): an EXPLICIT EIP-6963 choice from the
    *  Profile picker. When present it WINS over the preferred-wallet
-   *  resolver — a user holding several extensions picks which one signs. */
+   *  resolver - a user holding several extensions picks which one signs. */
   provider?: Eip1193Provider;
   rdns?: string;
   name?: string;
@@ -98,12 +98,20 @@ export const browserWalletAuth = async (opts?: {
     signedNonce: pair.signedNonce,
     finalPayloadJson: JSON.stringify({ status: "success", address, message, signature }),
   });
-  if (res?.error) {
-    throw new Error(walletErrorCopy(new Error(res.error)));
+  if (!res || res.error || res.ok === false) {
+    throw new Error(walletErrorCopy(new Error(res?.error ?? 'Sign-in failed.')));
   }
   rememberPreferredSessionWallet(address);
   const candidate =
     opts?.redirectTo ?? new URLSearchParams(w.location.search).get("redirect") ?? undefined;
   const redirectTo = candidate !== undefined && safeRedirect(candidate) ? candidate : "/";
-  w.location.assign(redirectTo);
+  if (w.location.pathname + w.location.search === redirectTo) {
+    if (typeof w.location.reload === "function") {
+      w.location.reload();
+    } else {
+      w.location.assign(redirectTo);
+    }
+  } else {
+    w.location.assign(redirectTo);
+  }
 };

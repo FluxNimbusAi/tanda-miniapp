@@ -24,6 +24,7 @@ export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from 'next/server';
 import { CHAIN } from '@/config/chainProfile';
 import { fetchTransactionReceipt } from '@/lib/chainBillCreated';
+import { PORTAL_APP_ID } from '@/lib/portalAnchors';
 
 const UPSTREAM_BASE = (
   process.env.MINIKIT_TX_UPSTREAM_BASE ??
@@ -69,7 +70,7 @@ export async function GET(
       { status: 400 },
     );
   }
-  const appId = process.env.MINIKIT_APP_ID?.trim();
+  const appId = process.env.MINIKIT_APP_ID?.trim() || PORTAL_APP_ID;
   const apiKey = process.env.DEV_PORTAL_API_KEY?.trim();
   const isPortalTxEndpoint = UPSTREAM_BASE.endsWith('/minikit/transaction');
   const qs = new URLSearchParams();

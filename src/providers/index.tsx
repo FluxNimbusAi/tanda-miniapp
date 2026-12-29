@@ -14,7 +14,9 @@ const MiniKitProvider = dynamic(
 );
 import { Session } from 'next-auth';
 import { SessionProvider } from 'next-auth/react';
+import { MiniKit } from '@worldcoin/minikit-js';
 import { useEffect, useState, type ReactNode } from 'react';
+import { isMiniKitWebView } from '@/lib/minikitWebView';
 import { resolveLaunchAppId } from '@/lib/worldAppLaunch';
 
 interface ClientProvidersProps {
@@ -29,11 +31,15 @@ export default function ClientProviders({
   const [inWorldApp, setInWorldApp] = useState(false);
 
   useEffect(() => {
-    if (
-      typeof window !== 'undefined' &&
-      (window as Window & { WorldApp?: unknown }).WorldApp != null
-    ) {
-      setInWorldApp(true);
+    if (typeof window !== 'undefined') {
+      const hasWorldApp = (window as Window & { WorldApp?: unknown }).WorldApp != null;
+      const isMiniKitHost = isMiniKitWebView();
+      const isWorldAppEnv =
+        hasWorldApp || isMiniKitHost || MiniKit.isInWorldApp?.() === true;
+
+      if (isWorldAppEnv) {
+        setInWorldApp(true);
+      }
     }
   }, []);
 
