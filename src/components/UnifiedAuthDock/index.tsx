@@ -154,11 +154,12 @@ export function SignInModal({
   const qr = qrSvg(qrPayload, { modulePx: 4 });
 
   const handleBrowserWallet = async () => {
+    setWebNotice(null);
     if (probeCapability() === "eip1193") {
       try {
         await browserWalletAuth({ redirectTo: redirectPath });
-      } catch {
-        // ignore auth errors
+      } catch (err) {
+        setWebNotice(err instanceof Error ? (err.message || "Approve your EVM wallet signature prompt to finish signing in.") : "Approve your EVM wallet signature prompt to finish signing in.");
       }
       return;
     }
@@ -311,6 +312,7 @@ export function SignInModal({
                 try {
                   sessionStorage.setItem("tanda:pending-worldid", "1");
                 } catch {}
+                setWebNotice("Step 1 of 2: Connect World App or EVM Wallet above first to bind World ID to your session.");
               }}
               className="inline-flex min-h-[48px] w-full items-center justify-center rounded-xl border-[1.5px] border-[#94A3B8] bg-[#171E2C] px-4 text-sm font-semibold text-[#F8FAFC]"
             >
@@ -908,13 +910,14 @@ function HeaderSignInPillWithContext({
   redirectPath: string;
 }) {
   const ctx = useContext(NextAuthReact.SessionContext);
-  const user = ctx?.data?.user as { name?: string; email?: string; walletAddress?: string } | undefined;
+  const user = ctx?.data?.user as { username?: string; name?: string; email?: string; walletAddress?: string } | undefined;
   const signedIn = ctx?.status === "authenticated" && Boolean(user);
+  const handle = user?.username ? (user.username.startsWith("@") ? user.username : "@" + user.username) : (user?.name || user?.email);
   return (
     <HeaderSignInPillInner
       redirectPath={redirectPath}
       signedIn={signedIn}
-      username={user?.name || user?.email}
+      username={handle}
       walletAddress={user?.walletAddress}
     />
   );
@@ -926,13 +929,14 @@ function HeaderSignInPillWithHook({
   redirectPath: string;
 }) {
   const sess = NextAuthReact.useSession();
-  const user = sess?.data?.user as { name?: string; email?: string; walletAddress?: string } | undefined;
+  const user = sess?.data?.user as { username?: string; name?: string; email?: string; walletAddress?: string } | undefined;
   const signedIn = sess?.status === "authenticated" && Boolean(user);
+  const handle = user?.username ? (user.username.startsWith("@") ? user.username : "@" + user.username) : (user?.name || user?.email);
   return (
     <HeaderSignInPillInner
       redirectPath={redirectPath}
       signedIn={signedIn}
-      username={user?.name || user?.email}
+      username={handle}
       walletAddress={user?.walletAddress}
     />
   );
