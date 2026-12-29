@@ -67,7 +67,7 @@ test("M55-7 [UX-TRUST fold] TBv3.2 Home orders Instruments -> TandaHBS Crown; Ac
   assert.ok(!v3Home.includes("hiw-actions"), "oversized hiw-actions directory stays removed from Home");
   assert.ok(src("components/PageLayout/index.tsx").includes("page-signature-footer"), "Wave V-SIGNATURE permanent signature footer in PageLayout");
   assert.ok(src("app/(protected)/learn/page.tsx").includes("CONFIG.faqUrl"), "FAQ link preserved in /learn under TBv3.2");
-  assert.ok(src("lib/config.ts").includes("faqUrl: \"https://tandabill.world/trust/#support\""), "guide URL lives in the SSOT (K5: consolidated Help)");
+  assert.ok(src("lib/config.ts").includes("faqUrl: \"https://tandabill.world/support/\""), "guide URL lives in the SSOT (K5: consolidated Help)");
   assert.ok(!/Sepolia|testnet|4801|World Test/i.test(v3Home), "Home copy is mainnet-clean by construction");
 });
 
