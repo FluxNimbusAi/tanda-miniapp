@@ -176,7 +176,7 @@ export function SignInModal({
       data-testid={testId}
       aria-labelledby={titleId}
       {...({ closedby: "any" } as Record<string, unknown>)}
-      className="fixed inset-0 z-50 m-auto w-full max-w-md rounded-2xl border-[1.5px] border-[#64748B] bg-[#131A28] p-6 text-left shadow-2xl backdrop:bg-black/60"
+      className="fixed inset-0 z-50 m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border-[1.5px] border-[#64748B] bg-[#131A28] p-5 text-left shadow-2xl backdrop:bg-black/60"
     >
       <div className="space-y-4">
         <h1 id={titleId} className="text-lg font-bold text-[#F8FAFC]">
@@ -235,7 +235,7 @@ export function SignInModal({
           </button>
         ) : isMobileOutsideWorldApp ? (
           <div className="space-y-3">
-            <details data-testid="signin-mobile-qr-details" className="rounded-lg border border-[#64748B] bg-[#0F1419] p-3">
+            <details data-testid="signin-mobile-qr-details" className="rounded-lg border border-[#64748B] bg-[#0F1419] px-3 py-2.5">
               <summary className="cursor-pointer text-sm font-semibold text-[#CBD5E1]">Show QR for another phone</summary>
               <div className="mt-3 flex justify-center">
                 <div className="rounded-xl bg-[#F1F5F9] p-2.5">
@@ -305,19 +305,6 @@ export function SignInModal({
               </div>
             )}
 
-            <button
-              type="button"
-              data-testid="signin-worldid-btn"
-              onClick={() => {
-                try {
-                  sessionStorage.setItem("tanda:pending-worldid", "1");
-                } catch {}
-                setWebNotice("Step 1 of 2: Connect World App or EVM Wallet above first to bind World ID to your session.");
-              }}
-              className="inline-flex min-h-[48px] w-full items-center justify-center rounded-xl border-[1.5px] border-[#94A3B8] bg-[#171E2C] px-4 text-sm font-semibold text-[#F8FAFC]"
-            >
-              Verify World ID (Human Standing)
-            </button>
           </div>
         ) : (
           <div className="space-y-3">
@@ -351,21 +338,6 @@ export function SignInModal({
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                if (!signedIn) {
-                  setWebNotice("Step 1 of 2: Connect World App or EVM Wallet above first to bind World ID to your session.");
-                  return;
-                }
-                try {
-                  sessionStorage.setItem("tanda:pending-worldid", "1");
-                } catch {}
-              }}
-              className="inline-flex min-h-[48px] w-full items-center justify-center rounded-xl border-[1.5px] border-[#94A3B8] bg-[#171E2C] px-4 text-sm font-semibold text-[#F8FAFC]"
-            >
-              Verify World ID (Human Standing)
-            </button>
           </div>
         )}
 
@@ -812,6 +784,9 @@ export function UnifiedAuthDock(props: UnifiedAuthDockProps) {
   return <UnifiedAuthDockWithHook {...props} />;
 }
 
+// WAVE 572: alias export so callers can import the sheet under its mobile name.
+export const SignInSheet = SignInModal;
+
 function HeaderSignInPillInner({
   redirectPath,
   signedIn,
@@ -825,6 +800,27 @@ function HeaderSignInPillInner({
 }) {
   const [modalOpen, setModalOpen] = useState(false);
   const [pohVerified, setPohVerified] = useState(false);
+  const [resolvedHandle, setResolvedHandle] = useState<string | null>(null);
+
+  // WAVE 572: fail-soft identity enrichment. When signed in with a wallet
+  // but no @handle yet, resolve it via MiniKit.getUserByAddress so the pill
+  // renders the short address immediately and upgrades to @handle once the
+  // name service answers. Any failure stays silent (address keeps rendering).
+  useEffect(() => {
+    if (!signedIn || username || !walletAddress) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const svc = await MiniKit.getUserByAddress(walletAddress);
+        if (!cancelled && svc?.username) {
+          setResolvedHandle(svc.username.startsWith("@") ? svc.username : "@" + svc.username);
+        }
+      } catch {
+        // fail-soft: keep the short-address rendering
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [signedIn, username, walletAddress]);
 
   useEffect(() => {
     try {
@@ -862,7 +858,7 @@ function HeaderSignInPillInner({
   }, [signedIn]);
 
   const identityLabel =
-    username || (walletAddress ? walletAddress.slice(0, 6) + "..." + walletAddress.slice(-4) : undefined);
+    username || resolvedHandle || (walletAddress ? walletAddress.slice(0, 6) + "..." + walletAddress.slice(-4) : undefined);
 
   return (
     <>

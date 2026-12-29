@@ -182,24 +182,16 @@ describe("Wave 572: Unified Mobile Auth", () => {
       expect(webBtn).toBeInTheDocument();
       expect(webBtn).toHaveTextContent("Connect EVM Wallet");
       
-      // Should show World ID button
-      const worldIdBtn = screen.getByTestId("signin-worldid-btn");
-      expect(worldIdBtn).toBeInTheDocument();
+      // WAVE 572: logged-out mobile renders strictly 3 controls; the
+      // logged-out Verify World ID button is removed (post-login opt-in only).
+      expect(screen.queryByTestId("signin-worldid-btn")).toBeNull();
     });
 
-    it("Mobile mode: signin-worldid-btn sets sessionStorage tanda:pending-worldid=1", () => {
-      Object.defineProperty(window, "innerWidth", { configurable: true, value: 375 });
-      mockRuntime.cap = "plain";
-      
-      render(
-        <SignInModal open={true} onClose={() => {}} signedIn={false} />
-      );
-      
-      const worldIdBtn = screen.getByTestId("signin-worldid-btn");
-      fireEvent.click(worldIdBtn);
-      
-      expect(sessionStorage.getItem("tanda:pending-worldid")).toBe("1");
-    });
+    // WAVE 572: the logged-out signin-worldid-btn was removed (World ID Verify
+    // stays strictly post-login opt-in), so the pending-worldid sessionStorage
+    // flow no longer has a logged-out entry point. Covered by HeaderSignInPill
+    // signedIn effect instead.
+
 
     it("Desktop >=768px mode: shows in-app-auth-qr-svg visible", () => {
       Object.defineProperty(window, "innerWidth", { configurable: true, value: 1024 });
