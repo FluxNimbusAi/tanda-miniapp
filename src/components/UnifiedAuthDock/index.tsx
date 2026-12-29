@@ -162,10 +162,6 @@ export function SignInModal({
       }
       return;
     }
-    const safePath = redirectPath.startsWith("/") ? redirectPath : "/";
-    const metamaskLink = "https://metamask.app.link/dapp/app.tandabill.world" + safePath;
-    const coinbaseLink = "https://go.cb-w.com/dapp?cb_url=" + encodeURIComponent("https://app.tandabill.world" + safePath);
-    
     setWebNotice("No EVM browser wallet detected here. Open in MetaMask Mobile, Coinbase Wallet, or scan the World App QR code.");
     setShowDeepLinks(true);
   };

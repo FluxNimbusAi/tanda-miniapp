@@ -3,7 +3,7 @@ import "@testing-library/jest-dom/vitest";
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { SessionContext, SessionProvider } from "next-auth/react";
+import { SessionContext } from "next-auth/react";
 
 const mockRuntime = vi.hoisted(() => ({
   cap: "plain" as "worldapp" | "eip1193" | "plain",
@@ -104,7 +104,7 @@ describe("Wave 572: Unified Mobile Auth", () => {
       mockRuntime.sessionStatus = "authenticated";
       mockRuntime.username = "@builder";
       render(
-        <SessionContext.Provider value={{ status: "authenticated", data: { user: { name: mockRuntime.username, walletAddress: mockRuntime.walletAddress } }, update: vi.fn() } as any}>
+        <SessionContext.Provider value={{ status: "authenticated", data: { user: { name: mockRuntime.username, walletAddress: mockRuntime.walletAddress } }, update: vi.fn() } as unknown as React.ContextType<typeof SessionContext>}>
           <HeaderSignInPill />
         </SessionContext.Provider>
       );
@@ -117,7 +117,7 @@ describe("Wave 572: Unified Mobile Auth", () => {
       mockRuntime.sessionStatus = "authenticated";
       mockRuntime.walletAddress = "0x1234567890123456789012345678901234567890";
       render(
-        <SessionContext.Provider value={{ status: "authenticated", data: { user: { name: mockRuntime.username, walletAddress: mockRuntime.walletAddress } }, update: vi.fn() } as any}>
+        <SessionContext.Provider value={{ status: "authenticated", data: { user: { name: mockRuntime.username, walletAddress: mockRuntime.walletAddress } }, update: vi.fn() } as unknown as React.ContextType<typeof SessionContext>}>
           <HeaderSignInPill />
         </SessionContext.Provider>
       );
@@ -131,7 +131,7 @@ describe("Wave 572: Unified Mobile Auth", () => {
       mockRuntime.username = "@builder";
       localStorage.setItem("tanda:worldid-verified", "1");
       render(
-        <SessionContext.Provider value={{ status: "authenticated", data: { user: { name: mockRuntime.username, walletAddress: mockRuntime.walletAddress } }, update: vi.fn() } as any}>
+        <SessionContext.Provider value={{ status: "authenticated", data: { user: { name: mockRuntime.username, walletAddress: mockRuntime.walletAddress } }, update: vi.fn() } as unknown as React.ContextType<typeof SessionContext>}>
           <HeaderSignInPill />
         </SessionContext.Provider>
       );

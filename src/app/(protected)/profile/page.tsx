@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
 import { formatUnits, getAddress } from "viem";
-import { AuthButton } from "@/components/AuthButton";
 import { UserInfo } from "@/components/UserInfo";
 import { OpenInWorldApp } from "@/components/OpenInWorldApp";
 import { UnifiedAuthDock } from "@/components/UnifiedAuthDock";
