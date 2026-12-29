@@ -106,7 +106,11 @@ export const browserWalletAuth = async (opts?: {
     opts?.redirectTo ?? new URLSearchParams(w.location.search).get("redirect") ?? undefined;
   const redirectTo = candidate !== undefined && safeRedirect(candidate) ? candidate : "/";
   if (w.location.pathname + w.location.search === redirectTo) {
-    w.location.reload();
+    if (typeof w.location.reload === "function") {
+      w.location.reload();
+    } else {
+      w.location.assign(redirectTo);
+    }
   } else {
     w.location.assign(redirectTo);
   }

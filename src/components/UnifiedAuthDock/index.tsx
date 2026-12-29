@@ -9,6 +9,7 @@ import { browserWalletAuth } from "@/auth/wallet/browser";
 import { probeCapability } from "@/lib/capability";
 import { qrSvg } from "@/lib/qrSvg";
 import { buildWorldAppLaunch } from "@/lib/worldAppLaunch";
+import { Verify } from "@/components/Verify";
 import { useMiniKitWebView } from "@/lib/minikitWebView";
 
 const HAS_SESSION_CONTEXT = (() => {
@@ -37,6 +38,9 @@ export function SignInModal({
   walletAddress,
   pohVerified = false,
   redirectPath = "/profile",
+  title = "Sign in to TandaBill",
+  testId = "in-app-auth-dialog",
+  closeTestId = "in-app-auth-close",
 }: {
   open: boolean;
   onClose: () => void;
@@ -45,12 +49,17 @@ export function SignInModal({
   walletAddress?: string;
   pohVerified?: boolean;
   redirectPath?: string;
+  title?: string;
+  testId?: string;
+  closeTestId?: string;
 }) {
   const dlgRef = useRef<HTMLDialogElement | null>(null);
   const titleId = useId();
   const [copied, setCopied] = useState(false);
   const inMiniKitWebView = useMiniKitWebView();
   const [pohVerifiedLocal, setPohVerifiedLocal] = useState(pohVerified);
+  const [webNotice, setWebNotice] = useState<string | null>(null);
+  const [showDeepLinks, setShowDeepLinks] = useState(false);
 
   useEffect(() => {
     const dlg = dlgRef.current;
@@ -153,12 +162,12 @@ export function SignInModal({
       }
       return;
     }
-    const safePath = encodeURIComponent(redirectPath);
-    const metamaskLink = `https://metamask.app.link/dapp/app.tandabill.world?path=${safePath}`;
-    const coinbaseLink = `https://go.cb-w.com/dapp?cb_url=${encodeURIComponent("https://app.tandabill.world" + safePath)}`;
+    const safePath = redirectPath.startsWith("/") ? redirectPath : "/";
+    const metamaskLink = "https://metamask.app.link/dapp/app.tandabill.world" + safePath;
+    const coinbaseLink = "https://go.cb-w.com/dapp?cb_url=" + encodeURIComponent("https://app.tandabill.world" + safePath);
     
-    void navigator.clipboard?.writeText(metamaskLink).catch(() => {});
-    alert(`No EVM browser wallet detected.\n\nDeep links:\n${metamaskLink}\n${coinbaseLink}`);
+    setWebNotice("No EVM browser wallet detected here. Open in MetaMask Mobile, Coinbase Wallet, or scan the World App QR code.");
+    setShowDeepLinks(true);
   };
 
   const isWorldApp = inMiniKitWebView || MiniKit.isInWorldApp();
@@ -167,14 +176,14 @@ export function SignInModal({
   return (
     <dialog
       ref={dlgRef}
-      data-testid="signin-modal"
+      data-testid={testId}
       aria-labelledby={titleId}
       {...({ closedby: "any" } as Record<string, unknown>)}
       className="fixed inset-0 z-50 m-auto w-full max-w-md rounded-2xl border-[1.5px] border-[#64748B] bg-[#131A28] p-6 text-left shadow-2xl backdrop:bg-black/60"
     >
       <div className="space-y-4">
         <h1 id={titleId} className="text-lg font-bold text-[#F8FAFC]">
-          Sign In to TandaBill
+          {title}
         </h1>
 
         {signedIn ? (
@@ -199,13 +208,7 @@ export function SignInModal({
               {pohVerifiedLocal ? (
                 <p className="mt-1 text-sm font-bold text-[#F7931A]">Verified Human</p>
               ) : (
-                <button
-                  type="button"
-                  onClick={handleVerifyWorldId}
-                  className="mt-2 inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-[#38BDF8] px-4 text-sm font-bold text-[#070A10]"
-                >
-                  Verify World ID
-                </button>
+                <Verify action="tanda_bill_settlement" compact onVerified={(ok) => { if (!ok) return; handleVerifyWorldId(); }} />
               )}
             </div>
 
@@ -238,16 +241,18 @@ export function SignInModal({
             <details data-testid="signin-mobile-qr-details" className="rounded-lg border border-[#64748B] bg-[#0F1419] p-3">
               <summary className="cursor-pointer text-sm font-semibold text-[#CBD5E1]">Show QR for another phone</summary>
               <div className="mt-3 flex justify-center">
-                <svg
-                  viewBox={`0 0 ${qr.size} ${qr.size}`}
-                  width={140}
-                  height={140}
-                  role="img"
-                  aria-label="World App sign-in QR code"
-                  data-testid="in-app-auth-qr-svg"
-                >
-                  <path d={qr.d} fill="#070A10" />
-                </svg>
+                <div className="rounded-xl bg-[#F1F5F9] p-2.5">
+                  <svg
+                    viewBox={`0 0 ${qr.size} ${qr.size}`}
+                    width={140}
+                    height={140}
+                    role="img"
+                    aria-label="World App sign-in QR code"
+                    data-testid="in-app-auth-qr-svg"
+                  >
+                    <path d={qr.d} fill="#070A10" />
+                  </svg>
+                </div>
               </div>
             </details>
 
@@ -268,6 +273,40 @@ export function SignInModal({
             >
               Connect EVM Wallet
             </button>
+
+            {webNotice && (
+              <p role="status" data-testid="in-app-auth-web-notice" className="text-xs text-[#CBD5E1]">
+                {webNotice}
+              </p>
+            )}
+
+            {showDeepLinks && (
+              <div data-testid="signin-mobile-wallet-deeplinks" className="space-y-2">
+                <a
+                  href={`https://metamask.app.link/dapp/app.tandabill.world${redirectPath.startsWith("/") ? redirectPath : "/"}`}
+                  className="block text-center text-sm font-semibold text-[#38BDF8] hover:underline"
+                >
+                  Open in MetaMask Mobile
+                </a>
+                <a
+                  href={`https://go.cb-w.com/dapp?cb_url=${encodeURIComponent("https://app.tandabill.world" + (redirectPath.startsWith("/") ? redirectPath : "/"))}`}
+                  className="block text-center text-sm font-semibold text-[#38BDF8] hover:underline"
+                >
+                  Open in Coinbase Wallet
+                </a>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const safePath = redirectPath.startsWith("/") ? redirectPath : "/";
+                    const link = "https://app.tandabill.world" + safePath;
+                    void navigator.clipboard?.writeText(link).catch(() => {});
+                  }}
+                  className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[#171E2C] px-4 text-sm font-semibold text-[#CBD5E1]"
+                >
+                  Copy Link
+                </button>
+              </div>
+            )}
 
             <button
               type="button"
@@ -294,16 +333,18 @@ export function SignInModal({
             </button>
 
             <div className="flex justify-center">
-              <svg
-                viewBox={`0 0 ${qr.size} ${qr.size}`}
-                width={140}
-                height={140}
-                role="img"
-                aria-label="World App sign-in QR code"
-                data-testid="in-app-auth-qr-svg"
-              >
-                <path d={qr.d} fill="#070A10" />
-              </svg>
+              <div className="rounded-xl bg-[#F1F5F9] p-2.5">
+                <svg
+                  viewBox={`0 0 ${qr.size} ${qr.size}`}
+                  width={140}
+                  height={140}
+                  role="img"
+                  aria-label="World App sign-in QR code"
+                  data-testid="in-app-auth-qr-svg"
+                >
+                  <path d={qr.d} fill="#070A10" />
+                </svg>
+              </div>
             </div>
 
             <button
@@ -323,6 +364,7 @@ export function SignInModal({
         <form method="dialog">
           <button
             type="submit"
+            data-testid={closeTestId}
             onClick={onClose}
             className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[#171E2C] px-4 text-sm font-semibold text-[#CBD5E1]"
           >
@@ -430,16 +472,18 @@ export function PhoneLaunchQrDialog({
         </h1>
 
         <div className="flex justify-center py-2">
-          <svg
-            viewBox={`0 0 ${qr.size} ${qr.size}`}
-            width={176}
-            height={176}
-            role="img"
-            aria-label="World App launch QR code"
-            data-testid="phone-launch-qr-svg"
-          >
-            <path d={qr.d} fill="#070A10" />
-          </svg>
+          <div className="rounded-xl bg-[#F1F5F9] p-2.5">
+            <svg
+              viewBox={`0 0 ${qr.size} ${qr.size}`}
+              width={176}
+              height={176}
+              role="img"
+              aria-label="World App launch QR code"
+              data-testid="phone-launch-qr-svg"
+            >
+              <path d={qr.d} fill="#070A10" />
+            </svg>
+          </div>
         </div>
 
         <p className="break-all rounded-lg bg-[#0F1419] px-3 py-2 font-mono text-xs text-[#CBD5E1]">
@@ -493,6 +537,7 @@ export function InAppAuthDialog({
       onClose={onClose}
       signedIn={false}
       redirectPath={redirectPath}
+      title={title}
     />
   );
 }
@@ -845,11 +890,35 @@ function HeaderSignInPillInner({
   );
 }
 
+function HeaderSignInPillWithContext({
+  redirectPath,
+}: {
+  redirectPath: string;
+}) {
+  const ctx = useContext(NextAuthReact.SessionContext);
+  const user = ctx?.data?.user as { name?: string; email?: string; walletAddress?: string } | undefined;
+  const signedIn = Boolean(user);
+  return <HeaderSignInPillInner redirectPath={redirectPath} />;
+}
+
+function HeaderSignInPillWithHook({
+  redirectPath,
+}: {
+  redirectPath: string;
+}) {
+  const sess = NextAuthReact.useSession();
+  const user = sess?.data?.user as { name?: string; email?: string; walletAddress?: string } | undefined;
+  const signedIn = Boolean(user);
+  return <HeaderSignInPillInner redirectPath={redirectPath} />;
+}
+
 export function HeaderSignInPill({
   redirectPath = "/profile",
 }: {
   redirectPath?: string;
 }) {
-  if (!HAS_SESSION_CONTEXT) return null;
-  return <HeaderSignInPillInner redirectPath={redirectPath} />;
+  if (HAS_SESSION_CONTEXT) {
+    return <HeaderSignInPillWithContext redirectPath={redirectPath} />;
+  }
+  return <HeaderSignInPillWithHook redirectPath={redirectPath} />;
 }
