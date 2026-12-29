@@ -7,6 +7,7 @@ import { getAddress } from "viem";
 import {
   SEEDED_MORPHO_SNAPSHOT,
   extractMorphoRates,
+  fetchMorphoRatesClient,
   type MorphoRatePayload,
 } from "@/lib/morphoRateSsot";
 import { normalizeHandle } from "@/lib/worldUsernames";
@@ -177,9 +178,8 @@ export function V3HomeView({
 
   useEffect(() => {
     let alive = true;
-    fetch("/api/morpho-save", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((b: MorphoRatePayload | null) => {
+    fetchMorphoRatesClient()
+      .then((b: MorphoRatePayload) => {
         if (alive && b && Array.isArray(b.vaults) && b.vaults.length > 0) setMorpho(b);
       })
       .catch(() => {});

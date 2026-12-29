@@ -152,17 +152,17 @@ export function V3LearnCatchAll({
         <InstrumentCard testId="learn-tanda-card" ariaLabel="TandaNomics v3.1 overview">
           <div className="mb-4">{modeControl}</div>
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-[16px] font-semibold text-[#FFFFFF]">$TANDA Community River</h2>
+            <h2 className="text-[16px] font-semibold text-[#FFFFFF]">TANDA Community River</h2>
             <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#94A3B8]">
               <span className="h-1.5 w-1.5 rounded-full bg-[#EAB308]" aria-hidden="true" />
-              Phase 1 Off-Chain
+              Phase 1 Off-Chain Ledger (No Token Live)
             </span>
           </div>
 
           <dl className="mt-4 divide-y divide-white/[0.06] text-[13px]">
             <div className="flex items-center justify-between gap-3 py-2.5">
               <dt className="text-[#94A3B8]">Fixed lifetime cap</dt>
-              <dd className="font-semibold tabular-nums text-[#FFFFFF]">33,000,000 $TANDA</dd>
+              <dd className="font-semibold tabular-nums text-[#FFFFFF]">33,000,000 TANDA</dd>
             </div>
             <div className="flex items-center justify-between gap-3 py-2.5">
               <dt className="text-[#94A3B8]">River recognition split</dt>
@@ -179,8 +179,8 @@ export function V3LearnCatchAll({
           </dl>
 
           <p className="mt-3 text-[13px] leading-[19px] text-[#94A3B8]">
-            Recognition tracks 40% Kaizen feedback, 35% diverse verified escrow, and 25% Active Stewardship (idle deposits earn 0 $TANDA).
-            Phase 2 $TANDA remains unlaunched and held under human review, $0 transferable token today.
+            Recognition tracks 40% Kaizen feedback, 35% diverse verified escrow, and 25% Active Stewardship (idle deposits earn 0 TANDA).
+            Phase 2 TANDA remains unlaunched and held under human review, $0 transferable token today.
           </p>
 
           <div className="v3-divider mt-4 pt-2.5">
@@ -225,7 +225,9 @@ export function V3LearnCatchAll({
             />
             <div className="flex items-center gap-3">
               <a
-                href="mailto:tandabill-support@agentmail.to?subject=%5BRESCUE-72H%5D%20TandaBill%20Help"
+                href="https://tandabill.world/support/"
+                target="_blank"
+                rel="noopener noreferrer"
                 data-testid="learn-help-rescue-link"
                 className="v3-companion-link"
               >

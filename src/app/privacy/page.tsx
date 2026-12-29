@@ -63,8 +63,7 @@ export default function Privacy() {
         <h2 className="mb-1 font-semibold">What we never do</h2>
         <p className="opacity-90">
           No third-party trackers, no advertising IDs, no sale of data. We
-          request the minimum World ID fields needed to prove one-human-one-
-          seat; nullifier proofs are verified and not retained beyond the
+          request the minimum World ID fields needed to prove one-human-one-seat; nullifier proofs are verified and not retained beyond the
           settlement record.
         </p>
       </section>
@@ -109,7 +108,7 @@ export default function Privacy() {
           Terms
         </Link>
         <a
-          href="https://tandabill.world/trust/#support"
+          href="https://tandabill.world/support/"
           target="_blank"
           rel="noreferrer"
           className="inline-flex min-h-[44px] items-center rounded-xl border border-line bg-surface px-3.5 text-xs font-medium text-slate-300 hover:border-sky-500/40"

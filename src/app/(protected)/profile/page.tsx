@@ -14,6 +14,7 @@ import snapshot480 from "@/data/bill_snapshot_480.json";
 import {
   SEEDED_MORPHO_SNAPSHOT,
   extractMorphoRates,
+  fetchMorphoRatesClient,
   type MorphoRatePayload,
 } from "@/lib/morphoRateSsot";
 import {
@@ -156,9 +157,8 @@ const [localPohVerified, setLocalPohVerified] = useState(false);
 
   useEffect(() => {
     let alive = true;
-    fetch("/api/morpho-save", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d: MorphoRatePayload | null) => {
+    fetchMorphoRatesClient()
+      .then((d: MorphoRatePayload) => {
         if (alive && d && Array.isArray(d.vaults) && d.vaults.length > 0) setMorpho(d);
       })
       .catch(() => {});
@@ -578,19 +578,19 @@ const [localPohVerified, setLocalPohVerified] = useState(false);
         testId="profile-reserves-card"
         ariaLabel="TandaSave reserves and TANDA status"
       >
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#38BDF8]">
-              TandaSave · Reserves &amp; River
-            </p>
-            <h2 className="mt-0.5 text-[16px] font-semibold text-[#FFFFFF]">
-              Vault Balances
-            </h2>
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#38BDF8]">
+                {"TandaSave\u00A0\u00B7\u00A0Reserves"}
+              </p>
+              <h2 className="mt-0.5 text-[16px] font-semibold text-[#FFFFFF]">
+                Vault Balances
+              </h2>
+            </div>
           </div>
-          <span className="shrink-0 text-[12px] font-semibold tabular-nums text-[#38BDF8]">
+          <span className="block w-full text-[12px] font-semibold tabular-nums text-[#38BDF8]">
             {usdcRate} USDC · {wldRate} WLD
           </span>
-        </div>
 
         <dl className="mt-1.5 divide-y divide-white/[0.06] text-[13px]">
           <div className="flex items-center justify-between gap-2 py-1">
@@ -617,7 +617,7 @@ const [localPohVerified, setLocalPohVerified] = useState(false);
             <dt className="text-[#94A3B8]">Community River</dt>
             <dd className="flex items-center gap-2">
               <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#F7931A]">
-                Phase 1 Active
+                Phase 1 Off-Chain Ledger (No Token Live)
               </span>
               <button
                 type="button"
@@ -663,38 +663,14 @@ const [localPohVerified, setLocalPohVerified] = useState(false);
           </button>
           <CreditLine />
         </div>
-      </InstrumentCard>
 
-      <nav
-        aria-label="Legal and support"
-        data-testid="profile-legal-row"
-        className="-mt-3 flex items-center justify-center gap-2 text-[12px] leading-[16px] text-[#94A3B8]"
-      >
-        <Link href="/privacy" className="hover:text-[#F1F5F9] hover:underline">
-          Privacy
-        </Link>
-        <span aria-hidden="true">·</span>
-        <Link href="/terms" className="hover:text-[#F1F5F9] hover:underline">
-          Terms
-        </Link>
-        <span aria-hidden="true">·</span>
-        <a
-          href="https://tandabill.world/support"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="hover:text-[#F1F5F9] hover:underline"
-        >
-          Support
-        </a>
-        <span aria-hidden="true">·</span>
-        <a
-          href="mailto:tandabill-support@agentmail.to?subject=%5BRESCUE-72H%5D%20TandaBill%20Help"
-          data-testid="profile-help-rescue-link"
-          className="hover:text-[#F1F5F9] hover:underline"
-        >
-          Help &amp; 72h Rescue
-        </a>
-      </nav>
+        <div className="mt-3 flex flex-col gap-2 text-[13px]" data-testid="profile-legal-row">
+          <a href="/privacy" className="hover:text-[#F1F5F9] hover:underline">Privacy</a>
+          <a href="/terms" className="hover:text-[#F1F5F9] hover:underline">Terms</a>
+          <a href="https://tandabill.world/support/" target="_blank" rel="noopener noreferrer" className="hover:text-[#F1F5F9] hover:underline">Support</a>
+          <a href="/learn?tab=faq" data-testid="profile-help-rescue-link" className="hover:text-[#F1F5F9] hover:underline">Help &amp; 72h Rescue</a>
+        </div>
+      </InstrumentCard>
 
       <DetailSheet
         open={sheetOpen}
@@ -883,7 +859,7 @@ const [localPohVerified, setLocalPohVerified] = useState(false);
               </span>
             </div>
             <p className="text-[12px] leading-[17px] text-[#94A3B8]">
-              Verified split settlements and accepted contributions accrue Phase-1 off-chain receipts today. $TANDA has a 33,000,000 fixed cap, FounderExcluded() enforces 0 $TANDA for founder wallets, and pools split 40% Kaizen / 35% Diverse Escrow / 25% Active Stewardship (idle balances earn 0 $TANDA).
+              Verified split settlements and accepted contributions accrue Phase-1 off-chain receipts today. TANDA has a 33,000,000 fixed cap, FounderExcluded() enforces 0 TANDA for founder wallets, and pools split 40% Kaizen / 35% Diverse Escrow / 25% Active Stewardship (idle balances earn 0 TANDA).
             </p>
           </div>
 
