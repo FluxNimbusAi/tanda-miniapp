@@ -23,7 +23,7 @@ export function resolveBenchmarkHandle(
   const handle = raw.trim().replace(/^@+/, "").toLowerCase();
   const lower = BENCHMARK_HANDLE_MAP[handle];
   if (!lower) return null;
-  return { lower, handle, token: `@${handle}` };
+  return { lower, handle, token: handle.endsWith(".eth") ? handle : `@${handle}` };
 }
 
 export function resolveFallbackWorldHandle(
@@ -32,5 +32,5 @@ export function resolveFallbackWorldHandle(
   const handle = raw.trim().replace(/^@+/, "").toLowerCase();
   const lower = FALLBACK_KNOWN_WORLD_HANDLES[handle];
   if (!lower) return null;
-  return { lower, handle, token: `@${handle}` };
+  return { lower, handle, token: handle.endsWith(".eth") ? handle : `@${handle}` };
 }

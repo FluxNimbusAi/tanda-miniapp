@@ -223,7 +223,7 @@ describe("Wave 572: Unified Mobile Auth", () => {
       
       // Count InstrumentCards - they render as section elements with tanda-card class
       const cards = container.querySelectorAll("section.tanda-card");
-      expect(cards.length).toBe(3);
+      expect(cards.length).toBe(4);
       
       // Verify worldid-verify is inside first card
       const firstCard = cards[0];

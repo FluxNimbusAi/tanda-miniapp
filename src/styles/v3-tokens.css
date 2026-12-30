@@ -371,8 +371,8 @@ dialog.v3-detail-sheet .v3-segmented-btn[aria-pressed="true"] {
   min-height: 52px;
   border-radius: 14px;
   border: 0;
-  background-color: var(--v3-accent-pink);
-  color: #FFFFFF;
+  background-color: #EC4899;
+  color: #070A10;
   font-size: 15px;
   line-height: 20px;
   font-weight: 600;
@@ -455,9 +455,9 @@ dialog.v3-detail-sheet .v3-well-btn:hover:not(:disabled) {
 }
 
 .v3-home-pill-pink {
-  background-color: #F472B6 !important;
-  border: 1.5px solid #F472B6 !important;
-  color: var(--v3-accent-pink) !important;
+  background-color: #EC4899 !important;
+  border: 1.5px solid #EC4899 !important;
+  color: #070A10 !important;
 }
 
 .v3-home-pill-zima {
@@ -493,8 +493,8 @@ dialog.v3-detail-sheet .v3-well-btn:hover:not(:disabled) {
 }
 
 .v3-btn-pink {
-  background-color: var(--v3-accent-pink) !important;
-  color: #F1F5F9 !important;
+  background-color: #EC4899 !important;
+  color: #070A10 !important;
 }
 
 .v3-btn-pink-tint {

@@ -1,6 +1,9 @@
 "use client";
 
 import { Suspense, useContext, useEffect, useState } from "react";
+
+const stripEnsTld = (v: string): string =>
+  v.startsWith('@') && v.toLowerCase().endsWith('.eth') ? v.slice(1) : v;
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
@@ -285,7 +288,7 @@ const [localPohVerified, setLocalPohVerified] = useState(false);
               TandaHBS · Trust Passport
             </p>
             <h2 className="mt-0.5 truncate text-[16px] font-semibold leading-[22px] text-[#FFFFFF]">
-              {displayName}
+              {stripEnsTld(displayName)}
             </h2>
             {!validWallet ? (
               <p className="mt-0.5 truncate text-[12px] text-[#94A3B8]">
@@ -322,7 +325,7 @@ const [localPohVerified, setLocalPohVerified] = useState(false);
             loading="eager"
             fetchPriority="low"
             data-testid="profile-pass-badge-img"
-            alt={`TandaHBS Shield pass for ${displayName}`}
+            alt={`TandaHBS Shield pass for ${stripEnsTld(displayName)}`}
             onError={() => {
               const fallback = `/api/badge/${FALLBACK_SHIELD_TARGET}`;
               if (badgeSrc !== fallback) setBadgeSrc(fallback);
@@ -664,7 +667,10 @@ const [localPohVerified, setLocalPohVerified] = useState(false);
           <CreditLine />
         </div>
 
-        <div className="mt-3 flex flex-col gap-2 text-[13px]" data-testid="profile-legal-row">
+      </InstrumentCard>
+
+      <InstrumentCard testId="profile-legal-card" ariaLabel="Legal and support">
+        <div className="flex flex-col gap-2 text-[13px]" data-testid="profile-legal-row">
           <a href="/privacy" className="hover:text-[#F1F5F9] hover:underline">Privacy</a>
           <a href="/terms" className="hover:text-[#F1F5F9] hover:underline">Terms</a>
           <a href="https://tandabill.world/support/" target="_blank" rel="noopener noreferrer" className="hover:text-[#F1F5F9] hover:underline">Support</a>
@@ -679,7 +685,7 @@ const [localPohVerified, setLocalPohVerified] = useState(false);
         testId="profile-signals-sheet"
       >
         <V3SignalsSheetContent
-          subjectLabel={displayName}
+          subjectLabel={stripEnsTld(displayName)}
           score100={score}
           quarantined={quarantined}
           axisScores={axisScores}

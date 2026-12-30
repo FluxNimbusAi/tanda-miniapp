@@ -8,7 +8,7 @@ describe("resolveBenchmarkHandle — U4 Gate-B A typed-handle fix", () => {
       const r = resolveBenchmarkHandle(q);
       expect(r?.handle).toBe("vitalik.eth");
       expect(r?.lower).toBe(BENCHMARK_HANDLE_MAP["vitalik.eth"]);
-      expect(r?.token).toBe("@vitalik.eth");
+      expect(r?.token).toBe("vitalik.eth");
     }
   });
 

@@ -3,7 +3,6 @@ import Link from "next/link";
 import Image from "next/image";
 import { Page } from "@/components/PageLayout";
 import { TopBar } from "@worldcoin/mini-apps-ui-kit-react";
-import { BottomStrip } from "@/components/BottomStrip";
 
 // COMPLIANCE (docs.world.org/mini-apps/guidelines/policy §Legal, fetched
 // 2026-11-27): "All apps that collect and store data from the user must
@@ -117,7 +116,6 @@ export default function Privacy() {
         </a>
       </nav>
       </Page.Main>
-      <BottomStrip />
-    </Page>
+      </Page>
   );
 }

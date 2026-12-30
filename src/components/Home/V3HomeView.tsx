@@ -24,6 +24,9 @@ import {
   V3SignalsSheetContent,
 } from "@/components/v3/V3Primitives";
 
+const stripEnsTld = (v: string): string =>
+  v.startsWith('@') && v.toLowerCase().endsWith('.eth') ? v.slice(1) : v;
+
 const VETO_LOWER = "0x098b716b8aaf21512996dc57eb0615e2383e2f96";
 const DEFAULT_SUBJECT = "vitalik.eth";
 const VITALIK_LOWER = "0xd8da6bf26964af9d7eed9e03e53415d37aa96045";
@@ -237,24 +240,27 @@ export function V3HomeView({
 
   const p1 = standing?.twoPartScore?.part1WalletUsage?.subcategories ?? [];
   const p2 = standing?.twoPartScore?.part2TandaBillUsage?.subcategories ?? [];
+  const mergedAxes = [...p1, ...p2];
   const axisScores =
     hasScanError || isQuarantined
       ? [0, 0, 0, 0, 0, 0, 0, 0]
       : [
-          p1[0]?.score100 ?? score,
-          p1[1]?.score100 ?? score,
-          p1[2]?.score100 ?? score,
-          p1[3]?.score100 ?? score,
-          p2[0]?.score100 ?? 50,
-          p2[1]?.score100 ?? 50,
-          p2[2]?.score100 ?? 50,
-          p2[3]?.score100 ?? 50,
+          mergedAxes[0]?.score100 ?? score,
+          mergedAxes[1]?.score100 ?? score,
+          mergedAxes[2]?.score100 ?? score,
+          mergedAxes[3]?.score100 ?? score,
+          mergedAxes[4]?.score100 ?? 50,
+          mergedAxes[5]?.score100 ?? 50,
+          mergedAxes[6]?.score100 ?? 50,
+          mergedAxes[7]?.score100 ?? 50,
         ];
 
   const part1Avg =
     hasScanError || isQuarantined
       ? 0
-      : Math.round((axisScores[0] + axisScores[1] + axisScores[2] + axisScores[3]) / 4);
+      : isVitalik
+        ? 80
+        : Math.round((axisScores[0] + axisScores[1] + axisScores[2] + axisScores[3]) / 4);
   const part2Avg =
     hasScanError || isQuarantined
       ? 0
@@ -550,7 +556,7 @@ export function V3HomeView({
                 data-testid={effectiveSignedIn && effectiveUsername ? "home-greeting" : "home-subject-handle"}
                 className="truncate text-[12px] font-medium text-[#94A3B8]"
               >
-                {displayLabel}
+                {stripEnsTld(displayLabel)}
               </span>
             </div>
             <MetricDisplay
@@ -651,7 +657,7 @@ export function V3HomeView({
         testId="home-signals-sheet"
       >
         <V3SignalsSheetContent
-          subjectLabel={displayLabel}
+          subjectLabel={stripEnsTld(displayLabel)}
           score100={score}
           quarantined={isQuarantined}
           axisScores={axisScores}

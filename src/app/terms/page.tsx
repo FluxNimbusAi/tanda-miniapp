@@ -3,7 +3,6 @@ import Link from "next/link";
 import Image from "next/image";
 import { Page } from "@/components/PageLayout";
 import { TopBar } from "@worldcoin/mini-apps-ui-kit-react";
-import { BottomStrip } from "@/components/BottomStrip";
 
 // COMPLIANCE surface #2 (World review §User Support + §Legal). Terms kept
 // short and true: what the contract does, what it does not promise. The
@@ -111,7 +110,6 @@ export default function Terms() {
         </a>
       </nav>
       </Page.Main>
-      <BottomStrip />
-    </Page>
+      </Page>
   );
 }

@@ -990,6 +990,23 @@ export function V3SplitComposer({
           >
             Apply Total to Split
           </button>
+        <button
+          type="button"
+          data-testid="create-itemized-cancel-btn"
+          onClick={() => {
+      setItemLines(['24.00','36.00']);
+          setTableSharedStr('0.00');
+          setTaxStr('5.40');
+          setTipPct('20');
+          setSplitStyle('equal');
+          setItemizedOpen(false);
+    
+            setItemizedOpen(false);
+          }}
+          className="px-4 py-2 text-sm font-medium text-[#94A3B8] hover:text-[#F1F5F9] transition-colors"
+        >
+          Cancel
+        </button>
         </div>
       </DetailSheet>
 
