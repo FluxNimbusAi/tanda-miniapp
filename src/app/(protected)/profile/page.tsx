@@ -1,6 +1,21 @@
 "use client";
 
 import { Suspense, useContext, useEffect, useState } from "react";
+
+const stripEnsTld = (v: string): string =>
+  v.startsWith('@') && v.toLowerCase().endsWith('.eth') ? v.slice(1) : v;
+
+const RIGHT_ARROW_SVG = (
+  <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true" className="inline-block shrink-0" stroke="currentColor" strokeWidth="1.5">
+    <path d="M2.5 6h7m0 0L7 3.5m2.5 2.5L7 8.5" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+const NE_ARROW_SVG = (
+  <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true" className="inline-block shrink-0" stroke="currentColor" strokeWidth="1.5">
+    <path d="M3.5 8.5l5-5m0 0h-4m4 0v4" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
@@ -12,9 +27,10 @@ import { Verify } from "@/components/Verify";
 import { CreditLine } from "@/components/CreditLine";
 import snapshot480 from "@/data/bill_snapshot_480.json";
 import {
-  SEEDED_MORPHO_SNAPSHOT,
   extractMorphoRates,
   fetchMorphoRatesClient,
+  getLatestMorphoSnapshot,
+  subscribeMorphoRates,
   type MorphoRatePayload,
 } from "@/lib/morphoRateSsot";
 import {
@@ -39,6 +55,7 @@ import {
   type SelfStandingSwrPayload,
 } from "@/lib/selfStandingSwr";
 import { ProfileSessionContext } from "./ProfileSessionContext";
+
 
 type StandingSummary = SelfStandingSwrPayload;
 
@@ -82,7 +99,7 @@ function ProfilePageInner() {
   const [standing, setStanding] = useState<StandingSummary | null>(null);
   const [cachedSelfScore, setCachedSelfScore] = useState<number | null>(null);
   const [bills, setBills] = useState<LedgerBill[]>([]);
-  const [morpho, setMorpho] = useState<MorphoRatePayload>(SEEDED_MORPHO_SNAPSHOT);
+  const [morpho, setMorpho] = useState<MorphoRatePayload>(() => getLatestMorphoSnapshot());
   const [positions, setPositions] = useState<{
     usdc: SaveVaultPosition;
     wld: SaveVaultPosition;
@@ -157,6 +174,9 @@ const [localPohVerified, setLocalPohVerified] = useState(false);
 
   useEffect(() => {
     let alive = true;
+    const unsub = subscribeMorphoRates((d) => {
+      if (alive) setMorpho(d);
+    });
     fetchMorphoRatesClient()
       .then((d: MorphoRatePayload) => {
         if (alive && d && Array.isArray(d.vaults) && d.vaults.length > 0) setMorpho(d);
@@ -164,6 +184,7 @@ const [localPohVerified, setLocalPohVerified] = useState(false);
       .catch(() => {});
     return () => {
       alive = false;
+      unsub();
     };
   }, []);
 
@@ -285,7 +306,7 @@ const [localPohVerified, setLocalPohVerified] = useState(false);
               TandaHBS · Trust Passport
             </p>
             <h2 className="mt-0.5 truncate text-[16px] font-semibold leading-[22px] text-[#FFFFFF]">
-              {displayName}
+              {stripEnsTld(displayName)}
             </h2>
             {!validWallet ? (
               <p className="mt-0.5 truncate text-[12px] text-[#94A3B8]">
@@ -322,7 +343,7 @@ const [localPohVerified, setLocalPohVerified] = useState(false);
             loading="eager"
             fetchPriority="low"
             data-testid="profile-pass-badge-img"
-            alt={`TandaHBS Shield pass for ${displayName}`}
+            alt={`TandaHBS Shield pass for ${stripEnsTld(displayName)}`}
             onError={() => {
               const fallback = `/api/badge/${FALLBACK_SHIELD_TARGET}`;
               if (badgeSrc !== fallback) setBadgeSrc(fallback);
@@ -396,15 +417,33 @@ const [localPohVerified, setLocalPohVerified] = useState(false);
         <div className="mt-2 flex flex-col gap-1.5">
           {session.status !== "authenticated" ? (
             <>
-              <button
-                type="button"
-                data-testid="profile-signin-btn"
-                onClick={() => setSignInOpen(true)}
-                style={{ border: "1.5px solid #94A3B8" }}
-                className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[#171E2C] px-4 text-[13px] font-bold text-[#F8FAFC]"
-              >
-                Sign In to TandaBill
-              </button>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  data-testid="profile-signin-btn"
+                  onClick={() => setSignInOpen(true)}
+                  style={{ border: "1.5px solid #94A3B8" }}
+                  className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[#171E2C] px-2.5 text-[12px] font-bold text-[#F8FAFC]"
+                >
+                  Connect Wallet
+                </button>
+                <Verify
+                  action="tanda_bill_settlement"
+                  compact
+                  buttonLabel="Verify World ID PoH"
+                  buttonClassName="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-[#F7931A] bg-[#171E2C] px-2.5 text-[12px] font-semibold text-[#F8FAFC]"
+                  onVerified={(ok) => {
+                    if (!ok) return;
+                    try {
+                      localStorage.setItem("tanda:worldid-verified", "1");
+                      document.cookie = "tanda_poh=1; Max-Age=2592000; Path=/; SameSite=Lax";
+                      window.dispatchEvent(new Event("tanda:poh-updated"));
+                      window.dispatchEvent(new Event("storage"));
+                    } catch {}
+                    setLocalPohVerified(true);
+                  }}
+                />
+              </div>
               <SignInModal open={signInOpen} redirectPath="/profile" onClose={() => setSignInOpen(false)} />
             </>
           ) : (
@@ -414,10 +453,10 @@ const [localPohVerified, setLocalPohVerified] = useState(false);
             <OpenInWorldApp
               path="/profile"
               testId="profile-open-in-wa"
-              appId="app_e691f66620f3537878f639160a0e31f7"
+              appId="app_d3f03e8bce15b7c4580069bf4ea882c2"
               variant="quiet"
               label="Open in World App"
-              className="v3-well-btn px-3 text-[12px]"
+              className="text-[11px] font-medium text-[#94A3B8] hover:text-[#38BDF8]"
             />
           </div>
           {walletAuthed ? (
@@ -439,7 +478,7 @@ const [localPohVerified, setLocalPohVerified] = useState(false);
             ) : pohVerified ? (
               <span className="text-[#10B981]">World ID Verified</span>
             ) : (
-              <span className="text-[#94A3B8]">World ID ready after sign in</span>
+              <span className="text-[#94A3B8]">World ID ready above or after sign in</span>
             )}
           </div>
 
@@ -475,7 +514,7 @@ const [localPohVerified, setLocalPohVerified] = useState(false);
             data-testid="profile-community-work-board-link"
             className="mt-1.5 inline-flex min-h-[44px] items-center text-[12px] font-medium text-[#38BDF8] hover:underline"
           >
-            Open Community Work Board →
+            Open Community Work Board {NE_ARROW_SVG}
           </a>
         </details>
       </InstrumentCard>
@@ -501,7 +540,7 @@ const [localPohVerified, setLocalPohVerified] = useState(false);
             data-pillar="tandabill"
             className="shrink-0 text-[12px] font-semibold text-[#EC4899] hover:underline"
           >
-            TandaBill Proofs →
+            TandaBill Proofs {RIGHT_ARROW_SVG}
           </Link>
         </div>
 
@@ -557,7 +596,7 @@ const [localPohVerified, setLocalPohVerified] = useState(false);
             data-pillar="tandabill"
             className="v3-btn-pink-tint inline-flex min-h-[44px] w-full items-center justify-center rounded-xl px-2 text-[12px] font-semibold"
           >
-            New TandaBill Split →
+            New TandaBill Split {RIGHT_ARROW_SVG}
           </Link>
           <button
             type="button"
@@ -638,7 +677,7 @@ const [localPohVerified, setLocalPohVerified] = useState(false);
             data-pillar="tandasave"
             className="v3-btn-zima-tint inline-flex min-h-[44px] w-full items-center justify-center rounded-xl px-2 text-[12px] font-semibold"
           >
-            Open TandaSave →
+            Open TandaSave {RIGHT_ARROW_SVG}
           </Link>
           <button
             type="button"
@@ -656,21 +695,18 @@ const [localPohVerified, setLocalPohVerified] = useState(false);
           <button
             type="button"
             data-testid="profile-companion-pill"
+            data-tap-tight="true"
+            className="gap-1 rounded-xl px-2 inline-flex min-h-[44px] items-center text-[12px] font-semibold text-[#38BDF8] hover:underline"
             onClick={() => setContractProofOpen(true)}
-            className="inline-flex min-h-[44px] items-center text-[12px] font-semibold text-[#38BDF8] hover:underline"
           >
-            Reserve &amp; Contract Proof →
+            Reserve &amp; Contract Proof {RIGHT_ARROW_SVG}
           </button>
           <CreditLine />
         </div>
 
-        <div className="mt-3 flex flex-col gap-2 text-[13px]" data-testid="profile-legal-row">
-          <a href="/privacy" className="hover:text-[#F1F5F9] hover:underline">Privacy</a>
-          <a href="/terms" className="hover:text-[#F1F5F9] hover:underline">Terms</a>
-          <a href="https://tandabill.world/support/" target="_blank" rel="noopener noreferrer" className="hover:text-[#F1F5F9] hover:underline">Support</a>
-          <a href="/learn?tab=faq" data-testid="profile-help-rescue-link" className="hover:text-[#F1F5F9] hover:underline">Help &amp; 72h Rescue</a>
-        </div>
       </InstrumentCard>
+
+      
 
       <DetailSheet
         open={sheetOpen}
@@ -679,7 +715,7 @@ const [localPohVerified, setLocalPohVerified] = useState(false);
         testId="profile-signals-sheet"
       >
         <V3SignalsSheetContent
-          subjectLabel={displayName}
+          subjectLabel={stripEnsTld(displayName)}
           score100={score}
           quarantined={quarantined}
           axisScores={axisScores}
@@ -769,7 +805,7 @@ const [localPohVerified, setLocalPohVerified] = useState(false);
                           onClick={() => setCashoutSheetOpen(false)}
                           className="text-[12px] font-semibold text-[#EC4899] hover:underline"
                         >
-                          Open Ticket →
+                          Open Ticket {RIGHT_ARROW_SVG}
                         </Link>
                       </li>
                     );
@@ -783,7 +819,7 @@ const [localPohVerified, setLocalPohVerified] = useState(false);
                 onClick={() => setCashoutSheetOpen(false)}
                 className="v3-btn-pink-tint inline-flex min-h-[48px] w-full items-center justify-center rounded-xl text-[13px] font-semibold"
               >
-                {hasOpen ? "Go to Active Split Ticket →" : "Verify Clear Ledger in Proofs →"}
+                <>{hasOpen ? "Go to Active Split Ticket" : "Verify Clear Ledger in Proofs"} {RIGHT_ARROW_SVG}</>
               </Link>
             </div>
           );
@@ -826,7 +862,7 @@ const [localPohVerified, setLocalPohVerified] = useState(false);
               data-testid="profile-withdraw-confirm-btn"
               className="v3-btn-zima-tint inline-flex min-h-[44px] w-full items-center justify-center rounded-xl text-[12px] font-semibold"
             >
-              Redeem USDC ↗
+              Redeem USDC {NE_ARROW_SVG}
             </a>
             <a
               href={`https://app.morpho.org/world-chain/vault/${PINNED_SAVE_VAULTS_480.WLD.id}`}
@@ -834,7 +870,7 @@ const [localPohVerified, setLocalPohVerified] = useState(false);
               rel="noopener noreferrer"
               className="v3-btn-zima-tint inline-flex min-h-[44px] w-full items-center justify-center rounded-xl text-[12px] font-semibold"
             >
-              Redeem WLD ↗
+              Redeem WLD {NE_ARROW_SVG}
             </a>
           </div>
         </div>
@@ -891,7 +927,9 @@ const [localPohVerified, setLocalPohVerified] = useState(false);
         usdcRate={usdcRate}
         wldRate={wldRate}
       />
+    <div role="contentinfo" data-testid="profile-legal-row" className="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11.5px] text-[#94A3B8]"><a href="/privacy" className="inline-flex min-h-[36px] items-center hover:text-[#F1F5F9] hover:underline">Privacy</a><a href="/terms" className="inline-flex min-h-[36px] items-center hover:text-[#F1F5F9] hover:underline">Terms</a><a href="https://tandabill.world/support/" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[36px] items-center hover:text-[#F1F5F9] hover:underline">Support</a><a href="/learn?tab=faq" data-testid="profile-help-rescue-link" className="inline-flex min-h-[36px] items-center hover:text-[#F1F5F9] hover:underline">Help &amp; 72h Rescue</a></div>
     </AppTabShell>
+
   );
 }
 

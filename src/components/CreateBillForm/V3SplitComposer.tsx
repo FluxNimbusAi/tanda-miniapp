@@ -18,6 +18,7 @@ import { normalizeHandle, resolveHandle } from "@/lib/worldUsernames";
 import { resolveBenchmarkHandle, resolveFallbackWorldHandle } from "@/lib/benchmarkHandles";
 import { parseWeb3AddressInput } from "@/lib/web3Address";
 import { parseCreateUrlPrefill } from "@/lib/createUrlPrefill";
+import type { CreateUrlPrefill } from "@/lib/createUrlPrefill";
 import { amountPattern } from "@/lib/tokenFormat";
 import { parseNonNegativeUnits } from "@/lib/scientificSplitEngine";
 import {
@@ -38,7 +39,7 @@ import { InAppAuthDialog } from "@/components/UnifiedAuthDock";
 import { signInAtIntent } from "@/lib/signInIntent";
 import { TxFlightStrip } from "@/components/TxFlightStrip";
 import { writeRecentBill } from "@/lib/recentBills";
-import {
+const ARROW_SVG = (  <svg    width="14"    height="14"    viewBox="0 0 24 24"    fill="none"    stroke="currentColor"    strokeWidth="2"    strokeLinecap="round"    strokeLinejoin="round"    className="inline-block ml-1 align-middle"  >    <path d="M5 12h14" />    <path d="m12 5 7 7-7 7" />  </svg>);import {
   DetailSheet,
   InstrumentCard,
   PrimaryButton,
@@ -130,10 +131,12 @@ export function V3SplitComposer({
   initialTableMode = "usernames",
   initialOpenTableSeats = 3,
   basePath = "/create",
+  initialPrefill,
 }: {
   initialTableMode?: TableMode;
   initialOpenTableSeats?: OpenTableSeatCount;
   basePath?: "/create" | "/new";
+  initialPrefill?: CreateUrlPrefill;
 } = {}) {
   const session = useSession();
   const myWallet = (session.data?.user as { walletAddress?: string } | undefined)?.walletAddress;
@@ -146,14 +149,14 @@ export function V3SplitComposer({
   const availableTokens = tokensForChain(CHAIN.chainId);
   const wldAvailable = availableTokens.some((t) => t.symbol === "WLD");
 
-  const [tokenSym, setTokenSym] = useState<TokenChoice>("USDC");
+  const [tokenSym, setTokenSym] = useState<TokenChoice>(initialPrefill?.token === "WLD" ? "WLD" : "USDC");
   const tokenInfo = availableTokens.find((t) => t.symbol === tokenSym) ?? availableTokens[0];
   const tDec = tokenInfo.decimals;
 
-  const [amount, setAmount] = useState("");
+  const [amount, setAmount] = useState(initialPrefill?.amount ?? initialPrefill?.total ?? "");
   const [splitStyle, setSplitStyle] = useState<SplitStyle>("equal");
-  const [tableMode, setTableMode] = useState<TableMode>(initialTableMode);
-  const [openTableSeats, setOpenTableSeats] = useState<OpenTableSeatCount>(initialOpenTableSeats);
+  const [tableMode, setTableMode] = useState<TableMode>(initialPrefill?.openTable || (initialPrefill?.invited && !initialPrefill?.to && initialPrefill?.seats) ? "opentable" : initialTableMode);
+  const [openTableSeats, setOpenTableSeats] = useState<OpenTableSeatCount>(initialPrefill?.seats ?? initialPrefill?.openTableSeats ?? initialOpenTableSeats);
   const [payeeInput, setPayeeInput] = useState("");
   const [payeeError, setPayeeError] = useState<string | null>(null);
   const [resolving, setResolving] = useState(false);
@@ -167,6 +170,10 @@ export function V3SplitComposer({
   const [browserPolling, setBrowserPolling] = useState(false);
 
   const [itemLines, setItemLines] = useState<string[]>(["24.00", "36.00"]);
+  const [itemResetSeq, setItemResetSeq] = useState(0);
+  const [invitedRef, setInvitedRef] = useState<string | null>(initialPrefill?.invited ? (initialPrefill.ref || null) : null);
+  const [appliedItemizedShares, setAppliedItemizedShares] = useState<Array<{ seatId: string; amountAtomic: bigint }> | null>(null);
+  const [splitMemo, setSplitMemo] = useState("");
   const [tableSharedStr, setTableSharedStr] = useState("0.00");
   const [taxStr, setTaxStr] = useState("5.40");
   const [tipPct, setTipPct] = useState<"15" | "18" | "20">("20");
@@ -431,6 +438,10 @@ export function V3SplitComposer({
       setClientOrigin(window.location.origin);
       const prefill = parseCreateUrlPrefill(window.location.search);
       if (prefill.amount) setAmount(prefill.amount);
+      if (prefill.token && (prefill.token === 'USDC' || prefill.token === 'WLD')) setTokenSym(prefill.token);
+      if (!prefill.amount && prefill.total) setAmount(prefill.total);
+      if (prefill.seats) setOpenTableSeats(prefill.seats);
+      if (prefill.invited) { setInvitedRef(prefill.ref || null); if (!prefill.to && prefill.seats) setTableMode('opentable'); }
       if (prefill.openTable) {
         setTableMode("opentable");
         if (prefill.openTableSeats) setOpenTableSeats(prefill.openTableSeats);
@@ -579,11 +590,12 @@ export function V3SplitComposer({
           value={tokenSym}
           onChange={(next) => {
             if (next === "WLD" && !wldAvailable) return;
-            setTokenSym(next);
+            setTokenSym(next); setAppliedItemizedShares(null);
           }}
           ariaLabel="Select token"
           testId="create-token-toggle"
         />
+        {invitedRef ? (<p data-testid="create-invited-ref-pill" className="mt-2 inline-flex rounded-full bg-[#EC4899]/15 px-2.5 py-0.5 text-[11px] font-semibold text-[#F9A8D4]">Invited by {invitedRef}</p>) : null}
 
         <div className="v3-well mt-4 flex items-baseline gap-2 px-4 py-3">
           {tokenSym === "USDC" ? (
@@ -603,7 +615,7 @@ export function V3SplitComposer({
             data-v3-metric=""
             inputMode="decimal"
             value={amount}
-            onChange={(e) => setAmount(e.target.value.trim())}
+            onChange={(e) => { setAmount(e.target.value.trim()); setAppliedItemizedShares(null); }}
             placeholder="0.00"
             className="min-w-0 flex-1 border-0 bg-transparent text-[34px] font-semibold leading-[40px] tracking-[-0.03em] tabular-nums text-[#FFFFFF] placeholder:text-[#94A3B8] focus:outline-none"
           />
@@ -620,9 +632,9 @@ export function V3SplitComposer({
           <Link
             href="/profile#splits"
             data-pillar="tandabill"
-            className="shrink-0 font-semibold text-[#EC4899] hover:underline"
+            className="inline-flex min-h-[40px] shrink-0 items-center gap-1 font-semibold text-[#EC4899] hover:underline"
           >
-            My TandaBill Splits →
+            My TandaBill Splits {ARROW_SVG}
           </Link>
         </div>
       </InstrumentCard>
@@ -635,6 +647,7 @@ export function V3SplitComposer({
             value={splitStyle}
             onChange={(next) => {
               setSplitStyle(next);
+              if (next === "equal") setAppliedItemizedShares(null);
               if (next === "itemized") setItemizedOpen(true);
             }}
             ariaLabel="Split calculation style"
@@ -658,7 +671,16 @@ export function V3SplitComposer({
               testId="create-mode-toggle"
             />
           )}
-        </div>
+        </div><input
+              type="text"
+              data-testid="create-memo-input"
+              placeholder="Add a memo (optional)"
+              value={splitMemo}
+              onChange={(e) => setSplitMemo(e.target.value)}
+              className="v3-well mt-3 w-full border-0 bg-transparent px-3 py-1.5 text-[13px] text-[#F1F5F9] placeholder:text-[#94A3B8] focus:outline-none"
+              style={{ minHeight: "36px" }}
+            />
+
 
         {tableMode === "usernames" ? (
           <div className="mt-4 space-y-3">
@@ -752,7 +774,11 @@ export function V3SplitComposer({
                 ))}
               </ul>
             ) : (
-              perSeatPreview ? (
+              splitStyle === "itemized" && appliedItemizedShares && appliedItemizedShares.length > 0 ? (
+                <p data-testid="create-applied-itemized-shares" className="text-[12px] tabular-nums text-[#F1F5F9]">
+                  {appliedItemizedShares.map((s) => `${s.seatId}: ${tokenSym === "USDC" ? "$" : ""}${formatAtomicToken(s.amountAtomic, tDec)}`).join(" · ")}
+                </p>
+              ) : perSeatPreview ? (
                 <p className="text-[12px] tabular-nums text-[#94A3B8]">
                   {perSeatPreview}
                 </p>
@@ -786,8 +812,8 @@ export function V3SplitComposer({
                 testId="create-open-table-panel"
               />
             )}
-            <div className="space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#94A3B8]">
+            <div key={itemResetSeq} className="space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#94A3B8]">
                 <span data-testid="create-per-seat-preview" className="tabular-nums text-[#F1F5F9]">
                   {perSeatPreview ?? `Claim-by-link table for ${openTableSeats} seats`}
                 </span>
@@ -894,7 +920,7 @@ export function V3SplitComposer({
         testId="create-itemized-sheet"
       >
         <div className="space-y-4">
-          <div className="space-y-2.5">
+          <div key={itemResetSeq} className="space-y-2.5">
             {itemLines.map((val, idx) => (
               <div key={idx} className="flex items-center justify-between gap-3">
                 <label htmlFor={`item-line-${idx}`} className="text-[14px] text-[#94A0B8]">
@@ -984,12 +1010,30 @@ export function V3SplitComposer({
             data-testid="create-itemized-apply-btn"
             onClick={() => {
               setAmount(formatAtomicToken(itemizedQuote.grandTotalAtomic, tDec));
+              setAppliedItemizedShares(itemizedQuote.seats.map((s) => ({ seatId: s.seatId, amountAtomic: s.permit2ExactAmountAtomic })));
+              setSplitStyle("itemized");
               setItemizedOpen(false);
             }}
             className="v3-well-btn w-full"
           >
             Apply Total to Split
           </button>
+        <button
+          type="button"
+          data-testid="create-itemized-cancel-btn"
+          onClick={() => {
+          setItemLines(['24.00','36.00']);
+          setTableSharedStr('0.00');
+          setTaxStr('5.40');
+          setTipPct('20');
+          setSplitStyle('equal');
+          setItemResetSeq((n) => n + 1);
+          setAppliedItemizedShares(null); setItemizedOpen(false);
+          }}
+          className="px-4 py-2 text-sm font-medium text-[#94A3B8] hover:text-[#F1F5F9] transition-colors"
+        >
+          Cancel
+        </button>
         </div>
       </DetailSheet>
 

@@ -108,7 +108,7 @@
     "ideator": "human_founder_excluded",
     "founder_excluded": "0xb3d6c7745d84bcd845dbbc996994fe698dd171f8",
     "chain_id": 480,
-    "world_miniapp_id": "app_e691f66620f3537878f639160a0e31f7",
+    "world_miniapp_id": "app_d3f03e8bce15b7c4580069bf4ea882c2",
     "contracts": {
       "router": "0x720febe8D0856AC74f2c191e4a3Ee6130fAea0b6",
       "factory": "0x0eb13774aFc2583bb75126a8F7EdbD53B9EB3691",

@@ -37,6 +37,7 @@ const nextConfig: NextConfig = {
   // .next/standalone/.worktrees/<name>/ when building from a worktree.
   // Explicit is also what the Next docs recommend for Docker determinism.
   outputFileTracingRoot: path.dirname(fileURLToPath(import.meta.url)),
+  outputFileTracingExcludes: { '*': ['./tanda-miniapp/**', './**/node_modules/.pnpm/**'] },
   images: {
     domains: ['static.usernames.app-backend.toolsforhumanity.com'],
   },

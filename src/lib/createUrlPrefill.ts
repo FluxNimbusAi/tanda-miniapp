@@ -12,6 +12,11 @@ export interface CreateUrlPrefill {
   openTableSeats?: OpenTableSeatCount;
   milestone?: string;
   milestoneTotal?: string;
+  invited?: boolean;
+  ref?: string;
+  token?: "USDC" | "WLD";
+  total?: string;
+  seats?: OpenTableSeatCount;
   hasDraft: boolean;
 }
 
@@ -82,6 +87,15 @@ export function parseCreateUrlPrefill(
       ? rawTotal
       : undefined;
 
+  const invited = params.get('invited') === '1';
+  const rawRef = (params.get('ref') || params.get('inviter') || '').trim().replace(/^@+/, '');
+  const parsedRefAddr = parseWeb3AddressInput(rawRef, chainId);
+  const ref = parsedRefAddr.ok ? parsedRefAddr.address : (/^[a-z0-9_.-]{1,42}$/i.test(rawRef) ? rawRef : undefined);
+  const rawTok = (params.get('token') || '').trim().toUpperCase();
+  const token = rawTok === 'WLD' ? 'WLD' : rawTok === 'USDC' ? 'USDC' : undefined;
+  const standaloneTotal = /^(?:0|[1-9]\d*)(?:\.\d{1,6})?$/.test(rawTotal) && Number.isFinite(numericTotal) && numericTotal > 0 ? rawTotal : undefined;
+  const standaloneSeats = params.get('seats') ? (clampOpenTableSeats(params.get('seats')) ?? undefined) : undefined;
+
   const openTable = params.get("openTable") === "1";
   const openTableSeats = openTable ? (clampOpenTableSeats(params.get("seats")) ?? 3) : undefined;
 
@@ -94,6 +108,11 @@ export function parseCreateUrlPrefill(
     ...(openTable ? { openTable: true, openTableSeats } : {}),
     ...(milestone ? { milestone } : {}),
     ...(milestoneTotal ? { milestoneTotal } : {}),
+    ...(invited ? { invited: true } : {}),
+    ...(ref ? { ref } : {}),
+    ...(token ? { token } : {}),
+    ...(standaloneTotal ? { total: standaloneTotal } : {}),
+    ...(standaloneSeats ? { seats: standaloneSeats } : {}),
     hasDraft: false,
   };
 }

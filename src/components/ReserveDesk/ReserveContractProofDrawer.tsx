@@ -39,7 +39,7 @@ export function ReserveContractProofDrawer({
             <span className="shrink-0 font-semibold text-[#10B981]">0% platform fee</span>
           </div>
           <p className="text-[12px] leading-[18px] text-[#94A3B8]">
-            Deposits mint standard ERC-4626 vault shares directly to your World Chain 480 wallet. Neither TandaBill nor FluxNimbusAi holds custody or imposes withdrawal lockups.
+            Direct interface to external Morpho Re7 smart contracts on World Chain 480. Deposits mint standard ERC-4626 vault shares directly to your wallet; variable rates fluctuate and carry third-party smart-contract protocol risk. Neither TandaBill nor FluxNimbusAi holds custody or imposes withdrawal lockups.
           </p>
         </div>
 

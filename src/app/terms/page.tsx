@@ -3,7 +3,9 @@ import Link from "next/link";
 import Image from "next/image";
 import { Page } from "@/components/PageLayout";
 import { TopBar } from "@worldcoin/mini-apps-ui-kit-react";
-import { BottomStrip } from "@/components/BottomStrip";
+
+const BACK_ARROW_SVG = (<svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="inline-block shrink-0"><path d="M13 8H3M7 4l-4 4 4 4" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" /></svg>);
+const NE_ARROW_SVG = (<svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true" className="inline-block shrink-0"><path d="M3 3h6v6M3 9l6-6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>);
 
 // COMPLIANCE surface #2 (World review §User Support + §Legal). Terms kept
 // short and true: what the contract does, what it does not promise. The
@@ -43,9 +45,14 @@ export default function Terms() {
         <h2 className="mb-1 font-semibold">What Tanda does</h2>
         <p className="opacity-90">
           Every seat in a bill is one verified human (World ID). Money enters
-          escrow at the contract, and each payout is a pull-claim the
-          recipient executes. No custody, no fees taken by us, no admin
-          override of escrow.
+          non-custodial TandaBillFactory / TandaRouter pull-claim escrow on
+          World Chain Mainnet (480) at a $0.00 fee, and each payout is a
+          pull-claim the recipient executes. Expired claims self-rescue via
+          refundExpired() after 72h. Optional balance placement uses
+          third-party non-custodial Morpho Re7 vaults; variable rates carry
+          third-party smart-contract risk. TandaHBS v5.4.1 scores standing
+          read-only from public on-chain data. No custody, no fees taken by
+          us, no admin override of escrow.
         </p>
       </section>
       <section>
@@ -76,7 +83,7 @@ export default function Terms() {
           . We answer in the order received.
         </p>
       </section>
-      <nav
+      <div role="group"
         aria-label="Legal navigation"
         data-testid="legal-nav"
         className="flex flex-wrap items-center gap-3 border-t border-line pt-4"
@@ -84,9 +91,9 @@ export default function Terms() {
         <Link
           href="/"
           data-testid="legal-back-home"
-          className="inline-flex min-h-[44px] items-center rounded-xl border border-line bg-surface px-3.5 text-xs font-semibold text-sky-400 hover:border-sky-500/50"
+          className="inline-flex min-h-[44px] items-center rounded-xl border border-line bg-surface px-3.5 text-xs font-semibold text-sky-400 hover:border-sky-500/50 gap-1"
         >
-          ← Back to Home
+          {BACK_ARROW_SVG} Back to Home
         </Link>
         <Link
           href="/privacy"
@@ -105,13 +112,12 @@ export default function Terms() {
           href="https://tandabill.world/support/"
           target="_blank"
           rel="noreferrer"
-          className="inline-flex min-h-[44px] items-center rounded-xl border border-line bg-surface px-3.5 text-xs font-medium text-slate-300 hover:border-sky-500/40"
+          className="inline-flex min-h-[44px] items-center rounded-xl border border-line bg-surface px-3.5 text-xs font-medium text-slate-300 hover:border-sky-500/40 gap-1"
         >
-          Support Center ↗
+          Support Center {NE_ARROW_SVG}
         </a>
-      </nav>
+      </div>
       </Page.Main>
-      <BottomStrip />
-    </Page>
+      </Page>
   );
 }

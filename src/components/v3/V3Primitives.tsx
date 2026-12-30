@@ -437,13 +437,13 @@ export function V3CompanionPill({
 
 const AXES_META = [
   { code: "AGE", label: "Wallet Age" },
-  { code: "CAD", label: "Tx Cadence" },
-  { code: "DIV", label: "Chain Diversity" },
+  { code: "6CH", label: "Chain Breadth" },
+  { code: "T7P", label: "Economic Posture" },
   { code: "HYG", label: "Address Hygiene" },
-  { code: "ESC", label: "Escrow Record" },
-  { code: "PEER", label: "Peer Circle" },
-  { code: "RESC", label: "Self-Rescue" },
-  { code: "SAVE", label: "Reserve Habit" },
+  { code: "ESC", label: "Escrow Stewardship" },
+  { code: "PEER", label: "Circle Diversity" },
+  { code: "RESC", label: "Settlement Reliability" },
+  { code: "MAST", label: "PoH Kaizen Mastery" },
 ] as const;
 
 const CHAIN_LIST = [
@@ -458,7 +458,7 @@ const CHAIN_LIST = [
 function radarPoint(idx: number, val: number): string {
   const ang = ((-90 + idx * 45) * Math.PI) / 180;
   const r = (Math.max(0, Math.min(100, val)) / 100) * 40;
-  return `${(58 + Math.cos(ang) * r).toFixed(1)},${(52 + Math.sin(ang) * r).toFixed(1)}`;
+  return `${(78 + Math.cos(ang) * r).toFixed(1)},${(72 + Math.sin(ang) * r).toFixed(1)}`;
 }
 
 export function V3SignalsSheetContent({
@@ -495,13 +495,13 @@ export function V3SignalsSheetContent({
       </div>
 
       <div className="flex flex-col items-center gap-3">
-        <svg viewBox="0 0 116 104" width="116" height="104" role="img" aria-label="8-axis standing radar" className="shrink-0">
+        <svg viewBox="0 0 156 144" width="156" height="144" role="img" aria-label="8-axis standing radar" className="shrink-0">
           {[40, 26, 13].map((rad) => (
             <polygon
               key={rad}
               points={AXES_META.map((_, i) => {
                 const a = ((-90 + i * 45) * Math.PI) / 180;
-                return `${(58 + Math.cos(a) * rad).toFixed(1)},${(52 + Math.sin(a) * rad).toFixed(1)}`;
+                return `${(78 + Math.cos(a) * rad).toFixed(1)},${(72 + Math.sin(a) * rad).toFixed(1)}`;
               }).join(" ")}
               fill="none"
               stroke="rgba(255,255,255,0.08)"
@@ -515,6 +515,12 @@ export function V3SignalsSheetContent({
             stroke={quarantined ? "#F7931A" : "#F7931A"}
             strokeWidth="1.75"
           />
+          {AXES_META.map((ax, i) => {
+            const a = ((-90 + i * 45) * Math.PI) / 180;
+            const x = 78 + Math.cos(a) * 54;
+            const y = 72 + Math.sin(a) * 54;
+            return <text key={ax.code} x={x.toFixed(1)} y={y.toFixed(1)} fontSize="8" fill="#94A3B8" textAnchor="middle" dominantBaseline="middle">{ax.code}</text>;
+          })}
         </svg>
         <div className="grid w-full grid-cols-2 gap-x-3 gap-y-2 text-[12px] tabular-nums">
           {AXES_META.map((ax, i) => (

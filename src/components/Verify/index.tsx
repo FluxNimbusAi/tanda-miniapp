@@ -114,6 +114,8 @@ export const Verify = ({
   seat,
   onVerified,
   compact = false,
+  buttonLabel = 'Verify with World ID',
+  buttonClassName = 'w-full',
 }: {
   action: string;
   seat?: SeatContext;
@@ -122,11 +124,16 @@ export const Verify = ({
    *  exists and the badge, not the button, is the source of truth. */
   onVerified?: (granted: boolean) => void;
   compact?: boolean;
+  /** Optional button label override (defaults to 'Verify with World ID'). */
+  buttonLabel?: string;
+  /** Optional button className override (defaults to 'w-full'). */
+  buttonClassName?: string;
 }) => {
   const [buttonState, setButtonState] = useState<
     'pending' | 'success' | 'failed' | undefined
   >(undefined);
   const [errorNote, setErrorNote] = useState<string | null>(null);
+  const [connectorUri, setConnectorUri] = useState<string | null>(null);
   const [showLegacyFallback, setShowLegacyFallback] = useState(false);
   const [desktopSession, setDesktopSession] = useState<DesktopQrSession | null>(
     null,
@@ -170,6 +177,7 @@ export const Verify = ({
   const runVerify = async (mode: 'default' | 'legacy') => {
     setButtonState('pending');
     setErrorNote(null);
+    setConnectorUri(null);
     setDesktopSession(null);
     desktopSettledRef.current = false;
 
@@ -215,11 +223,22 @@ export const Verify = ({
         signature: rpSig.sig,
       };
 
+      // Mobile browser detection: narrow viewport or mobile UA. A mobile
+      // browser outside World App would scan a QR displayed on the same phone,
+      // so the desktop QR widget is never mounted there; the connector URI is
+      // surfaced instead (see the IDKit.request branch below).
+      const isMobileBrowser =
+        typeof window !== 'undefined' &&
+        (window.innerWidth < 768 || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent ?? ''));
+
       // Desktop / external browser readiness: open the real IDKit QR modal when
-      // IDKitRequestWidget is present and we are not running inside World App.
+      // IDKitRequestWidget is present, we are not running inside World App, and
+      // we are not on a mobile browser.
       const DesktopQrWidget = resolveDesktopQrWidget();
       const canUseDesktopQrWidget =
-        probeCapability() !== 'worldapp' && DesktopQrWidget !== null;
+        probeCapability() !== 'worldapp' &&
+        !isMobileBrowser &&
+        DesktopQrWidget !== null;
 
       if (canUseDesktopQrWidget) {
         const widgetPreset: Preset =
@@ -251,6 +270,18 @@ export const Verify = ({
           : orbLegacy({ signal: '' }),
       );
 
+      // Mobile browser outside World App: IDKit hands back a connector URI the
+      // user can open in the native app. Surface it while polling proceeds so
+      // the proof can complete on the phone instead of dead-ending on web.
+      if (
+        probeCapability() !== 'worldapp' &&
+        isMobileBrowser &&
+        typeof request.connectorURI === 'string' &&
+        request.connectorURI.length > 0
+      ) {
+        setConnectorUri(request.connectorURI);
+      }
+
       // U7A (owner 12-14): pollUntilCompletion has no timeout: bound it to 90s.
       let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
       const timeoutGuard = new Promise<never>((_, reject) => {
@@ -270,9 +301,11 @@ export const Verify = ({
         timeoutGuard,
       ]);
       if (timeoutHandle) clearTimeout(timeoutHandle);
+      setConnectorUri(null);
 
       if (!completion.success) {
         setButtonState('failed');
+        setConnectorUri(null);
         const errCode = String((completion as { error?: unknown }).error ?? '');
         if (/cancel|reject|dismiss/i.test(errCode)) {
           setErrorNote(
@@ -310,6 +343,7 @@ export const Verify = ({
       onVerified?.(granted);
     } catch {
       setButtonState('failed');
+      setConnectorUri(null);
       setErrorNote(
         'World ID verification is unavailable right now: escrow funding and settlement still work normally without it.',
       );
@@ -321,7 +355,7 @@ export const Verify = ({
   const onClickVerify = () => void runVerify('default');
 
   return (
-    <div className="grid w-full gap-3">
+    <div className={compact ? 'grid w-full gap-1.5' : 'grid w-full gap-3'}>
       {!compact && <p className="text-lg font-semibold">Verify</p>}
       <LiveFeedback
         label={{
@@ -337,11 +371,23 @@ export const Verify = ({
           disabled={buttonState === 'pending'}
           size="lg"
           variant="primary"
-          className="w-full"
+          className={buttonClassName}
         >
-          Verify with World ID
+          {buttonLabel}
         </Button>
       </LiveFeedback>
+
+      {connectorUri && buttonState === 'pending' && (
+        <a
+          href={connectorUri}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-testid="verify-worldapp-connector-link"
+          className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[#38BDF8] px-3 text-xs font-bold text-[#070A10]"
+        >
+          Continue in World App to Verify PoH
+        </a>
+      )}
 
       {desktopSession && (() => {
         const DesktopQrWidget = resolveDesktopQrWidget();

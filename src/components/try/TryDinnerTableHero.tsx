@@ -98,7 +98,7 @@ export function TryDinnerTableHero({
             onClick={onStartSafePractice}
             className="v3-btn-pink-tint inline-flex min-h-[48px] w-full items-center justify-center rounded-xl text-[13px]"
           >
-            Try $0.01 TandaBill Split →
+            Try $0.01 TandaBill Split
           </button>
         ) : (
           <Link
@@ -106,7 +106,7 @@ export function TryDinnerTableHero({
             data-testid="try-safe-practice-cta"
             className="v3-btn-pink-tint inline-flex min-h-[48px] w-full items-center justify-center rounded-xl text-[13px]"
           >
-            Try $0.01 TandaBill Split →
+            Try $0.01 TandaBill Split
           </Link>
         )}
       </div>
@@ -125,19 +125,22 @@ export function TryDinnerTableHero({
         </button>
 
         {glassBoxOpen && (
+        <dialog open={glassBoxOpen} aria-label="Protocol parameters" data-testid="try-glass-box-dialog" className="v3-detail-sheet" onClick={(e) => { if (e.target === e.currentTarget) setGlassBoxOpen(false); }}>
+          <div className="mb-3 flex items-center justify-between gap-2"><span className="text-[14px] font-semibold text-[#FFFFFF]">Protocol parameters</span><button type="button" data-tap-tight="true" onClick={() => setGlassBoxOpen(false)} className="min-h-[36px] rounded-lg px-3 text-[12px] font-semibold text-[#F1F5F9]">Close</button></div>
           <div
             data-testid="try-glass-box-panel"
             className="space-y-1.5 border-0 pb-2 text-[12px] leading-[18px] text-[#94A3B8]"
           >
-            <p>
-              TandaNomics v3.3: 40% Kaizen, 35% Diverse Escrow, and 25% Active Stewardship off-chain recognition.
-              Phase 2 $TANDA remains unlaunched and held under human review, $0 transferable token today.
+<p>
+              Whitepaper v3.6.1: 60% Build & Kaizen, 15% Diverse Escrow, and 25% Active Stewardship off-chain recognition.
+              Phase 2 TANDA remains unlaunched and held under human review, $0 transferable token today.
             </p>
             <p>
               5-minute (300s) exact-share Permit2 authorization, 1h settlement hold, and auto-refunds after 72h if unfilled.
             </p>
           </div>
-        )}
+        </dialog>
+      )}
       </div>
     </InstrumentCard>
   );

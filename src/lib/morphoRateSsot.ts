@@ -39,6 +39,27 @@ export const SEEDED_MORPHO_SNAPSHOT: MorphoRatePayload = {
   ],
 };
 
+let latestMorphoSnapshot: MorphoRatePayload = SEEDED_MORPHO_SNAPSHOT;
+const morphoListeners = new Set<(snap: MorphoRatePayload) => void>();
+
+function publishMorphoSnapshot(next: MorphoRatePayload): void {
+  latestMorphoSnapshot = next;
+  for (const listener of morphoListeners) {
+    listener(next);
+  }
+}
+
+export function getLatestMorphoSnapshot(): MorphoRatePayload {
+  return latestMorphoSnapshot;
+}
+
+export function subscribeMorphoRates(listener: (snap: MorphoRatePayload) => void): () => void {
+  morphoListeners.add(listener);
+  return () => {
+    morphoListeners.delete(listener);
+  };
+}
+
 let cachedFetchPromise: Promise<MorphoRatePayload> | null = null;
 let cacheTimestamp = 0;
 const CACHE_TTL_MS = 30_000; // 30 seconds
@@ -52,6 +73,7 @@ export function fetchMorphoRatesClient(): Promise<MorphoRatePayload> {
       .then((r) => (r.ok ? r.json() : null))
       .then((d: MorphoRatePayload | null) => {
         if (d && Array.isArray(d.vaults) && d.vaults.length > 0) {
+          publishMorphoSnapshot(d);
           return d;
         }
         return SEEDED_MORPHO_SNAPSHOT;
@@ -68,6 +90,7 @@ export function fetchMorphoRatesClient(): Promise<MorphoRatePayload> {
     .then((r) => (r.ok ? r.json() : null))
     .then((d: MorphoRatePayload | null) => {
       if (d && Array.isArray(d.vaults) && d.vaults.length > 0) {
+        publishMorphoSnapshot(d);
         return d;
       }
       return SEEDED_MORPHO_SNAPSHOT;

@@ -8,6 +8,9 @@ import { AppTabShell, InstrumentCard, V3CompanionPill } from "@/components/v3/V3
 import type { Metadata } from "next";
 import { buildCreateRouteMetadata } from "@/lib/routeTitleMatrix";
 import { clampOpenTableSeats } from "@/lib/openTableLink";
+import { parseCreateUrlPrefill } from "@/lib/createUrlPrefill";
+
+const BACK_ARROW_SVG = (<svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="inline-block shrink-0"><path d="M13 8H3M7 4l-4 4 4 4" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" /></svg>);
 
 export async function generateMetadata({
   searchParams,
@@ -27,6 +30,11 @@ export default async function CreatePage({
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const sp = (searchParams ? await searchParams : {}) ?? {};
+  const qs = new URLSearchParams();
+  for (const [k, v] of Object.entries(sp)) {
+    if (typeof v === "string") qs.set(k, v);
+  }
+  const initialPrefill = parseCreateUrlPrefill(qs.toString());
   const rawView = typeof sp.view === "string" ? sp.view : "";
   if (rawView === "live-receipts") {
     permanentRedirect("/proofs");
@@ -51,14 +59,15 @@ export default async function CreatePage({
         <V3SplitComposer
           initialTableMode={openTable ? "opentable" : "usernames"}
           initialOpenTableSeats={openTableSeats}
+          initialPrefill={initialPrefill}
         />
       ) : (
         <>
           <InstrumentCard testId="create-my-splits-card" ariaLabel="Your escrow splits">
             <div className="mb-3 flex items-center justify-between gap-2">
               <h2 className="text-[16px] font-semibold text-[#FFFFFF]">My TandaBill Splits</h2>
-              <Link href="/create" className="text-[12px] font-semibold text-[#EC4899]">
-                ← New TandaBill Split
+              <Link href="/create" className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#EC4899]">
+                {BACK_ARROW_SVG} New TandaBill Split
               </Link>
             </div>
             <BillsDashboard address={address} />
@@ -69,7 +78,7 @@ export default async function CreatePage({
           <div className="flex justify-center">
             <V3CompanionPill
               href="https://tandabill.world/proofs/"
-              label="Details on tandabill.world ↗"
+              label="Details on tandabill.world"
               testId="create-companion-pill"
             />
           </div>

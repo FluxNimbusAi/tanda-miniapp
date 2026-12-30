@@ -155,13 +155,13 @@ describe("TBv3.2_Pass2.12 Consumer Tactility, Home Self-Score Sync & DeFi Proof"
     const sheet = screen.getByTestId("home-signals-sheet");
     for (const label of [
       "Wallet Age",
-      "Tx Cadence",
-      "Chain Diversity",
+      "Chain Breadth",
+      "Economic Posture",
       "Address Hygiene",
-      "Escrow Record",
-      "Peer Circle",
-      "Self-Rescue",
-      "Reserve Habit",
+      "Escrow Stewardship",
+      "Circle Diversity",
+      "Settlement Reliability",
+      "PoH Kaizen Mastery",
     ]) {
       expect(sheet.textContent ?? "").toContain(label);
     }

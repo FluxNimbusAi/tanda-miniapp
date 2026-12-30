@@ -120,7 +120,7 @@ export function HomeSnapshotPassport({
   const [qrOpen, setQrOpen] = useState(false);
   const launchUrl =
     buildWorldAppLaunch("/profile#standing-statement")?.universal ??
-    "https://world.org/mini-app?app_id=app_e691f66620f3537878f639160a0e31f7&path=%2Fprofile%23standing-statement";
+    "https://world.org/mini-app?app_id=app_d3f03e8bce15b7c4580069bf4ea882c2&path=%2Fprofile%23standing-statement";
 
   const showLivePassport = Boolean((signedIn && walletAddress) || (activeScanMode && standing));
 

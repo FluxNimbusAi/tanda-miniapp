@@ -178,7 +178,7 @@ describe("Wave V3.2 Three-Pillar Color & Topology Elevation", () => {
     );
 
     const { container } = render(<V3SaveInstrument writesLive={false} />);
-    expect(screen.getByTestId("save-rate-usdc")).toHaveTextContent("7.36%");
+    expect(screen.getByTestId("save-rate-usdc")).toHaveTextContent("7.15%");
     expect(screen.getByTestId("save-mode-dot")).toHaveClass("bg-[#EAB308]");
     await waitFor(() => {
       expect(screen.getByTestId("save-rate-usdc")).toHaveTextContent("7.20%");

@@ -51,9 +51,9 @@ const P480: ChainProfile = {
   rpcUrl: "https://worldchain-mainnet.g.alchemy.com/public",
   isMainnet: true,
   fundsNote: "real funds",
-  termsLine: "TandaBill is a production app deployed on World Chain (chain 480) with real funds.",
-  privacyLine: "TandaBill runs on World Chain (480) with real funds.",
-  balanceBullet: "Balances are real money; the same consumer-protection terms apply as any payment app.",
+  termsLine: "TandaBill is a production app on World Chain Mainnet (480) with real funds: bills settle through non-custodial TandaBillFactory / TandaRouter pull-claim escrow at a $0.00 fee, expired claims self-rescue via refundExpired() after 72h, optional balance placement uses third-party non-custodial Morpho Re7 vaults whose variable rates carry third-party smart-contract risk, and TandaHBS v5.4.1 scores standing read-only.",
+  privacyLine: "TandaBill runs on World Chain Mainnet (480) with real funds: non-custodial TandaBillFactory / TandaRouter pull-claim escrow at $0.00 fee with 72h refundExpired() self-rescue, optional third-party non-custodial Morpho Re7 vaults (variable rates carry third-party smart-contract risk), and TandaHBS v5.4.1 read-only standing scores.",
+  balanceBullet: "Balances are real money on World Chain Mainnet (480): held in non-custodial TandaBillFactory / TandaRouter pull-claim escrow at $0.00 fee with 72h refundExpired() self-rescue for expired claims; optional placement in third-party non-custodial Morpho Re7 vaults, where variable rates carry third-party smart-contract risk; TandaHBS v5.4.1 scores standing read-only from public on-chain data.",
   guideMoneyAnswer: "Yes: this is World Chain mainnet with real USDC. Every path was proven on real phones first.",
 };
 

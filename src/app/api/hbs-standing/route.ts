@@ -683,7 +683,7 @@ async function handleStandingGet(req: NextRequest, ctx: FloorHeaderContext): Pro
       tier: identityTier,
       fillPct: verified ? 95 : 55,
       summary: verified
-        ? "Verified Human standing active ($50-$15,000 USDC progression & $TANDA River eligibility)."
+        ? "Verified Human standing active ($50-$15,000 USDC progression & TANDA River eligibility)."
         : "Guest splits enjoy equal escrow protection up to $500 USDC with zero judgment.",
     },
     {
@@ -945,7 +945,7 @@ async function handleStandingGet(req: NextRequest, ctx: FloorHeaderContext): Pro
       );
     } else if (!effVerified) {
       nextSteps.push(
-        "Verify once with World ID when ready to expand human reach beyond the $500 Guest ceiling and qualify for $TANDA River standing.",
+        "Verify once with World ID when ready to expand human reach beyond the $500 Guest ceiling and qualify for TANDA River standing.",
       );
     }
     nextSteps.push(
@@ -1213,9 +1213,19 @@ async function handleStandingGet(req: NextRequest, ctx: FloorHeaderContext): Pro
         }
       : maskedPayload.trustAttestation;
 
-  const signedTrustAttestation = await signTrustAttestationServer(attestationToSign, {
-    worldChainHeadBlock: effWorldChainHeadBlock,
-  });
+  let signedTrustAttestation: Awaited<ReturnType<typeof signTrustAttestationServer>> | null = null;
+  let attestationDegraded = false;
+  try {
+    signedTrustAttestation = await signTrustAttestationServer(attestationToSign, {
+      worldChainHeadBlock: effWorldChainHeadBlock,
+    });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "";
+    if (process.env.VERCEL_ENV === "production" || !msg.includes("ERR_MISSING_PRODUCTION_ATTESTER_KEY")) {
+      throw err;
+    }
+    attestationDegraded = true;
+  }
 
   const finalBandId = clampBandToB1 ? "B1" : effDerived.band.id;
   const finalRole = founderExcluded ? FOUNDER_ROLE : "none";
@@ -1247,6 +1257,7 @@ async function handleStandingGet(req: NextRequest, ctx: FloorHeaderContext): Pro
       verifiedFloor: finalVerifiedFloor,
     },
     trustAttestation: signedTrustAttestation,
+    ...(attestationDegraded ? { degraded: true } : {}),
   };
 
   return NextResponse.json(finalPayload, {
@@ -1256,13 +1267,13 @@ async function handleStandingGet(req: NextRequest, ctx: FloorHeaderContext): Pro
       "X-TandaHBS-Verified-Floor": finalVerifiedFloorStr,
       "X-TandaHBS-Band": finalBandId,
       "X-TandaHBS-Role": finalRole,
-      "X-TandaHBS-Degraded": String(Boolean((!sourceOk && !rpc.ok) || degradedResponse)),
+      "X-TandaHBS-Degraded": String(Boolean((!sourceOk && !rpc.ok) || degradedResponse || attestationDegraded)),
       "X-TandaHBS-Quarantined": String(Boolean(quarantinedTarget)),
       "X-TandaHBS-Floor-Basis": quarantinedTarget
         ? "quarantined"
         : founderExcluded
           ? "founder_neutral"
-          : degradedResponse
+          : degradedResponse || attestationDegraded
             ? "degraded"
             : "verified",
     },

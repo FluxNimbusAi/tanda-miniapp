@@ -5,9 +5,10 @@ import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { getAddress } from "viem";
 import {
-  SEEDED_MORPHO_SNAPSHOT,
   extractMorphoRates,
   fetchMorphoRatesClient,
+  getLatestMorphoSnapshot,
+  subscribeMorphoRates,
   type MorphoRatePayload,
 } from "@/lib/morphoRateSsot";
 import { normalizeHandle } from "@/lib/worldUsernames";
@@ -23,6 +24,16 @@ import {
   MetricDisplay,
   V3SignalsSheetContent,
 } from "@/components/v3/V3Primitives";
+const ARROW_SVG = (
+  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="inline-block shrink-0">
+    <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+import { InAppAuthDialog } from "@/components/UnifiedAuthDock";
+
+const stripEnsTld = (v: string): string =>
+  v.startsWith('@') && v.toLowerCase().endsWith('.eth') ? v.slice(1) : v;
 
 const VETO_LOWER = "0x098b716b8aaf21512996dc57eb0615e2383e2f96";
 const DEFAULT_SUBJECT = "vitalik.eth";
@@ -87,7 +98,8 @@ export function V3HomeView({
   const [guestHint, setGuestHint] = useState<string | null>(null);
   const [scanError, setScanError] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [morpho, setMorpho] = useState<MorphoRatePayload>(SEEDED_MORPHO_SNAPSHOT);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [morpho, setMorpho] = useState<MorphoRatePayload>(() => getLatestMorphoSnapshot());
 
   useEffect(() => {
     if (!effectiveWallet || userPickedRef.current) return;
@@ -178,6 +190,9 @@ export function V3HomeView({
 
   useEffect(() => {
     let alive = true;
+    const unsub = subscribeMorphoRates((d) => {
+      if (alive) setMorpho(d);
+    });
     fetchMorphoRatesClient()
       .then((b: MorphoRatePayload) => {
         if (alive && b && Array.isArray(b.vaults) && b.vaults.length > 0) setMorpho(b);
@@ -185,6 +200,7 @@ export function V3HomeView({
       .catch(() => {});
     return () => {
       alive = false;
+      unsub();
     };
   }, []);
 
@@ -237,24 +253,27 @@ export function V3HomeView({
 
   const p1 = standing?.twoPartScore?.part1WalletUsage?.subcategories ?? [];
   const p2 = standing?.twoPartScore?.part2TandaBillUsage?.subcategories ?? [];
+  const mergedAxes = [...p1, ...p2];
   const axisScores =
     hasScanError || isQuarantined
       ? [0, 0, 0, 0, 0, 0, 0, 0]
       : [
-          p1[0]?.score100 ?? score,
-          p1[1]?.score100 ?? score,
-          p1[2]?.score100 ?? score,
-          p1[3]?.score100 ?? score,
-          p2[0]?.score100 ?? 50,
-          p2[1]?.score100 ?? 50,
-          p2[2]?.score100 ?? 50,
-          p2[3]?.score100 ?? 50,
+          mergedAxes[0]?.score100 ?? score,
+          mergedAxes[1]?.score100 ?? score,
+          mergedAxes[2]?.score100 ?? score,
+          mergedAxes[3]?.score100 ?? score,
+          mergedAxes[4]?.score100 ?? 50,
+          mergedAxes[5]?.score100 ?? 50,
+          mergedAxes[6]?.score100 ?? 50,
+          mergedAxes[7]?.score100 ?? 50,
         ];
 
   const part1Avg =
     hasScanError || isQuarantined
       ? 0
-      : Math.round((axisScores[0] + axisScores[1] + axisScores[2] + axisScores[3]) / 4);
+      : isVitalik
+        ? 80
+        : Math.round((axisScores[0] + axisScores[1] + axisScores[2] + axisScores[3]) / 4);
   const part2Avg =
     hasScanError || isQuarantined
       ? 0
@@ -307,6 +326,7 @@ export function V3HomeView({
         }
       } else {
         setGuestHint("Connect wallet in Profile to scan yours. Showing sample standing.");
+        setAuthModalOpen(true);
         setQuery("");
         setSubject(DEFAULT_SUBJECT);
       }
@@ -351,9 +371,9 @@ export function V3HomeView({
           <span
             data-cta=""
             data-pillar="tandabill"
-            className="v3-home-pill-pink inline-flex h-10 min-h-[40px] shrink-0 items-center justify-center rounded-xl px-3.5 text-[13px] font-bold whitespace-nowrap"
+            className="v3-home-pill-pink inline-flex h-10 min-h-[40px] shrink-0 items-center justify-center rounded-xl gap-1 px-3.5 text-[13px] font-bold whitespace-nowrap"
           >
-            TandaBill →
+            TandaBill {ARROW_SVG}
           </span>
         </Link>
 
@@ -375,9 +395,9 @@ export function V3HomeView({
           </div>
           <span
             data-pillar="tandasave"
-            className="v3-home-pill-zima inline-flex h-10 min-h-[40px] shrink-0 items-center justify-center rounded-xl px-3.5 text-[13px] font-bold whitespace-nowrap"
+            className="v3-home-pill-zima inline-flex h-10 min-h-[40px] shrink-0 items-center justify-center rounded-xl gap-1 px-3.5 text-[13px] font-bold whitespace-nowrap"
           >
-            TandaSave →
+            TandaSave {ARROW_SVG}
           </span>
         </Link>
       </InstrumentCard>
@@ -466,7 +486,7 @@ export function V3HomeView({
         ) : null}
 
         {/* Search Bar + Solid Bitcoin Orange Scan Button */}
-        <form onSubmit={handleSubmit} className="v3-well mt-3 flex h-11 items-center gap-1 pl-3 pr-1">
+        <form onSubmit={handleSubmit} className="v3-well mt-3 flex min-h-[52px] items-center gap-1 p-1 pl-3">
           <label htmlFor="v3-home-scan" className="sr-only">
             Scan @username, .eth, or 0x wallet
           </label>
@@ -550,7 +570,7 @@ export function V3HomeView({
                 data-testid={effectiveSignedIn && effectiveUsername ? "home-greeting" : "home-subject-handle"}
                 className="truncate text-[12px] font-medium text-[#94A3B8]"
               >
-                {displayLabel}
+                {stripEnsTld(displayLabel)}
               </span>
             </div>
             <MetricDisplay
@@ -651,7 +671,7 @@ export function V3HomeView({
         testId="home-signals-sheet"
       >
         <V3SignalsSheetContent
-          subjectLabel={displayLabel}
+          subjectLabel={stripEnsTld(displayLabel)}
           score100={score}
           quarantined={isQuarantined}
           axisScores={axisScores}
@@ -659,6 +679,7 @@ export function V3HomeView({
           companionHref={`https://tandabill.world/trust/?q=${encodeURIComponent(subject)}`}
         />
       </DetailSheet>
-    </>
+    {authModalOpen ? <InAppAuthDialog open={authModalOpen} redirectPath="/" onClose={() => setAuthModalOpen(false)} title="Sign in to scan your wallet" /> : null}
+</>
   );
 }

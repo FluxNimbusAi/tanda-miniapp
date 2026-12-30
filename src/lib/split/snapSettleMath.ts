@@ -49,6 +49,7 @@ export function computeSnapSettleQuote(
   }
 
   let forTheTablePool = taxAndTipAtomic;
+  let unclaimedItemsAtomic = ZERO;
   let grandTotalAtomic = taxAndTipAtomic;
 
   for (const item of items) {
@@ -68,6 +69,7 @@ export function computeSnapSettleQuote(
     }
 
     if (validClaimants.length === 0) {
+      unclaimedItemsAtomic += item.amountAtomic;
       forTheTablePool += item.amountAtomic;
       continue;
     }
@@ -82,20 +84,82 @@ export function computeSnapSettleQuote(
     }
   }
 
+  // Unclaimed items split equally across all seats.
   const seatCount = BigInt(seatIds.length);
-  const poolBase = forTheTablePool / seatCount;
-  const poolRem = forTheTablePool % seatCount;
+  const unclaimedBase = unclaimedItemsAtomic / seatCount;
+  const unclaimedRem = unclaimedItemsAtomic % seatCount;
 
-  const seats: SnapSeatQuote[] = seatIds.map((seatId, idx) => {
-    const personalAtomic = personalMap.get(seatId) ?? ZERO;
-    const sharedPoolAtomic = poolBase + (BigInt(idx) < poolRem ? ONE : ZERO);
-    return {
-      seatId,
-      personalAtomic,
-      sharedPoolAtomic,
-      permit2ExactAmountAtomic: personalAtomic + sharedPoolAtomic,
-    };
-  });
+  // Tax and tip apportioned proportionally to each seat's pre-tax subtotal
+  // (personal items + equal unclaimed share) via BigInt largest-remainder.
+  let totalPreTax = ZERO;
+  for (const seatId of seatIds) {
+    totalPreTax += personalMap.get(seatId) ?? ZERO;
+  }
+  totalPreTax += unclaimedItemsAtomic;
+
+  const seats: SnapSeatQuote[] = [];
+  if (totalPreTax === ZERO && taxAndTipAtomic > ZERO) {
+    // Equal fallback ONLY when sum of pre-tax subtotals is zero.
+    const taxBase = taxAndTipAtomic / seatCount;
+    const taxRem = taxAndTipAtomic % seatCount;
+    for (let idx = 0; idx < seatIds.length; idx++) {
+      const seatId = seatIds[idx];
+      const personalAtomic = personalMap.get(seatId) ?? ZERO;
+      const unclaimedShare = unclaimedBase + (BigInt(idx) < unclaimedRem ? ONE : ZERO);
+      const taxShare = taxBase + (BigInt(idx) < taxRem ? ONE : ZERO);
+      seats.push({
+        seatId,
+        personalAtomic,
+        sharedPoolAtomic: unclaimedShare + taxShare,
+        permit2ExactAmountAtomic: personalAtomic + unclaimedShare + taxShare,
+      });
+    }
+  } else {
+    const allocations: Array<{ seatId: string; base: bigint; remainder: bigint }> = [];
+    for (const seatId of seatIds) {
+      const unclaimedShare = unclaimedBase + (BigInt(seatIds.indexOf(seatId)) < unclaimedRem ? ONE : ZERO);
+    const preTax = (personalMap.get(seatId) ?? ZERO) + unclaimedShare;
+      if (totalPreTax > ZERO && taxAndTipAtomic > ZERO) {
+        const numerator = preTax * taxAndTipAtomic;
+        allocations.push({
+          seatId,
+          base: numerator / totalPreTax,
+          remainder: numerator % totalPreTax,
+        });
+      } else {
+        allocations.push({ seatId, base: ZERO, remainder: ZERO });
+      }
+    }
+
+    const distributed = allocations.reduce((sum, a) => sum + a.base, ZERO);
+    let remaining = taxAndTipAtomic - distributed;
+    const sortedByRemainder = [...allocations].sort((a, b) => {
+      if (b.remainder !== a.remainder) return b.remainder > a.remainder ? 1 : -1;
+      return seatIds.indexOf(a.seatId) - seatIds.indexOf(b.seatId);
+    });
+    const taxAllocation = new Map<string, bigint>();
+    for (const alloc of allocations) {
+      taxAllocation.set(alloc.seatId, alloc.base);
+    }
+    for (let i = 0; i < sortedByRemainder.length && remaining > ZERO; i++) {
+      const seatId = sortedByRemainder[i].seatId;
+      taxAllocation.set(seatId, (taxAllocation.get(seatId) ?? ZERO) + ONE);
+      remaining -= ONE;
+    }
+
+    for (let idx = 0; idx < seatIds.length; idx++) {
+      const seatId = seatIds[idx];
+      const personalAtomic = personalMap.get(seatId) ?? ZERO;
+      const unclaimedShare = unclaimedBase + (BigInt(idx) < unclaimedRem ? ONE : ZERO);
+      const taxShare = taxAllocation.get(seatId) ?? ZERO;
+      seats.push({
+        seatId,
+        personalAtomic,
+        sharedPoolAtomic: unclaimedShare + taxShare,
+        permit2ExactAmountAtomic: personalAtomic + unclaimedShare + taxShare,
+      });
+    }
+  }
 
   const sumCheck = seats.reduce(
     (acc, seat) => acc + seat.permit2ExactAmountAtomic,
