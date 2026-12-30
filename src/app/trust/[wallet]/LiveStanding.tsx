@@ -11,6 +11,8 @@
 //      notice instead while preserving B1 starter standing.
 import { useEffect, useState } from "react";
 import Link from "next/link";
+const RIGHT_ARROW_SVG = (<svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true" className="inline-block shrink-0"><path d="M2 6h8M6.5 2.5L10 6l-3.5 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>);
+const NE_ARROW_SVG = (<svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true" className="inline-block shrink-0"><path d="M3 3h6v6M3 9l6-6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>);
 import { getAddress } from "viem";
 import {
   ChainNetworkMarkSvg,
@@ -304,7 +306,7 @@ export function LiveStanding({ wallet }: { wallet: string }) {
         </div>
       </HbsCredentialHero>
 
-      {/* Wave U1: Permanently expanded 8-Subcategory Breakdown, 4-Horizon Cadence & $TANDA Index (above CTAs) */}
+      {/* Wave U1: Permanently expanded 8-Subcategory Breakdown, 4-Horizon Cadence & TANDA Index (above CTAs) */}
       {tp && (
         <div
           data-testid="standing-deep-breakdown"
@@ -312,10 +314,10 @@ export function LiveStanding({ wallet }: { wallet: string }) {
         >
           <div className="flex flex-wrap items-center justify-between gap-1.5">
             <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-sky-400">
-              8-Subcategory Breakdown, 4-Horizon Cadence &amp; $TANDA Index
+              8-Subcategory Breakdown, 4-Horizon Cadence &amp; TANDA Index
             </span>
             <span className="text-[11px] font-semibold text-amber-300">
-              $TANDA never buys or affects TandaHBS standing
+              TANDA never buys or affects TandaHBS standing
             </span>
           </div>
           <div className="grid grid-cols-1 gap-0 sm:grid-cols-2 sm:gap-6">
@@ -421,8 +423,8 @@ export function LiveStanding({ wallet }: { wallet: string }) {
             <div className="border-t border-slate-800/70 pt-4 text-xs leading-relaxed text-slate-300">
               <span className={`font-semibold ${quarantined || ir.riverStatus === "quarantined" ? "text-rose-300" : "text-amber-300"}`}>
                 {quarantined || ir.riverStatus === "quarantined"
-                  ? "$TANDA Recognition · Blocked ($0 Cap) · Quarantined:"
-                  : `$TANDA Recognition · Band ${ir.internalBand}:`}
+                  ? "TANDA Recognition · Blocked ($0 Cap) · Quarantined:"
+                  : `TANDA Recognition · Band ${ir.internalBand}:`}
               </span>{" "}
               Sustainable usage pool funded by verified protocol activity, never alters standing.
             </div>
@@ -514,7 +516,7 @@ export function LiveStanding({ wallet }: { wallet: string }) {
             style={{ backgroundColor: "#F7931A", borderColor: "#F7931A", color: "#070A10" }}
           >
             <WIIFMIconSvg kind="split" />
-            <span>Split in Escrow →</span>
+            <span>Split in Escrow {RIGHT_ARROW_SVG}</span>
           </Link>
           <Link
             href="/save"
@@ -523,7 +525,7 @@ export function LiveStanding({ wallet }: { wallet: string }) {
             className="inline-flex h-9 min-h-[36px] items-center justify-center gap-1.5 rounded-lg border border-[#F7931A]/50 bg-[#F7931A]/12 px-3 text-xs font-bold text-[#F7931A]"
           >
             <WIIFMIconSvg kind="save" />
-            <span>Open TandaSave Reserves →</span>
+            <span>Open TandaSave Reserves {RIGHT_ARROW_SVG}</span>
           </Link>
           <Link
             href="/profile#worldid-verify"
@@ -532,7 +534,7 @@ export function LiveStanding({ wallet }: { wallet: string }) {
             className="inline-flex h-9 min-h-[36px] items-center justify-center gap-1.5 rounded-lg border border-[#F7931A]/50 bg-[#F7931A]/12 px-3 text-xs font-bold text-[#F7931A]"
           >
             <WIIFMIconSvg kind="tanda" />
-            <span>Verify &amp; Earn $TANDA →</span>
+            <span>Verify &amp; Earn TANDA {RIGHT_ARROW_SVG}</span>
           </Link>
         </div>
       ) : null}
@@ -786,7 +788,7 @@ export function LiveStanding({ wallet }: { wallet: string }) {
                 data-testid="standing-open-svg-shield"
                 className="inline-flex h-9 min-h-[36px] items-center justify-center rounded-lg border border-slate-700 bg-slate-900 px-3 text-xs font-semibold text-slate-200"
               >
-                Open SVG Shield ↗
+                Open SVG Shield {NE_ARROW_SVG}
               </a>
             </div>
             <div

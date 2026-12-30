@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { parseCreateUrlPrefill, type CreateUrlPrefill } from "@/lib/createUrlPrefill";
 import Link from "next/link";
 import { TryDinnerTableHero } from "@/components/try/TryDinnerTableHero";
 
@@ -30,6 +31,8 @@ export function V3LearnCatchAll({
   faqUrl: string;
 }) {
   const [mode, setMode] = useState<LearnMode>("practice");
+  const [invite, setInvite] = useState<CreateUrlPrefill | null>(null);
+  useEffect(() => { try { const p = parseCreateUrlPrefill(window.location.search); if (p.invited) setInvite(p); } catch {} }, []);
 
   const modeControl = (
     <SegmentedControl
@@ -43,6 +46,30 @@ export function V3LearnCatchAll({
 
   return (
     <>
+      {invite && (() => {
+        const qs = new URLSearchParams({ invited: '1' });
+        if (invite.ref) qs.append('ref', invite.ref);
+        if (invite.total) qs.append('total', invite.total);
+        if (invite.seats) qs.append('seats', String(invite.seats));
+        if (invite.token) qs.append('token', invite.token);
+        return (
+          <InstrumentCard testId="learn-invited-banner" ariaLabel="Invited split summary">
+            <div className="space-y-2">
+              <p className="text-[13px] font-semibold text-[#F1F5F9]">Invited split</p>
+              <div className="text-[12px] text-[#94A3B8]">
+                {invite.ref && <span>Ref: {invite.ref}</span>}
+                {invite.amount && <span>Amount: {invite.amount}</span>}
+                {invite.total && <span>Total: {invite.total}</span>}
+                {invite.token && <span>Token: {invite.token}</span>}
+                {invite.seats && <span>Seats: {invite.seats}</span>}
+              </div>
+              <Link href={`/create?${qs.toString()}`} className="v3-btn-pink-tint inline-flex min-h-[44px] items-center justify-center rounded-xl px-3 text-[13px] font-semibold">
+                Open Invited Split
+              </Link>
+            </div>
+          </InstrumentCard>
+        );
+      })()}
       {mode === "practice" ? (
         <>
           {practiceSlot ? (

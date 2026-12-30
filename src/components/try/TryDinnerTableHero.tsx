@@ -98,7 +98,7 @@ export function TryDinnerTableHero({
             onClick={onStartSafePractice}
             className="v3-btn-pink-tint inline-flex min-h-[48px] w-full items-center justify-center rounded-xl text-[13px]"
           >
-            Try $0.01 TandaBill Split →
+            Try $0.01 TandaBill Split
           </button>
         ) : (
           <Link
@@ -106,7 +106,7 @@ export function TryDinnerTableHero({
             data-testid="try-safe-practice-cta"
             className="v3-btn-pink-tint inline-flex min-h-[48px] w-full items-center justify-center rounded-xl text-[13px]"
           >
-            Try $0.01 TandaBill Split →
+            Try $0.01 TandaBill Split
           </Link>
         )}
       </div>

@@ -157,19 +157,20 @@ export function V3SaveInstrument({
 
         <p
           data-testid="save-variable-rate-subtitle"
-          className="mt-2 text-[14px] leading-[20px] text-[#94A3B8]"
+          className="mt-1 text-[13px] leading-[18px] text-[#94A3B8]"
         >
-          Earn non-custodial Chain 480 Morpho yield and Pool 3 Active Stewardship while reserves await your next split or project milestone.
+          Non-custodial Morpho reserves · 0% lockup
         </p>
 
         <p
           data-testid="save-card1-risk-banner"
-          className="mt-1.5 rounded-lg border border-white/[0.08] bg-white/[0.02] px-2.5 py-1.5 text-[11px] leading-[16px] text-[#94A3B8]"
+          className="mt-1.5 text-[11px] leading-[15px] text-[#94A3B8]"
         >
-          Direct interface to external Morpho Re7 smart contracts on World Chain 480. Variable rates fluctuate and carry third-party protocol risk; Tanda never holds user principal.
+          Morpho Re7 variable rates carry third-party protocol risk; Tanda never holds user principal.
         </p>
 
         {/* Connected Vault Position */}
+        {activePos ? (
         <div
           data-testid="save-vault-position-row"
           className="v3-well mt-3 flex items-center justify-between gap-2 px-3 py-2.5 text-[12px]"
@@ -183,6 +184,7 @@ export function V3SaveInstrument({
               : `Re7 ${asset}`}
           </span>
         </div>
+        ) : null}
 
         {/* Zima Blue Action Zone (zero disabled buttons) */}
         <div className="mt-3 grid grid-cols-2 gap-2">

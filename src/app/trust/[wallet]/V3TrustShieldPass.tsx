@@ -1,4 +1,6 @@
 "use client";
+const RIGHT_ARROW_SVG = (<svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true" className="inline-block shrink-0"><path d="M2 6h8M6.5 2.5L10 6l-3.5 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>);
+const NE_ARROW_SVG = (<svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true" className="inline-block shrink-0"><path d="M3 3h6v6M3 9l6-6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>);
 
 import { useEffect, useState, type ReactNode } from "react";
 import { AddressVerifiedBadge } from "@/components/AddressVerifiedBadge";
@@ -123,7 +125,7 @@ export function V3TrustShieldPass({
 
   const displayName =
     standing?.worldHandle ??
-    (wallet.startsWith("@") || wallet.endsWith(".eth") ? wallet : shortAddr(resolvedAddr));
+    (wallet.startsWith("@") && wallet.toLowerCase().endsWith(".eth") ? wallet.slice(1) : wallet.startsWith("@") || wallet.endsWith(".eth") ? wallet : shortAddr(resolvedAddr));
 
   const p1 = standing?.twoPartScore?.part1WalletUsage?.subcategories ?? [];
   const p2 = standing?.twoPartScore?.part2TandaBillUsage?.subcategories ?? [];
@@ -350,7 +352,7 @@ export function V3TrustShieldPass({
               href={`/create?to=${encodeURIComponent(wallet)}`}
               testId="trust-start-split-cta"
             >
-              Start TandaBill Split →
+              <span className="inline-flex items-center gap-1">Start TandaBill Split {RIGHT_ARROW_SVG}</span>
             </PrimaryButton>
           </div>
         ) : null}
@@ -358,7 +360,7 @@ export function V3TrustShieldPass({
         <div className="v3-divider mt-4 flex flex-col gap-1.5 pt-2.5">
           <V3CompanionPill
             href={`https://tandabill.world/trust/?q=${encodeURIComponent(wallet)}`}
-            label="Full TandaHBS dossier on tandabill.world ↗"
+            label="Full TandaHBS dossier on tandabill.world"
             testId="trust-companion-pill"
           />
           <a
@@ -368,7 +370,7 @@ export function V3TrustShieldPass({
             data-testid="trust-community-work-board-link"
             className="inline-flex min-h-[44px] items-center text-[12px] font-medium text-[#38BDF8] hover:underline"
           >
-            Open Community Work Board ↗
+            Open Community Work Board {NE_ARROW_SVG}
           </a>
         </div>
       </InstrumentCard>

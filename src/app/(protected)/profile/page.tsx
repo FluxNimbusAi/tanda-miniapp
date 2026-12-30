@@ -4,6 +4,18 @@ import { Suspense, useContext, useEffect, useState } from "react";
 
 const stripEnsTld = (v: string): string =>
   v.startsWith('@') && v.toLowerCase().endsWith('.eth') ? v.slice(1) : v;
+
+const RIGHT_ARROW_SVG = (
+  <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true" className="inline-block shrink-0" stroke="currentColor" strokeWidth="1.5">
+    <path d="M2.5 6h7m0 0L7 3.5m2.5 2.5L7 8.5" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+const NE_ARROW_SVG = (
+  <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true" className="inline-block shrink-0" stroke="currentColor" strokeWidth="1.5">
+    <path d="M3.5 8.5l5-5m0 0h-4m4 0v4" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
@@ -502,7 +514,7 @@ const [localPohVerified, setLocalPohVerified] = useState(false);
             data-testid="profile-community-work-board-link"
             className="mt-1.5 inline-flex min-h-[44px] items-center text-[12px] font-medium text-[#38BDF8] hover:underline"
           >
-            Open Community Work Board →
+            Open Community Work Board {NE_ARROW_SVG}
           </a>
         </details>
       </InstrumentCard>
@@ -528,7 +540,7 @@ const [localPohVerified, setLocalPohVerified] = useState(false);
             data-pillar="tandabill"
             className="shrink-0 text-[12px] font-semibold text-[#EC4899] hover:underline"
           >
-            TandaBill Proofs →
+            TandaBill Proofs {RIGHT_ARROW_SVG}
           </Link>
         </div>
 
@@ -584,7 +596,7 @@ const [localPohVerified, setLocalPohVerified] = useState(false);
             data-pillar="tandabill"
             className="v3-btn-pink-tint inline-flex min-h-[44px] w-full items-center justify-center rounded-xl px-2 text-[12px] font-semibold"
           >
-            New TandaBill Split →
+            New TandaBill Split {RIGHT_ARROW_SVG}
           </Link>
           <button
             type="button"
@@ -665,7 +677,7 @@ const [localPohVerified, setLocalPohVerified] = useState(false);
             data-pillar="tandasave"
             className="v3-btn-zima-tint inline-flex min-h-[44px] w-full items-center justify-center rounded-xl px-2 text-[12px] font-semibold"
           >
-            Open TandaSave →
+            Open TandaSave {RIGHT_ARROW_SVG}
           </Link>
           <button
             type="button"
@@ -687,7 +699,7 @@ const [localPohVerified, setLocalPohVerified] = useState(false);
             className="gap-1 rounded-xl px-2 inline-flex min-h-[44px] items-center text-[12px] font-semibold text-[#38BDF8] hover:underline"
             onClick={() => setContractProofOpen(true)}
           >
-            Reserve &amp; Contract Proof →
+            Reserve &amp; Contract Proof {RIGHT_ARROW_SVG}
           </button>
           <CreditLine />
         </div>
@@ -793,7 +805,7 @@ const [localPohVerified, setLocalPohVerified] = useState(false);
                           onClick={() => setCashoutSheetOpen(false)}
                           className="text-[12px] font-semibold text-[#EC4899] hover:underline"
                         >
-                          Open Ticket →
+                          Open Ticket {RIGHT_ARROW_SVG}
                         </Link>
                       </li>
                     );
@@ -807,7 +819,7 @@ const [localPohVerified, setLocalPohVerified] = useState(false);
                 onClick={() => setCashoutSheetOpen(false)}
                 className="v3-btn-pink-tint inline-flex min-h-[48px] w-full items-center justify-center rounded-xl text-[13px] font-semibold"
               >
-                {hasOpen ? "Go to Active Split Ticket →" : "Verify Clear Ledger in Proofs →"}
+                <>{hasOpen ? "Go to Active Split Ticket" : "Verify Clear Ledger in Proofs"} {RIGHT_ARROW_SVG}</>
               </Link>
             </div>
           );
@@ -850,7 +862,7 @@ const [localPohVerified, setLocalPohVerified] = useState(false);
               data-testid="profile-withdraw-confirm-btn"
               className="v3-btn-zima-tint inline-flex min-h-[44px] w-full items-center justify-center rounded-xl text-[12px] font-semibold"
             >
-              Redeem USDC ↗
+              Redeem USDC {NE_ARROW_SVG}
             </a>
             <a
               href={`https://app.morpho.org/world-chain/vault/${PINNED_SAVE_VAULTS_480.WLD.id}`}
@@ -858,7 +870,7 @@ const [localPohVerified, setLocalPohVerified] = useState(false);
               rel="noopener noreferrer"
               className="v3-btn-zima-tint inline-flex min-h-[44px] w-full items-center justify-center rounded-xl text-[12px] font-semibold"
             >
-              Redeem WLD ↗
+              Redeem WLD {NE_ARROW_SVG}
             </a>
           </div>
         </div>

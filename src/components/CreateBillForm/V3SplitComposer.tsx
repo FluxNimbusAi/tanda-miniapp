@@ -168,6 +168,7 @@ export function V3SplitComposer({
 
   const [itemLines, setItemLines] = useState<string[]>(["24.00", "36.00"]);
   const [itemResetSeq, setItemResetSeq] = useState(0);
+  const [invitedRef, setInvitedRef] = useState<string | null>(null);
   const [appliedItemizedShares, setAppliedItemizedShares] = useState<Array<{ seatId: string; amountAtomic: bigint }> | null>(null);
   const [splitMemo, setSplitMemo] = useState("");
   const [tableSharedStr, setTableSharedStr] = useState("0.00");
@@ -434,6 +435,10 @@ export function V3SplitComposer({
       setClientOrigin(window.location.origin);
       const prefill = parseCreateUrlPrefill(window.location.search);
       if (prefill.amount) setAmount(prefill.amount);
+      if (prefill.token && (prefill.token === 'USDC' || (prefill.token === 'WLD' && wldAvailable))) setTokenSym(prefill.token);
+      if (!prefill.amount && prefill.total) setAmount(prefill.total);
+      if (prefill.seats) setOpenTableSeats(prefill.seats);
+      if (prefill.invited) { setInvitedRef(prefill.ref || null); if (!prefill.to && prefill.seats) setTableMode('opentable'); }
       if (prefill.openTable) {
         setTableMode("opentable");
         if (prefill.openTableSeats) setOpenTableSeats(prefill.openTableSeats);
@@ -587,6 +592,7 @@ export function V3SplitComposer({
           ariaLabel="Select token"
           testId="create-token-toggle"
         />
+        {invitedRef ? (<p data-testid="create-invited-ref-pill" className="mt-2 inline-flex rounded-full bg-[#EC4899]/15 px-2.5 py-0.5 text-[11px] font-semibold text-[#F9A8D4]">Invited by {invitedRef}</p>) : null}
 
         <div className="v3-well mt-4 flex items-baseline gap-2 px-4 py-3">
           {tokenSym === "USDC" ? (
@@ -662,7 +668,16 @@ export function V3SplitComposer({
               testId="create-mode-toggle"
             />
           )}
-        </div>
+        </div><input
+              type="text"
+              data-testid="create-memo-input"
+              placeholder="Add a memo (optional)"
+              value={splitMemo}
+              onChange={(e) => setSplitMemo(e.target.value)}
+              className="v3-well mt-3 w-full border-0 bg-transparent px-3 py-1.5 text-[13px] text-[#F1F5F9] placeholder:text-[#94A3B8] focus:outline-none"
+              style={{ minHeight: "36px" }}
+            />
+
 
         {tableMode === "usernames" ? (
           <div className="mt-4 space-y-3">
@@ -795,15 +810,6 @@ export function V3SplitComposer({
               />
             )}
             <div key={itemResetSeq} className="space-y-2.5">
-              <input
-              type="text"
-              data-testid="create-memo-input"
-              placeholder="Add a memo (optional)"
-              value={splitMemo}
-              onChange={(e) => setSplitMemo(e.target.value)}
-              className="mb-2 w-full rounded-lg border border-[#334155] bg-[#0F172A] px-3 py-2 text-[13px] text-white placeholder:text-[#64748B] focus:border-pink-500 focus:outline-none"
-              style={{ minHeight: "36px" }}
-            />
             <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#94A3B8]">
                 <span data-testid="create-per-seat-preview" className="tabular-nums text-[#F1F5F9]">
                   {perSeatPreview ?? `Claim-by-link table for ${openTableSeats} seats`}

@@ -5,6 +5,7 @@ import { Page } from "@/components/PageLayout";
 import { TopBar } from "@worldcoin/mini-apps-ui-kit-react";
 
 const BACK_ARROW_SVG = (<svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="inline-block shrink-0"><path d="M13 8H3M7 4l-4 4 4 4" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" /></svg>);
+const NE_ARROW_SVG = (<svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true" className="inline-block shrink-0"><path d="M3 3h6v6M3 9l6-6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>);
 
 // COMPLIANCE (docs.world.org/mini-apps/guidelines/policy §Legal, fetched
 // 2026-11-27): "All apps that collect and store data from the user must
@@ -69,6 +70,17 @@ export default function Privacy() {
         </p>
       </section>
       <section>
+        <h2 className="mb-1 font-semibold">How settlement works</h2>
+        <p className="opacity-90">
+          Bills settle on World Chain Mainnet (480) through non-custodial
+          TandaBillFactory / TandaRouter pull-claim escrow at a $0.00 fee, and
+          expired claims self-rescue via refundExpired() after 72h. Optional
+          balance placement uses third-party non-custodial Morpho Re7 vaults;
+          variable rates carry third-party smart-contract risk.
+          TandaHBS v5.4.1 scores standing from public on-chain data, read-only.
+        </p>
+      </section>
+      <section>
         <h2 className="mb-1 font-semibold">Your control</h2>
         <p className="opacity-90">
           On-chain entries are immutable by design; the off-chain index
@@ -112,9 +124,9 @@ export default function Privacy() {
           href="https://tandabill.world/support/"
           target="_blank"
           rel="noreferrer"
-          className="inline-flex min-h-[44px] items-center rounded-xl border border-line bg-surface px-3.5 text-xs font-medium text-slate-300 hover:border-sky-500/40"
+          className="inline-flex min-h-[44px] items-center rounded-xl border border-line bg-surface px-3.5 text-xs font-medium text-slate-300 hover:border-sky-500/40 gap-1"
         >
-          Support Center ↗
+          Support Center {NE_ARROW_SVG}
         </a>
       </div>
       </Page.Main>
