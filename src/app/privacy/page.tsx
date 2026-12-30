@@ -81,7 +81,7 @@ export default function Privacy() {
           with your address and we will confirm removal.
         </p>
       </section>
-      <nav
+      <div role="group"
         aria-label="Legal navigation"
         data-testid="legal-nav"
         className="flex flex-wrap items-center gap-3 border-t border-line pt-4"
@@ -114,7 +114,7 @@ export default function Privacy() {
         >
           Support Center ↗
         </a>
-      </nav>
+      </div>
       </Page.Main>
       </Page>
   );

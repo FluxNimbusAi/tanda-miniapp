@@ -167,6 +167,7 @@ export function V3SplitComposer({
   const [browserPolling, setBrowserPolling] = useState(false);
 
   const [itemLines, setItemLines] = useState<string[]>(["24.00", "36.00"]);
+  const [itemResetSeq, setItemResetSeq] = useState(0);
   const [tableSharedStr, setTableSharedStr] = useState("0.00");
   const [taxStr, setTaxStr] = useState("5.40");
   const [tipPct, setTipPct] = useState<"15" | "18" | "20">("20");
@@ -786,7 +787,7 @@ export function V3SplitComposer({
                 testId="create-open-table-panel"
               />
             )}
-            <div className="space-y-2.5">
+            <div key={itemResetSeq} className="space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#94A3B8]">
                 <span data-testid="create-per-seat-preview" className="tabular-nums text-[#F1F5F9]">
                   {perSeatPreview ?? `Claim-by-link table for ${openTableSeats} seats`}
@@ -894,7 +895,7 @@ export function V3SplitComposer({
         testId="create-itemized-sheet"
       >
         <div className="space-y-4">
-          <div className="space-y-2.5">
+          <div key={itemResetSeq} className="space-y-2.5">
             {itemLines.map((val, idx) => (
               <div key={idx} className="flex items-center justify-between gap-3">
                 <label htmlFor={`item-line-${idx}`} className="text-[14px] text-[#94A0B8]">
@@ -994,14 +995,13 @@ export function V3SplitComposer({
           type="button"
           data-testid="create-itemized-cancel-btn"
           onClick={() => {
-      setItemLines(['24.00','36.00']);
+          setItemLines(['24.00','36.00']);
           setTableSharedStr('0.00');
           setTaxStr('5.40');
           setTipPct('20');
           setSplitStyle('equal');
+          setItemResetSeq((n) => n + 1);
           setItemizedOpen(false);
-    
-            setItemizedOpen(false);
           }}
           className="px-4 py-2 text-sm font-medium text-[#94A3B8] hover:text-[#F1F5F9] transition-colors"
         >
