@@ -47,7 +47,7 @@ describe("Wave Pass 49 Micro-Polish", () => {
       "utf8",
     );
     expect(src).toContain('data-testid="save-variable-rate-subtitle"');
-    expect(src).toContain("Variable Reserve Rate · Non-custodial Morpho reserves");
+    expect(src).toContain("Earn non-custodial Chain 480 Morpho yield and Pool 3 Active Stewardship");
     expect(src).not.toMatch(/\bAPY\b/i);
     expect(src).not.toMatch(BANNED_DASH_RE);
   });

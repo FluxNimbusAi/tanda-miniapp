@@ -3,9 +3,10 @@
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { TryDinnerTableHero } from "@/components/try/TryDinnerTableHero";
+
+const ARROW_SVG = (<svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10m-4-4l4 4-4 4" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" /></svg>);
 import {
   InstrumentCard,
-  PrimaryButton,
   SegmentedControl,
   V3CompanionPill,
 } from "@/components/v3/V3Primitives";
@@ -55,7 +56,7 @@ export function V3LearnCatchAll({
 
           <InstrumentCard testId="learn-core-guarantees" ariaLabel="Three core escrow rules">
             <ul className="divide-y divide-white/[0.06]">
-              <li className="flex items-center gap-3 pb-3">
+              <li className="flex items-center gap-3 pb-2.5">
                 <span className="w-5 shrink-0 text-[12px] font-semibold tabular-nums text-[#FFFFFF]">
                   01
                 </span>
@@ -63,7 +64,7 @@ export function V3LearnCatchAll({
                   TandaHBS screens risky wallets first
                 </span>
               </li>
-              <li className="flex items-center gap-3 py-3">
+              <li className="flex items-center gap-3 py-2.5">
                 <span className="w-5 shrink-0 text-[12px] font-semibold tabular-nums text-[#FFFFFF]">
                   02
                 </span>
@@ -71,7 +72,7 @@ export function V3LearnCatchAll({
                   Smart contract holds funds, never Tanda
                 </span>
               </li>
-              <li className="flex items-center gap-3 pt-3">
+              <li className="flex items-center gap-3 pt-2.5">
                 <span className="w-5 shrink-0 text-[12px] font-semibold tabular-nums text-[#FFFFFF]">
                   03
                 </span>
@@ -82,9 +83,7 @@ export function V3LearnCatchAll({
             </ul>
           </InstrumentCard>
 
-          <PrimaryButton href="/create" testId="learn-start-real-split">
-            Start TandaBill Split
-          </PrimaryButton>
+          
         </>
       ) : null}
 
@@ -103,7 +102,7 @@ export function V3LearnCatchAll({
                 href="/"
                 className="v3-btn-hbs-tint inline-flex min-h-[40px] shrink-0 items-center rounded-xl px-3 text-[12px]"
               >
-                TandaHBS →
+                TandaHBS {ARROW_SVG}
               </Link>
             </div>
 
@@ -118,7 +117,7 @@ export function V3LearnCatchAll({
                 href="/create"
                 className="v3-btn-pink-tint inline-flex min-h-[40px] shrink-0 items-center rounded-xl px-3 text-[12px]"
               >
-                TandaBill →
+                TandaBill {ARROW_SVG}
               </Link>
             </div>
 
@@ -133,7 +132,7 @@ export function V3LearnCatchAll({
                 href="/save"
                 className="v3-btn-zima-tint inline-flex min-h-[40px] shrink-0 items-center rounded-xl px-3 text-[12px]"
               >
-                TandaSave →
+                TandaSave {ARROW_SVG}
               </Link>
             </div>
           </div>
@@ -149,7 +148,7 @@ export function V3LearnCatchAll({
       ) : null}
 
       {mode === "tanda" ? (
-        <InstrumentCard testId="learn-tanda-card" ariaLabel="TandaNomics v3.1 overview">
+        <InstrumentCard testId="learn-tanda-card" ariaLabel="Whitepaper v3.6.1 overview">
           <div className="mb-4">{modeControl}</div>
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-[16px] font-semibold text-[#FFFFFF]">TANDA Community River</h2>
@@ -179,7 +178,7 @@ export function V3LearnCatchAll({
           </dl>
 
           <p className="mt-3 text-[13px] leading-[19px] text-[#94A3B8]">
-            Recognition tracks 40% Kaizen feedback, 35% diverse verified escrow, and 25% Active Stewardship (idle deposits earn 0 TANDA).
+            Recognition tracks 60% Build & Kaizen, 15% Diverse Escrow, and 25% Active Stewardship (idle deposits earn 0 TANDA).
             Phase 2 TANDA remains unlaunched and held under human review, $0 transferable token today.
           </p>
 
@@ -197,19 +196,19 @@ export function V3LearnCatchAll({
         <InstrumentCard testId="learn-faq-card" ariaLabel="Frequently asked questions">
           <div className="mb-4">{modeControl}</div>
           <div className="divide-y divide-white/[0.06] text-[13px]">
-            <div className="pb-3.5">
+            <div className="pb-2.5.5">
               <h2 className="font-semibold text-[#FFFFFF]">Who holds escrow funds?</h2>
               <p className="mt-1 leading-[19px] text-[#94A3B8]">
                 Verified Chain-480 smart contracts hold USDC or WLD after a 5-minute (300s) exact-share Permit2 authorization. Unfilled bills refund at 72h.
               </p>
             </div>
-            <div className="py-3.5">
+            <div className="py-2.5.5">
               <h2 className="font-semibold text-[#FFFFFF]">EVM wallet vs World ID vs PoH?</h2>
               <p className="mt-1 leading-[19px] text-[#94A3B8]">
                 Wallet login enables splits, World ID verifies account identity, and PoH adds humanity standing inside TandaHBS.
               </p>
             </div>
-            <div className="pt-3.5">
+            <div className="pt-2.5.5">
               <h2 className="font-semibold text-[#FFFFFF]">Can AI agents check standing?</h2>
               <p className="mt-1 leading-[19px] text-[#94A3B8]">
                 Yes. Keyless MCP 1.1.0 endpoints serve public TandaHBS proofs and Chain-480 receipts at fluxnimbusai.com/mcp.

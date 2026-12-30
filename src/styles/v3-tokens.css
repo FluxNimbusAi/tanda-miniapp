@@ -60,9 +60,9 @@ header.v3-app-header {
   align-items: center;
   gap: 12px;
   width: 100%;
-  height: 64px;
-  min-height: 64px;
-  max-height: 64px;
+  height: 52px;
+  min-height: 52px;
+  max-height: 52px;
   padding-top: 0;
   padding-bottom: 0;
   padding-left: 20px;
@@ -103,12 +103,12 @@ main.v3-app-main {
   width: 100%;
   max-width: 480px !important;
   margin: 0 !important;
-  padding-top: 24px !important;
-  padding-inline: 20px !important;
-  padding-bottom: calc(88px + env(safe-area-inset-bottom)) !important;
+  padding-top: 10px !important;
+  padding-inline: 16px !important;
+  padding-bottom: calc(56px + env(safe-area-inset-bottom)) !important;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 12px;
   overflow-y: auto;
   overflow-x: clip;
   overscroll-behavior: none;
@@ -142,6 +142,70 @@ nav[data-bottom-strip] button[aria-selected="true"] svg,
 nav[data-bottom-strip] a[aria-current="page"] svg {
   color: inherit !important;
   stroke: currentColor !important;
+}
+
+/* Bottom-nav base styles with position relative for accent bars */
+nav div[role="group"] > button {
+  position: relative;
+}
+
+nav div[role="group"] > button[data-state="on"] {
+  background-color: rgba(255, 255, 255, 0.04) !important;
+}
+
+/* Home accent bar */
+nav div[role="group"] > button:nth-child(1)[data-state="on"]::before,
+div[role="group"] > button:nth-child(1)[data-state="on"]::before,
+div[role="group"] > button[value="home"][data-state="on"]::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background-color: #F7931A;
+}
+
+/* Save accent bar */
+nav div[role="group"] > button:nth-child(2)[data-state="on"]::before,
+div[role="group"] > button:nth-child(2)[data-state="on"]::before,
+div[role="group"] > button[value="save"][data-state="on"]::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background-color: #38BDF8;
+}
+
+/* New accent bar */
+nav div[role="group"] > button:nth-child(3)[data-state="on"]::before,
+div[role="group"] > button:nth-child(3)[data-state="on"]::before,
+div[role="group"] > button[value="new"][data-state="on"]::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background-color: #F472B6;
+}
+
+/* Learn/Profile accent bar */
+nav div[role="group"] > button:nth-child(4)[data-state="on"]::before,
+div[role="group"] > button:nth-child(4)[data-state="on"]::before,
+div[role="group"] > button[value="learn"][data-state="on"]::before,
+nav div[role="group"] > button:nth-child(5)[data-state="on"]::before,
+div[role="group"] > button:nth-child(5)[data-state="on"]::before,
+div[role="group"] > button[value="profile"][data-state="on"]::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background-color: #F1F5F9;
 }
 
 /* Pillar-colored active bottom-nav states (unlayered + nth-child because Radix omits DOM value attr). */
@@ -194,7 +258,7 @@ div[role="group"] > button[data-state="on"] svg {
   width: 100%;
   background-color: var(--v3-bg-card);
   border-radius: 18px;
-  padding: 20px;
+  padding: 16px;
   border: 1px solid var(--v3-border-subtle);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
 }
@@ -361,14 +425,16 @@ dialog.v3-detail-sheet .v3-segmented-btn[aria-pressed="true"] {
 }
 
 /* Shared 52px solid Barbie Pink PrimaryButton (single focal point per screen). */
+.v3-link-pill { border-radius: 12px; }
+
 .v3-primary-btn {
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 100%;
-  height: 52px;
-  min-height: 52px;
+  height: 48px;
+  min-height: 48px;
   border-radius: 14px;
   border: 0;
   background-color: #EC4899;
@@ -455,9 +521,9 @@ dialog.v3-detail-sheet .v3-well-btn:hover:not(:disabled) {
 }
 
 .v3-home-pill-pink {
-  background-color: #EC4899 !important;
-  border: 1.5px solid #EC4899 !important;
-  color: #070A10 !important;
+  background-color: rgba(236, 72, 153, 0.14) !important;
+  border: 1px solid rgba(244, 114, 182, 0.45) !important;
+  color: #F472B6 !important;
 }
 
 .v3-home-pill-zima {
@@ -644,6 +710,8 @@ body[data-permit2-signing="true"] .v3-companion-link,
 body[data-permit2-signing="true"] .tb-v3-companion-pill {
   display: none;
 }
+
+dialog.v3-detail-sheet:not([open]), dialog.tb-v3-sheet:not([open]) { display: none !important; }
 
 /* Native <dialog> Level-2 DetailSheet. */
 dialog.v3-detail-sheet,

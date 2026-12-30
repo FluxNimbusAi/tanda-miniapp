@@ -56,7 +56,7 @@ test("M3-6 nav-slice: bill page carries bottom clearance for fixed nav + safe ar
   const billApp = R("src/app/(protected)/bills/[id]/page.tsx");
   assert.ok(billApp.includes("<AppTabShell"), "bills/[id] mounts AppTabShell with bottom clearance");
   const tok = R("src/styles/v3-tokens.css");
-  assert.match(tok, /calc\(88px \+ env\(safe-area-inset-bottom\)\)/);
+  assert.match(tok, /calc\(56px \+ env\(safe-area-inset-bottom\)\)/);
 });
 
 test("M3-7 brand mark: TopBar startAdornment wired + PNG is a real tight-crop raster", () => {

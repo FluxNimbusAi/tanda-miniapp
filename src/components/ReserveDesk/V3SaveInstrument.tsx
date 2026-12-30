@@ -24,7 +24,7 @@ import {
   SegmentedControl,
 } from "@/components/v3/V3Primitives";
 import { ReserveContractProofDrawer } from "./ReserveContractProofDrawer";
-
+const ARROW_SVG = (  <svg    width="14"    height="14"    viewBox="0 0 24 24"    fill="none"    stroke="currentColor"    strokeWidth="2"    strokeLinecap="round"    strokeLinejoin="round"    className="inline-block ml-1 align-middle"  >    <path d="M5 12h14" />    <path d="m12 5 7 7-7 7" />  </svg>);
 type Horizon = "1M" | "6M" | "1Y";
 const HORIZON_DAYS: Record<Horizon, bigint> = {
   "1M": BigInt(30),
@@ -116,7 +116,7 @@ export function V3SaveInstrument({
     (principalCents * activeBps * HORIZON_DAYS[horizon]) /
     (BigInt(10000) * BigInt(365));
   const estGain = `${projectedCents / BigInt(100)}.${String(projectedCents % BigInt(100)).padStart(2, "0")}`;
-  const progressPct = ((amount - 50) / (5000 - 50)) * 100;
+  const progressPct = ((amount - 10) / (5000 - 10)) * 100;
 
   const activeVault = PINNED_SAVE_VAULTS_480[asset];
   const activePos = positions ? (asset === "USDC" ? positions.usdc : positions.wld) : null;
@@ -151,7 +151,7 @@ export function V3SaveInstrument({
               className={`h-1.5 w-1.5 rounded-full ${writesLive ? "bg-[#38BDF8]" : "bg-[#EAB308]"}`}
               aria-hidden="true"
             />
-            {writesLive ? "Live · 0% fee" : "Preview mode"}
+            {writesLive ? `Re7 ${asset} · 0% Fee` : `Re7 ${asset} · Preview`}
           </span>
         </div>
 
@@ -159,7 +159,7 @@ export function V3SaveInstrument({
           data-testid="save-variable-rate-subtitle"
           className="mt-2 text-[14px] leading-[20px] text-[#94A3B8]"
         >
-          TandaSave Variable Reserve Rate · Non-custodial Morpho reserves
+          Earn non-custodial Chain 480 Morpho yield and Pool 3 Active Stewardship while reserves await your next split or project milestone.
         </p>
 
         <p
@@ -191,7 +191,7 @@ export function V3SaveInstrument({
             data-testid="save-deposit-btn"
             data-pillar="tandasave"
             onClick={() => setSheetMode("deposit")}
-            className="v3-btn-zima min-h-[48px] w-full rounded-xl text-[13px]"
+            className="v3-btn-zima w-full rounded-xl text-[13px]"
           >
             TandaSave Deposit
           </button>
@@ -199,7 +199,7 @@ export function V3SaveInstrument({
             type="button"
             data-testid="save-withdraw-btn"
             onClick={() => setSheetMode("withdraw")}
-            className="v3-btn-zima-tint min-h-[48px] w-full rounded-xl text-[13px]"
+            className="v3-btn-zima-tint w-full rounded-xl text-[13px]"
           >
             TandaSave Withdraw
           </button>
@@ -230,9 +230,9 @@ export function V3SaveInstrument({
           id="v3-save-slider"
           data-testid="save-projection-slider"
           type="range"
-          min={50}
+          min={10}
           max={5000}
-          step={50}
+          step={10}
           value={amount}
           aria-valuetext={asset === "USDC" ? `$${amount}` : `${amount} WLD`}
           onChange={(e) => setAmount(Number(e.target.value))}
@@ -241,7 +241,7 @@ export function V3SaveInstrument({
         />
 
         <div className="mb-4 flex justify-between text-[12px] tabular-nums text-[#CBD5E1]">
-          <span>{asset === "USDC" ? "$50" : "50 WLD"}</span>
+          <span>{asset === "USDC" ? "$10" : "10 WLD"}</span>
           <span>{asset === "USDC" ? "$5,000" : "5,000 WLD"}</span>
         </div>
 
@@ -253,23 +253,21 @@ export function V3SaveInstrument({
           testId="save-horizon-toggle"
         />
 
-        <div className="v3-divider mt-4 flex items-center justify-between gap-2 pt-3 text-[14px]">
-          <span className="text-[#94A3B8]">Principal ({asset})</span>
-          <span className="font-semibold tabular-nums text-[#FFFFFF]">
-            {asset === "USDC"
-              ? `$${amount.toLocaleString("en-US")}.00`
-              : `${amount.toLocaleString("en-US")} WLD`}
-          </span>
-        </div>
-
-        <div className="v3-divider mt-3 flex items-center justify-between gap-2 pt-3 text-[14px]">
-          <span className="text-[#94A3B8]">Estimated {horizon} output</span>
-          <span
-            data-testid="save-projection-output"
-            className="font-semibold tabular-nums text-[#38BDF8]"
-          >
-            {asset === "USDC" ? `+$${estGain}` : `+${estGain} WLD`}
-          </span>
+        <div className="v3-divider mt-4 grid grid-cols-2 gap-3 pt-3 text-[14px]">
+          <div>
+            <div className="text-[#94A3B8] mb-1">Principal ({asset})</div>
+            <div className="font-semibold tabular-nums text-[#FFFFFF]">
+              {asset === "USDC"
+                ? `$${amount.toLocaleString("en-US")}.00`
+                : `${amount.toLocaleString("en-US")} WLD`}
+            </div>
+          </div>
+          <div>
+            <div className="text-[#94A3B8] mb-1">Estimated {horizon} output</div>
+            <div data-testid="save-projection-output" className="font-semibold tabular-nums text-[#38BDF8]">
+              {asset === "USDC" ? `+$${estGain}` : `+${estGain} WLD`}
+            </div>
+          </div>
         </div>
 
         <div className="v3-divider mt-3 flex flex-wrap items-center justify-between gap-2 pt-2">
@@ -277,15 +275,16 @@ export function V3SaveInstrument({
             href="/profile#reserves"
             className="inline-flex min-h-[44px] items-center text-[13px] font-semibold text-[#38BDF8] hover:underline"
           >
-            View TandaSave in Profile →
+            View TandaSave in Profile {ARROW_SVG}
           </Link>
           <button
             type="button"
             data-testid="save-companion-pill"
             onClick={() => setProofOpen(true)}
-            className="inline-flex min-h-[44px] items-center text-[12px] font-semibold text-[#38BDF8] hover:underline"
+            data-tap-tight="true"
+              className="inline-flex gap-1 rounded-xl px-2 min-h-[44px] items-center text-[12px] font-semibold text-[#38BDF8] hover:underline"
           >
-            Reserve &amp; Contract Proof →
+            Reserve &amp; Contract Proof {ARROW_SVG}
           </button>
         </div>
       </InstrumentCard>
@@ -347,7 +346,7 @@ export function V3SaveInstrument({
 
           {!writesLive ? (
             <p className="text-[13px] leading-[18px] text-[#94A3B8]">
-              In-app one-tap vault writes unlock right after World Developer Portal review finishes; your funds stay 100% non-custodial on World Chain 480.
+              In-app one-tap vault writes activate right after World Developer Portal review finishes; your funds stay 100% non-custodial on World Chain 480.
             </p>
           ) : null}
 
@@ -356,7 +355,7 @@ export function V3SaveInstrument({
               href={morphoDirectUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="v3-btn-zima min-h-[48px] w-full rounded-xl text-[14px]"
+              className="v3-btn-zima w-full rounded-xl text-[14px]"
             >
               Open Re7 {asset} Vault on Morpho ↗
             </a>
@@ -394,7 +393,7 @@ export function V3SaveInstrument({
                 onClick={() => setSheetMode(null)}
                 className="inline-flex min-h-[40px] items-center font-semibold text-[#38BDF8] hover:underline"
               >
-                Track in Profile →
+                Track in Profile {ARROW_SVG}
               </Link>
             </div>
           </div>

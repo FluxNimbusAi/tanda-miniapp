@@ -9,6 +9,8 @@ import type { Metadata } from "next";
 import { buildCreateRouteMetadata } from "@/lib/routeTitleMatrix";
 import { clampOpenTableSeats } from "@/lib/openTableLink";
 
+const BACK_ARROW_SVG = (<svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="inline-block shrink-0"><path d="M13 8H3M7 4l-4 4 4 4" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" /></svg>);
+
 export async function generateMetadata({
   searchParams,
 }: {
@@ -57,8 +59,8 @@ export default async function CreatePage({
           <InstrumentCard testId="create-my-splits-card" ariaLabel="Your escrow splits">
             <div className="mb-3 flex items-center justify-between gap-2">
               <h2 className="text-[16px] font-semibold text-[#FFFFFF]">My TandaBill Splits</h2>
-              <Link href="/create" className="text-[12px] font-semibold text-[#EC4899]">
-                ← New TandaBill Split
+              <Link href="/create" className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#EC4899]">
+                {BACK_ARROW_SVG} New TandaBill Split
               </Link>
             </div>
             <BillsDashboard address={address} />

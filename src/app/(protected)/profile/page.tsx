@@ -44,6 +44,7 @@ import {
 } from "@/lib/selfStandingSwr";
 import { ProfileSessionContext } from "./ProfileSessionContext";
 
+
 type StandingSummary = SelfStandingSwrPayload;
 
 type LedgerBill = {
@@ -682,8 +683,9 @@ const [localPohVerified, setLocalPohVerified] = useState(false);
           <button
             type="button"
             data-testid="profile-companion-pill"
+            data-tap-tight="true"
+            className="gap-1 rounded-xl px-2 inline-flex min-h-[44px] items-center text-[12px] font-semibold text-[#38BDF8] hover:underline"
             onClick={() => setContractProofOpen(true)}
-            className="inline-flex min-h-[44px] items-center text-[12px] font-semibold text-[#38BDF8] hover:underline"
           >
             Reserve &amp; Contract Proof →
           </button>
@@ -692,14 +694,7 @@ const [localPohVerified, setLocalPohVerified] = useState(false);
 
       </InstrumentCard>
 
-      <InstrumentCard testId="profile-legal-card" ariaLabel="Legal and support">
-        <div className="flex flex-col gap-2 text-[13px]" data-testid="profile-legal-row">
-          <a href="/privacy" className="hover:text-[#F1F5F9] hover:underline">Privacy</a>
-          <a href="/terms" className="hover:text-[#F1F5F9] hover:underline">Terms</a>
-          <a href="https://tandabill.world/support/" target="_blank" rel="noopener noreferrer" className="hover:text-[#F1F5F9] hover:underline">Support</a>
-          <a href="/learn?tab=faq" data-testid="profile-help-rescue-link" className="hover:text-[#F1F5F9] hover:underline">Help &amp; 72h Rescue</a>
-        </div>
-      </InstrumentCard>
+      
 
       <DetailSheet
         open={sheetOpen}
@@ -920,7 +915,9 @@ const [localPohVerified, setLocalPohVerified] = useState(false);
         usdcRate={usdcRate}
         wldRate={wldRate}
       />
+    <div role="contentinfo" data-testid="profile-legal-row" className="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11.5px] text-[#94A3B8]"><a href="/privacy" className="inline-flex min-h-[36px] items-center hover:text-[#F1F5F9] hover:underline">Privacy</a><a href="/terms" className="inline-flex min-h-[36px] items-center hover:text-[#F1F5F9] hover:underline">Terms</a><a href="https://tandabill.world/support/" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[36px] items-center hover:text-[#F1F5F9] hover:underline">Support</a><a href="/learn?tab=faq" data-testid="profile-help-rescue-link" className="inline-flex min-h-[36px] items-center hover:text-[#F1F5F9] hover:underline">Help &amp; 72h Rescue</a></div>
     </AppTabShell>
+
   );
 }
 

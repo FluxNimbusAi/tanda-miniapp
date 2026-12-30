@@ -38,7 +38,7 @@ import { InAppAuthDialog } from "@/components/UnifiedAuthDock";
 import { signInAtIntent } from "@/lib/signInIntent";
 import { TxFlightStrip } from "@/components/TxFlightStrip";
 import { writeRecentBill } from "@/lib/recentBills";
-import {
+const ARROW_SVG = (  <svg    width="14"    height="14"    viewBox="0 0 24 24"    fill="none"    stroke="currentColor"    strokeWidth="2"    strokeLinecap="round"    strokeLinejoin="round"    className="inline-block ml-1 align-middle"  >    <path d="M5 12h14" />    <path d="m12 5 7 7-7 7" />  </svg>);import {
   DetailSheet,
   InstrumentCard,
   PrimaryButton,
@@ -168,6 +168,8 @@ export function V3SplitComposer({
 
   const [itemLines, setItemLines] = useState<string[]>(["24.00", "36.00"]);
   const [itemResetSeq, setItemResetSeq] = useState(0);
+  const [appliedItemizedShares, setAppliedItemizedShares] = useState<Array<{ seatId: string; amountAtomic: bigint }> | null>(null);
+  const [splitMemo, setSplitMemo] = useState("");
   const [tableSharedStr, setTableSharedStr] = useState("0.00");
   const [taxStr, setTaxStr] = useState("5.40");
   const [tipPct, setTipPct] = useState<"15" | "18" | "20">("20");
@@ -580,7 +582,7 @@ export function V3SplitComposer({
           value={tokenSym}
           onChange={(next) => {
             if (next === "WLD" && !wldAvailable) return;
-            setTokenSym(next);
+            setTokenSym(next); setAppliedItemizedShares(null);
           }}
           ariaLabel="Select token"
           testId="create-token-toggle"
@@ -604,7 +606,7 @@ export function V3SplitComposer({
             data-v3-metric=""
             inputMode="decimal"
             value={amount}
-            onChange={(e) => setAmount(e.target.value.trim())}
+            onChange={(e) => { setAmount(e.target.value.trim()); setAppliedItemizedShares(null); }}
             placeholder="0.00"
             className="min-w-0 flex-1 border-0 bg-transparent text-[34px] font-semibold leading-[40px] tracking-[-0.03em] tabular-nums text-[#FFFFFF] placeholder:text-[#94A3B8] focus:outline-none"
           />
@@ -621,9 +623,9 @@ export function V3SplitComposer({
           <Link
             href="/profile#splits"
             data-pillar="tandabill"
-            className="shrink-0 font-semibold text-[#EC4899] hover:underline"
+            className="inline-flex min-h-[40px] shrink-0 items-center gap-1 font-semibold text-[#EC4899] hover:underline"
           >
-            My TandaBill Splits →
+            My TandaBill Splits {ARROW_SVG}
           </Link>
         </div>
       </InstrumentCard>
@@ -636,6 +638,7 @@ export function V3SplitComposer({
             value={splitStyle}
             onChange={(next) => {
               setSplitStyle(next);
+              if (next === "equal") setAppliedItemizedShares(null);
               if (next === "itemized") setItemizedOpen(true);
             }}
             ariaLabel="Split calculation style"
@@ -753,7 +756,11 @@ export function V3SplitComposer({
                 ))}
               </ul>
             ) : (
-              perSeatPreview ? (
+              splitStyle === "itemized" && appliedItemizedShares && appliedItemizedShares.length > 0 ? (
+                <p data-testid="create-applied-itemized-shares" className="text-[12px] tabular-nums text-[#F1F5F9]">
+                  {appliedItemizedShares.map((s) => `${s.seatId}: ${tokenSym === "USDC" ? "$" : ""}${formatAtomicToken(s.amountAtomic, tDec)}`).join(" · ")}
+                </p>
+              ) : perSeatPreview ? (
                 <p className="text-[12px] tabular-nums text-[#94A3B8]">
                   {perSeatPreview}
                 </p>
@@ -788,7 +795,16 @@ export function V3SplitComposer({
               />
             )}
             <div key={itemResetSeq} className="space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#94A3B8]">
+              <input
+              type="text"
+              data-testid="create-memo-input"
+              placeholder="Add a memo (optional)"
+              value={splitMemo}
+              onChange={(e) => setSplitMemo(e.target.value)}
+              className="mb-2 w-full rounded-lg border border-[#334155] bg-[#0F172A] px-3 py-2 text-[13px] text-white placeholder:text-[#64748B] focus:border-pink-500 focus:outline-none"
+              style={{ minHeight: "36px" }}
+            />
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#94A3B8]">
                 <span data-testid="create-per-seat-preview" className="tabular-nums text-[#F1F5F9]">
                   {perSeatPreview ?? `Claim-by-link table for ${openTableSeats} seats`}
                 </span>
@@ -985,6 +1001,8 @@ export function V3SplitComposer({
             data-testid="create-itemized-apply-btn"
             onClick={() => {
               setAmount(formatAtomicToken(itemizedQuote.grandTotalAtomic, tDec));
+              setAppliedItemizedShares(itemizedQuote.seats.map((s) => ({ seatId: s.seatId, amountAtomic: s.permit2ExactAmountAtomic })));
+              setSplitStyle("itemized");
               setItemizedOpen(false);
             }}
             className="v3-well-btn w-full"
@@ -1001,7 +1019,7 @@ export function V3SplitComposer({
           setTipPct('20');
           setSplitStyle('equal');
           setItemResetSeq((n) => n + 1);
-          setItemizedOpen(false);
+          setAppliedItemizedShares(null); setItemizedOpen(false);
           }}
           className="px-4 py-2 text-sm font-medium text-[#94A3B8] hover:text-[#F1F5F9] transition-colors"
         >

@@ -4,6 +4,8 @@ import Image from "next/image";
 import { Page } from "@/components/PageLayout";
 import { TopBar } from "@worldcoin/mini-apps-ui-kit-react";
 
+const BACK_ARROW_SVG = (<svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="inline-block shrink-0"><path d="M13 8H3M7 4l-4 4 4 4" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" /></svg>);
+
 // COMPLIANCE (docs.world.org/mini-apps/guidelines/policy §Legal, fetched
 // 2026-11-27): "All apps that collect and store data from the user must
 // request access and gain approval from the user" + data minimization.
@@ -89,9 +91,9 @@ export default function Privacy() {
         <Link
           href="/"
           data-testid="legal-back-home"
-          className="inline-flex min-h-[44px] items-center rounded-xl border border-line bg-surface px-3.5 text-xs font-semibold text-sky-400 hover:border-sky-500/50"
+          className="inline-flex min-h-[44px] items-center rounded-xl border border-line bg-surface px-3.5 text-xs font-semibold text-sky-400 hover:border-sky-500/50 gap-1"
         >
-          ← Back to Home
+          {BACK_ARROW_SVG} Back to Home
         </Link>
         <Link
           href="/privacy"

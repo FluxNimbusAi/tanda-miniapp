@@ -117,7 +117,8 @@ export function computeSnapSettleQuote(
   } else {
     const allocations: Array<{ seatId: string; base: bigint; remainder: bigint }> = [];
     for (const seatId of seatIds) {
-      const preTax = (personalMap.get(seatId) ?? ZERO) + unclaimedBase;
+      const unclaimedShare = unclaimedBase + (BigInt(seatIds.indexOf(seatId)) < unclaimedRem ? ONE : ZERO);
+    const preTax = (personalMap.get(seatId) ?? ZERO) + unclaimedShare;
       if (totalPreTax > ZERO && taxAndTipAtomic > ZERO) {
         const numerator = preTax * taxAndTipAtomic;
         allocations.push({

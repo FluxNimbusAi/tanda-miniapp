@@ -24,6 +24,13 @@ import {
   MetricDisplay,
   V3SignalsSheetContent,
 } from "@/components/v3/V3Primitives";
+const ARROW_SVG = (
+  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="inline-block shrink-0">
+    <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+import { InAppAuthDialog } from "@/components/UnifiedAuthDock";
 
 const stripEnsTld = (v: string): string =>
   v.startsWith('@') && v.toLowerCase().endsWith('.eth') ? v.slice(1) : v;
@@ -91,6 +98,7 @@ export function V3HomeView({
   const [guestHint, setGuestHint] = useState<string | null>(null);
   const [scanError, setScanError] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
   const [morpho, setMorpho] = useState<MorphoRatePayload>(() => getLatestMorphoSnapshot());
 
   useEffect(() => {
@@ -318,6 +326,7 @@ export function V3HomeView({
         }
       } else {
         setGuestHint("Connect wallet in Profile to scan yours. Showing sample standing.");
+        setAuthModalOpen(true);
         setQuery("");
         setSubject(DEFAULT_SUBJECT);
       }
@@ -362,9 +371,9 @@ export function V3HomeView({
           <span
             data-cta=""
             data-pillar="tandabill"
-            className="v3-home-pill-pink inline-flex h-10 min-h-[40px] shrink-0 items-center justify-center rounded-xl px-3.5 text-[13px] font-bold whitespace-nowrap"
+            className="v3-home-pill-pink inline-flex h-10 min-h-[40px] shrink-0 items-center justify-center rounded-xl gap-1 px-3.5 text-[13px] font-bold whitespace-nowrap"
           >
-            TandaBill →
+            TandaBill {ARROW_SVG}
           </span>
         </Link>
 
@@ -386,9 +395,9 @@ export function V3HomeView({
           </div>
           <span
             data-pillar="tandasave"
-            className="v3-home-pill-zima inline-flex h-10 min-h-[40px] shrink-0 items-center justify-center rounded-xl px-3.5 text-[13px] font-bold whitespace-nowrap"
+            className="v3-home-pill-zima inline-flex h-10 min-h-[40px] shrink-0 items-center justify-center rounded-xl gap-1 px-3.5 text-[13px] font-bold whitespace-nowrap"
           >
-            TandaSave →
+            TandaSave {ARROW_SVG}
           </span>
         </Link>
       </InstrumentCard>
@@ -477,7 +486,7 @@ export function V3HomeView({
         ) : null}
 
         {/* Search Bar + Solid Bitcoin Orange Scan Button */}
-        <form onSubmit={handleSubmit} className="v3-well mt-3 flex h-11 items-center gap-1 pl-3 pr-1">
+        <form onSubmit={handleSubmit} className="v3-well mt-3 flex min-h-[52px] items-center gap-1 p-1 pl-3">
           <label htmlFor="v3-home-scan" className="sr-only">
             Scan @username, .eth, or 0x wallet
           </label>
@@ -670,6 +679,7 @@ export function V3HomeView({
           companionHref={`https://tandabill.world/trust/?q=${encodeURIComponent(subject)}`}
         />
       </DetailSheet>
-    </>
+    {authModalOpen ? <InAppAuthDialog open={authModalOpen} redirectPath="/" onClose={() => setAuthModalOpen(false)} title="Sign in to scan your wallet" /> : null}
+</>
   );
 }
