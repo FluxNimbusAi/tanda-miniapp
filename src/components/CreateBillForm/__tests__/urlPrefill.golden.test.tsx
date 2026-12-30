@@ -56,4 +56,34 @@ describe("CreateBillForm ?to=&amount= Trust->Create handoff prefill", () => {
       hasDraft: true,
     });
   });
+
+  describe("inviter alias resolves to canonical ref (fail-closed)", () => {
+    it("aliases inviter=alice onto ref with the other prefill params", () => {
+      const qs = new URLSearchParams({
+        invited: "1",
+        inviter: "alice",
+        amount: "10",
+        token: "WLD",
+        seats: "3",
+      }).toString();
+      expect(parseCreateUrlPrefill(qs)).toMatchObject({
+        invited: true,
+        ref: "alice",
+        amount: "10",
+        token: "WLD",
+        seats: 3,
+        hasDraft: false,
+      });
+    });
+
+    it("prefers the canonical ref param over the inviter alias", () => {
+      const qs = "?invited=1&ref=bob&inviter=alice";
+      expect(parseCreateUrlPrefill(qs).ref).toBe("bob");
+    });
+
+    it("fails closed when the inviter payload is not a handle", () => {
+      const qs = "?invited=1&inviter=javascript:alert(1)";
+      expect(parseCreateUrlPrefill(qs).ref).toBeUndefined();
+    });
+  });
 });

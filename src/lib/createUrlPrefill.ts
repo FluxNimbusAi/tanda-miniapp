@@ -88,7 +88,7 @@ export function parseCreateUrlPrefill(
       : undefined;
 
   const invited = params.get('invited') === '1';
-  const rawRef = (params.get('ref') || '').trim().replace(/^@+/, '');
+  const rawRef = (params.get('ref') || params.get('inviter') || '').trim().replace(/^@+/, '');
   const parsedRefAddr = parseWeb3AddressInput(rawRef, chainId);
   const ref = parsedRefAddr.ok ? parsedRefAddr.address : (/^[a-z0-9_.-]{1,42}$/i.test(rawRef) ? rawRef : undefined);
   const rawTok = (params.get('token') || '').trim().toUpperCase();
