@@ -60,10 +60,10 @@ describe("worldAppLaunch builder (C-13)", () => {
     expect(buildWorldAppLaunch("/home/../etc")).not.toBeNull();
   });
 
-  it("poison guard: legacy app_e691f666 falls back to PORTAL_APP_ID; primary app_d3f03e8b accepted", () => {
+  it("poison guard: retired legacy app_e691f666 falls back to PORTAL_APP_ID; primary app_d3f03e8b accepted", () => {
     // Legacy poisoned id must fall back
     expect(
-      resolveLaunchAppId({ NEXT_PUBLIC_APP_ID: "app_e691f66620f3537878f639160a0e31f7" })
+      resolveLaunchAppId({ NEXT_PUBLIC_APP_ID: "app_e691f66620f3537878f639160a0e31f7" }) // retired legacy app ID
     ).toBe(PORTAL_APP_ID);
     
     // Primary id is accepted
