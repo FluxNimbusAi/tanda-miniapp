@@ -683,7 +683,7 @@ async function handleStandingGet(req: NextRequest, ctx: FloorHeaderContext): Pro
       tier: identityTier,
       fillPct: verified ? 95 : 55,
       summary: verified
-        ? "Verified Human standing active ($50-$15,000 USDC progression & $TANDA River eligibility)."
+        ? "Verified Human standing active ($50-$15,000 USDC progression & TANDA River eligibility)."
         : "Guest splits enjoy equal escrow protection up to $500 USDC with zero judgment.",
     },
     {

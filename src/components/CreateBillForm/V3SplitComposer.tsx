@@ -18,6 +18,7 @@ import { normalizeHandle, resolveHandle } from "@/lib/worldUsernames";
 import { resolveBenchmarkHandle, resolveFallbackWorldHandle } from "@/lib/benchmarkHandles";
 import { parseWeb3AddressInput } from "@/lib/web3Address";
 import { parseCreateUrlPrefill } from "@/lib/createUrlPrefill";
+import type { CreateUrlPrefill } from "@/lib/createUrlPrefill";
 import { amountPattern } from "@/lib/tokenFormat";
 import { parseNonNegativeUnits } from "@/lib/scientificSplitEngine";
 import {
@@ -130,10 +131,12 @@ export function V3SplitComposer({
   initialTableMode = "usernames",
   initialOpenTableSeats = 3,
   basePath = "/create",
+  initialPrefill,
 }: {
   initialTableMode?: TableMode;
   initialOpenTableSeats?: OpenTableSeatCount;
   basePath?: "/create" | "/new";
+  initialPrefill?: CreateUrlPrefill;
 } = {}) {
   const session = useSession();
   const myWallet = (session.data?.user as { walletAddress?: string } | undefined)?.walletAddress;
@@ -146,14 +149,14 @@ export function V3SplitComposer({
   const availableTokens = tokensForChain(CHAIN.chainId);
   const wldAvailable = availableTokens.some((t) => t.symbol === "WLD");
 
-  const [tokenSym, setTokenSym] = useState<TokenChoice>("USDC");
+  const [tokenSym, setTokenSym] = useState<TokenChoice>(initialPrefill?.token === "WLD" ? "WLD" : "USDC");
   const tokenInfo = availableTokens.find((t) => t.symbol === tokenSym) ?? availableTokens[0];
   const tDec = tokenInfo.decimals;
 
-  const [amount, setAmount] = useState("");
+  const [amount, setAmount] = useState(initialPrefill?.amount ?? initialPrefill?.total ?? "");
   const [splitStyle, setSplitStyle] = useState<SplitStyle>("equal");
-  const [tableMode, setTableMode] = useState<TableMode>(initialTableMode);
-  const [openTableSeats, setOpenTableSeats] = useState<OpenTableSeatCount>(initialOpenTableSeats);
+  const [tableMode, setTableMode] = useState<TableMode>(initialPrefill?.openTable || (initialPrefill?.invited && !initialPrefill?.to && initialPrefill?.seats) ? "opentable" : initialTableMode);
+  const [openTableSeats, setOpenTableSeats] = useState<OpenTableSeatCount>(initialPrefill?.seats ?? initialPrefill?.openTableSeats ?? initialOpenTableSeats);
   const [payeeInput, setPayeeInput] = useState("");
   const [payeeError, setPayeeError] = useState<string | null>(null);
   const [resolving, setResolving] = useState(false);
@@ -168,7 +171,7 @@ export function V3SplitComposer({
 
   const [itemLines, setItemLines] = useState<string[]>(["24.00", "36.00"]);
   const [itemResetSeq, setItemResetSeq] = useState(0);
-  const [invitedRef, setInvitedRef] = useState<string | null>(null);
+  const [invitedRef, setInvitedRef] = useState<string | null>(initialPrefill?.invited ? (initialPrefill.ref || null) : null);
   const [appliedItemizedShares, setAppliedItemizedShares] = useState<Array<{ seatId: string; amountAtomic: bigint }> | null>(null);
   const [splitMemo, setSplitMemo] = useState("");
   const [tableSharedStr, setTableSharedStr] = useState("0.00");
@@ -435,7 +438,7 @@ export function V3SplitComposer({
       setClientOrigin(window.location.origin);
       const prefill = parseCreateUrlPrefill(window.location.search);
       if (prefill.amount) setAmount(prefill.amount);
-      if (prefill.token && (prefill.token === 'USDC' || (prefill.token === 'WLD' && wldAvailable))) setTokenSym(prefill.token);
+      if (prefill.token && (prefill.token === 'USDC' || prefill.token === 'WLD')) setTokenSym(prefill.token);
       if (!prefill.amount && prefill.total) setAmount(prefill.total);
       if (prefill.seats) setOpenTableSeats(prefill.seats);
       if (prefill.invited) { setInvitedRef(prefill.ref || null); if (!prefill.to && prefill.seats) setTableMode('opentable'); }

@@ -37,7 +37,7 @@ export function PageSignatureFooter({
           data-testid="page-release-stamp"
           className="text-slate-400 underline-offset-2 transition hover:text-sky-300 hover:underline"
         >
-          v3.6.1 · HBS v5.4 · Stage 2 (2→1→0)
+          v3.6.1 · HBS v5.4 · Stage 2 (2<svg width="10" height="10" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="inline-block align-[-1px] mx-0.5"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"/></svg>1<svg width="10" height="10" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="inline-block align-[-1px] mx-0.5"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"/></svg>0)
         </a>
       </span>
     </div>
