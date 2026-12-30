@@ -26,7 +26,7 @@ describe('portal anchors — single source (ruling 4)', () => {
   });
 
   it('pins the portal-recorded app_id byte-exact and well-formed', () => {
-    expect(PORTAL_APP_ID).toBe('app_e691f66620f3537878f639160a0e31f7');
+    expect(PORTAL_APP_ID).toBe('app_d3f03e8bce15b7c4580069bf4ea882c2');
     expect(WORLD_APP_ID_RE.test(PORTAL_APP_ID)).toBe(true);
   });
 });
@@ -91,6 +91,10 @@ describe('confirm-action flag (ADR-0010 — FLIPPED t_7f0f9775 on live MCP read)
     const sj = await import('@/lib/seatJoin');
     expect(sj.SEAT_JOIN_ACTION).toBe('bill:confirm');
   });
+  it('isBillRpAction accepts both tanda-bill-settlement variants', () => {
+    expect(isBillRpAction('tanda_bill_settlement')).toBe(true);
+    expect(isBillRpAction('tanda-bill-settlement')).toBe(true);
+  });
 });
 
 afterEach(() => {
@@ -99,3 +103,4 @@ afterEach(() => {
   delete process.env.NEXT_PUBLIC_TANDA_CONFIRM_ACTION;
   vi.resetModules();
 });
+

@@ -241,8 +241,8 @@ describe("HBS_Pass3.12b cross-repo sync", function suite() {
     expect(screen.getByTestId("create-open-table-connect-badge").textContent).toContain("Connect to Publish");
   });
 
-  it("unifies App ID SSOT to app_e691f66620f3537878f639160a0e31f7 across code, ssot.json, and agent cards", function appIdSsotTest() {
-    const CANON = "app_e691f66620f3537878f639160a0e31f7";
+  it("unifies App ID SSOT to app_d3f03e8bce15b7c4580069bf4ea882c2 across code, ssot.json, and agent cards", function appIdSsotTest() {
+    const CANON = "app_d3f03e8bce15b7c4580069bf4ea882c2";
     expect(PORTAL_APP_ID).toBe(CANON);
     expect(CONFIG.miniApp.appId).toBe(CANON);
     const ssot = JSON.parse(fs.readFileSync(path.join(ROOT, "scripts/ssot.json"), "utf8")) as { miniapp_id: string };

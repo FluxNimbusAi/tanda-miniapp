@@ -149,7 +149,7 @@ export function SignInModal({
 
   const launchUrl =
     buildWorldAppLaunch(redirectPath)?.universal ??
-    "https://world.org/mini-app?app_id=app_e691f66620f3537878f639160a0e31f7&path=%2F";
+    "https://world.org/mini-app?app_id=app_d3f03e8bce15b7c4580069bf4ea882c2&path=%2F";
 
   const qrPayload = launchUrl.length <= 106 ? launchUrl : (buildWorldAppLaunch("/")?.universal ?? launchUrl.slice(0, 106));
   const qr = qrSvg(qrPayload, { modulePx: 4 });
@@ -590,7 +590,7 @@ function UnifiedAuthDockInner({
 
   const launchUrl =
     buildWorldAppLaunch(redirectPath)?.universal ??
-    "https://world.org/mini-app?app_id=app_e691f66620f3537878f639160a0e31f7&path=%2F";
+    "https://world.org/mini-app?app_id=app_d3f03e8bce15b7c4580069bf4ea882c2&path=%2F";
 
   const handleWebClick = async () => {
     setWebNotice(null);

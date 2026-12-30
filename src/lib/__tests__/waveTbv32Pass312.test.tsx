@@ -120,14 +120,14 @@ describe("TBv3.2_Pass3.12 polish, sovereign exits & verified floor parity", () =
     const ssot = JSON.parse(
       fs.readFileSync(path.join(ROOT, "scripts/ssot.json"), "utf8"),
     ) as { portal_anchor_ids: string[]; retired_miniapp_ids: string[] };
-    expect(ssot.portal_anchor_ids).toContain("app_e691f66620f3537878f639160a0e31f7");
+    expect(ssot.portal_anchor_ids).toContain("app_d3f03e8bce15b7c4580069bf4ea882c2");
     expect(ssot.retired_miniapp_ids).toContain("app_0419081b3d07ad75ae9c5f048aa15a8b");
 
     const profileSrc = fs.readFileSync(
       path.join(ROOT, "src/app/(protected)/profile/page.tsx"),
       "utf8",
     );
-    expect(profileSrc).toContain('appId="app_e691f66620f3537878f639160a0e31f7"');
+    expect(profileSrc).toContain('appId="app_d3f03e8bce15b7c4580069bf4ea882c2"');
     expect(profileSrc).not.toContain("app_0419081b3d07ad75ae9c5f048aa15a8b");
 
     const ProfilePage = (await import("@/app/(protected)/profile/page")).default;

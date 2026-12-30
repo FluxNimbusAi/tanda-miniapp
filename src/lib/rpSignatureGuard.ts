@@ -21,7 +21,7 @@
 // the portal name joins the frozen enum so BOTH wire actions are accepted by
 // default, with no env needed. 'bill:confirm' is KEPT (transition window,
 // dual-accept) so legacy signed artifacts + legacy-env deployments still verify.
-export const BILL_RP_ACTIONS = ['bill:confirm', 'bill:execute', 'bill:rotate', 'tanda_bill_settlement'] as const;
+export const BILL_RP_ACTIONS = ['bill:confirm', 'bill:execute', 'bill:rotate', 'tanda_bill_settlement', 'tanda-bill-settlement'] as const;
 
 export type BillRpAction = (typeof BILL_RP_ACTIONS)[number];
 
