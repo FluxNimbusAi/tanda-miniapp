@@ -5,9 +5,10 @@ import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { getAddress } from "viem";
 import {
-  SEEDED_MORPHO_SNAPSHOT,
   extractMorphoRates,
   fetchMorphoRatesClient,
+  getLatestMorphoSnapshot,
+  subscribeMorphoRates,
   type MorphoRatePayload,
 } from "@/lib/morphoRateSsot";
 import { normalizeHandle } from "@/lib/worldUsernames";
@@ -90,7 +91,7 @@ export function V3HomeView({
   const [guestHint, setGuestHint] = useState<string | null>(null);
   const [scanError, setScanError] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [morpho, setMorpho] = useState<MorphoRatePayload>(SEEDED_MORPHO_SNAPSHOT);
+  const [morpho, setMorpho] = useState<MorphoRatePayload>(() => getLatestMorphoSnapshot());
 
   useEffect(() => {
     if (!effectiveWallet || userPickedRef.current) return;
@@ -181,6 +182,9 @@ export function V3HomeView({
 
   useEffect(() => {
     let alive = true;
+    const unsub = subscribeMorphoRates((d) => {
+      if (alive) setMorpho(d);
+    });
     fetchMorphoRatesClient()
       .then((b: MorphoRatePayload) => {
         if (alive && b && Array.isArray(b.vaults) && b.vaults.length > 0) setMorpho(b);
@@ -188,6 +192,7 @@ export function V3HomeView({
       .catch(() => {});
     return () => {
       alive = false;
+      unsub();
     };
   }, []);
 

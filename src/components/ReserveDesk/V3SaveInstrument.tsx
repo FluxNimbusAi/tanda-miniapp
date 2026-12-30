@@ -5,9 +5,10 @@ import Link from "next/link";
 import { SessionContext } from "next-auth/react";
 import { formatUnits, isAddress } from "viem";
 import {
-  SEEDED_MORPHO_SNAPSHOT,
   extractMorphoRates,
   fetchMorphoRatesClient,
+  getLatestMorphoSnapshot,
+  subscribeMorphoRates,
   type MorphoRatePayload,
 } from "@/lib/morphoRateSsot";
 import {
@@ -60,7 +61,7 @@ export function V3SaveInstrument({
   writesLive?: boolean;
 }) {
   const myWallet = useSafeWallet();
-  const [morpho, setMorpho] = useState<MorphoRatePayload>(SEEDED_MORPHO_SNAPSHOT);
+  const [morpho, setMorpho] = useState<MorphoRatePayload>(() => getLatestMorphoSnapshot());
   const [asset, setAsset] = useState<"USDC" | "WLD">("USDC");
   const [amount, setAmount] = useState<number>(500);
   const [horizon, setHorizon] = useState<Horizon>("1Y");
@@ -73,6 +74,9 @@ export function V3SaveInstrument({
 
   useEffect(() => {
     let alive = true;
+    const unsub = subscribeMorphoRates((d) => {
+      if (alive) setMorpho(d);
+    });
     fetchMorphoRatesClient()
       .then((b: MorphoRatePayload) => {
         if (alive && b && Array.isArray(b.vaults) && b.vaults.length > 0) setMorpho(b);
@@ -80,6 +84,7 @@ export function V3SaveInstrument({
       .catch(() => {});
     return () => {
       alive = false;
+      unsub();
     };
   }, []);
 

@@ -130,6 +130,7 @@ export function SignInModal({
       localStorage.setItem("tanda:worldid-verified", "1");
       document.cookie = "tanda_poh=1; Max-Age=2592000; Path=/; SameSite=Lax";
       window.dispatchEvent(new Event("tanda:poh-updated"));
+      window.dispatchEvent(new Event("storage"));
       setPohVerifiedLocal(true);
     } catch {
       // ignore storage errors
@@ -168,7 +169,9 @@ export function SignInModal({
   };
 
   const isWorldApp = inMiniKitWebView || MiniKit.isInWorldApp();
-  const isMobileOutsideWorldApp = !inMiniKitWebView && (!isDesktopBrowser() || window.innerWidth < 768);
+  const isMobileOutsideWorldApp =
+    !inMiniKitWebView &&
+    (!isDesktopBrowser() || (typeof window !== "undefined" && window.innerWidth < 768));
 
   return (
     <dialog
@@ -253,6 +256,27 @@ export function SignInModal({
               </div>
             </details>
 
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                data-testid="in-app-auth-web-btn"
+                onClick={() => void handleBrowserWallet()}
+                className="inline-flex min-h-[48px] w-full items-center justify-center rounded-xl border-[1.5px] border-[#94A3B8] bg-[#171E2C] px-4 text-sm font-semibold text-[#F8FAFC]"
+              >
+                Connect EVM Wallet
+              </button>
+              <Verify
+                action="tanda_bill_settlement"
+                compact
+                buttonLabel="Verify World ID PoH"
+                buttonClassName="inline-flex min-h-[48px] w-full items-center justify-center rounded-xl border-[1.5px] border-[#F7931A] bg-[#171E2C] px-2 text-xs font-semibold text-[#F8FAFC]"
+                onVerified={(ok) => {
+                  if (!ok) return;
+                  handleVerifyWorldId();
+                }}
+              />
+            </div>
+
             <a
               href={launchUrl}
               data-testid="signin-open-worldapp-link"
@@ -260,16 +284,7 @@ export function SignInModal({
             >
               Open in World App
             </a>
-            <p className="text-xs text-[#CBD5E1]">Launches the native app on this device.</p>
-
-            <button
-              type="button"
-              data-testid="in-app-auth-web-btn"
-              onClick={() => void handleBrowserWallet()}
-              className="inline-flex min-h-[48px] w-full items-center justify-center rounded-xl border-[1.5px] border-[#94A3B8] bg-[#171E2C] px-4 text-sm font-semibold text-[#F8FAFC]"
-            >
-              Connect EVM Wallet
-            </button>
+            <p className="text-xs text-[#CBD5E1]">Or open Mini App in World App</p>
 
             {webNotice && (
               <p role="status" data-testid="in-app-auth-web-notice" className="text-xs text-[#CBD5E1]">

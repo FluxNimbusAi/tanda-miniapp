@@ -15,9 +15,10 @@ import { Verify } from "@/components/Verify";
 import { CreditLine } from "@/components/CreditLine";
 import snapshot480 from "@/data/bill_snapshot_480.json";
 import {
-  SEEDED_MORPHO_SNAPSHOT,
   extractMorphoRates,
   fetchMorphoRatesClient,
+  getLatestMorphoSnapshot,
+  subscribeMorphoRates,
   type MorphoRatePayload,
 } from "@/lib/morphoRateSsot";
 import {
@@ -85,7 +86,7 @@ function ProfilePageInner() {
   const [standing, setStanding] = useState<StandingSummary | null>(null);
   const [cachedSelfScore, setCachedSelfScore] = useState<number | null>(null);
   const [bills, setBills] = useState<LedgerBill[]>([]);
-  const [morpho, setMorpho] = useState<MorphoRatePayload>(SEEDED_MORPHO_SNAPSHOT);
+  const [morpho, setMorpho] = useState<MorphoRatePayload>(() => getLatestMorphoSnapshot());
   const [positions, setPositions] = useState<{
     usdc: SaveVaultPosition;
     wld: SaveVaultPosition;
@@ -160,6 +161,9 @@ const [localPohVerified, setLocalPohVerified] = useState(false);
 
   useEffect(() => {
     let alive = true;
+    const unsub = subscribeMorphoRates((d) => {
+      if (alive) setMorpho(d);
+    });
     fetchMorphoRatesClient()
       .then((d: MorphoRatePayload) => {
         if (alive && d && Array.isArray(d.vaults) && d.vaults.length > 0) setMorpho(d);
@@ -167,6 +171,7 @@ const [localPohVerified, setLocalPohVerified] = useState(false);
       .catch(() => {});
     return () => {
       alive = false;
+      unsub();
     };
   }, []);
 
@@ -399,15 +404,33 @@ const [localPohVerified, setLocalPohVerified] = useState(false);
         <div className="mt-2 flex flex-col gap-1.5">
           {session.status !== "authenticated" ? (
             <>
-              <button
-                type="button"
-                data-testid="profile-signin-btn"
-                onClick={() => setSignInOpen(true)}
-                style={{ border: "1.5px solid #94A3B8" }}
-                className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[#171E2C] px-4 text-[13px] font-bold text-[#F8FAFC]"
-              >
-                Sign In to TandaBill
-              </button>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  data-testid="profile-signin-btn"
+                  onClick={() => setSignInOpen(true)}
+                  style={{ border: "1.5px solid #94A3B8" }}
+                  className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[#171E2C] px-2.5 text-[12px] font-bold text-[#F8FAFC]"
+                >
+                  Connect Wallet
+                </button>
+                <Verify
+                  action="tanda_bill_settlement"
+                  compact
+                  buttonLabel="Verify World ID PoH"
+                  buttonClassName="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-[#F7931A] bg-[#171E2C] px-2.5 text-[12px] font-semibold text-[#F8FAFC]"
+                  onVerified={(ok) => {
+                    if (!ok) return;
+                    try {
+                      localStorage.setItem("tanda:worldid-verified", "1");
+                      document.cookie = "tanda_poh=1; Max-Age=2592000; Path=/; SameSite=Lax";
+                      window.dispatchEvent(new Event("tanda:poh-updated"));
+                      window.dispatchEvent(new Event("storage"));
+                    } catch {}
+                    setLocalPohVerified(true);
+                  }}
+                />
+              </div>
               <SignInModal open={signInOpen} redirectPath="/profile" onClose={() => setSignInOpen(false)} />
             </>
           ) : (
@@ -420,7 +443,7 @@ const [localPohVerified, setLocalPohVerified] = useState(false);
               appId="app_e691f66620f3537878f639160a0e31f7"
               variant="quiet"
               label="Open in World App"
-              className="v3-well-btn px-3 text-[12px]"
+              className="text-[11px] font-medium text-[#94A3B8] hover:text-[#38BDF8]"
             />
           </div>
           {walletAuthed ? (
@@ -442,7 +465,7 @@ const [localPohVerified, setLocalPohVerified] = useState(false);
             ) : pohVerified ? (
               <span className="text-[#10B981]">World ID Verified</span>
             ) : (
-              <span className="text-[#94A3B8]">World ID ready after sign in</span>
+              <span className="text-[#94A3B8]">World ID ready above or after sign in</span>
             )}
           </div>
 
